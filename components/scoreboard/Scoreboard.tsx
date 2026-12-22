@@ -1,0 +1,151 @@
+// components/scoreboard/Scoreboard.tsx
+// Renders the result of buildScoreboard (lib/scoreboard.ts): operators as
+// columns, measures as rows, row leaders bold, the overall leader's column
+// with a thick accent border. Spec: plans/bakeoff-a-scoreboard.md.
+//
+// A server component. An empty cell is information, so it always reads
+// "Not disclosed", never a dash or a zero.
+
+import { Tooltip } from "@/components/ui/Tooltip";
+import type { Measure, Scoreboard as ScoreboardData, ScoreboardCell, SourceTier } from "@/lib/scoreboard";
+
+const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
+  fleet_size: { label: "Fleet size", note: "Vehicles" },
+  cities_live: { label: "Cities live", note: "Open to public riders" },
+  driverless_miles: { label: "Driverless miles", note: "Cumulative" },
+  paid_rides: { label: "Paid rides", note: "Per week" },
+};
+
+const TIER_LABEL: Record<SourceTier, { short: string; explain: string }> = {
+  company_disclosed: {
+    short: "Company",
+    explain: "Stated by the company in a filing, an earnings call or an official release.",
+  },
+  regulatory: {
+    short: "Regulator",
+    explain: "Reported to or published by a regulator.",
+  },
+  press_reported: {
+    short: "Press",
+    explain: "Reported by the press and not confirmed in a company or regulator document.",
+  },
+  community_tracked: {
+    short: "Community",
+    explain: "A community-tracked estimate. Shown for context and never counted toward who leads a row.",
+  },
+};
+
+function formatValue(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+function CellBody({ cell, isLeader }: { cell: ScoreboardCell; isLeader: boolean }) {
+  if (cell.value === null) {
+    return <span className="whitespace-nowrap text-sm text-muted">Not disclosed</span>;
+  }
+  const tier = cell.tier ? TIER_LABEL[cell.tier] : null;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className={`tabular-nums text-lg ${isLeader ? "font-bold text-foreground" : "font-normal text-foreground"}`}>
+        {formatValue(cell.value)}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+        {tier && (
+          <Tooltip content={tier.explain}>
+            <span
+              className={`cursor-help rounded border px-1.5 py-0.5 ${
+                cell.tier === "community_tracked" || cell.tier === "press_reported"
+                  ? "border-dashed border-muted"
+                  : "border-border"
+              }`}
+            >
+              {tier.short}
+            </span>
+          </Tooltip>
+        )}
+        {cell.asOf && <span>as of {formatDate(cell.asOf)}</span>}
+        {cell.sourceUrl && (
+          <a href={cell.sourceUrl} className="underline underline-offset-2 hover:text-accent" rel="noopener noreferrer">
+            source
+          </a>
+        )}
+      </span>
+    </div>
+  );
+}
+
+export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: string }) {
+  const lastRow = data.rows.length - 1;
+  // The overall leader's column gets a thick accent border on all four sides,
+  // built from per-cell borders so it survives the sideways scroll.
+  const leaderEdge = (isLeaderColumn: boolean, position: "head" | "body" | "last") => {
+    if (!isLeaderColumn) return "";
+    // Side-specific colors: a plain border-accent loses to the row's
+    // border-border rule and the sides render gray.
+    const top = position === "head" ? "border-t-4 border-t-accent" : "";
+    const bottom = position === "last" ? "border-b-4 border-b-accent" : "";
+    return `border-x-4 border-x-accent ${top} ${bottom}`;
+  };
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[44rem] border-separate border-spacing-0 text-left">
+        {/* Read by screen readers; the page introduces the table for everyone else,
+            and a visible caption is cut off when the table scrolls sideways. */}
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="sticky left-0 z-10 bg-background p-3 text-xs font-normal uppercase tracking-wide text-muted">
+              Measure
+            </th>
+            {data.columns.map((col) => (
+              <th
+                key={col.slug}
+                scope="col"
+                className={`min-w-[9.5rem] p-3 align-bottom ${leaderEdge(col.isOverallLeader, "head")}`}
+              >
+                <span className="block whitespace-nowrap font-serif text-lg font-normal text-foreground">{col.name}</span>
+                <span className="block text-xs font-normal text-muted">{col.disclosedCount} of 4 disclosed</span>
+                {col.isOverallLeader && (
+                  <span className="mt-1 block text-xs font-normal text-accent">
+                    Leads {col.rowsLed} of 4 measures
+                  </span>
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map((row, i) => (
+            <tr key={row.measure}>
+              <th
+                scope="row"
+                className="sticky left-0 z-10 border-t border-t-border bg-background p-3 align-top font-normal"
+              >
+                <span className="block text-foreground">{MEASURE_LABEL[row.measure].label}</span>
+                <span className="block text-xs text-muted">{MEASURE_LABEL[row.measure].note}</span>
+              </th>
+              {row.cells.map((c, j) => (
+                <td
+                  key={c.slug}
+                  className={`border-t border-t-border p-3 align-top ${leaderEdge(
+                    data.columns[j].isOverallLeader,
+                    i === lastRow ? "last" : "body",
+                  )}`}
+                >
+                  <CellBody cell={c.cell} isLeader={c.isLeader} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
