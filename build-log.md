@@ -783,3 +783,36 @@ Plan: `plans/lane-2-operator-profiles.md`.
   `public_access_date` where that came later. The first version wrote
   "since <launch_date>" under "Open to the public", which was wrong for a
   city that opened with a waitlist. Codex's review found it.
+
+## Lane 5A: job heartbeat (2026-12-22, Claude build, Codex review)
+
+Plan: `plans/lane-5-heartbeat-health-inbox.md`, part A. The plan assigned
+this to Codex. Starting a Codex build from a GitHub comment was tried and
+did not work (pull request 16), the owner was in the air, and parts B and C
+and lane 6 all wait on it, so Claude built it and Codex reviewed it.
+
+- `recordRun` wraps the four entry scripts. Exit codes and Slack messages
+  are unchanged; the wrapper returns the job's own result untouched.
+- Beyond the plan: a job can report `failed` without throwing. The scrapers
+  count errors and exit 1 without an exception, and a run like that must
+  not be recorded as `ok`.
+- "Is zero expected" is decided per job in tested pure functions. CPUC:
+  only while a quarter is awaited and none is overdue. EDGAR: never.
+  Transcripts: only when nothing was requested because every call is on
+  file; requests that find nothing are `empty`, which is the shape of the
+  six green no-op runs. Extraction: an empty queue.
+- First-run grace: a job with no rows is not alerted while the oldest row
+  in `job_runs` is younger than that job's cadence. Otherwise the weekly
+  jobs would alert daily for up to a week after merge. Derived from the
+  data, not from a hardcoded date. With the table completely empty there
+  is no grace: all four jobs are alerted.
+- Runs are read per job (50 each), not as one time window: Supabase caps a
+  response at 1000 rows and the hourly job would crowd out the weekly ones,
+  and seven weekly transcript runs span more than any sensible window.
+- Not verified here: the real database write. Tests use a fake store.
+- `runExtraction` ignored the error on its queue reads and treated null
+  data as an empty list, so a database outage would have been recorded as
+  "Nothing pending." every hour and read as healthy. Those reads now throw
+  into the existing fatal path (Slack error, exit 1). Codex's review found
+  it. This is the one place an exit code changes: a failed queue read used
+  to exit 0.

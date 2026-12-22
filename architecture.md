@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 2, operator profiles
+Module: lane 5A, job heartbeat
 Date: 2026-12-22
-Commit: lane 2 work
+Commit: lane 5A work
 
 ---
 
@@ -117,7 +117,7 @@ cascade to a child dynamic route (4.6a).
 | /admin/earnings/[id]/source | the stored document rendered as extraction passages, cited passage highlighted; toggle between the passages extraction read and the full document |
 | /admin/programs | CRUD with company x role checkbox matrix (roles replaced wholesale on save) |
 | /admin/site-content, /admin/site-content/[key] | list + create key; edit (upsert) |
-| /api/cron/scraper-health | daily Slack freshness report (deployment quarters, pilot rows, pending, overdue) |
+| /api/cron/scraper-health | daily Slack freshness report (deployment quarters, pilot rows, pending, overdue). Lane 5A: also reads `job_runs` and sends one WARN listing every scheduled job that is late, failing or on an empty streak; silent when all are healthy; a failed read is an error message and a 500 |
 | /api/og/[kind]/[id] (4.6b) | social card renderer. Takes an id, never card text: a free-text endpoint would let anyone stamp arbitrary words on the site's branding, unfixable once share URLs circulate. Node runtime (fs reads the fonts). 6.4 and 7.1 add a `kind`, not a caller |
 
 ---
@@ -365,6 +365,19 @@ cascade to a child dynamic route (4.6a).
   records usage, writes the drop log, Slack cost line). Zero relevant
   passages = 'extracted', 0 mentions, 0 model calls. Entry
   `scripts/run-extraction.ts`; tests 21/6/9/14 across the four suites.
+- **job-runs.ts (lane 5A, 2026-12-22):** `recordRun(job, fn)` writes a
+  `running` row to `job_runs`, runs the job, and finishes the row `ok`,
+  `empty` or `failed`. Zero rows fetched is `empty` unless the job states
+  why zero is expected. If the row cannot be written the job runs anyway
+  and Slack is told. Also the four pure mappings from each job's result to
+  a heartbeat (`cpucOutcome`, `edgarOutcome`, `transcriptOutcome`,
+  `extractionOutcome`), which is where "is zero expected" is decided.
+- **job-health.ts (lane 5A):** pure `assessJobs(runs, expectations, now)`
+  giving each job `healthy`, `late`, `empty_streak` or `failing`, plus
+  unknown job names; `JOB_EXPECTATIONS` (cadence, tolerated empties,
+  timeout per job, keyed by workflow file name); `unhealthySummary`.
+- **job-health-read.ts (lane 5A):** `readJobRuns(client, expectations)`,
+  per job because Supabase caps a response at 1000 rows. Service role only.
 - **publish-gate.ts (Bake-off B):** `decidePublish()` checks two model
   readings, the primary quote verification result, source tier and published
   history. It returns all review reasons in rule order before considering
@@ -674,10 +687,18 @@ cascade to a child dynamic route (4.6a).
   writer sets it. Extraction must write it for every new mention, then a
   follow-up migration makes it not null. Until then a null means "same as
   the event's subject", and readers must coalesce to the event.
-- OPEN (0014): nothing reads `source_tier`, `proposed_changes` or
-  `job_runs` yet. The admin form and promotion write only `attribution`
-  and rely on the trigger. No workflow writes a `job_runs` row, so the
-  heartbeat table is empty until the health-page workstream.
+- OPEN (0014): nothing reads `source_tier` or `proposed_changes` yet. The
+  admin form and promotion write only `attribution` and rely on the trigger.
+- RESOLVED (lane 5A, 2026-12-22): the four scheduled jobs write `job_runs`
+  and the daily health check reads it.
+- OPEN (lane 5A): the heartbeat's database write (`createJobRunStore`) has
+  not run against a real database; the build session holds no keys and the
+  tests use a fake store. The first scheduled run after merge proves it: a
+  failed write does not stop the job and sends a Slack WARN. Check that
+  `job_runs` has rows within an hour of merge (extraction is hourly).
+- OPEN (lane 5A): a new scheduled workflow must be added to
+  `JOB_EXPECTATIONS` in `lib/job-health.ts`; a test fails until it is.
+  `ingest-ir-transcript.ts` is manual and records no heartbeat.
 - OPEN (0014): `lib/supabase/types.ts` was extended by hand for 0014 (no
   staging credentials in the build session). Regenerate from the database
   at the next schema change and diff.

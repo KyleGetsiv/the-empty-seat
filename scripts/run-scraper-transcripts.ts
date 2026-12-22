@@ -8,6 +8,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { runTranscriptScrape } from "@/lib/scrapers/transcripts";
+import { recordRun, transcriptOutcome } from "@/lib/job-runs";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -22,7 +23,11 @@ try {
 async function main() {
   const i = process.argv.indexOf("--from-year");
   const fromYear = i >= 0 ? parseInt(process.argv[i + 1], 10) : undefined;
-  const result = await runTranscriptScrape({ fromYear });
+  // Heartbeat (lane 5A). Exit codes and Slack messages are unchanged.
+  const result = await recordRun("scrape-transcripts", async () => {
+    const value = await runTranscriptScrape({ fromYear });
+    return { ...transcriptOutcome(value), value };
+  });
   if (result.errors > 0) {
     console.error(`[run-scraper-transcripts] Completed with ${result.errors} error(s)`);
     process.exit(1);

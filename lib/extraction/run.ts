@@ -245,26 +245,32 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
 
     let events: EventRow[] = [];
     if (opts.eventId) {
-      const { data } = await client.from("earnings_events").select("*").eq("id", opts.eventId).single();
-      if (data) events = [data];
+      // A failed read is thrown, so it becomes a fatal: an error must never
+      // look like an empty queue (Codex review, pull request 18).
+      const { data, error } = await client.from("earnings_events").select("*").eq("id", opts.eventId).maybeSingle();
+      if (error) throw new Error(`could not read earnings event ${opts.eventId}: ${error.message}`);
+      if (!data) throw new Error(`no earnings event with id ${opts.eventId}`);
+      events = [data];
     } else {
       const statuses = ["pending", ...(opts.includeFailed ? ["failed"] : [])];
-      const { data } = await client
+      const { data, error } = await client
         .from("earnings_events")
         .select("*")
         .in("processing_status", statuses)
         .order("event_date", { ascending: true })
         .limit(limit);
-      events = data ?? [];
+      if (error || !data) throw new Error(`could not read the extraction queue: ${error?.message ?? "no data returned"}`);
+      events = data;
       if (events.length < limit && opts.reprocessBelowVersion !== undefined) {
-        const { data: stale } = await client
+        const { data: stale, error: staleError } = await client
           .from("earnings_events")
           .select("*")
           .eq("processing_status", "extracted")
           .lt("extraction_version", opts.reprocessBelowVersion)
           .order("event_date", { ascending: true })
           .limit(limit - events.length);
-        events = events.concat(stale ?? []);
+        if (staleError || !stale) throw new Error(`could not read events to reprocess: ${staleError?.message ?? "no data returned"}`);
+        events = events.concat(stale);
       }
     }
 
@@ -279,11 +285,12 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       );
     }
 
-    const { count } = await client
+    const { count, error: countError } = await client
       .from("earnings_events")
       .select("id", { count: "exact", head: true })
       .eq("processing_status", "pending");
-    result.remaining_pending = count ?? 0;
+    if (countError || count === null) throw new Error(`could not count pending events: ${countError?.message ?? "no count returned"}`);
+    result.remaining_pending = count;
 
     if (result.processed.length > 0) {
       const lines = result.processed.map((r) => {
