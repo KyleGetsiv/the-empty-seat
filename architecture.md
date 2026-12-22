@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: setup (staging database, CI database job)
+Module: bake-off B (publish gate, Claude build)
 Date: 2026-12-22
-Commit: setup work
+Commit: bake-off B work
 
 ---
 
@@ -299,6 +299,14 @@ cascade to a child dynamic route (4.6a).
   records usage, writes the drop log, Slack cost line). Zero relevant
   passages = 'extracted', 0 mentions, 0 model calls. Entry
   `scripts/run-extraction.ts`; tests 21/6/9/14 across the four suites.
+- **publish-gate.ts (bake-off B, 2026-12-22):** `decidePublish()`, a pure
+  function that returns publish, inbox or noop for a model-extracted,
+  company-disclosed fact, with every reason that applies in rule order
+  (`INBOX_REASONS`). Publish needs a verified quote, the company-disclosed
+  tier, and a second model family's reading that agrees exactly on metric,
+  value, unit and as-of date; a same-date conflict with a published fact or
+  a cumulative metric going backwards sends it to the inbox. NOT WIRED: no
+  caller yet. Spec: `plans/bakeoff-b-publish-gate.md`.
 - **earnings-mentions.ts (4.5, client-safe):** `MENTION_TYPES`,
   `METRIC_PROMOTION` (ride_count -> weekly_rides, city_count ->
   cities_count, fleet_size -> fleet_size), `REVIEW_STATUSES`,

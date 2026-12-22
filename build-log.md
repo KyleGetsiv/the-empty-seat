@@ -578,3 +578,28 @@ it "Pending at CPUC" for 25 of those days.
 - Accuracy pass (architecture.md, Security-relevant integration rows): the
   GitHub Actions row now lists the staging secrets; no other drift found
   in that table.
+
+## Bake-off B, Claude build: the publish gate (2026-12-22)
+
+- Built: `lib/publish-gate.ts` (`decidePublish`, `INBOX_REASONS`) and
+  `scripts/test-publish-gate.ts` (10 cases, one per acceptance test in the
+  plan file). Test-file floor 13 to 14. Built by Claude Fable 5.2, which
+  also wrote the plan file; weigh that when comparing with the Codex build.
+- Reasons are collected into a set and emitted by filtering the ordered
+  `INBOX_REASONS` list, so rule order is a property of one constant and
+  cannot drift from the order the checks happen to run in.
+- A non-finite primary value is `value_mismatch` even with no second
+  reading. The plan says rules 4 to 7 are skipped without a second
+  reading and also that NaN in either reading is `value_mismatch`; the
+  second, more specific sentence wins, since the point is that NaN never
+  publishes.
+- Conflict and noop compare units after the same trim and lowercase used
+  between the two readings. A published row that matches does not hide
+  another row on the same date that conflicts: inbox wins over noop.
+- Cumulative check runs both ways (below an earlier value, or above a
+  later one) so a backfilled quarter is checked too. Equal values on
+  different dates pass.
+- Not wired into extraction or promotion; that is a separate workstream.
+- Verified: typecheck, lint, all 14 test files pass on a Linux install.
+- Accuracy pass (architecture.md, components/ui): all nine listed
+  components exist at that path; no drift.
