@@ -73,9 +73,12 @@ jobs:
             fi
           done
 
+      # Pinned: 'latest' asks the GitHub API for the newest release on every
+      # run and failed with 'rate limit exceeded' (2026-12-22), turning a
+      # required check red for a reason unrelated to the change under test.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
 
       - name: Apply migrations to staging
         run: supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
