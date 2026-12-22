@@ -1,0 +1,159 @@
+name: Production database
+
+# The only path by which a migration reaches the live database. Runs when a
+# merge to main changes supabase/migrations (or this file), and on demand.
+# Agents never apply migrations to production from a session: see AGENTS.md,
+# "Database workflow".
+#
+# Order: print what would be applied, refuse if that list holds anything
+# that was already live before this job existed, record row counts, apply,
+# then verify. A pull request that changes this file rehearses the same
+# steps against staging without applying anything to production.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/production-db.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/production-db.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Migrations up to and including this number were applied to production by
+  # hand before this job existed. If the CLI ever proposes one of them, its
+  # record of what is applied disagrees with the database, and applying
+  # would re-run old SQL. The job stops instead.
+  LAST_HAND_APPLIED: 13
+
+jobs:
+  migrate:
+    name: ${{ github.event_name == 'pull_request' && 'Rehearse on staging (no production change)' || 'Apply migrations to production' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Each secret is only present in the mode that may use it, and the two
+      # are never chained with a fallback: an empty staging secret must fail,
+      # not quietly select production (Codex review, pull request 13).
+      STAGING_URL: ${{ github.event_name == 'pull_request' && secrets.STAGING_DB_URL || '' }}
+      PROD_URL: ${{ github.event_name != 'pull_request' && secrets.PROD_DB_URL || '' }}
+      TARGET: ${{ github.event_name == 'pull_request' && 'staging (rehearsal)' || 'production' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Choose the target and require its connection string
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            url="$STAGING_URL"
+            missing="STAGING_DB_URL"
+          else
+            # A manual run can be started from any branch. Production only
+            # ever takes what is on main, after review and staging checks.
+            if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+              echo "::error title=Refusing to run::Production migrations run from main only. This run is on ${{ github.ref }}. Nothing was applied."
+              exit 1
+            fi
+            url="$PROD_URL"
+            missing="PROD_DB_URL"
+          fi
+          if [ -z "$url" ]; then
+            echo "::error title=No database secret::$missing is not set, so $TARGET cannot be reached. Nothing was applied."
+            exit 1
+          fi
+          echo "::add-mask::$url"
+          echo "DB_URL=$url" >> "$GITHUB_ENV"
+          echo "Target: $TARGET"
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      - name: Show what would be applied, and refuse anything unexpected
+        id: plan
+        run: |
+          set -o pipefail
+          out=$(supabase db push --db-url "$DB_URL" --dry-run 2>&1) || { echo "$out"; echo "::error::The dry run failed. Nothing was applied."; exit 1; }
+          echo "$out"
+          pending=$(echo "$out" | grep -oE '[0-9]{4}_[A-Za-z0-9_]+\.sql' | sort -u || true)
+          for f in $pending; do
+            n=$((10#${f%%_*}))
+            if [ "$n" -le "$LAST_HAND_APPLIED" ]; then
+              echo "::error title=Refusing to apply::The CLI proposes $f, which was applied by hand before this job existed. Its migration record and the database disagree. Nothing was applied."
+              exit 1
+            fi
+          done
+          if [ -z "$pending" ]; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing to apply."
+          else
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "Will apply: $(echo $pending)"
+          fi
+
+      - name: Row counts before
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -At -F ' = ' <<'SQL' | tee before.txt
+          select 'companies', count(*) from companies
+          union all select 'disclosed_metrics', count(*) from disclosed_metrics
+          union all select 'earnings_events', count(*) from earnings_events
+          union all select 'waymo_mentions', count(*) from waymo_mentions
+          union all select 'cities', count(*) from cities
+          union all select 'milestones', count(*) from milestones
+          order by 1;
+          SQL
+
+      - name: Apply migrations
+        if: github.event_name != 'pull_request' && steps.plan.outputs.pending == 'true'
+        run: supabase db push --db-url "$DB_URL" --yes
+
+      - name: Verify
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -At -F ' = ' <<'SQL' | tee after.txt
+          select 'companies', count(*) from companies
+          union all select 'disclosed_metrics', count(*) from disclosed_metrics
+          union all select 'earnings_events', count(*) from earnings_events
+          union all select 'waymo_mentions', count(*) from waymo_mentions
+          union all select 'cities', count(*) from cities
+          union all select 'milestones', count(*) from milestones
+          order by 1;
+          SQL
+          if ! diff -q before.txt after.txt >/dev/null; then
+            echo "::error title=Row counts changed::A migration changed how many rows exist in a live table. Additive migrations must not."
+            diff before.txt after.txt || true
+            exit 1
+          fi
+          # Every migration file in the repo must now be recorded as applied.
+          # Skipped in a rehearsal, where the pull request's own new migration
+          # files have not been applied to anything by this job.
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            newest=$(ls supabase/migrations | grep -oE '^[0-9]{4}' | sort | tail -1)
+            applied=$(psql "$DB_URL" -At -c "select count(*) from supabase_migrations.schema_migrations where version = '$newest'")
+            if [ "$applied" != "1" ]; then
+              echo "::error title=Not applied::Migration $newest is in the repo but not recorded as applied on $TARGET."
+              exit 1
+            fi
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/check-policies.sql
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -At -F ' = ' <<'SQL'
+          select 'disclosed_metrics with tier ' || source_tier, count(*) from disclosed_metrics group by source_tier
+          union all select 'disclosed_metrics with no tier', count(*) from disclosed_metrics where source_tier is null
+          union all select 'waymo_mentions with no subject', count(*) from waymo_mentions where subject_company_id is null
+          order by 1;
+          SQL
+          fi
+          {
+            echo "### Database: $TARGET"
+            echo "Row counts, unchanged before and after:"
+            echo '```'
+            cat after.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
