@@ -41,18 +41,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DB_URL: ${{ github.event_name == 'pull_request' && secrets.STAGING_DB_URL || secrets.PROD_DB_URL }}
+      # Each secret is only present in the mode that may use it, and the two
+      # are never chained with a fallback: an empty staging secret must fail,
+      # not quietly select production (Codex review, pull request 13).
+      STAGING_URL: ${{ github.event_name == 'pull_request' && secrets.STAGING_DB_URL || '' }}
+      PROD_URL: ${{ github.event_name != 'pull_request' && secrets.PROD_DB_URL || '' }}
       TARGET: ${{ github.event_name == 'pull_request' && 'staging (rehearsal)' || 'production' }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Require the connection string
+      - name: Choose the target and require its connection string
         run: |
-          if [ -z "$DB_URL" ]; then
-            echo "::error title=No database secret::The connection string for $TARGET is not set (PROD_DB_URL for production, STAGING_DB_URL for a rehearsal)."
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            url="$STAGING_URL"
+            missing="STAGING_DB_URL"
+          else
+            # A manual run can be started from any branch. Production only
+            # ever takes what is on main, after review and staging checks.
+            if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+              echo "::error title=Refusing to run::Production migrations run from main only. This run is on ${{ github.ref }}. Nothing was applied."
+              exit 1
+            fi
+            url="$PROD_URL"
+            missing="PROD_DB_URL"
+          fi
+          if [ -z "$url" ]; then
+            echo "::error title=No database secret::$missing is not set, so $TARGET cannot be reached. Nothing was applied."
             exit 1
           fi
+          echo "::add-mask::$url"
+          echo "DB_URL=$url" >> "$GITHUB_ENV"
           echo "Target: $TARGET"
 
       - uses: supabase/setup-cli@v1
