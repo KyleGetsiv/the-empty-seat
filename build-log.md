@@ -978,3 +978,9 @@ between the research and the inbox. Codex reviewed it.
   own. Each hop is resolved by hand, so every destination gets its own
   robots.txt check and its own two-second wait, with at most five hops and
   https only.
+
+- Third review round: the admin editor for disclosed figures had its own
+  list of metrics, without the miles slug this lane introduces. Opening a
+  miles row would have preselected weekly rides, and saving would have
+  rewritten it as rides. The forms now share `lib/disclosed-metric-slugs.ts`
+  with the scoreboard mapping, and an editor always offers the row's own slug.

@@ -23,6 +23,7 @@ import {
   type SnapshotForScoreboard,
 } from "@/lib/scoreboard-data";
 import { buildScoreboard } from "@/lib/scoreboard";
+import { DISCLOSED_METRIC_SLUGS, metricOptionsFor } from "@/lib/disclosed-metric-slugs";
 import { firstSentence } from "@/components/scoreboard/Scoreboard";
 
 let failures = 0;
@@ -317,6 +318,22 @@ test("every admin action that changes what the scoreboard and profiles read refr
     }
   }
   assert.ok(fs.readFileSync("app/admin/(protected)/earnings/[id]/page.tsx", "utf8").includes("revalidateOperatorPages();"));
+});
+
+// Codex review, pull request 24.
+test("every slug the scoreboard reads is one the admin editor offers, and an editor always offers a row's own slug", () => {
+  for (const slug of Object.values(METRIC_FOR_MEASURE)) {
+    assert.ok((DISCLOSED_METRIC_SLUGS as readonly string[]).includes(slug), `${slug} is not in the editor's list`);
+  }
+  assert.ok(metricOptionsFor("autonomous_miles_cumulative").includes("autonomous_miles_cumulative"));
+  assert.deepEqual(metricOptionsFor("something_new").slice(-1), ["something_new"]);
+  assert.equal(metricOptionsFor("fleet_size").filter((m) => m === "fleet_size").length, 1);
+  assert.deepEqual(metricOptionsFor(null), [...DISCLOSED_METRIC_SLUGS]);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const edit = fs.readFileSync("app/admin/(protected)/disclosed-metrics/[id]/page.tsx", "utf8");
+  assert.ok(edit.includes("metricOptionsFor(row.metric)"), "the edit form must offer the row's own metric");
+  assert.ok(!/const METRICS = \[/.test(edit + fs.readFileSync("app/admin/(protected)/disclosed-metrics/new/page.tsx", "utf8")), "no private metric list in the forms");
 });
 
 if (failures > 0) {
