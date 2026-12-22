@@ -746,3 +746,40 @@ it "Pending at CPUC" for 25 of those days.
 - Accuracy pass (architecture.md, components/scoreboard and Libraries
   entries for the scoreboard): updated for the new props and data file; the
   "rendered only by the fixture preview" line was now wrong and is fixed.
+
+## Lane 2: operator profiles (2026-12-22, Claude build)
+
+Plan: `plans/lane-2-operator-profiles.md`.
+
+- `/operators/[slug]` for the six ranked programs, same sections for each:
+  header, four figures, cities by status, reviewed earnings mentions,
+  partners. Sparse operators show their gaps as "Not disclosed" and plain
+  empty states; nothing is filled in.
+- Figures go through lane 1's `snapshotToCells` and the scoreboard's own
+  cell component, so the profile and /scoreboard cannot disagree, including
+  the withheld rule for unsourced snapshots and the "recorded" date label.
+- Mentions are selected by who they are about (`coalesce(mention subject,
+  event subject)`), so a quote about Waymo on Uber's call would appear on
+  Waymo's page with Uber as the speaking company. Review status is checked
+  three times: RLS on the anon client, the query filter, and the pure
+  selector, which is the one the tests can exercise.
+- Cities with no `program_id` (Waymo's rows predate the column) are matched
+  by lead company.
+- An announced city's date is shown as recorded, without calling it a
+  planned launch: the column's meaning for announced rows is not documented.
+- Verified locally on fixture data at desktop and phone widths (full,
+  partial and empty operators). The database queries could not be run from
+  the build session, which holds no keys; the Vercel preview build renders
+  all six pages against the database and is the check on them.
+- Not in the navigation, per the plan. Operator names on /scoreboard link
+  to the profiles.
+- Mentions render through `components/earnings/Mention.tsx`, as on the
+  earnings pages. The first version drew every mention as a blockquote under
+  "On earnings calls", which presented rows lifted from SEC financial tables
+  as things someone said and called filings calls: the 4.6a defect again, on
+  a new page. Codex's review found it. `toMention` moved to
+  `lib/earnings-types.ts` so all three surfaces build one shape.
+- City dates say "launched", under every status, and add "open to all" from
+  `public_access_date` where that came later. The first version wrote
+  "since <launch_date>" under "Open to the public", which was wrong for a
+  city that opened with a waitlist. Codex's review found it.

@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 1, scoreboard on real data
+Module: lane 2, operator profiles
 Date: 2026-12-22
-Commit: lane 1 work
+Commit: lane 2 work
 
 ---
 
@@ -90,6 +90,7 @@ mutations.
 | /earnings (4.6a, 4.6b) | intro, derived corpus strip, DisclosurePosture matrix, filterable timeline grouped by fiscal period, extraction methodology section | earnings_events, approved waymo_mentions, site_content |
 | /earnings/[slug] (4.6a) | permalink: statements and table figures under separate headings, provenance block (source, model, chunks, review state). generateStaticParams over every event; 404 on unknown or colliding slug | earnings_events, approved waymo_mentions |
 | /scoreboard (lane 1, 2026-12-22) | intro with a computed "figures date from X to Y" sentence, Scoreboard for the six ranked programs with stale markers and a supervision note on the miles row, unranked list of emerging programs. NOT the homepage and NOT in the nav until the snapshots are refreshed (lane 6) | latest competitor_snapshots per program, via lib/supabase/public.ts |
+| /operators/[slug] (lane 2, 2026-12-22) | one page per ranked program (six slugs, `dynamicParams = false`, anything else 404): header, the four scoreboard figures through the same cell the scoreboard renders, cities grouped by status, up to 10 approved earnings mentions about the lead company, partner roles. NOT in the nav; reached from the operator names on /scoreboard | lib/operators.ts via lib/supabase/public.ts |
 | /preview/scoreboard (bake-off A) | Scoreboard on fixture data under a "Fixture data, not real operators" banner; `notFound()` when `VERCEL_ENV` is `production`, noindex. For judging layout on a Vercel preview; delete once the scoreboard reads real data | lib/scoreboard-fixture.ts, no database |
 
 Not yet built: /unit-economics, /financials, /safety, /outlook.
@@ -179,6 +180,13 @@ cascade to a child dynamic route (4.6a).
   a metric-type mention with no number cannot be approved until a value is
   entered or the opt-out is ticked. The server action arrives as a prop, so
   the card is still a form post.
+
+### components/operators/ (lane 2, 2026-12-22)
+- `OperatorProfileView.tsx`: the whole profile from data already read; no
+  clock, no data access, so it renders from a fixture as well as the database.
+- `DisclosedFigures.tsx` (reuses the scoreboard's `CellBody`, so a figure
+  cannot render differently on the two pages), `CityGroups.tsx`,
+  `ProfileMentions.tsx`.
 
 ### components/scoreboard/ (bake-off A, 2026-12-22)
 
@@ -302,6 +310,13 @@ cascade to a child dynamic route (4.6a).
   submissions API for `EDGAR_FILERS`; 10-K, 10-Q, 8-K item 2.02 only;
   dedupes on accession_number; primary doc plus EX-99.1 to Storage;
   creates sources and 'pending' events. Needs SCRAPER_USER_AGENT.
+- **operators.ts (lane 2, 2026-12-22):** `getOperatorProfile(slug)` and the
+  pure helpers behind it: `groupCitiesByStatus`, `mentionSubjectId`,
+  `selectProfileMentions` (drops anything not approved, a third guard after
+  RLS and the query filter), `profileFigures` (lane 1's mapping, so figures
+  match /scoreboard). Returns null for an unranked slug before any read.
+- **scoreboard-copy.ts (lane 2):** the "recorded" date label and the
+  "Autonomous miles" row label, shared by /scoreboard and the profiles.
 - **scoreboard-data.ts (lane 1, 2026-12-22):** maps the latest
   `competitor_snapshots` row per program to scoreboard cells
   (`snapshotToCells`, `programsToScoreboardInput`), with

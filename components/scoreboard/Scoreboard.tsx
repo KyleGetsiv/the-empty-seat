@@ -6,10 +6,11 @@
 // A server component. An empty cell is information, so it always reads
 // "Not disclosed", never a dash or a zero.
 
+import Link from "next/link";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { Measure, Scoreboard as ScoreboardData, ScoreboardCell, SourceTier } from "@/lib/scoreboard";
 
-const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
+export const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
   fleet_size: { label: "Fleet size", note: "Vehicles" },
   cities_live: { label: "Cities live", note: "Open to public riders" },
   driverless_miles: { label: "Driverless miles", note: "Cumulative" },
@@ -69,7 +70,8 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-function CellBody({
+// Also used by the operator profile, so a figure renders the same on both.
+export function CellBody({
   cell,
   isLeader,
   stale,
@@ -165,6 +167,8 @@ export interface ScoreboardProps {
   // Defaults to "as of". Pass a different label when the date is not the
   // figure's own disclosure date.
   dateLabel?: DateLabel;
+  // When set, each operator name links to `${operatorHrefBase}/${slug}`.
+  operatorHrefBase?: string;
   // A short note under a cell's figure, by operator slug then measure.
   cellNotes?: Record<string, Partial<Record<Measure, string>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
@@ -177,6 +181,7 @@ export function Scoreboard({
   staleCells = [],
   withheldCells = [],
   dateLabel = AS_OF,
+  operatorHrefBase,
   cellNotes = {},
   measureLabels = {},
 }: ScoreboardProps) {
@@ -215,7 +220,15 @@ export function Scoreboard({
                 scope="col"
                 className={`min-w-[9.5rem] p-3 align-bottom ${leaderEdge(col.isOverallLeader, "head")}`}
               >
-                <span className="block whitespace-nowrap font-serif text-lg font-normal text-foreground">{col.name}</span>
+                <span className="block whitespace-nowrap font-serif text-lg font-normal text-foreground">
+                  {operatorHrefBase ? (
+                    <Link href={`${operatorHrefBase}/${col.slug}`} className="underline decoration-border underline-offset-4 hover:decoration-accent">
+                      {col.name}
+                    </Link>
+                  ) : (
+                    col.name
+                  )}
+                </span>
                 <span className="block text-xs font-normal text-muted">{col.disclosedCount} of 4 disclosed</span>
                 {col.isOverallLeader && (
                   <span className="mt-1 block text-xs font-normal text-accent">
