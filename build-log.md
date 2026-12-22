@@ -949,3 +949,15 @@ between the research and the inbox. Codex reviewed it.
   and alerts.
 - Manual workflow, dry run by default. Never run: no network route to the
   sources and no database keys in the build session.
+
+- After Codex's review (on pull request 24, which is stacked on this):
+  a per-figure row's reviewed note is now read and shown with the figure,
+  first sentence in the cell and the whole in a tooltip, on both pages. A
+  caveat approved in the inbox ("includes test cities", "a floor") used to
+  vanish on the public page. And the stale threshold is 100 days for every
+  cell, as the refresh plan requires (it was 120 from lane 1; that plan and
+  its test are amended to match). A per-figure cell past it reads "No
+  disclosure since <date>"; a snapshot cell still reads "May be out of date".
+- Not done, and flagged for the owner: a caveated figure can still lead its
+  row in bold. Excluding it would change the ranking rule, which is on the
+  owner-yes list.

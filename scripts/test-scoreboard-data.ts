@@ -6,6 +6,7 @@
 import { strict as assert } from "assert";
 import {
   asOfRange,
+  STALE_AFTER_DAYS,
   figuresForProgram,
   METRIC_FOR_MEASURE,
   type MetricForScoreboard,
@@ -22,6 +23,7 @@ import {
   type SnapshotForScoreboard,
 } from "@/lib/scoreboard-data";
 import { buildScoreboard } from "@/lib/scoreboard";
+import { firstSentence } from "@/components/scoreboard/Scoreboard";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -96,10 +98,15 @@ test("4. a ranked program with no snapshot is four not-disclosed cells", () => {
   assert.equal(board.columns[0].isOverallLeader, false);
 });
 
-test("5. stale rule: 120 days is not stale, 121 is; the reference date is a parameter", () => {
-  // 2026-08-15 + 120 days = 2026-12-13.
-  assert.equal(isStale("2026-08-15", "2026-12-13"), false);
-  assert.equal(isStale("2026-08-15", "2026-12-14"), true);
+// The threshold was 120 days in lane 1. The data refresh plan requires 100,
+// so the rule was tightened and this test with it (pull request 23).
+test("5. stale rule: 100 days is not stale, 101 is; the reference date is a parameter", () => {
+  assert.equal(STALE_AFTER_DAYS, 100);
+  // 2026-08-15 + 100 days = 2026-11-23.
+  assert.equal(isStale("2026-08-15", "2026-11-23"), false);
+  assert.equal(isStale("2026-08-15", "2026-11-24"), true);
+  // The plan's own example: a September 24 figure on a January 4 launch is 102 days old.
+  assert.equal(isStale("2026-09-24", "2027-01-04"), true);
   assert.equal(isStale("2026-08-15", "2026-08-15"), false);
   assert.equal(isStale("2026-12-20", "2026-12-14"), false, "a date after the reference is not stale");
   assert.equal(isStale("2026-08-15", "2026-08-20", 4), true, "the threshold is a parameter");
@@ -269,6 +276,26 @@ test("the scoreboard input carries which cells are dated as of, and a per-figure
   assert.deepEqual(fleetRow.leaders, [RANKED_PROGRAMS[1]]);
   // A stale check uses the figure's own date.
   assert.deepEqual(staleCellKeys(input.ranked, "2027-02-15").includes(`${RANKED_PROGRAMS[1]}:fleet_size`), true);
+});
+
+// Codex review, pull request 24.
+test("a per-figure row's reviewed caveat travels with the figure, and only with that figure", () => {
+  const f = figuresForProgram(snap(), [
+    metric({ metric: "cities_count", value: 30, as_of: "2026-10-31", notes: "'Global footprint' includes cities where it is only testing. Second sentence." }),
+    metric({ as_of: "2026-09-30", notes: "  " }),
+  ]);
+  assert.deepEqual(f.caveats, { cities_live: "'Global footprint' includes cities where it is only testing. Second sentence." });
+  // A snapshot figure has no reviewed caveat, and a losing row's caveat is not shown.
+  const older = figuresForProgram(snap(), [metric({ as_of: "2026-01-01", notes: "A floor." })]);
+  assert.deepEqual(older.caveats, {});
+  const input = programsToScoreboardInput([{ slug: "apollo-go", display_name: "Apollo Go", snapshot: null, metrics: [metric({ metric: "cities_count", value: 30, notes: "Includes test cities." })] }]);
+  assert.deepEqual(input.caveats, { "apollo-go": { cities_live: "Includes test cities." } });
+});
+
+test("the line shown in a cell is the caveat's first sentence", () => {
+  assert.equal(firstSentence("A floor: the source says \"more than\". The true figure is higher."), "A floor: the source says \"more than\".");
+  assert.equal(firstSentence("No full stop here"), "No full stop here");
+  assert.equal(firstSentence("Converted from 390.5 million km. More."), "Converted from 390.5 million km.");
 });
 
 if (failures > 0) {

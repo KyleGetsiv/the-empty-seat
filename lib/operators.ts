@@ -187,6 +187,7 @@ export interface ProfileFigures {
   // Cells dated by the figure's own as-of date, not a recording date.
   datedAsOf: Measure[];
   scopeNotes: Partial<Record<Measure, string>>;
+  caveats: Partial<Record<Measure, string>>;
 }
 
 // The same mapping the scoreboard uses, so a figure here always matches
@@ -196,7 +197,7 @@ export function profileFigures(
   referenceDate: string,
   metrics: readonly MetricForScoreboard[] = [],
 ): ProfileFigures {
-  const { cells, withheld, datedAsOf, scopeNotes } = figuresForProgram(snapshot, metrics);
+  const { cells, withheld, datedAsOf, scopeNotes, caveats } = figuresForProgram(snapshot, metrics);
   const disclosed = MEASURES.filter((m) => cells[m].value !== null);
   return {
     cells,
@@ -205,6 +206,7 @@ export function profileFigures(
     withheld,
     datedAsOf,
     scopeNotes,
+    caveats,
   };
 }
 

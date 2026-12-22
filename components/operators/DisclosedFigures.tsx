@@ -40,6 +40,8 @@ export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigur
                   note={[m === "driverless_miles" ? milesNote : null, figures.scopeNotes[m] ?? null].filter(Boolean).join(" · ") || null}
                   withheld={figures.withheld.includes(m)}
                   dateLabel={figures.datedAsOf.includes(m) ? AS_OF_DATE_LABEL : RECORDED_DATE_LABEL}
+                  staleSince={figures.datedAsOf.includes(m)}
+                  caveat={figures.caveats[m] ?? null}
                 />
               </dd>
             </div>

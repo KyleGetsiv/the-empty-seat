@@ -85,6 +85,7 @@ export default async function ScoreboardPage() {
           withheldCells={input.withheld}
           dateLabel={RECORDED_DATE_LABEL}
           asOfCells={input.asOfCells}
+          cellCaveats={input.caveats}
           asOfLabel={AS_OF_DATE_LABEL}
           operatorHrefBase="/operators"
           cellNotes={cellNotes}

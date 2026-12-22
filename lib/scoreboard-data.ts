@@ -18,7 +18,10 @@ export const RANKED_PROGRAMS = ["waymo-one", "tesla-robotaxi", "zoox", "apollo-g
 export const EMERGING_PROGRAMS = ["uber-nuro-lucid", "motional", "avride", "may-mobility"] as const;
 
 // A cell older than this, measured from the reference date, is flagged.
-export const STALE_AFTER_DAYS = 120;
+// 100 days, from the data refresh plan: a figure must be within 100 days or
+// say visibly that nothing newer has been disclosed. (It was 120 in lane 1;
+// tightened so one rule covers both. Codex review, pull request 24.)
+export const STALE_AFTER_DAYS = 100;
 
 const TIER_FOR_QUALITY: Record<DisclosureQuality, SourceTier> = {
   regulatory: "regulatory",
@@ -58,6 +61,9 @@ export interface MetricForScoreboard {
   source_tier: string;
   scope: string;
   source_url: string | null;
+  // The reviewed caveats on this figure: a floor, an approximation, a
+  // conversion, a definition that differs from the row's.
+  notes?: string | null;
 }
 
 export interface ProgramForScoreboard {
@@ -140,6 +146,10 @@ export interface ProgramFigures {
   datedAsOf: Measure[];
   // A note for a figure whose scope is narrower than worldwide.
   scopeNotes: Partial<Record<Measure, string>>;
+  // The reviewed caveats on a per-figure row, shown with the figure. A
+  // caveat approved in the inbox must not vanish on the public page
+  // (Codex review, pull request 24).
+  caveats: Partial<Record<Measure, string>>;
 }
 
 // One operator's four cells, from its latest snapshot and its per-figure
@@ -157,6 +167,7 @@ export function figuresForProgram(
   const withheld: Measure[] = [];
   const datedAsOf: Measure[] = [];
   const scopeNotes: Partial<Record<Measure, string>> = {};
+  const caveats: Partial<Record<Measure, string>> = {};
 
   for (const measure of MEASURES) {
     const rows = metrics.filter((m) => m.metric === METRIC_FOR_MEASURE[measure] && Number.isFinite(m.value));
@@ -179,13 +190,15 @@ export function figuresForProgram(
       datedAsOf.push(measure);
       const scope = best.scope.trim();
       if (scope !== "" && scope.toLowerCase() !== "worldwide") scopeNotes[measure] = `Scope: ${scope}`;
+      const note = (best.notes ?? "").trim();
+      if (note !== "") caveats[measure] = note;
     } else {
       cells[measure] = snap;
       // Something is on file for this cell and none of it can be shown.
       if (snap.value === null && (snapshotWithheld.includes(measure) || rows.length > 0)) withheld.push(measure);
     }
   }
-  return { cells, withheld, datedAsOf, scopeNotes };
+  return { cells, withheld, datedAsOf, scopeNotes, caveats };
 }
 
 export interface ScoreboardLiveInput {
@@ -203,6 +216,8 @@ export interface ScoreboardLiveInput {
   asOfCells: string[];
   // Scope notes by slug then measure, for figures narrower than worldwide.
   scopeNotes: Record<string, Partial<Record<Measure, string>>>;
+  // Reviewed caveats by slug then measure.
+  caveats: Record<string, Partial<Record<Measure, string>>>;
 }
 
 export function programsToScoreboardInput(programs: readonly ProgramForScoreboard[]): ScoreboardLiveInput {
@@ -214,6 +229,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
   const withheld: string[] = [];
   const asOfCells: string[] = [];
   const scopeNotes: Record<string, Partial<Record<Measure, string>>> = {};
+  const caveats: Record<string, Partial<Record<Measure, string>>> = {};
 
   for (const slug of RANKED_PROGRAMS) {
     const p = bySlug.get(slug);
@@ -226,6 +242,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     for (const m of figures.withheld) withheld.push(`${slug}:${m}`);
     for (const m of figures.datedAsOf) asOfCells.push(`${slug}:${m}`);
     if (Object.keys(figures.scopeNotes).length > 0) scopeNotes[slug] = figures.scopeNotes;
+    if (Object.keys(figures.caveats).length > 0) caveats[slug] = figures.caveats;
     supervision[slug] = p.snapshot?.supervision ?? null;
   }
   for (const slug of EMERGING_PROGRAMS) {
@@ -236,7 +253,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats };
 }
 
 function dayNumber(iso: string): number {
@@ -293,7 +310,7 @@ export async function readMetricsByCompany(
   if (companyIds.length === 0) return out;
   const res = await supabase
     .from("disclosed_metrics")
-    .select("company_id, metric, value, as_of, source_tier, scope, source:sources(url)")
+    .select("company_id, metric, value, as_of, source_tier, scope, notes, source:sources(url)")
     .in("company_id", [...companyIds])
     .in("metric", Object.values(METRIC_FOR_MEASURE))
     .order("as_of", { ascending: false });
@@ -306,6 +323,7 @@ export async function readMetricsByCompany(
       as_of: r.as_of,
       source_tier: r.source_tier,
       scope: r.scope,
+      notes: r.notes,
       source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
     });
     out.set(r.company_id, list);
