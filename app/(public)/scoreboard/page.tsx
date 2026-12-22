@@ -68,6 +68,7 @@ export default async function ScoreboardPage() {
           data={data}
           caption="Robotaxi operators compared on fleet size, cities live, autonomous miles and paid rides per week"
           staleCells={stale}
+          withheldCells={input.withheld}
           cellNotes={cellNotes}
           measureLabels={{
             driverless_miles: {
@@ -79,6 +80,12 @@ export default async function ScoreboardPage() {
           }}
         />
       </div>
+      {input.withheld.length > 0 && (
+        <p className="mt-6 max-w-2xl text-sm text-foreground">
+          {input.withheld.length === 1 ? "One figure is" : `${input.withheld.length} figures are`} held back because the
+          source link is missing from our records. A number without a source is not shown or ranked here.
+        </p>
+      )}
       {input.emerging.length > 0 && (
         <p className="mt-10 max-w-2xl text-sm text-muted">
           Not ranked yet, because too little is disclosed to compare: {input.emerging.map((e) => e.name).join(", ")}.

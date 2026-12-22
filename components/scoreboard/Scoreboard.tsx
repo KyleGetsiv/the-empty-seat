@@ -74,14 +74,23 @@ function CellBody({
   isLeader,
   stale,
   note,
+  withheld,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
   stale: boolean;
   note: string | null;
+  withheld: boolean;
 }) {
   if (cell.value === null) {
-    return <span className="whitespace-nowrap text-sm text-muted">Not disclosed</span>;
+    // "Not disclosed" would be untrue for a figure we hold but cannot source.
+    return withheld ? (
+      <Tooltip content="A figure is on file for this cell, but its source link is missing, so it is not shown or ranked until the source is added.">
+        <span className="cursor-help whitespace-nowrap border-b border-dotted border-muted text-sm text-muted">Withheld: no source on file</span>
+      </Tooltip>
+    ) : (
+      <span className="whitespace-nowrap text-sm text-muted">Not disclosed</span>
+    );
   }
   const tier = cell.tier ? TIER_LABEL[cell.tier] : null;
   return (
@@ -128,14 +137,25 @@ export interface ScoreboardProps {
   // "slug:measure" keys of cells to mark as possibly out of date. The page
   // decides which; this component has no clock.
   staleCells?: readonly string[];
+  // "slug:measure" keys of cells whose figure is held back for lack of a
+  // source. They render as withheld, not as "Not disclosed".
+  withheldCells?: readonly string[];
   // A short note under a cell's figure, by operator slug then measure.
   cellNotes?: Record<string, Partial<Record<Measure, string>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
   measureLabels?: Partial<Record<Measure, { label: string; note: string; explain?: string }>>;
 }
 
-export function Scoreboard({ data, caption, staleCells = [], cellNotes = {}, measureLabels = {} }: ScoreboardProps) {
+export function Scoreboard({
+  data,
+  caption,
+  staleCells = [],
+  withheldCells = [],
+  cellNotes = {},
+  measureLabels = {},
+}: ScoreboardProps) {
   const stale = new Set(staleCells);
+  const withheld = new Set(withheldCells);
   const lastRow = data.rows.length - 1;
   // The overall leader's column gets a thick accent border on all four sides,
   // built from per-cell borders so it survives the sideways scroll.
@@ -201,6 +221,7 @@ export function Scoreboard({ data, caption, staleCells = [], cellNotes = {}, mea
                     cell={c.cell}
                     isLeader={c.isLeader}
                     stale={stale.has(`${c.slug}:${row.measure}`)}
+                    withheld={withheld.has(`${c.slug}:${row.measure}`)}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                   />
                 </td>

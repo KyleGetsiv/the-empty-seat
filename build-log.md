@@ -722,6 +722,12 @@ it "Pending at CPUC" for 25 of those days.
   tier `buildScoreboard` bars from leading a row. The chip therefore reads
   "Community" for an analyst estimate, which is imprecise; no seeded
   snapshot is 'estimated' today. Revisit if one appears.
+- A snapshot with no source is withheld, not shown: `source_id` is
+  nullable and the admin form accepts an empty source, so an unsourced
+  figure could otherwise be ranked as a disclosed fact. Codex's review
+  found it. The cell reads "Withheld: no source on file", because "Not
+  disclosed" would be untrue of a number we hold, and the page counts the
+  withheld figures in a sentence.
 - The component stays free of a clock and of data access: the page passes
   which cells are stale. Carried over from the unmerged Codex scoreboard
   build: the labeled, focusable scroll region and the sideways-scroll hint.

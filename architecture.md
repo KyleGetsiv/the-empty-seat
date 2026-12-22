@@ -310,7 +310,10 @@ cascade to a child dynamic route (4.6a).
   throws), `isStale()` / `staleCellKeys()` (over 120 days, reference date
   passed in) and `asOfRange()`. `RANKED_PROGRAMS` and `EMERGING_PROGRAMS`
   are the launch set by program slug. `getScoreboardLiveInput()` is the
-  only database read. One tier per snapshot row, so an operator's four
+  only database read. A snapshot with no usable source URL is withheld
+  (`hasUsableSource`, `withheldMeasures`): its figures are not shown or
+  ranked, and the cell reads "Withheld: no source on file". One tier per
+  snapshot row, so an operator's four
   cells share a tier: a known limit until figures carry their own tier.
 - **scoreboard.ts (bake-off A, 2026-12-22):** `buildScoreboard()`, pure.
   Row leader is the highest eligible value (null never leads and is never
@@ -633,6 +636,10 @@ cascade to a child dynamic route (4.6a).
   quarter overdue. scraper-health now asks CPUC (HEAD per missing quarter)
   and says INGEST FAILING at once when the zip is live, and a query error is
   an error-level message and a 500.
+- OPEN (lane 1): `competitor_snapshots.source_id` is nullable and
+  `/admin/snapshots/new` accepts an empty source. The scoreboard withholds
+  such rows, but `/landscape` still shows them. Either require a source in
+  the form and backfill, or apply the same rule on `/landscape`.
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage

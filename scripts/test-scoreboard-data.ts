@@ -7,12 +7,14 @@ import { strict as assert } from "assert";
 import {
   asOfRange,
   EMERGING_PROGRAMS,
+  hasUsableSource,
   isStale,
   programsToScoreboardInput,
   RANKED_PROGRAMS,
   snapshotToCells,
   staleCellKeys,
   tierForQuality,
+  withheldMeasures,
   type ProgramForScoreboard,
   type SnapshotForScoreboard,
 } from "@/lib/scoreboard-data";
@@ -63,8 +65,6 @@ test("2. columns map to measures, and a null column is a null cell, never zero",
   assert.equal(cells.driverless_miles.value, 1000);
   // A disclosed zero stays a zero with its date and source.
   assert.deepEqual(cells.paid_rides, { value: 0, asOf: "2026-08-15", tier: "company_disclosed", sourceUrl: "https://example.com/source" });
-  // No source row: the figure stays, the link is absent.
-  assert.equal(snapshotToCells(snap({ source_url: null })).fleet_size.sourceUrl, null);
 });
 
 test("3. only the six ranked slugs become columns; emerging are separate; unknown is ignored", () => {
@@ -130,6 +130,29 @@ test("7. the as-of range comes from the disclosed cells", () => {
   ]);
   assert.deepEqual(asOfRange(input.ranked), { oldest: "2026-05-18", newest: "2026-08-12" });
   assert.equal(asOfRange(programsToScoreboardInput([program("zoox", null)]).ranked), null);
+});
+
+test("8. a figure from an unsourced snapshot is withheld: not shown, not ranked, and reported", () => {
+  for (const source_url of [null, "", "   ", "see press release", "ftp://example.com/x"]) {
+    const s = snap({ source_url, vehicle_count: 9000 });
+    assert.equal(hasUsableSource(s), false, String(source_url));
+    assert.ok(Object.values(snapshotToCells(s)).every((c) => c.value === null && c.sourceUrl === null), String(source_url));
+  }
+  assert.equal(hasUsableSource(snap({ source_url: " https://example.com/a " })), true);
+  assert.equal(snapshotToCells(snap({ source_url: " https://example.com/a " })).fleet_size.sourceUrl, "https://example.com/a");
+  const input = programsToScoreboardInput([
+    // The largest fleet figure, but unsourced: it must not lead.
+    program("zoox", snap({ source_url: null, vehicle_count: 9000, weekly_rides: null })),
+    program("weride", snap({ vehicle_count: 2200 })),
+  ]);
+  assert.deepEqual(input.withheld, ["zoox:fleet_size", "zoox:cities_live", "zoox:driverless_miles"]);
+  const board = buildScoreboard(input.ranked);
+  assert.deepEqual(board.rows.find((r) => r.measure === "fleet_size")!.leaders, ["weride"]);
+  assert.equal(board.columns.find((c) => c.slug === "zoox")!.disclosedCount, 0);
+  // Withheld cells have no date, so they are neither stale nor in the range.
+  assert.deepEqual(staleCellKeys(input.ranked, "2030-01-01").filter((k) => k.startsWith("zoox")), []);
+  assert.deepEqual(withheldMeasures(snap()), []);
+  assert.deepEqual(withheldMeasures(null), []);
 });
 
 test("supervision is carried for the miles-row note", () => {

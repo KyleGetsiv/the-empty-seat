@@ -63,20 +63,40 @@ const COLUMN_FOR_MEASURE: Record<Measure, keyof Pick<SnapshotForScoreboard, "veh
 
 const NOT_DISCLOSED: ScoreboardCell = { value: null, asOf: null, tier: null, sourceUrl: null };
 
+// A snapshot may be shown only if it names where its figures come from.
+// source_id is nullable on competitor_snapshots and the admin form accepts an
+// empty source, so an unsourced row can exist; it must not be presented as a
+// disclosed fact or decide a row leader (Codex review, pull request 15).
+export function hasUsableSource(snapshot: SnapshotForScoreboard): boolean {
+  return /^https?:\/\/\S+$/i.test((snapshot.source_url ?? "").trim());
+}
+
 // One tier per snapshot: disclosure_quality is recorded per row, so all four
 // cells of an operator share it. A null column is not disclosed; it does not
-// borrow the row's date, tier or source.
+// borrow the row's date, tier or source. A figure from an unsourced snapshot
+// is withheld: the cell is empty, and withheldMeasures() says which.
 export function snapshotToCells(snapshot: SnapshotForScoreboard | null): Record<Measure, ScoreboardCell> {
   const cells = {} as Record<Measure, ScoreboardCell>;
   const tier = snapshot ? tierForQuality(snapshot.disclosure_quality) : null;
+  const sourced = snapshot ? hasUsableSource(snapshot) : false;
   for (const measure of MEASURES) {
     const value = snapshot ? snapshot[COLUMN_FOR_MEASURE[measure]] : null;
     cells[measure] =
-      snapshot && value !== null && value !== undefined
-        ? { value, asOf: snapshot.snapshot_date, tier, sourceUrl: snapshot.source_url }
+      snapshot && sourced && value !== null && value !== undefined
+        ? { value, asOf: snapshot.snapshot_date, tier, sourceUrl: snapshot.source_url!.trim() }
         : { ...NOT_DISCLOSED };
   }
   return cells;
+}
+
+// Measures a snapshot holds a figure for but that are withheld because the
+// snapshot has no usable source. Empty for a sourced or missing snapshot.
+export function withheldMeasures(snapshot: SnapshotForScoreboard | null): Measure[] {
+  if (!snapshot || hasUsableSource(snapshot)) return [];
+  return MEASURES.filter((m) => {
+    const v = snapshot[COLUMN_FOR_MEASURE[m]];
+    return v !== null && v !== undefined;
+  });
 }
 
 export interface ScoreboardLiveInput {
@@ -87,6 +107,9 @@ export interface ScoreboardLiveInput {
   // Ranked or emerging slugs the database has no program row for. Logged by
   // the caller; never invented.
   missing: string[];
+  // "slug:measure" keys of figures that exist but are held back because
+  // their snapshot has no source on file.
+  withheld: string[];
 }
 
 export function programsToScoreboardInput(programs: readonly ProgramForScoreboard[]): ScoreboardLiveInput {
@@ -95,6 +118,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
   const emerging: { slug: string; name: string }[] = [];
   const supervision: Record<string, Supervision | null> = {};
   const missing: string[] = [];
+  const withheld: string[] = [];
 
   for (const slug of RANKED_PROGRAMS) {
     const p = bySlug.get(slug);
@@ -103,6 +127,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
       continue;
     }
     ranked.push({ slug, name: p.display_name, cells: snapshotToCells(p.snapshot) });
+    for (const m of withheldMeasures(p.snapshot)) withheld.push(`${slug}:${m}`);
     supervision[slug] = p.snapshot?.supervision ?? null;
   }
   for (const slug of EMERGING_PROGRAMS) {
@@ -113,7 +138,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing };
+  return { ranked, emerging, supervision, missing, withheld };
 }
 
 function dayNumber(iso: string): number {
@@ -197,6 +222,9 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
   const input = programsToScoreboardInput(
     (programs.data ?? []).map((p) => ({ slug: p.slug, display_name: p.display_name, snapshot: latest.get(p.id) ?? null })),
   );
+  if (input.withheld.length > 0) {
+    console.warn(`[scoreboard] figures withheld, snapshot has no source: ${input.withheld.join(", ")}`);
+  }
   if (input.missing.length > 0) {
     console.warn(`[scoreboard] no operator_programs row for: ${input.missing.join(", ")}`);
   }
