@@ -857,3 +857,18 @@ Plan: `plans/lane-5-heartbeat-health-inbox.md`, part C.
   reachable without rendering the page that holds its form.
 - Checked: decision logic by tests; layout on a fixture; signed-out
   redirect. Not checked: anything against a database.
+
+## Schema 0016: approve a proposal in one transaction (2026-12-22, Claude build)
+
+Plan: `plans/schema-0016-approve-proposal.md`. Came from Codex's review of
+the review inbox (pull request 20): claiming a proposal, writing the figure
+and recording the link as three statements could strand a proposal as
+approved with nothing published.
+
+- One function, no table changes. The company and source are read from the
+  proposal row inside the function, so the caller cannot supply them.
+- Tested on a local Postgres 16 with migrations 0001 to 0015 and the seed:
+  the test file fails before the migration, passes after, leaves no rows,
+  and the migration applies twice cleanly. Three mutations (no company
+  check, no timestamp check, no pending check) each fail the matching test.
+- `lib/supabase/types.ts` extended by hand again (same open debt as 0014).
