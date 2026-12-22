@@ -49,13 +49,14 @@ jobs:
     # reference rows if the database is empty, then run the tests. Doing it in
     # one job means the tests always see the schema this pull request proposes
     # (two separate workflows raced: Codex review, pull request 3).
-    # Runs are serialized so two pull requests cannot migrate staging at once.
+    # Not serialized with a concurrency group: GitHub keeps one waiting run
+    # per group and cancels the rest, so with four pull requests open this
+    # required check came back "cancelled" (2026-12-22). It is safe without
+    # one because of the rule in AGENTS.md that only one migration pull
+    # request is open at a time: every other run applies nothing new.
     name: Database tests (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: staging-database
-      cancel-in-progress: false
     env:
       STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
@@ -84,14 +85,23 @@ jobs:
         run: supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
 
       - name: Seed reference rows if empty
+        # One transaction under an advisory lock: two jobs that both find the
+        # table empty after a staging reset would otherwise both insert, and
+        # the second would fail on the unique slug (Codex review, pull
+        # request 10). The lock is released at commit.
         run: |
-          count=$(psql "$STAGING_DB_URL" -At -c "select count(*) from public.companies")
-          if [ "$count" = "0" ]; then
-            echo "companies is empty: loading supabase/seed.sql"
-            psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
-          else
-            echo "companies has $count rows: seed skipped"
-          fi
+          psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          select pg_advisory_xact_lock(20261222);
+          select count(*) = 0 as is_empty from public.companies \gset
+          \if :is_empty
+            \echo companies is empty: loading supabase/seed.sql
+            \i supabase/seed.sql
+          \else
+            \echo companies already has rows: seed skipped
+          \endif
+          commit;
+          SQL
 
       - uses: actions/setup-node@v4
         with:
