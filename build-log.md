@@ -578,3 +578,33 @@ it "Pending at CPUC" for 25 of those days.
 - Accuracy pass (architecture.md, Security-relevant integration rows): the
   GitHub Actions row now lists the staging secrets; no other drift found
   in that table.
+
+## Bake-off A, Claude build: scoreboard logic, component, preview (2026-12-22)
+
+- Built: `lib/scoreboard.ts`, `lib/scoreboard-fixture.ts`,
+  `components/scoreboard/Scoreboard.tsx`,
+  `app/(public)/preview/scoreboard/page.tsx`, `scripts/test-scoreboard.ts`
+  (10 cases, one per acceptance test). Test-file floor 13 to 14. Built by
+  Claude Fable 5.2, which also wrote the plan file.
+- Leaders are computed per measure first, then operators are ranked, then
+  rows are emitted in rank order, so a cell's leader flag and its column
+  position come from one pass and cannot disagree.
+- A disclosed 0 leads a row nobody else disclosed. That follows from "null
+  is not zero" and is tested; whether a lone 0 deserves bold is a design
+  question for the real-data workstream.
+- A value with a null tier is eligible to lead (the plan excludes only
+  community-tracked) but does not count toward `disclosedCount`. Real data
+  should never have a value without a tier; a data invariant should enforce
+  that when the scoreboard is wired up.
+- The leader column's border uses side-specific color classes
+  (`border-x-accent`). A plain `border-accent` lost to the row's
+  `border-border` rule and the sides rendered gray; seen in a local
+  screenshot, not caught by typecheck, lint or tests.
+- The caption is real but `sr-only`: a visible caption is clipped when the
+  table scrolls sideways on a phone, and the page already introduces it.
+- The preview route 404s in production by reading `VERCEL_ENV` at render.
+- Verified: typecheck, lint, 14 test files; rendered locally with
+  `next dev` and checked by screenshot at 1280px and 390px wide. Sticky
+  measure column on a real phone not checked.
+- Accuracy pass (architecture.md, Public routes): the listed public routes
+  exist under `app/(public)`; added the preview route; no other drift.

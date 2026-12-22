@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: setup (staging database, CI database job)
+Module: bake-off A (scoreboard, Claude build)
 Date: 2026-12-22
-Commit: setup work
+Commit: bake-off A work
 
 ---
 
@@ -75,6 +75,7 @@ mutations.
 | /landscape | intro, OperatorTable, SupervisionStrip, regulatory section (CpucComparisonChart + Tesla sidebar), US OperatorMap, China/export + world map, methodology | operator_programs, roles, competitor_snapshots, ride_estimates, cities, site_content |
 | /earnings (4.6a, 4.6b) | intro, derived corpus strip, DisclosurePosture matrix, filterable timeline grouped by fiscal period, extraction methodology section | earnings_events, approved waymo_mentions, site_content |
 | /earnings/[slug] (4.6a) | permalink: statements and table figures under separate headings, provenance block (source, model, chunks, review state). generateStaticParams over every event; 404 on unknown or colliding slug | earnings_events, approved waymo_mentions |
+| /preview/scoreboard (bake-off A) | Scoreboard on fixture data under a "Fixture data, not real operators" banner; `notFound()` when `VERCEL_ENV` is `production`, noindex. For judging layout on a Vercel preview; delete once the scoreboard reads real data | lib/scoreboard-fixture.ts, no database |
 
 Not yet built: /unit-economics, /financials, /safety, /outlook.
 
@@ -163,6 +164,16 @@ cascade to a child dynamic route (4.6a).
   a metric-type mention with no number cannot be approved until a value is
   entered or the opt-out is ticked. The server action arrives as a prop, so
   the card is still a form post.
+
+### components/scoreboard/ (bake-off A, 2026-12-22)
+
+- **Scoreboard:** server component rendering `buildScoreboard()` output as
+  a real table: operators as columns, the four measures as rows, row
+  leaders bold, the overall leader's column in a 4px accent border, "Not
+  disclosed" for null cells, a tier chip (Tooltip), as-of date and source
+  link per disclosed cell, "N of 4 disclosed" per column. Scrolls sideways
+  on narrow screens with the measure column sticky. Rendered only by the
+  fixture preview page so far; NOT on the homepage or in the nav.
 
 ### components/landscape/ (3.3)
 
@@ -272,6 +283,14 @@ cascade to a child dynamic route (4.6a).
   submissions API for `EDGAR_FILERS`; 10-K, 10-Q, 8-K item 2.02 only;
   dedupes on accession_number; primary doc plus EX-99.1 to Storage;
   creates sources and 'pending' events. Needs SCRAPER_USER_AGENT.
+- **scoreboard.ts (bake-off A, 2026-12-22):** `buildScoreboard()`, pure.
+  Row leader is the highest eligible value (null never leads and is never
+  zero; community-tracked values are shown but cannot lead; ties make every
+  tied operator a leader). Columns order by rows led, then paid rides, then
+  name; the first column is the overall leader only if it leads a row. No
+  blended score. **scoreboard-fixture.ts:** six invented operators for the
+  preview, never real names or figures. Spec:
+  `plans/bakeoff-a-scoreboard.md`.
 - **scrapers/transcripts.ts (4.3):** `runTranscriptScrape({fromYear?})`
   discovers Motley Fool transcripts via their monthly sitemaps, parses
   current and pre-2025 layouts to speaker turns, writes page.html plus
