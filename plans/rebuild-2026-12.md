@@ -35,7 +35,7 @@ After launch, in order: remaining earnings companies; the Waymo implied standalo
 
 ## Order of work
 
-1. **Setup.** This file, `AGENTS.md`, CI. Then the job heartbeat (`job_runs`), a watchdog and `/admin/health`, because the project went stale twice from silent failures.
+1. **Setup.** This file, `AGENTS.md`, CI. A staging database, with `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_ANON_KEY` set as GitHub Actions secrets so the RLS test runs on every pull request; this must exist before the schema lane starts. Then the job heartbeat (`job_runs`), a watchdog and `/admin/health`, because the project went stale twice from silent failures.
 2. **Bake-off.** Claude and Codex each build the same two modules from one plan file each: (a) generalize `waymo_mentions` into `earnings_mentions` with a speaker company and a subject operator, and extract one Tesla call through the existing `verifyQuote` path; (b) one operator profile page reading from the new tables. Fewer rework rounds wins; ties go to fewer serious review findings, then wall-clock time. The result decides the primary builder.
 3. **Schema lane, serial.** `earnings_mentions`, effective-dated `operator_city_status`, source tiers on metrics, `source_documents`, `proposed_changes`, `job_runs`.
 4. **Feature lanes, parallel.** Scoreboard; operator profiles; earnings extraction for eight companies; Texas DMV and CA DMV ingestion; watchdog, health page and inbox.
