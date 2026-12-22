@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: fix(2.2) (CPUC parser for renamed files; scraper-health honesty)
-Date: 2026-10-01
-Commit: fix(2.2) work
+Module: 4.13 code (Alphabet IR transcript parser and manual ingest; ingest not yet run)
+Date: 2026-12-22
+Commit: 4.13 work
 
 ---
 
@@ -276,6 +276,17 @@ cascade to a child dynamic route (4.6a).
   discovers Motley Fool transcripts via their monthly sitemaps, parses
   current and pre-2025 layouts to speaker turns, writes page.html plus
   turns.json and 'pending' events; a 429 or blocked page aborts the run.
+- **scrapers/transcripts-ir.ts (4.13):** parser and ingest for Alphabet
+  Investor Relations event pages, for the quarters Motley Fool never
+  publishes (Q3 2024, Q1 2025, Q2 2026). Not a scraper: abc.xyz answers
+  non-browser requests with a Cloudflare challenge and we do not work around
+  it, so a person saves the page from a browser and
+  `scripts/ingest-ir-transcript.ts --file ... --url ... --period ... --date ...
+  [--write]` reads that file. Writes the same `SpeakerTurn[]` at the same
+  Storage keys as the Fool parser, so extraction, the source viewer and the
+  public pages need no change. `checkIrIngest` refuses the wrong quarter, the
+  wrong URL, a challenge page or a short parse before anything is stored.
+  `textOf` in `transcripts.ts` is exported for it.
 - **extraction/ (4.4, 4.5):** `schema.ts` (zod contract, version, model,
   prices); `text.ts` (document to labelled passages `p{i}`/`t{i}`, table
   rows prefixed with caption and header, relevance filter plus one
@@ -354,7 +365,7 @@ cascade to a child dynamic route (4.6a).
 | Slack | live (prod) | SLACK_WEBHOOK_URL | production channel in Vercel; dev URL retained in .env.local |
 | Anthropic API | live (4.4) | ANTHROPIC_API_KEY, EXTRACTION_MODEL (optional), EXTRACTION_PRICE_IN/OUT (optional) | `@anthropic-ai/sdk`, tool-use extraction, default `claude-sonnet-5` |
 | Vercel Cron | live | CRON_SECRET, SCRAPER_USER_AGENT (fix(2.2), for scraper-health's HEAD to CPUC) | scraper-health daily; rotated in 1.6 |
-| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation |
+| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation. `ci.yml` (2026-12-22) runs on every pull request and on pushes to main: typecheck, lint, `npm test` (every `scripts/test-*.ts` that needs no database, with a floor on the file count), plus a database job that runs `scripts/test-rls.ts` against staging once `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_ANON_KEY` exist, and warns until then |
 | GitHub API | live (4.5; token set 2026-09-30) | GITHUB_DISPATCH_TOKEN, GITHUB_REPO, GITHUB_DISPATCH_REF | admin reprocess button dispatches extract-earnings.yml for one event; fine-grained PAT with Actions read and write |
 | SEC EDGAR | live (4.2) | SCRAPER_USER_AGENT | data.sec.gov submissions API + Archives; fair-use headers; Alphabet CIK 0001652044 |
 
@@ -573,6 +584,12 @@ cascade to a child dynamic route (4.6a).
   Q2 2026: no transcript listed in sitemaps 2026-07, 2026-08" every week
   (also Q3 2024, Q1 2025). The 16-green-no-op pattern again; already scoped
   as 4.13 (the call from Alphabet IR).
+  Update 2026-12-22: the 4.13 parser and manual ingest are merged
+  (`transcripts-ir.ts`), written 2026-10-01 and left uncommitted until the
+  December rebuild. STILL OPEN: no IR page has been ingested. The owner
+  saves each of the three event pages from a browser, then the ingest and
+  extraction run; until then those three calls are absent from `/earnings`,
+  and the weekly "no transcript listed" log line continues.
 - OK: scrape-edgar green on 42 runs, 26 filings known, nothing new (next
   Alphabet filing late October). Review queue: 0 pending mentions across 33
   events.

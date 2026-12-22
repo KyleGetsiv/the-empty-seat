@@ -511,3 +511,36 @@ it "Pending at CPUC" for 25 of those days.
   first green scheduled Actions run is the next Monday after the push.
 - Accuracy pass (architecture.md Routes, admin table): every listed admin
   route exists; no drift.
+
+## 4.13 code: Alphabet IR transcript parser and manual ingest (written 2026-10-01, merged 2026-12-22)
+
+- Built: `lib/scrapers/transcripts-ir.ts` (parser, `checkIrIngest`,
+  `ingestIrTranscript`), `scripts/ingest-ir-transcript.ts` (check-only by
+  default, `--write` to store), `scripts/test-ir-transcript-parser.ts` (11
+  cases over three real page layouts, trimmed to fixtures). `textOf` in
+  `transcripts.ts` exported for reuse.
+- The recorded decision on dev plan v3 open decision 8 (recurring IR
+  fallback): a parser plus a manual ingest, not a scraper. abc.xyz's
+  robots.txt allows every path, but the site returns a Cloudflare challenge
+  (HTTP 403) to a non-browser request (checked 2026-10-01 with our user
+  agent). We do not send a browser user agent to get past it. Fool has now
+  skipped 3 of 10 calls, which justified a parser; the block ruled out a
+  scraper.
+- U+2011 (non-breaking hyphen) is folded to an ordinary hyphen in the
+  parsed turns only. IR typesets compound words with it (170 in the Q2 2026
+  transcript); left in, a model quoting with an ordinary hyphen fails
+  `verifyQuote` and the quote is dropped. `page.html` keeps the original
+  bytes.
+- Speaker labels are reduced to bare names ("Sundar Pichai, CEO, Alphabet
+  and Google:" becomes "Sundar Pichai") so one person is one speaker across
+  Fool-sourced and IR-sourced calls.
+- This sat uncommitted in a Google Drive working tree from 2026-10-01 to
+  2026-12-22. It was recovered byte for byte onto `rescue/q2-2026`, then
+  cherry-picked here. Nothing was changed except the test-file floor in
+  `scripts/run-tests.mjs` (12 to 13).
+- Not done: no page has been ingested and no extraction run. Verified:
+  typecheck, lint, and all 13 test files pass on a Linux install.
+- Accuracy pass (architecture.md, External integrations, GitHub Actions
+  row): the four scheduled workflows listed exist with the schedules given.
+  Drift fixed: the row did not list `ci.yml`, added in the setup pull
+  request the same day; added below.

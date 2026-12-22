@@ -107,8 +107,9 @@ export interface SpeakerTurn {
   index: number;
 }
 
-// Strips tags and decodes the handful of entities that matter.
-function textOf(html: string): string {
+// Strips tags and decodes the handful of entities that matter. Exported for
+// the IR parser (transcripts-ir.ts, 4.13).
+export function textOf(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
