@@ -36,9 +36,9 @@ After launch, in order: remaining earnings companies; the Waymo implied standalo
 ## Order of work
 
 1. **Setup.** This file, `AGENTS.md`, CI. A staging database, with `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_ANON_KEY` set as GitHub Actions secrets so the RLS test runs on every pull request; this must exist before the schema lane starts. Then the job heartbeat (`job_runs`), a watchdog and `/admin/health`, because the project went stale twice from silent failures.
-2. **Bake-off.** Claude and Codex each build the same two modules from one plan file each: (a) generalize `waymo_mentions` into `earnings_mentions` with a speaker company and a subject operator, and extract one Tesla call through the existing `verifyQuote` path; (b) one operator profile page reading from the new tables. Fewer rework rounds wins; ties go to fewer serious review findings, then wall-clock time. The result decides the primary builder.
-3. **Schema lane, serial.** `earnings_mentions`, effective-dated `operator_city_status`, source tiers on metrics, `source_documents`, `proposed_changes`, `job_runs`.
-4. **Feature lanes, parallel.** Scoreboard; operator profiles; earnings extraction for eight companies; Texas DMV and CA DMV ingestion; watchdog, health page and inbox.
+2. **Bake-off.** Done 2026-12-22, a tie; see `plans/bakeoff-rules.md` and `build-log.md`. Codex builds backend lanes, Claude builds front-end lanes and writes plan files.
+3. **Schema lane, serial.** Done 2026-12-22 as migrations 0014 and 0015, in a smaller additive form the owner approved: `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`, `proposed_changes`, `job_runs`. Applied to staging and production.
+4. **Feature lanes, parallel.** Each has a plan file: `lane-1-scoreboard-live.md`, `lane-2-operator-profiles.md`, `lane-3-earnings-eight-companies.md`, `lane-4-regulator-data.md`, `lane-5-heartbeat-health-inbox.md`, and `lane-6-data-refresh.md` (added 2026-12-22: the snapshots behind the scoreboard date from August and must be refreshed through review before launch). Codex builds the backend lanes and Claude the front-end lanes, per the bake-off.
 5. **Then** fleet comparison, city pages, two-model verification of mentions.
 6. **Hardening and content freeze** two days before launch.
 
