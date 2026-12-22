@@ -35,6 +35,30 @@ const TIER_LABEL: Record<SourceTier, { short: string; explain: string }> = {
   },
 };
 
+function MeasureHeading({
+  measure,
+  override,
+}: {
+  measure: Measure;
+  override?: { label: string; note: string; explain?: string };
+}) {
+  const { label, note } = override ?? MEASURE_LABEL[measure];
+  return (
+    <>
+      <span className="block text-foreground">
+        {override?.explain ? (
+          <Tooltip content={override.explain}>
+            <span className="cursor-help border-b border-dotted border-muted">{label}</span>
+          </Tooltip>
+        ) : (
+          label
+        )}
+      </span>
+      <span className="block text-xs text-muted">{note}</span>
+    </>
+  );
+}
+
 function formatValue(value: number): string {
   return value.toLocaleString("en-US");
 }
@@ -45,9 +69,30 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-function CellBody({ cell, isLeader }: { cell: ScoreboardCell; isLeader: boolean }) {
+function CellBody({
+  cell,
+  isLeader,
+  stale,
+  note,
+  withheld,
+  dateLabel,
+}: {
+  cell: ScoreboardCell;
+  isLeader: boolean;
+  stale: boolean;
+  note: string | null;
+  withheld: boolean;
+  dateLabel: DateLabel;
+}) {
   if (cell.value === null) {
-    return <span className="whitespace-nowrap text-sm text-muted">Not disclosed</span>;
+    // "Not disclosed" would be untrue for a figure we hold but cannot source.
+    return withheld ? (
+      <Tooltip content="A figure is on file for this cell, but its source link is missing, so it is not shown or ranked until the source is added.">
+        <span className="cursor-help whitespace-nowrap border-b border-dotted border-muted text-sm text-muted">Withheld: no source on file</span>
+      </Tooltip>
+    ) : (
+      <span className="whitespace-nowrap text-sm text-muted">Not disclosed</span>
+    );
   }
   const tier = cell.tier ? TIER_LABEL[cell.tier] : null;
   return (
@@ -69,18 +114,74 @@ function CellBody({ cell, isLeader }: { cell: ScoreboardCell; isLeader: boolean 
             </span>
           </Tooltip>
         )}
-        {cell.asOf && <span>as of {formatDate(cell.asOf)}</span>}
+        {cell.asOf &&
+          (dateLabel.explain ? (
+            <Tooltip content={dateLabel.explain}>
+              <span className="cursor-help border-b border-dotted border-muted">
+                {dateLabel.prefix} {formatDate(cell.asOf)}
+              </span>
+            </Tooltip>
+          ) : (
+            <span>
+              {dateLabel.prefix} {formatDate(cell.asOf)}
+            </span>
+          ))}
         {cell.sourceUrl && (
           <a href={cell.sourceUrl} className="underline underline-offset-2 hover:text-accent" rel="noopener noreferrer">
             source
           </a>
         )}
       </span>
+      {stale && (
+        <span className="text-xs text-foreground">
+          <Tooltip content="This figure was recorded more than four months ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
+            <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
+          </Tooltip>
+        </span>
+      )}
+      {note && <span className="text-xs text-muted">{note}</span>}
     </div>
   );
 }
 
-export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: string }) {
+// What the date beside a figure means. "as of" claims the figure describes
+// that date; a page that only knows when a figure was entered must say so.
+export interface DateLabel {
+  prefix: string;
+  explain?: string;
+}
+
+const AS_OF: DateLabel = { prefix: "as of" };
+
+export interface ScoreboardProps {
+  data: ScoreboardData;
+  caption: string;
+  // "slug:measure" keys of cells to mark as possibly out of date. The page
+  // decides which; this component has no clock.
+  staleCells?: readonly string[];
+  // "slug:measure" keys of cells whose figure is held back for lack of a
+  // source. They render as withheld, not as "Not disclosed".
+  withheldCells?: readonly string[];
+  // Defaults to "as of". Pass a different label when the date is not the
+  // figure's own disclosure date.
+  dateLabel?: DateLabel;
+  // A short note under a cell's figure, by operator slug then measure.
+  cellNotes?: Record<string, Partial<Record<Measure, string>>>;
+  // Replaces a row's label and sub-label, with an optional explanation.
+  measureLabels?: Partial<Record<Measure, { label: string; note: string; explain?: string }>>;
+}
+
+export function Scoreboard({
+  data,
+  caption,
+  staleCells = [],
+  withheldCells = [],
+  dateLabel = AS_OF,
+  cellNotes = {},
+  measureLabels = {},
+}: ScoreboardProps) {
+  const stale = new Set(staleCells);
+  const withheld = new Set(withheldCells);
   const lastRow = data.rows.length - 1;
   // The overall leader's column gets a thick accent border on all four sides,
   // built from per-cell borders so it survives the sideways scroll.
@@ -94,7 +195,11 @@ export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: s
   };
 
   return (
-    <div className="overflow-x-auto">
+    <>
+    <p className="mb-2 text-xs text-muted lg:hidden">Scroll sideways to compare all {data.columns.length} operators.</p>
+    {/* A labeled, focusable region, so a keyboard user can scroll the table
+        sideways and a screen reader announces what the scrolling area is. */}
+    <div className="overflow-x-auto focus-visible:outline-accent" role="region" aria-label={caption} tabIndex={0}>
       <table className="w-full min-w-[44rem] border-separate border-spacing-0 text-left">
         {/* Read by screen readers; the page introduces the table for everyone else,
             and a visible caption is cut off when the table scrolls sideways. */}
@@ -128,8 +233,7 @@ export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: s
                 scope="row"
                 className="sticky left-0 z-10 border-t border-t-border bg-background p-3 align-top font-normal"
               >
-                <span className="block text-foreground">{MEASURE_LABEL[row.measure].label}</span>
-                <span className="block text-xs text-muted">{MEASURE_LABEL[row.measure].note}</span>
+                <MeasureHeading measure={row.measure} override={measureLabels[row.measure]} />
               </th>
               {row.cells.map((c, j) => (
                 <td
@@ -139,7 +243,14 @@ export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: s
                     i === lastRow ? "last" : "body",
                   )}`}
                 >
-                  <CellBody cell={c.cell} isLeader={c.isLeader} />
+                  <CellBody
+                    cell={c.cell}
+                    isLeader={c.isLeader}
+                    stale={stale.has(`${c.slug}:${row.measure}`)}
+                    withheld={withheld.has(`${c.slug}:${row.measure}`)}
+                    dateLabel={dateLabel}
+                    note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
+                  />
                 </td>
               ))}
             </tr>
@@ -147,5 +258,6 @@ export function Scoreboard({ data, caption }: { data: ScoreboardData; caption: s
         </tbody>
       </table>
     </div>
+    </>
   );
 }

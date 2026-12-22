@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: schema lane, migration 0014
+Module: lane 1, scoreboard on real data
 Date: 2026-12-22
-Commit: 0014 work
+Commit: lane 1 work
 
 ---
 
@@ -89,6 +89,7 @@ mutations.
 | /landscape | intro, OperatorTable, SupervisionStrip, regulatory section (CpucComparisonChart + Tesla sidebar), US OperatorMap, China/export + world map, methodology | operator_programs, roles, competitor_snapshots, ride_estimates, cities, site_content |
 | /earnings (4.6a, 4.6b) | intro, derived corpus strip, DisclosurePosture matrix, filterable timeline grouped by fiscal period, extraction methodology section | earnings_events, approved waymo_mentions, site_content |
 | /earnings/[slug] (4.6a) | permalink: statements and table figures under separate headings, provenance block (source, model, chunks, review state). generateStaticParams over every event; 404 on unknown or colliding slug | earnings_events, approved waymo_mentions |
+| /scoreboard (lane 1, 2026-12-22) | intro with a computed "figures date from X to Y" sentence, Scoreboard for the six ranked programs with stale markers and a supervision note on the miles row, unranked list of emerging programs. NOT the homepage and NOT in the nav until the snapshots are refreshed (lane 6) | latest competitor_snapshots per program, via lib/supabase/public.ts |
 | /preview/scoreboard (bake-off A) | Scoreboard on fixture data under a "Fixture data, not real operators" banner; `notFound()` when `VERCEL_ENV` is `production`, noindex. For judging layout on a Vercel preview; delete once the scoreboard reads real data | lib/scoreboard-fixture.ts, no database |
 
 Not yet built: /unit-economics, /financials, /safety, /outlook.
@@ -186,8 +187,12 @@ cascade to a child dynamic route (4.6a).
   leaders bold, the overall leader's column in a 4px accent border, "Not
   disclosed" for null cells, a tier chip (Tooltip), as-of date and source
   link per disclosed cell, "N of 4 disclosed" per column. Scrolls sideways
-  on narrow screens with the measure column sticky. Rendered only by the
-  fixture preview page so far; NOT on the homepage or in the nav.
+  on narrow screens with the measure column sticky, inside a labeled,
+  keyboard-focusable region with a "scroll sideways" hint. Optional
+  props (lane 1): `staleCells` marks figures as possibly out of date,
+  `cellNotes` adds a line under a figure, `measureLabels` renames a row.
+  Rendered by `/scoreboard` and the fixture preview; NOT on the homepage
+  or in the nav.
 
 ### components/landscape/ (3.3)
 
@@ -297,6 +302,19 @@ cascade to a child dynamic route (4.6a).
   submissions API for `EDGAR_FILERS`; 10-K, 10-Q, 8-K item 2.02 only;
   dedupes on accession_number; primary doc plus EX-99.1 to Storage;
   creates sources and 'pending' events. Needs SCRAPER_USER_AGENT.
+- **scoreboard-data.ts (lane 1, 2026-12-22):** maps the latest
+  `competitor_snapshots` row per program to scoreboard cells
+  (`snapshotToCells`, `programsToScoreboardInput`), with
+  `tierForQuality()` (earnings_disclosed counts as company_disclosed,
+  estimated as community_tracked so it cannot lead; an unknown value
+  throws), `isStale()` / `staleCellKeys()` (over 120 days, reference date
+  passed in) and `asOfRange()`. `RANKED_PROGRAMS` and `EMERGING_PROGRAMS`
+  are the launch set by program slug. `getScoreboardLiveInput()` is the
+  only database read. A snapshot with no usable source URL is withheld
+  (`hasUsableSource`, `withheldMeasures`): its figures are not shown or
+  ranked, and the cell reads "Withheld: no source on file". One tier per
+  snapshot row, so an operator's four
+  cells share a tier: a known limit until figures carry their own tier.
 - **scoreboard.ts (bake-off A, 2026-12-22):** `buildScoreboard()`, pure.
   Row leader is the highest eligible value (null never leads and is never
   zero; community-tracked values are shown but cannot lead; ties make every
@@ -618,6 +636,25 @@ cascade to a child dynamic route (4.6a).
   quarter overdue. scraper-health now asks CPUC (HEAD per missing quarter)
   and says INGEST FAILING at once when the zip is live, and a query error is
   an error-level message and a 500.
+- OPEN (lane 1): `competitor_snapshots.source_id` is nullable and
+  `/admin/snapshots/new` accepts an empty source. The scoreboard withholds
+  such rows, but `/landscape` still shows them. Either require a source in
+  the form and backfill, or apply the same rule on `/landscape`.
+- OPEN (lane 1): the scoreboard's dates are snapshot dates, when a figure
+  was recorded, not when it was disclosed, and are labeled "recorded". A
+  snapshot can carry forward an older disclosure, so staleness is
+  understated. Lane 6 moves the scoreboard to per-figure rows in
+  `disclosed_metrics` with true as-of dates.
+- OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
+  (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
+  days old and states the date range, but it must not become the homepage
+  until `plans/lane-6-data-refresh.md` is done.
+- OPEN (lane 1, owner decision): the locked measure "driverless miles" is
+  stored as `autonomous_miles_cumulative`, each operator's own definition.
+  `/scoreboard` labels the row "Autonomous miles" and notes supervision
+  per cell. Whether to keep that label, or find a true driverless-only
+  figure, is the owner's call (scoreboard measures are on the owner-yes
+  list).
 - OPEN (0014): `waymo_mentions.subject_company_id` is nullable and no
   writer sets it. Extraction must write it for every new mention, then a
   follow-up migration makes it not null. Until then a null means "same as
