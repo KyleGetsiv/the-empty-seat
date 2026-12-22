@@ -579,6 +579,19 @@ it "Pending at CPUC" for 25 of those days.
   GitHub Actions row now lists the staging secrets; no other drift found
   in that table.
 
+## Bake-off B (Codex), publish gate (2026-12-22)
+
+- Added `decidePublish` as a pure decision function. It takes the primary
+  quote verification result as input. Only the offline tests call it.
+- A matching fact can coexist with a conflict. The gate checks the full
+  history before returning `noop` and reports each review reason once in
+  rule order. Checking later dates also catches a backfill that would put
+  a cumulative total above a more recent disclosure.
+- Added `scripts/test-publish-gate.ts` and raised the offline test floor
+  from 13 to 14. Typecheck, lint and all 14 offline test files passed.
+- Accuracy pass for `components/ui/` in `architecture.md` found all nine
+  components in place and confirmed the tooltip behavior. No drift found.
+
 ## Bake-off A, Claude build: scoreboard logic, component, preview (2026-12-22)
 
 - Built: `lib/scoreboard.ts`, `lib/scoreboard-fixture.ts`,
@@ -608,3 +621,33 @@ it "Pending at CPUC" for 25 of those days.
   measure column on a real phone not checked.
 - Accuracy pass (architecture.md, Public routes): the listed public routes
   exist under `app/(public)`; added the preview route; no other drift.
+
+## Bake-off result (2026-12-22)
+
+- Four builds, two per module, from `plans/bakeoff-a-scoreboard.md` and
+  `plans/bakeoff-b-publish-gate.md`. Every build passed CI on its first
+  push and drew no serious (P0 or P1) review finding. Rework rounds: zero
+  for all four. The scoring rules could not separate the tools; the
+  modules were too small and too tightly specified to do so.
+- Outcome, by the owner's choice: the Codex publish gate (pull request 7)
+  and the Claude scoreboard (pull request 8) were merged; pull requests 5
+  and 9 were closed unmerged. This matches the split outcome in
+  `plans/bakeoff-rules.md`: Codex builds backend lanes, Claude builds
+  front-end lanes and writes the plan files.
+- Limits of the comparison: Claude Fable 5.2 wrote both plan files and
+  built the Claude versions, and the same session reviewed the Codex
+  builds after its own were pushed. Codex ran GPT-6.3 Astra at high
+  effort, unattended, and opened its own pull requests.
+- Worth keeping from the unmerged builds: the Claude publish gate treated
+  a non-finite primary value as `value_mismatch` even with no second
+  reading (the merged build returns only `no_second_reading`; the fact
+  still goes to the inbox). The Codex scoreboard wrapped the table in a
+  labeled, keyboard-focusable scroll region and added a "scroll sideways"
+  hint on narrow screens; both are worth adding to the merged component.
+- Process findings from running four pull requests at once: the required
+  database check failed once on a GitHub rate limit while installing the
+  Supabase CLI (now pinned) and was cancelled by its own concurrency
+  group (now removed, with an advisory lock around seeding). Vercel
+  previews build for commits from both tools on the free plan, and sit
+  behind Vercel login, so automated browser checks against previews will
+  need a bypass token.

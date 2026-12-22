@@ -318,6 +318,11 @@ cascade to a child dynamic route (4.6a).
   records usage, writes the drop log, Slack cost line). Zero relevant
   passages = 'extracted', 0 mentions, 0 model calls. Entry
   `scripts/run-extraction.ts`; tests 21/6/9/14 across the four suites.
+- **publish-gate.ts (Bake-off B):** `decidePublish()` checks two model
+  readings, the primary quote verification result, source tier and published
+  history. It returns all review reasons in rule order before considering
+  a duplicate (`noop`) or a new fact (`publish`). Only
+  `scripts/test-publish-gate.ts` calls it. Extraction and promotion are unchanged.
 - **earnings-mentions.ts (4.5, client-safe):** `MENTION_TYPES`,
   `METRIC_PROMOTION` (ride_count -> weekly_rides, city_count ->
   cities_count, fleet_size -> fleet_size), `REVIEW_STATUSES`,
@@ -384,7 +389,7 @@ cascade to a child dynamic route (4.6a).
 | Slack | live (prod) | SLACK_WEBHOOK_URL | production channel in Vercel; dev URL retained in .env.local |
 | Anthropic API | live (4.4) | ANTHROPIC_API_KEY, EXTRACTION_MODEL (optional), EXTRACTION_PRICE_IN/OUT (optional) | `@anthropic-ai/sdk`, tool-use extraction, default `claude-sonnet-5` |
 | Vercel Cron | live | CRON_SECRET, SCRAPER_USER_AGENT (fix(2.2), for scraper-health's HEAD to CPUC) | scraper-health daily; rotated in 1.6 |
-| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation. `ci.yml` (2026-12-22) runs on every pull request and on pushes to main, two jobs. (1) typecheck, lint, `npm test` (every `scripts/test-*.ts` that needs no database, with a floor on the file count). (2) Database tests, serialized: `supabase db push` of the branch's migrations to the staging project `empty-seat-staging`, seed `supabase/seed.sql` if `companies` is empty, then `scripts/test-rls.ts`. Job 2 requires three secrets and fails without them: `STAGING_DB_URL` (session-pooler connection string), `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` (the publishable key). Production is never touched by CI |
+| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation. `ci.yml` (2026-12-22) runs on every pull request and on pushes to main, two jobs. (1) typecheck, lint, `npm test` (every `scripts/test-*.ts` that needs no database, with a floor on the file count). (2) Database tests (not serialized; safe only while the one-open-migration-pull-request rule holds): `supabase db push` of the branch's migrations to the staging project `empty-seat-staging`, seed `supabase/seed.sql` if `companies` is empty, then `scripts/test-rls.ts`. Job 2 requires three secrets and fails without them: `STAGING_DB_URL` (session-pooler connection string), `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` (the publishable key). Production is never touched by CI |
 | GitHub API | live (4.5; token set 2026-09-30) | GITHUB_DISPATCH_TOKEN, GITHUB_REPO, GITHUB_DISPATCH_REF | admin reprocess button dispatches extract-earnings.yml for one event; fine-grained PAT with Actions read and write |
 | SEC EDGAR | live (4.2) | SCRAPER_USER_AGENT | data.sec.gov submissions API + Archives; fair-use headers; Alphabet CIK 0001652044 |
 
@@ -692,7 +697,7 @@ components/                  sections/, charts/, ui/, operations/,
 
 lib/
   cohorts, state-tiers (client-safe), state-fill-layer, disclosed-metrics,
-  site-content, notify, last-updated,
+  site-content, notify, last-updated, publish-gate,
   cpuc-calendar, landscape (server), landscape-types (client-safe),
   earnings-review, earnings-promote, earnings-public (server),
   earnings-mentions, earnings-slug, earnings-types, earnings-table,
@@ -706,7 +711,8 @@ lib/
 public/                      us-states.json (51 features, ~66KB, also the
                              fixture for test-state-tiers)
 supabase/                    migrations/ 0001-0013; seed.sql (6 companies)
-scripts/                     run-scraper-*, run-extraction, test-*, and
+scripts/                     run-scraper-*, run-extraction, run-tests.mjs,
+                             test-* (including test-publish-gate.ts), and
                              idempotent seed-*/update-*/fix-* one-offs
 .github/workflows/           scrape-{cpuc,transcripts} weekly, scrape-edgar
                              daily, extract-earnings hourly
