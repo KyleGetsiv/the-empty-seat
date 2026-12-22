@@ -974,3 +974,7 @@ between the research and the inbox. Codex reviewed it.
   figure, now refresh `/scoreboard` and the profiles at once through
   `lib/revalidate-figures.ts`. They refreshed only `/` or `/landscape`, so
   a correction would have stayed public for up to an hour.
+- Second review round: page fetches no longer follow redirects on their
+  own. Each hop is resolved by hand, so every destination gets its own
+  robots.txt check and its own two-second wait, with at most five hops and
+  https only.

@@ -94,6 +94,26 @@ export function agentToken(userAgent: string): string {
   return userAgent.trim().split(/[\/\s(]/)[0] || "*";
 }
 
+// --- redirects --------------------------------------------------------------
+
+export const MAX_REDIRECTS = 5;
+
+export function isRedirect(status: number): boolean {
+  return [301, 302, 303, 307, 308].includes(status);
+}
+
+// Where a redirect leads, as an absolute URL, or null if the Location
+// header is missing or unusable. Only http(s) destinations count.
+export function nextHop(current: string, location: string | null): string | null {
+  if (!location || location.trim() === "") return null;
+  try {
+    const next = new URL(location.trim(), current);
+    return next.protocol === "https:" || next.protocol === "http:" ? next.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 // --- the quote --------------------------------------------------------------
 
 // Is the candidate's quote in this page? Uses the page-to-text step and the
