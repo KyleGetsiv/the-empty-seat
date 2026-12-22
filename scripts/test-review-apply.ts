@@ -4,7 +4,7 @@
 // Run with: npx tsx scripts/test-review-apply.ts
 
 import { strict as assert } from "assert";
-import { isApplyTable, planApply, reasonText, validateDisclosedMetric, type ApplyContext, type ProposalForApply } from "@/lib/review/apply-plan";
+import { checkQuote, dbRefusalText, isApplyTable, planApply, reasonText, validateDisclosedMetric, type ApplyContext, type ProposalForApply } from "@/lib/review/apply-plan";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -29,9 +29,11 @@ const proposal = (over: Partial<ProposalForApply> = {}): ProposalForApply => ({
   company_id: "co-1",
   source_id: "src-1",
   created_at: "2026-12-20T10:00:00Z",
+  quote_text: "The fleet now numbers 2,500 vehicles.",
+  gate_reasons: ["no_second_reading"],
   ...over,
 });
-const ctx = (over: Partial<ApplyContext> = {}): ApplyContext => ({ today: TODAY, existing: null, target: null, ...over });
+const ctx = (over: Partial<ApplyContext> = {}): ApplyContext => ({ today: TODAY, existing: null, target: null, quote: "verified", ...over });
 const problems = (payload: unknown) => {
   const v = validateDisclosedMetric(payload, TODAY);
   return v.ok ? [] : v.problems;
@@ -81,16 +83,20 @@ test("a payload that is not an object is refused", () => {
 
 // --- planning an approval -------------------------------------------------
 
-test("approving an insert plans one row carrying the proposal's company and source", () => {
+test("approving an insert plans one validated row", () => {
   const plan = planApply(proposal(), good, ctx());
   assert.equal(plan.kind, "insert");
-  assert.deepEqual(plan.kind === "insert" && { c: plan.row.company_id, s: plan.row.source_id, v: plan.row.value }, { c: "co-1", s: "src-1", v: 2500 });
+  assert.equal(plan.kind === "insert" && plan.row.value, 2500);
 });
 
 test("an edit cannot move the figure to another company or source", () => {
+  // The plan carries no company or source at all: the database function
+  // takes both from the proposal row (scripts/test-0016.sql, test 1).
   const plan = planApply(proposal(), { ...good, company_id: "other", source_id: "other", value: 2600 }, ctx());
   assert.equal(plan.kind, "insert");
-  assert.deepEqual(plan.kind === "insert" && [plan.row.company_id, plan.row.source_id, plan.row.value], ["co-1", "src-1", 2600]);
+  const row = plan.kind === "insert" ? (plan.row as unknown as Record<string, unknown>) : {};
+  assert.equal(row.value, 2600);
+  assert.ok(!("company_id" in row) && !("source_id" in row));
 });
 
 // Acceptance: a proposal against a table outside the whitelist is refused.
@@ -127,25 +133,96 @@ test("an update applies when the target is unchanged since the proposal was draf
   const plan = planApply(
     proposal({ operation: "update", target_id: "row-1" }),
     good,
-    ctx({ target: { id: "row-1", updated_at: "2026-12-19T09:00:00Z" } }),
+    ctx({ target: { id: "row-1", updated_at: "2026-12-19T09:00:00Z", company_id: "co-1" } }),
   );
   assert.equal(plan.kind, "update");
   assert.equal(plan.kind === "update" && plan.id, "row-1");
+  assert.equal(plan.kind === "update" && plan.expectedUpdatedAt, "2026-12-19T09:00:00Z");
 });
 
 test("an update is refused when the target changed after the proposal was drafted", () => {
   const plan = planApply(
     proposal({ operation: "update", target_id: "row-1" }),
     good,
-    ctx({ target: { id: "row-1", updated_at: "2026-12-21T09:00:00Z" } }),
+    ctx({ target: { id: "row-1", updated_at: "2026-12-21T09:00:00Z", company_id: "co-1" } }),
   );
   assert.equal(plan.kind, "refuse");
 });
 
 test("an update is refused when its target is gone or is a different row", () => {
   assert.equal(planApply(proposal({ operation: "update", target_id: "row-1" }), good, ctx()).kind, "refuse");
-  assert.equal(planApply(proposal({ operation: "update", target_id: "row-1" }), good, ctx({ target: { id: "row-2", updated_at: "2026-12-01T00:00:00Z" } })).kind, "refuse");
+  assert.equal(planApply(proposal({ operation: "update", target_id: "row-1" }), good, ctx({ target: { id: "row-2", updated_at: "2026-12-01T00:00:00Z", company_id: "co-1" } })).kind, "refuse");
   assert.equal(planApply(proposal({ operation: "update", target_id: null }), good, ctx()).kind, "refuse");
+});
+
+// Codex review, pull request 20.
+test("an update is refused when its target belongs to another company", () => {
+  const plan = planApply(
+    proposal({ operation: "update", target_id: "row-1" }),
+    good,
+    ctx({ target: { id: "row-1", updated_at: "2026-12-19T09:00:00Z", company_id: "co-2" } }),
+  );
+  assert.equal(plan.kind, "refuse");
+  assert.match(plan.kind === "refuse" ? plan.problems[0] : "", /different company/);
+});
+
+// Codex review, pull requests 20 and 21: no approval publishes a figure
+// whose quote is not in its source.
+test("a proposal with no quote is refused, whatever the quote check says", () => {
+  for (const quote_text of [null, "", "   "]) {
+    assert.equal(planApply(proposal({ quote_text }), good, ctx()).kind, "refuse", JSON.stringify(quote_text));
+  }
+});
+
+test("a proposal flagged quote_unverified when drafted is refused even if the check now passes", () => {
+  assert.equal(planApply(proposal({ gate_reasons: ["quote_unverified"] }), good, ctx({ quote: "verified" })).kind, "refuse");
+});
+
+test("an approval is refused when the quote is not confirmed against the stored source", () => {
+  const plan = planApply(proposal(), good, ctx({ quote: { notVerified: "the source document is not on file." } }));
+  assert.equal(plan.kind, "refuse");
+  assert.match(plan.kind === "refuse" ? plan.problems[0] : "", /not on file/);
+});
+
+const norm = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+
+test("checkQuote passes only a quote found word for word in the stored text", () => {
+  const doc = ["Intro paragraph.", "The fleet now numbers 2,500 vehicles across five cities."];
+  assert.equal(checkQuote("The fleet now numbers 2,500 vehicles", doc, norm), "verified");
+  assert.equal(checkQuote("the  fleet now numbers 2,500   vehicles", doc, norm), "verified");
+  assert.notEqual(checkQuote("The fleet now numbers 3,500 vehicles", doc, norm), "verified");
+  assert.notEqual(checkQuote("The fleet now numbers 2,500 vehicles", [], norm), "verified");
+});
+
+test("checkQuote does not verify without a stored document, a quote, or enough of one", () => {
+  assert.notEqual(checkQuote("The fleet now numbers 2,500 vehicles", null, norm), "verified");
+  assert.notEqual(checkQuote(null, ["anything"], norm), "verified");
+  assert.notEqual(checkQuote("", ["anything"], norm), "verified");
+  // "2,500" is in the document, and proves nothing.
+  assert.notEqual(checkQuote("2,500", ["The fleet now numbers 2,500 vehicles."], norm), "verified");
+});
+
+test("the database's refusals have plain words, and an unknown one is shown", () => {
+  assert.match(dbRefusalText({ code: "23505", message: "duplicate key value violates unique constraint" }), /published in the meantime/);
+  for (const code of ["proposal_not_found", "proposal_not_pending", "unsupported_table", "unsupported_operation", "target_changed", "quote_missing", "quote_unverified"]) {
+    assert.ok(!dbRefusalText({ code: "P0001", message: code }).startsWith("The database refused"), code);
+  }
+  assert.match(dbRefusalText({ code: "P0001", message: "something_new" }), /something_new/);
+});
+
+test("every refusal the database function can raise is translated", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const sql = require("fs").readFileSync("supabase/migrations/0017_approve_requires_quote.sql", "utf8") as string;
+  const raised = [...sql.matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]);
+  assert.ok(raised.length >= 7);
+  for (const code of raised) assert.ok(!dbRefusalText({ code: "P0001", message: code }).startsWith("The database refused"), code);
+});
+
+test("the approval writes through the one database function and nothing else", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = require("fs").readFileSync("lib/review/inbox.ts", "utf8") as string;
+  assert.ok(src.includes('.rpc("approve_proposed_metric"'));
+  assert.ok(!/from\("disclosed_metrics"\)\s*\.(insert|update|delete|upsert)/.test(src), "no direct write to disclosed_metrics");
 });
 
 test("an unknown operation is refused", () => {

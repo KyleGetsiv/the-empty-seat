@@ -851,8 +851,13 @@ Plan: `plans/lane-5-heartbeat-health-inbox.md`, part C.
   the future, the tier is required and must agree with the attribution.
 - An edit cannot change the company or the source: both come from the
   proposal's own columns.
-- Order of an approval: decide, claim, write, link. Claiming first means a
-  double click cannot publish twice. A failed write releases the claim.
+- Codex's review found three things, all fixed. (1) An approval could
+  publish a figure whose quote was never verified; the owner's click was
+  being treated as a waiver of the verbatim-quote rule. Now the quote is
+  checked against the stored source at approval, and a source with no
+  stored document cannot be approved at all. (2) An update could overwrite
+  another company's figure. (3) Claim, write and link were three statements
+  and could strand a proposal; they are now one database function (0016).
 - Each server action checks the session itself; a server action is
   reachable without rendering the page that holds its form.
 - Checked: decision logic by tests; layout on a fixture; signed-out

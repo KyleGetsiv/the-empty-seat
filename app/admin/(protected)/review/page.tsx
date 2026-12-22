@@ -37,7 +37,7 @@ async function approve(formData: FormData) {
   if (!result.ok) back({ refused: JSON.stringify(result.problems) });
   // The figure is public now: refresh every page that can show it.
   revalidatePath("/", "layout");
-  back({ done: result.note ? "approved_unlinked" : "approved" });
+  back({ done: "approved" });
 }
 
 async function reject(formData: FormData) {
@@ -51,7 +51,6 @@ async function reject(formData: FormData) {
 // The banner text comes from this list, never from the address bar.
 const DONE_TEXT: Record<string, string> = {
   approved: "Approved and published.",
-  approved_unlinked: "Published. The link from the proposal to the published figure could not be recorded.",
   rejected: "Rejected. Nothing was published.",
 };
 

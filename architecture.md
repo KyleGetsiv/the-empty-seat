@@ -387,9 +387,12 @@ cascade to a child dynamic route (4.6a).
   the stale-target and duplicate checks, and plain words for the publish
   gate's reasons. Everything that can refuse an approval is here and tested.
 - **review/inbox.ts (lane 5C):** service-role reads and writes behind
-  `/admin/review`. `approveProposal` claims the proposal (pending to
-  approved, at most once), writes the live row, records its id, and puts
-  the proposal back if the write fails. `rejectProposal`.
+  `/admin/review`. `approveProposal` reads the proposal, checks its quote
+  word for word against the stored source document (`sources.storage_key`,
+  same normalizer as extraction), asks `planApply`, then makes one call to
+  the database function `approve_proposed_metric` (0016, 0017), which
+  publishes the figure and settles the proposal together. A source with no
+  stored document cannot be approved. `rejectProposal`.
 - **admin-health.ts (lane 5B, 2026-12-22):** `getAdminHealth(now)`, the
   service-role reads behind `/admin/health` (job assessment plus data
   freshness). Every read throws on error; a failed count is never a zero.
@@ -721,11 +724,15 @@ cascade to a child dynamic route (4.6a).
   waymo_mentions) are shown and can be rejected, not approved: each needs
   its own apply function and validation. The plan asked for all of them;
   this is part 1, scoped to what the data refresh (lane 6) needs.
-- OPEN (lane 5C): approving has never run against a database. The decision
-  logic is tested; the reads, the claim and the write are not. Nothing
-  writes `proposed_changes` yet, so the first real proposal is the test,
-  and the owner should approve one and check the public page before
+- OPEN (lane 5C): the approval's database function is tested on staging
+  (`scripts/test-0016.sql`), and the decision logic by unit tests. The app
+  code between them (the reads, the Storage download, the call) has not run
+  against a database. Nothing writes `proposed_changes` yet, so the first
+  real proposal is the test: approve one and check the public page before
   approving the rest.
+- OPEN (lane 5C, binds lane 6): whatever writes a proposal must also store
+  the source page in Storage and set `sources.storage_key`, or the
+  proposal can never be approved.
 - OPEN (lane 5C): the hand-entry forms under `/admin/disclosed-metrics`
   still write with no validation beyond the browser's. The inbox validates
   more strictly than they do; the forms were not changed.
