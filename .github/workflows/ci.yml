@@ -103,6 +103,15 @@ jobs:
           commit;
           SQL
 
+      - name: Policy check
+        # Proves the closed tables have RLS on and exactly their intended
+        # policies. Anon-denial tests alone pass when every policy is missing.
+        run: psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/check-policies.sql
+
+      - name: Migration 0014 database tests
+        # Runs in one transaction that is rolled back; leaves no rows.
+        run: psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/test-0014.sql
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

@@ -272,6 +272,7 @@ export type Database = {
           notes: string | null
           scope: string
           source_id: string | null
+          source_tier: string
           stated_by: string | null
           updated_at: string
           value: number
@@ -286,6 +287,7 @@ export type Database = {
           notes?: string | null
           scope?: string
           source_id?: string | null
+          source_tier?: string
           stated_by?: string | null
           updated_at?: string
           value: number
@@ -300,6 +302,7 @@ export type Database = {
           notes?: string | null
           scope?: string
           source_id?: string | null
+          source_tier?: string
           stated_by?: string | null
           updated_at?: string
           value?: number
@@ -536,6 +539,43 @@ export type Database = {
           },
         ]
       }
+      job_runs: {
+        Row: {
+          created_at: string
+          detail: string | null
+          finished_at: string | null
+          id: string
+          job: string
+          rows_changed: number | null
+          rows_fetched: number | null
+          started_at: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          finished_at?: string | null
+          id?: string
+          job: string
+          rows_changed?: number | null
+          rows_fetched?: number | null
+          started_at: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          finished_at?: string | null
+          id?: string
+          job?: string
+          rows_changed?: number | null
+          rows_fetched?: number | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+        ]
+      }
       milestones: {
         Row: {
           body: string | null
@@ -663,6 +703,84 @@ export type Database = {
             columns: ["lead_company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposed_changes: {
+        Row: {
+          applied_record_id: string | null
+          company_id: string
+          created_at: string
+          gate_decision: string | null
+          gate_reasons: string[]
+          id: string
+          model: string | null
+          operation: string
+          origin: string
+          payload: Json
+          quote_text: string | null
+          reviewed_at: string | null
+          second_model: string | null
+          source_id: string
+          status: string
+          target_id: string | null
+          target_table: string
+          updated_at: string
+        }
+        Insert: {
+          applied_record_id?: string | null
+          company_id: string
+          created_at?: string
+          gate_decision?: string | null
+          gate_reasons?: string[]
+          id?: string
+          model?: string | null
+          operation: string
+          origin: string
+          payload: Json
+          quote_text?: string | null
+          reviewed_at?: string | null
+          second_model?: string | null
+          source_id: string
+          status?: string
+          target_id?: string | null
+          target_table: string
+          updated_at?: string
+        }
+        Update: {
+          applied_record_id?: string | null
+          company_id?: string
+          created_at?: string
+          gate_decision?: string | null
+          gate_reasons?: string[]
+          id?: string
+          model?: string | null
+          operation?: string
+          origin?: string
+          payload?: Json
+          quote_text?: string | null
+          reviewed_at?: string | null
+          second_model?: string | null
+          source_id?: string
+          status?: string
+          target_id?: string | null
+          target_table?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposed_changes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposed_changes_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
             referencedColumns: ["id"]
           },
         ]
@@ -815,6 +933,7 @@ export type Database = {
           quote_text: string
           review_status: string
           speaker: string | null
+          subject_company_id: string | null
           updated_at: string
         }
         Insert: {
@@ -830,6 +949,7 @@ export type Database = {
           quote_text: string
           review_status?: string
           speaker?: string | null
+          subject_company_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -845,6 +965,7 @@ export type Database = {
           quote_text?: string
           review_status?: string
           speaker?: string | null
+          subject_company_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -860,6 +981,13 @@ export type Database = {
             columns: ["earnings_event_id"]
             isOneToOne: false
             referencedRelation: "earnings_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waymo_mentions_subject_company_id_fkey"
+            columns: ["subject_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
