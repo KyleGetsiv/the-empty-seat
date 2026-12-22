@@ -298,6 +298,27 @@ test("the line shown in a cell is the caveat's first sentence", () => {
   assert.equal(firstSentence("Converted from 390.5 million km. More."), "Converted from 390.5 million km.");
 });
 
+// Codex review, pull request 23: a corrected or withdrawn figure must not
+// stay public until the hourly rebuild.
+test("every admin action that changes what the scoreboard and profiles read refreshes them", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const helper = fs.readFileSync("lib/revalidate-figures.ts", "utf8");
+  assert.ok(helper.includes('revalidatePath("/scoreboard")'));
+  assert.ok(helper.includes('revalidatePath("/operators/[slug]", "page")'));
+  const dirs = ["disclosed-metrics", "snapshots", "cities", "programs"];
+  for (const dir of dirs) {
+    for (const page of ["new/page.tsx", "[id]/page.tsx"]) {
+      const src = fs.readFileSync(`app/admin/(protected)/${dir}/${page}`, "utf8");
+      const actions = (src.match(/"use server";/g) ?? []).length;
+      const refreshes = (src.match(/revalidateOperatorPages\(\);/g) ?? []).length;
+      assert.ok(actions > 0, `${dir}/${page}: expected a server action`);
+      assert.equal(refreshes, actions, `${dir}/${page}: ${actions} action(s), ${refreshes} refresh call(s)`);
+    }
+  }
+  assert.ok(fs.readFileSync("app/admin/(protected)/earnings/[id]/page.tsx", "utf8").includes("revalidateOperatorPages();"));
+});
+
 if (failures > 0) {
   console.error(`\n${failures} scoreboard data test(s) failed`);
   process.exit(1);

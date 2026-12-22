@@ -968,3 +968,9 @@ between the research and the inbox. Codex reviewed it.
   rerun; a different one becomes a proposed change to the published row,
   flagged as conflicting. A different value already waiting in the inbox
   is reported, not doubled.
+
+- Second review round: the admin actions that change figures, snapshots,
+  cities or programs, and the earnings review action that can promote a
+  figure, now refresh `/scoreboard` and the profiles at once through
+  `lib/revalidate-figures.ts`. They refreshed only `/` or `/landscape`, so
+  a correction would have stayed public for up to an hour.

@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
@@ -36,6 +37,7 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
       throw new Error(`Failed to update cities row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/cities");
   }
 
@@ -47,6 +49,7 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
       throw new Error(`Failed to delete cities row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/cities");
   }
 

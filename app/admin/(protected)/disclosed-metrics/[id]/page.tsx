@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
@@ -49,6 +50,7 @@ export default async function EditDisclosedMetricPage({
       throw new Error(`Failed to update disclosed_metrics row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/disclosed-metrics");
   }
 
@@ -60,6 +62,7 @@ export default async function EditDisclosedMetricPage({
       throw new Error(`Failed to delete disclosed_metrics row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/disclosed-metrics");
   }
 
