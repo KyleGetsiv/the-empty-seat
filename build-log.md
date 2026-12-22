@@ -698,3 +698,40 @@ it "Pending at CPUC" for 25 of those days.
   model line said public select on all tables except `milestones` and
   `audit_log`; `waymo_mentions` (approved only for anon, since 0012) was
   missing from that sentence, and the two closed tables are new. Fixed.
+
+## Lane 1: scoreboard on real data (2026-12-22)
+
+- Built from `plans/lane-1-scoreboard-live.md`: `lib/scoreboard-data.ts`,
+  `app/(public)/scoreboard/page.tsx`, new optional props on
+  `components/scoreboard/Scoreboard.tsx`, `scripts/test-scoreboard-data.ts`
+  (8 cases). Test-file floor 15 to 16. Built by Claude Fable 5.2.
+- No new table. The four measures were already columns on
+  `competitor_snapshots`, with a disclosure quality and a source per row,
+  for all six ranked programs. The page reads the latest row per program.
+- The page shows its own age: a computed "figures date from X to Y"
+  sentence, and a "May be out of date" marker on any figure over 120 days
+  old. On the August data nearly every cell is marked, which is the
+  honest picture and the reason the page is not yet the homepage.
+- The miles row is labeled "Autonomous miles" on this page, not
+  "Driverless miles": the stored column is each operator's own cumulative
+  autonomous miles, and Tesla's and others' programs are not fully
+  driverless. The supervision label is shown in the cell where it is not
+  'driverless'. The measure mapping itself did not change. Flagged for the
+  owner.
+- `estimated` maps to the community_tracked tier, because that is the
+  tier `buildScoreboard` bars from leading a row. The chip therefore reads
+  "Community" for an analyst estimate, which is imprecise; no seeded
+  snapshot is 'estimated' today. Revisit if one appears.
+- The component stays free of a clock and of data access: the page passes
+  which cells are stale. Carried over from the unmerged Codex scoreboard
+  build: the labeled, focusable scroll region and the sideways-scroll hint.
+- Verified: typecheck, lint, 16 test files. Rendered locally through a
+  throwaway page fed the August seed values (not committed), checked by
+  screenshot: Waymo and Apollo Go each lead two rows and Waymo takes the
+  left column on the paid-rides tie-break; Tesla's miles cell shows
+  "Supervision: mixed". Not verified against the live database from the
+  build session, which has no database access; the preview deployment
+  reads production.
+- Accuracy pass (architecture.md, components/scoreboard and Libraries
+  entries for the scoreboard): updated for the new props and data file; the
+  "rendered only by the fixture preview" line was now wrong and is fixed.
