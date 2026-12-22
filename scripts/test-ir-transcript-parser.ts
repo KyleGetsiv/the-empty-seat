@@ -60,6 +60,25 @@ test("irTranscriptBody takes the transcript container only", () => {
   assert.equal(irTranscriptBody("<div class='other'><p><strong>Operator:</strong> hi</p></div>"), null);
 });
 
+test("irTranscriptBody stops at the container's own closing tag", () => {
+  // Trailing paragraphs with no <script> between: the first version cut at
+  // the next script, so this footer was appended to the last speaker.
+  const page =
+    '<div class="evergreen-event-body"><p><strong>Operator:</strong> Welcome.</p>' +
+    '<div class="note"><p>Inside a nested div.</p></div>' +
+    '<p><strong>Sundar Pichai, CEO:</strong> Thanks.</p></div>' +
+    '<p>Footer links</p><div><p><strong>Related:</strong> not a speaker</p></div>';
+  const body = irTranscriptBody(page)!;
+  assert.ok(body.includes("Inside a nested div."), "a nested div stays inside the body");
+  assert.ok(body.endsWith("Thanks.</p>"), "the body ends at its own closing tag");
+  assert.ok(!body.includes("Footer") && !body.includes("Related"), "nothing after the container is included");
+  const turns = parseIrTranscript(page)!;
+  assert.deepEqual(turns.map((t) => t.speaker), ["Operator", "Sundar Pichai"]);
+  assert.equal(turns[1].text, "Thanks.");
+  // A truncated save whose divs never balance falls back, it does not return null.
+  assert.ok(irTranscriptBody('<div class="evergreen-event-body"><p>cut off')!.includes("cut off"));
+});
+
 test("plain layout (2024 Q3): turns, continuation paragraphs, preamble dropped", () => {
   const turns = parseIrTranscript(F2024)!;
   assert.deepEqual(turns.map((t) => t.speaker), ["Operator", "Jim Friedland", "Sundar Pichai", "Anat Ashkenazi", "Stephen Ju", "Operator"]);

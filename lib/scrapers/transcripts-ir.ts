@@ -54,10 +54,29 @@ function foldHyphens(s: string): string {
 }
 
 // The inner HTML of the transcript container, or null if the page has none.
+// The container ends at its own closing </div>, found by counting nested
+// divs. Cutting at the next <script> instead (the first version) took in any
+// paragraph between the container and that script, and the whole rest of the
+// page when no script followed, so page chrome could be appended to the last
+// speaker and reach extraction (Codex review, pull request 2). If the divs
+// never balance (a truncated save), fall back to the next <script> or the end:
+// checkIrIngest's truncation warning covers that case.
 export function irTranscriptBody(html: string): string | null {
   const m = html.match(/<div\b[^>]*\bclass="(?:[^"]*\s)?evergreen-event-body(?:\s[^"]*)?"[^>]*>/i);
   if (!m || m.index === undefined) return null;
   const from = m.index + m[0].length;
+  const tagRe = /<div\b[^>]*>|<\/div\s*>/gi;
+  tagRe.lastIndex = from;
+  let depth = 1;
+  let t: RegExpExecArray | null;
+  while ((t = tagRe.exec(html))) {
+    if (t[0][1] === "/") {
+      depth -= 1;
+      if (depth === 0) return html.slice(from, t.index);
+    } else if (!/\/>$/.test(t[0])) {
+      depth += 1;
+    }
+  }
   const end = html.indexOf("<script", from);
   return end > from ? html.slice(from, end) : html.slice(from);
 }
