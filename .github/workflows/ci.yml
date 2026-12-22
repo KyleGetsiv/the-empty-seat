@@ -49,13 +49,14 @@ jobs:
     # reference rows if the database is empty, then run the tests. Doing it in
     # one job means the tests always see the schema this pull request proposes
     # (two separate workflows raced: Codex review, pull request 3).
-    # Runs are serialized so two pull requests cannot migrate staging at once.
+    # Not serialized with a concurrency group: GitHub keeps one waiting run
+    # per group and cancels the rest, so with four pull requests open this
+    # required check came back "cancelled" (2026-12-22). It is safe without
+    # one because of the rule in AGENTS.md that only one migration pull
+    # request is open at a time: every other run applies nothing new.
     name: Database tests (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: staging-database
-      cancel-in-progress: false
     env:
       STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
