@@ -9,6 +9,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { runEdgarScrape } from "@/lib/scrapers/sec-edgar";
+import { edgarOutcome, recordRun } from "@/lib/job-runs";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -23,7 +24,11 @@ try {
 async function main() {
   const sinceIdx = process.argv.indexOf("--since");
   const since = sinceIdx >= 0 ? process.argv[sinceIdx + 1] : undefined;
-  const result = await runEdgarScrape({ since });
+  // Heartbeat (lane 5A). Exit codes and Slack messages are unchanged.
+  const result = await recordRun("scrape-edgar", async () => {
+    const value = await runEdgarScrape({ since });
+    return { ...edgarOutcome(value), value };
+  });
   if (result.errors > 0) {
     console.error(`[run-scraper-edgar] Completed with ${result.errors} error(s)`);
     process.exit(1);

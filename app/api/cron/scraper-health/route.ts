@@ -11,6 +11,8 @@ import {
   CPUC_PAGE_URL,
 } from "@/lib/cpuc-calendar";
 import { deploymentZipUrl, zipAvailability } from "@/lib/scrapers/cpuc";
+import { assessJobs, JOB_EXPECTATIONS, unhealthySummary } from "@/lib/job-health";
+import { readJobRuns } from "@/lib/job-health-read";
 
 // Vercel Cron fires this daily at 09:00 UTC (configured in vercel.json).
 // Reports the freshness of the CPUC quarterly series: which expected quarters
@@ -127,8 +129,23 @@ export async function GET(request: Request) {
   const escalate = ingestFailing.length > 0 || overdue.length > 0;
   await notifySlack(summary, escalate ? "warn" : "info");
 
+  // Job heartbeat (lane 5A): one WARN listing every scheduled job that is
+  // late, failing or on an empty streak. Silent when all are healthy. A
+  // failed read is an error of its own, never "no runs".
+  let jobRuns;
+  try {
+    jobRuns = await readJobRuns(supabaseAdmin, JOB_EXPECTATIONS);
+  } catch (err) {
+    return fail("job runs", err instanceof Error ? err.message : String(err));
+  }
+  const assessment = assessJobs(jobRuns.runs, JOB_EXPECTATIONS, now, jobRuns.heartbeatSince);
+  const jobWarning = unhealthySummary(assessment);
+  if (jobWarning) await notifySlack(jobWarning, "warn");
+
   return NextResponse.json({
     ok: true,
+    jobs: assessment.jobs.map((j) => ({ job: j.job, status: j.status, neverRun: j.neverRun })),
+    unknownJobs: assessment.unknownJobs,
     quartersInDb: present.size,
     ingestFailing,
     pending: missing,

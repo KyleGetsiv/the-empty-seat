@@ -15,6 +15,7 @@ import { resolve } from "path";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { runExtraction, loadPassages } from "@/lib/extraction/run";
+import { extractionOutcome, recordRun } from "@/lib/job-runs";
 import { chunkPassages, selectRelevantPassages, renderChunk } from "@/lib/extraction/text";
 
 try {
@@ -59,11 +60,16 @@ async function main() {
   // Slack notifier, so a missing secret alerts instead of exiting quietly.
   const limitRaw = arg("--limit");
   const belowRaw = arg("--reprocess-below");
-  const result = await runExtraction({
-    limit: limitRaw ? parseInt(limitRaw, 10) : undefined,
-    eventId,
-    includeFailed: process.argv.includes("--include-failed"),
-    reprocessBelowVersion: belowRaw ? parseInt(belowRaw, 10) : undefined,
+  // Heartbeat (lane 5A). Exit codes and Slack messages are unchanged. A dry
+  // run above is not a run of the job and is not recorded.
+  const result = await recordRun("extract-earnings", async () => {
+    const value = await runExtraction({
+      limit: limitRaw ? parseInt(limitRaw, 10) : undefined,
+      eventId,
+      includeFailed: process.argv.includes("--include-failed"),
+      reprocessBelowVersion: belowRaw ? parseInt(belowRaw, 10) : undefined,
+    });
+    return { ...extractionOutcome(value), value };
   });
   // Exit code answers "is the pipeline broken", not "did every document
   // extract". A fatal (missing credentials, database unreachable) is red: it
