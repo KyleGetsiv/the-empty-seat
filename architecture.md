@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 5A, job heartbeat
+Module: lane 5B, admin health page
 Date: 2026-12-22
-Commit: lane 5A work
+Commit: lane 5B work
 
 ---
 
@@ -376,6 +376,11 @@ cascade to a child dynamic route (4.6a).
   giving each job `healthy`, `late`, `empty_streak` or `failing`, plus
   unknown job names; `JOB_EXPECTATIONS` (cadence, tolerated empties,
   timeout per job, keyed by workflow file name); `unhealthySummary`.
+- **admin-health.ts (lane 5B, 2026-12-22):** `getAdminHealth(now)`, the
+  service-role reads behind `/admin/health` (job assessment plus data
+  freshness). Every read throws on error; a failed count is never a zero.
+  `admin-health-view.ts` holds the pure display rules (a job with no rows
+  is "Never run" whatever else is true; unhealthy rows first).
 - **job-health-read.ts (lane 5A):** `readJobRuns(client, expectations)`,
   per job because Supabase caps a response at 1000 rows. Service role only.
 - **publish-gate.ts (Bake-off B):** `decidePublish()` checks two model
@@ -696,6 +701,14 @@ cascade to a child dynamic route (4.6a).
   tests use a fake store. The first scheduled run after merge proves it: a
   failed write does not stop the job and sends a Slack WARN. Check that
   `job_runs` has rows within an hour of merge (extraction is hourly).
+- OPEN (lane 5B): `/admin/health` (admin nav: Health) was checked on
+  fixture data and for the unauthenticated redirect only. The signed-in
+  page against the database has not been seen by anyone; the build session
+  cannot sign in. The owner's first visit is that check.
+- OPEN (found 2026-12-22): GitHub disabled all four scheduled workflows
+  for repository inactivity around 2026-12-01 (state `disabled_inactivity`).
+  Nothing has scraped or extracted since. Re-enabling them is the owner's
+  call: Actions tab, each workflow, "Enable workflow".
 - OPEN (lane 5A): a new scheduled workflow must be added to
   `JOB_EXPECTATIONS` in `lib/job-health.ts`; a test fails until it is.
   `ingest-ir-transcript.ts` is manual and records no heartbeat.

@@ -816,3 +816,20 @@ and lane 6 all wait on it, so Claude built it and Codex reviewed it.
   into the existing fatal path (Slack error, exit 1). Codex's review found
   it. This is the one place an exit code changes: a failed queue read used
   to exit 0.
+
+## Lane 5B: /admin/health (2026-12-22, Claude build)
+
+Plan: `plans/lane-5-heartbeat-health-inbox.md`, part B.
+
+- One table of the scheduled jobs, unhealthy first, and a block of data
+  freshness read from the data itself: newest CPUC quarter, newest snapshot
+  per program, newest reviewed earnings event, pending mentions, pending
+  proposals. Added to the admin sidebar as "Health".
+- The page is a thin shell around `HealthView`, which takes data and a
+  clock as props, so the layout was checked on a fixture.
+- Checked locally: the fixture render, and that `/admin/health` without a
+  session answers 307 to `/admin/login`. Not checked: the signed-in page
+  on real data. That needs the owner's login.
+- Found while preparing to watch the first heartbeat: all four scheduled
+  workflows are in state `disabled_inactivity` since about 2026-12-01.
+  Recorded in the debt ledger; left for the owner to re-enable.
