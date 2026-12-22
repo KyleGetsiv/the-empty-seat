@@ -8,6 +8,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -44,38 +45,58 @@ jobs:
 
   database:
     # Tests that need a real database run against staging, never production.
-    # Until the staging secrets exist this job warns instead of failing, so
-    # the gap is visible on every pull request without blocking all work.
+    # One job, in order: apply this branch's migrations to staging, seed the
+    # reference rows if the database is empty, then run the tests. Doing it in
+    # one job means the tests always see the schema this pull request proposes
+    # (two separate workflows raced: Codex review, pull request 3).
+    # Runs are serialized so two pull requests cannot migrate staging at once.
     name: Database tests (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: staging-database
+      cancel-in-progress: false
     env:
+      STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for staging database
-        id: staging
+      - name: Require the staging secrets
         run: |
-          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
-            echo "::warning title=RLS test not run::No staging database is configured (STAGING_SUPABASE_URL, STAGING_SUPABASE_ANON_KEY). scripts/test-rls.ts did not run on this pull request."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          for name in STAGING_DB_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Staging database not configured::A staging secret is missing (STAGING_DB_URL, STAGING_SUPABASE_URL or STAGING_SUPABASE_ANON_KEY), so database tests cannot run."
+              exit 1
+            fi
+          done
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Apply migrations to staging
+        run: supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
+
+      - name: Seed reference rows if empty
+        run: |
+          count=$(psql "$STAGING_DB_URL" -At -c "select count(*) from public.companies")
+          if [ "$count" = "0" ]; then
+            echo "companies is empty: loading supabase/seed.sql"
+            psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
           else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "companies has $count rows: seed skipped"
           fi
 
       - uses: actions/setup-node@v4
-        if: steps.staging.outputs.configured == 'true'
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
-        if: steps.staging.outputs.configured == 'true'
         run: npm ci
 
       - name: RLS test
-        if: steps.staging.outputs.configured == 'true'
         run: npx tsx scripts/test-rls.ts
