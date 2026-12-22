@@ -961,3 +961,10 @@ between the research and the inbox. Codex reviewed it.
 - Not done, and flagged for the owner: a caveated figure can still lead its
   row in bold. Excluding it would change the ranking rule, which is on the
   owner-yes list.
+- After Codex's review: the proposer compared only company, measure and
+  date before skipping a candidate, so a candidate that corrected a
+  published figure would have been counted as "already on file" and never
+  reviewed. It now compares the value and tier. An identical figure is a
+  rerun; a different one becomes a proposed change to the published row,
+  flagged as conflicting. A different value already waiting in the inbox
+  is reported, not doubled.

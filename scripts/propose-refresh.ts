@@ -22,7 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
-import { agentToken, buildProposal, figureKey, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type RunTally } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, figureKey, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -96,21 +96,26 @@ async function main() {
 
   // Program slug -> lead company, read once. A failed read stops the run.
   const companyBySlug = new Map<string, string>();
-  const seen = new Set<string>();
+  // Published figures and waiting proposals, by company, metric and date,
+  // with their values: a rerun is skipped, a disagreement is not.
+  const published = new Map<string, PublishedFigure>();
+  const waiting = new Map<string, number[]>();
   if (client) {
     const programs = await client.from("operator_programs").select("slug, lead_company_id");
     if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
     for (const p of programs.data) companyBySlug.set(p.slug, p.lead_company_id);
-    const [live, waiting] = await Promise.all([
-      client.from("disclosed_metrics").select("company_id, metric, as_of"),
-      client.from("proposed_changes").select("company_id, payload, status").eq("target_table", "disclosed_metrics").in("status", ["pending", "approved", "auto_applied"]),
+    const [live, pending] = await Promise.all([
+      client.from("disclosed_metrics").select("id, company_id, metric, as_of, value, source_tier"),
+      client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "pending"),
     ]);
     if (live.error || !live.data) throw new Error(`disclosed_metrics read failed: ${live.error?.message ?? "no data"}`);
-    if (waiting.error || !waiting.data) throw new Error(`proposed_changes read failed: ${waiting.error?.message ?? "no data"}`);
-    for (const r of live.data) seen.add(figureKey(r.company_id, r.metric, r.as_of));
-    for (const r of waiting.data) {
-      const p = r.payload as { metric?: string; as_of?: string } | null;
-      if (p?.metric && p.as_of) seen.add(figureKey(r.company_id, p.metric, p.as_of));
+    if (pending.error || !pending.data) throw new Error(`proposed_changes read failed: ${pending.error?.message ?? "no data"}`);
+    for (const r of live.data) published.set(figureKey(r.company_id, r.metric, r.as_of), { id: r.id, value: Number(r.value), source_tier: r.source_tier });
+    for (const r of pending.data) {
+      const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
+      if (!p?.metric || !p.as_of) continue;
+      const key = figureKey(r.company_id, p.metric, p.as_of);
+      waiting.set(key, [...(waiting.get(key) ?? []), Number(p.value)]);
     }
   }
 
@@ -121,9 +126,9 @@ async function main() {
       console.log(`[propose] dropped ${what}: ${why}`);
     };
 
-    const draft = buildProposal(c, origin, MODEL, today);
-    if (!draft.ok) {
-      drop(draft.problems.join(" "));
+    const first = buildProposal(c, origin, MODEL, today);
+    if (!first.ok) {
+      drop(first.problems.join(" "));
       continue;
     }
     const companyId = client ? companyBySlug.get(c.program) : `dry-run:${c.program}`;
@@ -131,11 +136,32 @@ async function main() {
       drop(`no operator program "${c.program}" in the database`);
       continue;
     }
-    const key = figureKey(companyId, draft.proposal.payload.metric, draft.proposal.payload.as_of);
-    if (seen.has(key)) {
+    const key = figureKey(companyId, first.proposal.payload.metric, first.proposal.payload.as_of);
+    const live = published.get(key) ?? null;
+    const standing = againstPublished(c, live);
+    if (standing === "same") {
       tally.alreadyThere.push(what);
       continue;
     }
+    const waitingValues = waiting.get(key) ?? [];
+    if (waitingValues.includes(c.value)) {
+      tally.alreadyThere.push(`${what} (already waiting in the inbox)`);
+      continue;
+    }
+    if (waitingValues.length > 0) {
+      // A different reading of the same figure is already waiting. A second
+      // proposal for the same cell could not both be approved; say so.
+      drop(`a different value (${waitingValues.join(", ")}) is already waiting in the inbox for this company, measure and date; settle that one first`);
+      continue;
+    }
+    // A disagreement with a published figure becomes a proposed change to
+    // it, flagged, for the owner to decide.
+    const draft = standing === "conflict" ? buildProposal(c, origin, MODEL, today, live) : first;
+    if (!draft.ok) {
+      drop(draft.problems.join(" "));
+      continue;
+    }
+    const label = standing === "conflict" ? `${what} (differs from the published ${live!.value}; proposed as a change)` : what;
 
     let url: URL;
     try {
@@ -174,8 +200,8 @@ async function main() {
     }
 
     if (!client) {
-      tally.proposed.push(what);
-      seen.add(key);
+      tally.proposed.push(label);
+      waiting.set(key, [c.value]);
       continue;
     }
 
@@ -238,8 +264,8 @@ async function main() {
       drop(`the proposal could not be written: ${written.error?.message ?? "no row"}`);
       continue;
     }
-    tally.proposed.push(what);
-    seen.add(key);
+    tally.proposed.push(label);
+    waiting.set(key, [c.value]);
   }
 
   const summary = summarize(tally, dryRun);

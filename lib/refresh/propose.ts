@@ -108,7 +108,9 @@ export function quoteInPage(html: string, quote: string): "verified" | { notVeri
 
 export interface ProposalDraft {
   target_table: "disclosed_metrics";
-  operation: "insert";
+  operation: "insert" | "update";
+  // Set for an update: the published row this proposal would change.
+  target_id: string | null;
   payload: DisclosedMetricRow;
   quote_text: string;
   origin: string;
@@ -130,9 +132,28 @@ export function notesFor(c: Candidate): string | null {
 
 export type Draft = { ok: true; proposal: ProposalDraft } | { ok: false; problems: string[] };
 
+// A published figure for the same company, measure and date.
+export interface PublishedFigure {
+  id: string;
+  value: number;
+  source_tier: string;
+}
+
+// Is the candidate the figure already published, or a different reading of
+// it? Same value and same tier is a rerun. Anything else is a disagreement
+// with a published figure, which must go to review, never be skipped
+// (AGENTS.md: a value that conflicts with a published one waits in the
+// inbox. Codex review, pull request 24).
+export function againstPublished(c: Pick<Candidate, "value" | "tier">, published: PublishedFigure | null): "new" | "same" | "conflict" {
+  if (!published) return "new";
+  return Number(published.value) === c.value && published.source_tier === c.tier ? "same" : "conflict";
+}
+
 // origin: a label for this batch, e.g. "refresh-2026-12". model: who read
-// the source. today: YYYY-MM-DD.
-export function buildProposal(c: Candidate, origin: string, model: string, today: string): Draft {
+// the source. today: YYYY-MM-DD. published: the live figure for the same
+// company, measure and date, if there is one and it differs; the proposal
+// is then a change to that row, flagged as conflicting.
+export function buildProposal(c: Candidate, origin: string, model: string, today: string, published: PublishedFigure | null = null): Draft {
   if (!(MEASURES as readonly string[]).includes(c.measure)) return { ok: false, problems: [`Unknown measure "${c.measure}".`] };
   if (!c.quote || c.quote.trim().length < 10) return { ok: false, problems: ["No quote, or one too short to verify."] };
   if (!["exact_as_stated", "at_least", "approximate"].includes(c.bound)) return { ok: false, problems: [`Unknown bound "${c.bound}".`] };
@@ -153,11 +174,13 @@ export function buildProposal(c: Candidate, origin: string, model: string, today
   // One reader, no second model: every refresh proposal goes to the inbox.
   const reasons = ["no_second_reading"];
   if (c.tier !== "company_disclosed") reasons.push("tier_requires_review");
+  if (published) reasons.push("conflicts_with_published");
   return {
     ok: true,
     proposal: {
       target_table: "disclosed_metrics",
-      operation: "insert",
+      operation: published ? "update" : "insert",
+      target_id: published ? published.id : null,
       payload: checked.row,
       quote_text: c.quote.trim(),
       origin,
@@ -178,6 +201,7 @@ export function figureKey(companyId: string, metric: string, asOf: string): stri
 
 export interface RunTally {
   proposed: string[];
+  // Identical to a figure already published or already waiting.
   alreadyThere: string[];
   dropped: { what: string; why: string }[];
 }

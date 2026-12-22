@@ -6,7 +6,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { agentToken, buildProposal, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -19,6 +19,7 @@ function test(name: string, fn: () => void) {
   }
 }
 
+const script = readFileSync("scripts/propose-refresh.ts", "utf8");
 const TODAY = "2026-12-22";
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
   program: "pony-ai",
@@ -120,6 +121,7 @@ test("a good candidate becomes one pending insert for disclosed_metrics, bound f
   if (!d.ok) return;
   assert.equal(d.proposal.target_table, "disclosed_metrics");
   assert.equal(d.proposal.operation, "insert");
+  assert.equal(d.proposal.target_id, null);
   assert.equal(d.proposal.gate_decision, "inbox");
   assert.deepEqual(d.proposal.gate_reasons, ["no_second_reading"]);
   assert.deepEqual(d.proposal.payload, {
@@ -194,6 +196,30 @@ test("the same company, metric and date is the same figure, whatever the time of
   assert.notEqual(figureKey("c", "fleet_size", "2026-09-30"), figureKey("d", "fleet_size", "2026-09-30"));
 });
 
+// Codex review, pull request 24.
+test("a candidate identical to the published figure is a rerun; a different value or tier is a conflict", () => {
+  assert.equal(againstPublished(cand(), null), "new");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2768, source_tier: "company_disclosed" }), "same");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2700, source_tier: "company_disclosed" }), "conflict");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2768, source_tier: "press_reported" }), "conflict");
+});
+
+test("a conflict becomes a proposed change to the published row, flagged as conflicting", () => {
+  const d = buildProposal(cand(), "o", "m", TODAY, { id: "row-9", value: 2700, source_tier: "company_disclosed" });
+  assert.ok(d.ok);
+  if (!d.ok) return;
+  assert.equal(d.proposal.operation, "update");
+  assert.equal(d.proposal.target_id, "row-9");
+  assert.deepEqual(d.proposal.gate_reasons, ["no_second_reading", "conflicts_with_published"]);
+  assert.equal(d.proposal.payload.value, 2768);
+});
+
+test("the script never skips a candidate without comparing its value", () => {
+  assert.ok(script.includes("againstPublished(c, live)"));
+  assert.ok(script.indexOf('standing === "same"') < script.indexOf("tally.alreadyThere.push(what)"));
+  assert.ok(script.includes("waitingValues.includes(c.value)"));
+});
+
 // --- the run ----------------------------------------------------------------
 
 test("a run that proposed nothing and found nothing on file is a failure", () => {
@@ -214,7 +240,6 @@ test("the summary lists every dropped candidate with its reason", () => {
 
 // --- what the script may write ---------------------------------------------
 
-const script = readFileSync("scripts/propose-refresh.ts", "utf8");
 
 test("the script never writes a live table: only sources, storage and proposed_changes", () => {
   const writes = [...script.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\b/g)].map((m) => `${m[1]}.${m[2]}`);
