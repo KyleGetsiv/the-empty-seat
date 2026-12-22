@@ -779,3 +779,7 @@ Plan: `plans/lane-2-operator-profiles.md`.
   as things someone said and called filings calls: the 4.6a defect again, on
   a new page. Codex's review found it. `toMention` moved to
   `lib/earnings-types.ts` so all three surfaces build one shape.
+- City dates say "launched", under every status, and add "open to all" from
+  `public_access_date` where that came later. The first version wrote
+  "since <launch_date>" under "Open to the public", which was wrong for a
+  city that opened with a waitlist. Codex's review found it.

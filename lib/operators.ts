@@ -39,7 +39,36 @@ export interface ProfileCity {
   name: string;
   country: string;
   status: string;
+  // First riders of any kind (schema.md). Not the date of the current status.
   launch_date: string | null;
+  // When access opened to everyone, where that came later than launch.
+  public_access_date?: string | null;
+}
+
+function formatMonth(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+// What the dates on a city row can honestly say. launch_date is the first
+// launch, so it is labeled "launched" under every status: a city that opened
+// with a waitlist did not open to the public on that date, and a paused
+// city's launch is not when its pause began (Codex review, pull request 17).
+export function cityDateLine(city: ProfileCity): string {
+  if (!city.launch_date) return city.status === "announced" ? "announced only, no date" : "date not on record";
+  // The meaning of a date on an announced row is not documented, so it is
+  // shown bare, without calling it a plan.
+  if (city.status === "announced") return formatMonth(city.launch_date);
+  const launched = `launched ${formatMonth(city.launch_date)}`;
+  if (
+    city.status === "public" &&
+    city.public_access_date &&
+    city.public_access_date.slice(0, 7) !== city.launch_date.slice(0, 7)
+  ) {
+    return `${launched}, open to all ${formatMonth(city.public_access_date)}`;
+  }
+  return launched;
 }
 
 export interface CityGroup {
@@ -220,7 +249,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     // predate the program column) belong to their company's program.
     supabase
       .from("cities")
-      .select("name, country, status, launch_date")
+      .select("name, country, status, launch_date, public_access_date")
       .or(`program_id.eq.${programId},and(program_id.is.null,company_id.eq.${lead.id})`),
     supabase
       .from("operator_program_roles")

@@ -5,6 +5,7 @@
 
 import { strict as assert } from "assert";
 import {
+  cityDateLine,
   getOperatorProfile,
   groupCitiesByStatus,
   isRankedSlug,
@@ -101,6 +102,21 @@ async function main() {
       city("Early", "announced", "2026-11-01"),
     ]);
     assert.deepEqual(g.cities.map((c) => c.name), ["Early", "Late", "Alpha", "Zeta"]);
+  });
+
+  // Codex review, pull request 17
+  await test("a city's launch date is never presented as the date of its current status", () => {
+    assert.equal(
+      cityDateLine({ ...city("SF", "public", "2023-08-21"), public_access_date: "2024-06-25" }),
+      "launched Aug 2023, open to all Jun 2024",
+    );
+    assert.equal(cityDateLine({ ...city("PHX", "public", "2020-10-08"), public_access_date: "2020-10-08" }), "launched Oct 2020");
+    assert.equal(cityDateLine(city("X", "public", "2025-03-01")), "launched Mar 2025");
+    assert.equal(cityDateLine(city("Y", "paused", "2022-05-01")), "launched May 2022");
+    assert.equal(cityDateLine({ ...city("W", "waitlist", "2026-03-01"), public_access_date: "2026-09-01" }), "launched Mar 2026");
+    assert.equal(cityDateLine(city("Z", "announced")), "announced only, no date");
+    assert.equal(cityDateLine(city("Z", "announced", "2027-02-01")), "Feb 2027");
+    assert.equal(cityDateLine(city("Q", "waitlist")), "date not on record");
   });
 
   // Acceptance test 2

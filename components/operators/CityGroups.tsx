@@ -1,13 +1,7 @@
 // Cities grouped by service status. Spec: plans/lane-2-operator-profiles.md.
 
 import { Tooltip } from "@/components/ui/Tooltip";
-import type { CityGroup } from "@/lib/operators";
-
-function formatMonth(iso: string): string {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-}
+import { cityDateLine, type CityGroup } from "@/lib/operators";
 
 export function CityGroups({ groups }: { groups: CityGroup[] }) {
   return (
@@ -33,14 +27,10 @@ export function CityGroups({ groups }: { groups: CityGroup[] }) {
               </h3>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {g.cities.map((c) => (
-                  <li key={`${c.name}-${c.country}`} className="flex items-baseline justify-between gap-4">
+                  <li key={`${c.name}-${c.country}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <span className="text-foreground">{c.name}</span>
-                    <span className="whitespace-nowrap text-xs text-muted">
-                      {c.launch_date
-                        ? g.status === "announced" ? formatMonth(c.launch_date) : `since ${formatMonth(c.launch_date)}`
-                        : g.status === "announced"
-                          ? "announced only, no date"
-                          : "date not on record"}
+                    <span className="text-xs text-muted">
+                      {cityDateLine(c)}
                     </span>
                   </li>
                 ))}
