@@ -42,7 +42,7 @@ jobs:
           version: latest
 
       - name: Apply migrations
-        run: supabase db push --db-url "$STAGING_DB_URL" --include-all
+        run: supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
 
       - name: Seed reference rows on first build
         run: |
