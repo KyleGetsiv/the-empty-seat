@@ -690,9 +690,12 @@ cascade to a child dynamic route (4.6a).
   row's as-of date is not like for like. It errs toward keeping a snapshot
   figure that may be older than it looks; it goes away as snapshots are
   replaced by per-figure rows.
-- OPEN (lane 6): `disclosed_metrics` has no column for "at least" or
-  "approximately". A floor such as "more than 2,300" is shown as 2,300
-  unless its note says otherwise; the note is not rendered on the scoreboard.
+- OPEN (lane 6, owner decision): `disclosed_metrics` has no column for
+  "at least" or "approximately", and a figure that does not match its
+  row's definition (a "footprint" that includes test cities) is stored as
+  a plain number. The reviewed note is shown with the figure, but the
+  number still ranks and can lead its row in bold. Excluding caveated
+  figures from leading would change the ranking rule (owner-yes list).
 - OPEN (lane 1): the scoreboard's dates are snapshot dates, when a figure
   was recorded, not when it was disclosed, and are labeled "recorded". A
   snapshot can carry forward an older disclosure, so staleness is

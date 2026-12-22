@@ -265,8 +265,8 @@ async function main() {
     assert.equal(f.disclosedCount, 2);
     assert.deepEqual(f.stale, ["fleet_size", "paid_rides"]);
     // Exactly at the threshold is not stale; one day past it is.
-    assert.equal(isStale("2026-08-24", "2026-12-22"), false);
-    assert.equal(isStale("2026-08-23", "2026-12-22"), true);
+    assert.equal(isStale("2026-09-13", "2026-12-22"), false);
+    assert.equal(isStale("2026-09-12", "2026-12-22"), true);
   });
 
   await test("an unsourced snapshot's figures are withheld on the profile as on the scoreboard", () => {
@@ -297,7 +297,7 @@ async function main() {
     assert.deepEqual(f.datedAsOf, ["fleet_size"]);
     assert.deepEqual(f.scopeNotes, { fleet_size: "Scope: US" });
     assert.equal(f.disclosedCount, 2);
-    // September 30 is within 120 days of December 22; August 15 is not.
+    // September 30 is within 100 days of December 22; August 15 is not.
     assert.deepEqual(f.stale, ["cities_live"]);
   });
 
