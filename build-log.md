@@ -544,3 +544,37 @@ it "Pending at CPUC" for 25 of those days.
   row): the four scheduled workflows listed exist with the schedules given.
   Drift fixed: the row did not list `ci.yml`, added in the setup pull
   request the same day; added below.
+
+## Setup: agent instructions, CI gate, staging database (2026-12-22)
+
+- Built over three pull requests: `AGENTS.md` as the single instructions
+  file with `CLAUDE.md` as a pointer; `plans/rebuild-2026-12.md`;
+  `.github/workflows/ci.yml`; `scripts/run-tests.mjs`; a staging Supabase
+  project built from the 13 migrations plus `seed.sql`.
+- Why the working agreement changed: the owner reads no code as of
+  2026-12-21. The gate moved from owner approval per commit to CI plus a
+  review by the other model family, with a short owner-yes list.
+- Staging is a second free Supabase project, not Supabase branching.
+  Branching needs the paid plan; the free plan allowed a second project
+  (checked 2026-12-22). The cost is that staging is shared and migrations
+  are forward-only, so an abandoned migration pull request leaves its
+  changes behind until staging is reset by hand.
+- The database job migrates, seeds and tests in one serialized job. The
+  first design used a separate staging workflow; the RLS test could then
+  run before the branch's migrations landed and check the old schema.
+- `scripts/test-rls.ts` was passing against a database with no tables: a
+  failed SELECT only logged, and any INSERT error counted as "blocked". It
+  now fails on a SELECT error or an empty table, and requires the INSERT
+  to be refused with Postgres 42501. Found on the first staging run.
+- `supabase db push` needs `--yes` without a terminal, and warns that
+  `--db-url` is deprecated in favor of `--remote`; switch when CLI v4 lands.
+- Vercel's free plan built previews for commits authored with the owner's
+  git identity and pushed by the Claude GitHub app. Codex-authored commits
+  are untested.
+- Verified: both CI jobs green on the pull request; staging has the 13
+  migrations applied and 6 `companies` rows. Codex reviewed each pull
+  request; its findings (RLS test excluded from CI, the workflow race, this
+  ledger entry) were fixed before merge.
+- Accuracy pass (architecture.md, Security-relevant integration rows): the
+  GitHub Actions row now lists the staging secrets; no other drift found
+  in that table.
