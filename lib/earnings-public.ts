@@ -18,6 +18,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { eventSlug, findBySlug, type SluggableEvent } from "@/lib/earnings-slug";
 import {
   presenceFor,
+  toMention,
   type PublicMention,
   type PublicEarningsEvent,
 } from "@/lib/earnings-types";
@@ -30,7 +31,6 @@ export type {
 
 type CompanyJoin = { slug: string; display_name: string } | null;
 type SourceJoin = { url: string; title: string | null; publisher: string | null } | null;
-type MetricJson = { metric?: string; value?: number; unit?: string; period?: string } | null;
 
 const EVENT_COLUMNS = `
   id, fiscal_period, event_type, event_date, processing_status,
@@ -39,24 +39,6 @@ const EVENT_COLUMNS = `
   subject:companies!earnings_events_subject_company_id_fkey(slug, display_name),
   source:sources(url, title, publisher)
 `;
-
-function toMention(row: Record<string, unknown>): PublicMention {
-  const em = (row.extracted_metric ?? null) as MetricJson;
-  return {
-    id: row.id as string,
-    mentionType: row.mention_type as string,
-    quoteText: row.quote_text as string,
-    speaker: (row.speaker as string | null) ?? null,
-    confidence: row.confidence as string,
-    annotation: (row.kyle_annotation as string | null) ?? null,
-    metricSlug: em?.metric ?? null,
-    metricValue: typeof em?.value === "number" ? em.value : null,
-    metricUnit: em?.unit ?? null,
-    metricPeriod: em?.period ?? null,
-    promoted: Boolean(row.disclosed_metric_id),
-    locator: (row.page_or_timestamp as string | null) ?? null,
-  };
-}
 
 function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): PublicEarningsEvent {
   const filer = (row.filer ?? null) as CompanyJoin;

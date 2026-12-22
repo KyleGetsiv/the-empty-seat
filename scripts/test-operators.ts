@@ -10,10 +10,13 @@ import {
   isRankedSlug,
   mentionSubjectId,
   profileFigures,
+  profileSourceLine,
   selectProfileMentions,
   type MentionRowForProfile,
   type ProfileCity,
 } from "@/lib/operators";
+import { isTableReading } from "@/lib/earnings-table";
+import { toMention, type PublicMention } from "@/lib/earnings-types";
 import { EMERGING_PROGRAMS, isStale, RANKED_PROGRAMS } from "@/lib/scoreboard-data";
 
 let failures = 0;
@@ -34,12 +37,26 @@ const city = (name: string, status: string, launch_date: string | null = null): 
   launch_date,
 });
 
+const pub = (quoteText: string): PublicMention => ({
+  id: "p",
+  mentionType: "commentary",
+  quoteText,
+  speaker: "A speaker",
+  confidence: "high",
+  annotation: null,
+  metricSlug: null,
+  metricValue: null,
+  metricUnit: null,
+  metricPeriod: null,
+  promoted: false,
+  locator: null,
+});
+
 const mention = (over: Partial<MentionRowForProfile> & { date?: string } = {}): MentionRowForProfile => ({
   id: over.id ?? "m1",
   review_status: over.review_status ?? "approved",
-  quote_text: over.quote_text ?? "quote",
-  speaker: over.speaker ?? "A speaker",
   subject_company_id: over.subject_company_id === undefined ? null : over.subject_company_id,
+  mention: over.mention ?? pub("quote"),
   event: over.event ?? {
     subject_company_id: "waymo",
     fiscal_period: "Q1 2026",
@@ -139,7 +156,8 @@ async function main() {
       "waymo",
     );
     assert.deepEqual(mentions.map((m) => m.id), ["about-waymo-on-uber-call", "about-waymo-by-fallback"]);
-    assert.equal(mentions[0].speakingCompany, "Uber");
+    assert.equal(mentions[0].sourceCompany, "Uber");
+    assert.equal(mentions[0].eventType, "earnings_call");
     assert.equal(mentions[0].href, "/earnings/uber-q2-2026-earnings-call");
   });
 
@@ -152,6 +170,43 @@ async function main() {
     assert.equal(mentions.length, 10);
     assert.equal(mentions[0].id, "m13");
     assert.equal(mentions[9].id, "m04");
+  });
+
+  // Codex review, pull request 17: a row read from a financial table is not
+  // a quotation and a filing is not a call.
+  await test("a table reading from a filing keeps its classification and its document type", () => {
+    const row = "[Three Months Ended Six Months Ended | Revenues:] Other Bets 373 382 823 793";
+    const { mentions } = selectProfileMentions(
+      [
+        mention({
+          id: "table",
+          mention: pub(row),
+          event: {
+            subject_company_id: "waymo",
+            fiscal_period: "Q2 2026",
+            event_type: "10-Q",
+            event_date: "2026-07-24",
+            filer_slug: "alphabet",
+            filer_name: "Alphabet",
+          },
+        }),
+        mention({ id: "spoken", mention: pub("We are scaling the service."), date: "2026-04-24" }),
+      ],
+      "waymo",
+    );
+    assert.equal(isTableReading(mentions[0].mention.quoteText), true);
+    assert.equal(mentions[0].eventType, "10-Q");
+    assert.equal(isTableReading(mentions[1].mention.quoteText), false);
+    assert.equal(profileSourceLine(mentions[0]), "Alphabet, Quarterly report (10-Q), Q2 2026");
+    assert.equal(profileSourceLine(mentions[1]), "Alphabet, Earnings call, Q1 2026");
+  });
+
+  await test("toMention maps a database row to the public shape", () => {
+    const m = toMention({ id: "x", mention_type: "metric", quote_text: "q", speaker: null, confidence: "high", kyle_annotation: null, extracted_metric: { metric: "paid_rides", value: 5, unit: "rides" }, disclosed_metric_id: "d", page_or_timestamp: "p. 4" });
+    assert.equal(m.quoteText, "q");
+    assert.equal(m.metricValue, 5);
+    assert.equal(m.promoted, true);
+    assert.equal(m.locator, "p. 4");
   });
 
   // Acceptance test 4

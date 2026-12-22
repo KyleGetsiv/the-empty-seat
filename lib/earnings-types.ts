@@ -85,3 +85,27 @@ export const PRESENCE_COPY: Record<Exclude<EventPresence, "has_mentions">, strin
   // wording has to be true in both cases.
   no_approved_mentions: "Reviewed. Nothing from this document is published.",
 };
+
+type MetricJson = { metric?: string; value?: number; unit?: string; period?: string } | null;
+
+// A waymo_mentions row as the public pages show it. Lives here, not in
+// earnings-public.ts, so every surface that shows a mention (timeline,
+// permalink, operator profile) builds the same shape from the same columns.
+export function toMention(row: Record<string, unknown>): PublicMention {
+  const em = (row.extracted_metric ?? null) as MetricJson;
+  return {
+    id: row.id as string,
+    mentionType: row.mention_type as string,
+    quoteText: row.quote_text as string,
+    speaker: (row.speaker as string | null) ?? null,
+    confidence: row.confidence as string,
+    annotation: (row.kyle_annotation as string | null) ?? null,
+    metricSlug: em?.metric ?? null,
+    metricValue: typeof em?.value === "number" ? em.value : null,
+    metricUnit: em?.unit ?? null,
+    metricPeriod: em?.period ?? null,
+    promoted: Boolean(row.disclosed_metric_id),
+    locator: (row.page_or_timestamp as string | null) ?? null,
+  };
+}
+

@@ -6,7 +6,9 @@
 // mentions gets an empty list, and both are shown as findings.
 
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { eventTypeLabel } from "@/lib/earnings-mentions";
 import { eventSlug } from "@/lib/earnings-slug";
+import { toMention, type PublicMention } from "@/lib/earnings-types";
 import type { Role, Supervision } from "@/lib/landscape-types";
 import { MEASURES, type Measure, type ScoreboardCell } from "@/lib/scoreboard";
 import {
@@ -89,9 +91,9 @@ export function mentionSubjectId(
 export interface MentionRowForProfile {
   id: string;
   review_status: string;
-  quote_text: string;
-  speaker: string | null;
   subject_company_id: string | null;
+  // The row as the earnings pages show it (quote, speaker, extracted figure).
+  mention: PublicMention;
   event: {
     subject_company_id: string;
     fiscal_period: string;
@@ -104,9 +106,12 @@ export interface MentionRowForProfile {
 
 export interface ProfileMention {
   id: string;
-  quote: string;
-  speaker: string | null;
-  speakingCompany: string;
+  // Rendered by components/earnings/Mention.tsx, which tells a spoken or
+  // written quotation from a row read out of a financial table.
+  mention: PublicMention;
+  // The company whose document this is, and what kind of document.
+  sourceCompany: string;
+  eventType: string;
   fiscalPeriod: string;
   eventDate: string;
   href: string;
@@ -126,14 +131,20 @@ export function selectProfileMentions(
     total: mine.length,
     mentions: mine.slice(0, cap).map((r) => ({
       id: r.id,
-      quote: r.quote_text,
-      speaker: r.speaker,
-      speakingCompany: r.event.filer_name,
+      mention: r.mention,
+      sourceCompany: r.event.filer_name,
+      eventType: r.event.event_type,
       fiscalPeriod: r.event.fiscal_period,
       eventDate: r.event.event_date,
       href: `/earnings/${eventSlug({ companySlug: r.event.filer_slug, fiscalPeriod: r.event.fiscal_period, eventType: r.event.event_type })}`,
     })),
   };
+}
+
+// "Alphabet, Quarterly report (10-Q), Q2 2026": whose document, what kind,
+// which period. A filing is never described as a call.
+export function profileSourceLine(m: Pick<ProfileMention, "sourceCompany" | "eventType" | "fiscalPeriod">): string {
+  return `${m.sourceCompany}, ${eventTypeLabel(m.eventType)}, ${m.fiscalPeriod}`;
 }
 
 // Figures -----------------------------------------------------------------
@@ -218,7 +229,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     supabase
       .from("waymo_mentions")
       .select(
-        "id, review_status, quote_text, speaker, subject_company_id, event:earnings_events!inner(subject_company_id, fiscal_period, event_type, event_date, filer:companies!earnings_events_company_id_fkey(slug, display_name))",
+        "id, review_status, subject_company_id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, event:earnings_events!inner(subject_company_id, fiscal_period, event_type, event_date, filer:companies!earnings_events_company_id_fkey(slug, display_name))",
       )
       .eq("review_status", "approved")
       .or(`subject_company_id.eq.${lead.id},subject_company_id.is.null`),
@@ -253,9 +264,8 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     return {
       id: m.id,
       review_status: m.review_status,
-      quote_text: m.quote_text,
-      speaker: m.speaker,
       subject_company_id: m.subject_company_id,
+      mention: toMention(m as unknown as Record<string, unknown>),
       event: {
         subject_company_id: e.subject_company_id,
         fiscal_period: e.fiscal_period,

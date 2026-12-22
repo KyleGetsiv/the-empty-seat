@@ -773,3 +773,9 @@ Plan: `plans/lane-2-operator-profiles.md`.
   all six pages against the database and is the check on them.
 - Not in the navigation, per the plan. Operator names on /scoreboard link
   to the profiles.
+- Mentions render through `components/earnings/Mention.tsx`, as on the
+  earnings pages. The first version drew every mention as a blockquote under
+  "On earnings calls", which presented rows lifted from SEC financial tables
+  as things someone said and called filings calls: the 4.6a defect again, on
+  a new page. Codex's review found it. `toMention` moved to
+  `lib/earnings-types.ts` so all three surfaces build one shape.
