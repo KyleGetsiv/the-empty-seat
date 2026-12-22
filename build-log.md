@@ -901,3 +901,27 @@ approved with nothing published.
   and the migration applies twice cleanly. Three mutations (no company
   check, no timestamp check, no pending check) each fail the matching test.
 - `lib/supabase/types.ts` extended by hand again (same open debt as 0014).
+
+
+## Lane 6: scoreboard and profiles read per-figure rows (2026-12-22, Claude build)
+
+Plan: `plans/lane-6-data-refresh.md` ("the scoreboard reads these per-figure
+rows in preference to a snapshot column").
+
+- One function, `figuresForProgram`, decides the four cells for both pages,
+  so they cannot disagree.
+- Narrower than the plan's "in preference", flagged in the pull request: a
+  per-figure row does not win outright. Waymo already has per-figure rows
+  from 2025 and early 2026; preferring them blindly would have replaced
+  its August snapshot figures with older ones. The rule is trust class
+  first, then the newer date, a tie to the per-figure row.
+- Trust class first also keeps the convention that a third-party figure
+  never displaces a company one (the Tiger Global 450K row is on file as
+  press-tier and would otherwise have been the newest weekly-rides row).
+- With no per-figure rows the output is identical to before; a test holds
+  that, so this is safe to merge ahead of any approved proposals.
+- The metric slug for miles is `autonomous_miles_cumulative`, matching the
+  snapshot column and the row's public label, "Autonomous miles".
+- Not checked against the database: the new `disclosed_metrics` read. The
+  Vercel preview build renders `/scoreboard` and all six profiles, so a
+  failing query fails that build.

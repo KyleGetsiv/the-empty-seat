@@ -167,6 +167,11 @@ export interface ScoreboardProps {
   // Defaults to "as of". Pass a different label when the date is not the
   // figure's own disclosure date.
   dateLabel?: DateLabel;
+  // "slug:measure" keys of cells that use asOfLabel instead of dateLabel:
+  // on a page mixing recording dates and true as-of dates, these are the
+  // cells whose date is the figure's own.
+  asOfCells?: readonly string[];
+  asOfLabel?: DateLabel;
   // When set, each operator name links to `${operatorHrefBase}/${slug}`.
   operatorHrefBase?: string;
   // A short note under a cell's figure, by operator slug then measure.
@@ -181,12 +186,15 @@ export function Scoreboard({
   staleCells = [],
   withheldCells = [],
   dateLabel = AS_OF,
+  asOfCells = [],
+  asOfLabel = AS_OF,
   operatorHrefBase,
   cellNotes = {},
   measureLabels = {},
 }: ScoreboardProps) {
   const stale = new Set(staleCells);
   const withheld = new Set(withheldCells);
+  const datedAsOf = new Set(asOfCells);
   const lastRow = data.rows.length - 1;
   // The overall leader's column gets a thick accent border on all four sides,
   // built from per-cell borders so it survives the sideways scroll.
@@ -261,7 +269,7 @@ export function Scoreboard({
                     isLeader={c.isLeader}
                     stale={stale.has(`${c.slug}:${row.measure}`)}
                     withheld={withheld.has(`${c.slug}:${row.measure}`)}
-                    dateLabel={dateLabel}
+                    dateLabel={datedAsOf.has(`${c.slug}:${row.measure}`) ? asOfLabel : dateLabel}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                   />
                 </td>

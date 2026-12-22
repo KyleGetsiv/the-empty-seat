@@ -321,6 +321,16 @@ cascade to a child dynamic route (4.6a).
   match /scoreboard). Returns null for an unranked slug before any read.
 - **scoreboard-copy.ts (lane 2):** the "recorded" date label and the
   "Autonomous miles" row label, shared by /scoreboard and the profiles.
+- **scoreboard-data.ts, per-figure rows (lane 6, 2026-12-22):**
+  `figuresForProgram(snapshot, metrics)` is now the one place an
+  operator's four cells are decided, for `/scoreboard` and the profiles
+  alike. Per measure it shows the better of the snapshot column and the
+  newest `disclosed_metrics` row for the lead company: company or regulator
+  over press or community first, then the newer date, a tie to the
+  per-figure row. Slugs in `METRIC_FOR_MEASURE` (`fleet_size`,
+  `cities_count`, `autonomous_miles_cumulative`, `weekly_rides`). A row
+  with no source link or an unknown tier is never shown. Cells from a
+  per-figure row are labeled "as of"; snapshot cells stay "recorded".
 - **scoreboard-data.ts (lane 1, 2026-12-22):** maps the latest
   `competitor_snapshots` row per program to scoreboard cells
   (`snapshotToCells`, `programsToScoreboardInput`), with
@@ -690,6 +700,17 @@ cascade to a child dynamic route (4.6a).
   `/admin/snapshots/new` accepts an empty source. The scoreboard withholds
   such rows, but `/landscape` still shows them. Either require a source in
   the form and backfill, or apply the same rule on `/landscape`.
+- OPEN (lane 6): `disclosed_metrics` is keyed by company and the
+  scoreboard by program, joined on the program's lead company. A company
+  leading two ranked programs would show the same figures under both; none
+  does today.
+- OPEN (lane 6): comparing a snapshot's recording date with a per-figure
+  row's as-of date is not like for like. It errs toward keeping a snapshot
+  figure that may be older than it looks; it goes away as snapshots are
+  replaced by per-figure rows.
+- OPEN (lane 6): `disclosed_metrics` has no column for "at least" or
+  "approximately". A floor such as "more than 2,300" is shown as 2,300
+  unless its note says otherwise; the note is not rendered on the scoreboard.
 - OPEN (lane 1): the scoreboard's dates are snapshot dates, when a figure
   was recorded, not when it was disclosed, and are labeled "recorded". A
   snapshot can carry forward an older disclosure, so staleness is

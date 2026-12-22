@@ -9,7 +9,7 @@ import { Scoreboard } from "@/components/scoreboard/Scoreboard";
 import { buildScoreboard, type Measure } from "@/lib/scoreboard";
 import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
-import { AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
+import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 
 export const revalidate = 3600;
 
@@ -46,6 +46,17 @@ export default async function ScoreboardPage() {
     }
   }
 
+  // A figure narrower than worldwide says so in its cell.
+  for (const [slug, notes] of Object.entries(input.scopeNotes)) {
+    for (const [measure, note] of Object.entries(notes) as [Measure, string][]) {
+      const existing = cellNotes[slug]?.[measure];
+      cellNotes[slug] = { ...cellNotes[slug], [measure]: existing ? `${existing} · ${note}` : note };
+    }
+  }
+  const allAsOf = input.ranked.every((op) =>
+    (Object.keys(op.cells) as Measure[]).every((m) => op.cells[m]?.value == null || input.asOfCells.includes(`${op.slug}:${m}`)),
+  );
+
   return (
     <Container className="py-16">
       <Heading level={2}>Who is ahead</Heading>
@@ -58,11 +69,12 @@ export default async function ScoreboardPage() {
       {range && (
         <p className="mt-3 max-w-2xl text-sm text-foreground">
           {range.oldest === range.newest
-            ? `Every figure below was recorded on ${formatDate(range.newest)}.`
-            : `Figures below were recorded between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`}{" "}
-          The date beside a figure is when we recorded it; the disclosure behind it can be older.{" "}
+            ? `Every figure below is dated ${formatDate(range.newest)}.`
+            : `Figures below are dated between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`}{" "}
+          {!allAsOf &&
+            "A date marked \"as of\" is the figure's own; one marked \"recorded\" is when we entered it, and the disclosure behind it can be older. "}
           {stale.length > 0 &&
-            `${stale.length} of them were recorded more than ${STALE_AFTER_DAYS} days ago and are marked. Each figure links to its source.`}
+            `${stale.length} of them are more than ${STALE_AFTER_DAYS} days old and are marked. Each figure links to its source.`}
         </p>
       )}
       <div className="mt-10">
@@ -72,6 +84,8 @@ export default async function ScoreboardPage() {
           staleCells={stale}
           withheldCells={input.withheld}
           dateLabel={RECORDED_DATE_LABEL}
+          asOfCells={input.asOfCells}
+          asOfLabel={AS_OF_DATE_LABEL}
           operatorHrefBase="/operators"
           cellNotes={cellNotes}
           measureLabels={{ driverless_miles: AUTONOMOUS_MILES_LABEL }}
