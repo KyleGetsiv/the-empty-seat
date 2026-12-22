@@ -85,14 +85,23 @@ jobs:
         run: supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
 
       - name: Seed reference rows if empty
+        # One transaction under an advisory lock: two jobs that both find the
+        # table empty after a staging reset would otherwise both insert, and
+        # the second would fail on the unique slug (Codex review, pull
+        # request 10). The lock is released at commit.
         run: |
-          count=$(psql "$STAGING_DB_URL" -At -c "select count(*) from public.companies")
-          if [ "$count" = "0" ]; then
-            echo "companies is empty: loading supabase/seed.sql"
-            psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
-          else
-            echo "companies has $count rows: seed skipped"
-          fi
+          psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          select pg_advisory_xact_lock(20261222);
+          select count(*) = 0 as is_empty from public.companies \gset
+          \if :is_empty
+            \echo companies is empty: loading supabase/seed.sql
+            \i supabase/seed.sql
+          \else
+            \echo companies already has rows: seed skipped
+          \endif
+          commit;
+          SQL
 
       - uses: actions/setup-node@v4
         with:
