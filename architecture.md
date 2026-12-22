@@ -390,6 +390,13 @@ cascade to a child dynamic route (4.6a).
   giving each job `healthy`, `late`, `empty_streak` or `failing`, plus
   unknown job names; `JOB_EXPECTATIONS` (cadence, tolerated empties,
   timeout per job, keyed by workflow file name); `unhealthySummary`.
+- **refresh/propose.ts (lane 6, 2026-12-22):** the pure rules for turning
+  a researched candidate into a proposal: `robotsAllows` (RFC 9309
+  matching), `quoteInPage` (the same page-to-text step and normalizer the
+  inbox uses at approval, so a quote that passes here passes there),
+  `buildProposal` (validated by the inbox's own `validateDisclosedMetric`,
+  always `gate_decision: inbox`), `runFailed` (proposing nothing is a
+  failure). `scripts/propose-refresh.ts` does the fetching and writing.
 - **review/apply-plan.ts (lane 5C, 2026-12-22):** pure `planApply(proposal,
   payload, ctx)`: what approving a proposed change would do (insert,
   update or refuse, with reasons). Holds the table whitelist
@@ -717,9 +724,13 @@ cascade to a child dynamic route (4.6a).
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
 - OPEN (lane 6): `data/refresh/2026-12-candidates.json` holds researched,
-  UNVERIFIED candidate figures and explained gaps. Nothing reads it. The
-  proposer that turns candidates into `proposed_changes` (fetching and
-  storing each page and checking each quote word for word) is not built.
+  UNVERIFIED candidate figures and explained gaps. The proposer
+  (`scripts/propose-refresh.ts`, run by hand from the "Propose data
+  refresh" workflow) turns them into pending `proposed_changes` rows. It
+  has never run: the build session has no network route to the source
+  sites and no database keys. Run it as a dry run first; expect some
+  candidates to be dropped (a site's robots.txt, a block on automated
+  fetches, or a quote the reader paraphrased).
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage

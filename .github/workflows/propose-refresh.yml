@@ -1,0 +1,52 @@
+name: Propose data refresh
+
+# Manual only. Turns a researched candidates file into pending proposals in
+# the review inbox (plans/lane-6-data-refresh.md). Publishes nothing: every
+# proposal waits for the owner at /admin/review.
+#
+# Starts as a dry run (fetch and verify, write nothing). Untick "dry run" to
+# write proposals. Safe to re-run: figures already proposed are skipped.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Candidates file'
+        required: true
+        default: 'data/refresh/2026-12-candidates.json'
+      dry-run:
+        description: 'Dry run: verify only, write nothing'
+        type: boolean
+        default: true
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Propose
+        # Inputs reach the shell through env, never string interpolation.
+        env:
+          CANDIDATES_FILE: ${{ inputs.file }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          case "$CANDIDATES_FILE" in
+            data/refresh/*-candidates.json) ;;
+            *) echo "::error::file must be data/refresh/<name>-candidates.json"; exit 1 ;;
+          esac
+          if [ "$DRY_RUN" = "true" ]; then
+            npx tsx scripts/propose-refresh.ts --file "$CANDIDATES_FILE" --dry-run
+          else
+            npx tsx scripts/propose-refresh.ts --file "$CANDIDATES_FILE"
+          fi

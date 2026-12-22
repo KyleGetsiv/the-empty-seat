@@ -925,3 +925,27 @@ rows in preference to a snapshot column").
 - Not checked against the database: the new `disclosed_metrics` read. The
   Vercel preview build renders `/scoreboard` and all six profiles, so a
   failing query fails that build.
+
+## Lane 6: the proposer (2026-12-22, Claude build)
+
+Plan: `plans/lane-6-data-refresh.md`. Built by Claude though it is backend:
+Codex could not be started without the owner, and it is the last piece
+between the research and the inbox. Codex reviewed it.
+
+- Per candidate: robots.txt, fetch (the project's user agent, two seconds
+  between requests to a host), find the quote word for word, and only then
+  store the page, find or create the source, and insert one pending
+  proposal. A candidate that fails any step is dropped with its reason.
+- The quote check is the inbox's own: same HTML-to-text step, same
+  normalizer. And when a source already has a stored copy, the quote is
+  checked against that copy too, because that is what approval will read.
+- It cannot publish. It writes `sources`, Storage and pending
+  `proposed_changes` only; tests read the script to hold that.
+- Every proposal is marked for the inbox with "only one reading". There is
+  no second model in this path, so nothing here can auto-publish.
+- Idempotent: a figure already published, proposed or approved for the same
+  company, measure and date is skipped.
+- A run that proposes nothing and finds nothing already on file exits 1
+  and alerts.
+- Manual workflow, dry run by default. Never run: no network route to the
+  sources and no database keys in the build session.
