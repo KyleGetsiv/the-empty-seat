@@ -10,11 +10,12 @@ The earnings tracker covers eight speaking companies (Alphabet, Tesla, Amazon, U
 
 - `companies`: make sure all eight speakers and every operator they discuss exist, by an idempotent `scripts/seed-earnings-companies.ts` (dry run by default, `--write` to apply, run from a GitHub Actions job, never a session).
 - Extraction schema (`lib/extraction/schema.ts`): each mention gains `subject_company_slug`, chosen from a closed list passed in the prompt. The prompt's relevance filter widens from "Waymo or Other Bets" to "robotaxi or autonomous ride-hailing, any operator". Bump the extraction version.
+- Widen the pre-model selector too. `selectRelevantPassages()` in `lib/extraction/text.ts` keeps only passages matching `RELEVANCE_PATTERN` (Waymo or Other Bets today) before the model sees anything, so a Tesla or Uber call that never says "Waymo" would yield nothing however the prompt is worded (Codex review, pull request 14). `RELEVANCE_PATTERN` gains the operator names and the generic terms (robotaxi, autonomous ride-hailing, driverless), kept in one list that the prompt's closed subject list is built from. Passage ids must come out identical for every existing stored document: only which passages are kept changes, never how they are numbered.
 - Persist `subject_company_id` on every new mention. A mention whose slug is not in the list is dropped and logged, as other invalid mentions are.
-- Do not change passage derivation in `lib/extraction/text.ts`: the source viewer re-derives passage ids from it.
+- Do not change passage derivation (splitting and numbering) in `lib/extraction/text.ts`: the source viewer re-derives passage ids from it.
 - Existing Alphabet events are not re-extracted in this part.
 
-Acceptance: fixture tests with an injected fake model (the 4.4 pattern) show a two-operator Uber passage yielding two mentions with different subjects; an unknown slug is dropped; `verifyQuote` still gates every quote; the 162 approved Alphabet mentions are untouched.
+Acceptance: an end-to-end fixture through `processEvent()` with a document that contains no "Waymo" and no "Other Bets" reaches the (fake) model with its robotaxi passages and yields mentions; passage ids for an existing stored Alphabet fixture are byte-identical before and after; fixture tests with an injected fake model (the 4.4 pattern) show a two-operator Uber passage yielding two mentions with different subjects; an unknown slug is dropped; `verifyQuote` still gates every quote; the 162 approved Alphabet mentions are untouched.
 
 ## Part B: sources for the other seven speakers
 
