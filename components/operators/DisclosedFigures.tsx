@@ -1,0 +1,51 @@
+// The four scoreboard measures for one operator, rendered with the same
+// cell the scoreboard uses. Spec: plans/lane-2-operator-profiles.md.
+
+import { CellBody, MEASURE_LABEL } from "@/components/scoreboard/Scoreboard";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { MEASURES, type Measure } from "@/lib/scoreboard";
+import { AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
+import type { ProfileFigures } from "@/lib/operators";
+
+export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigures; milesNote: string | null }) {
+  const labelFor = (m: Measure) => (m === "driverless_miles" ? AUTONOMOUS_MILES_LABEL : { ...MEASURE_LABEL[m], explain: undefined });
+  return (
+    <section aria-labelledby="figures-heading">
+      <h2 id="figures-heading" className="font-serif text-2xl text-foreground">
+        Disclosed figures
+      </h2>
+      <p className="mt-1 text-sm text-muted">{figures.disclosedCount} of 4 disclosed</p>
+      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4">
+        {MEASURES.map((m) => {
+          const label = labelFor(m);
+          return (
+            <div key={m}>
+              <dt>
+                <span className="block text-sm text-foreground">
+                  {label.explain ? (
+                    <Tooltip content={label.explain}>
+                      <span className="cursor-help border-b border-dotted border-muted">{label.label}</span>
+                    </Tooltip>
+                  ) : (
+                    label.label
+                  )}
+                </span>
+                <span className="block text-xs text-muted">{label.note}</span>
+              </dt>
+              <dd className="mt-2">
+                <CellBody
+                  cell={figures.cells[m]}
+                  isLeader={false}
+                  stale={figures.stale.includes(m)}
+                  note={m === "driverless_miles" ? milesNote : null}
+                  withheld={figures.withheld.includes(m)}
+                  dateLabel={RECORDED_DATE_LABEL}
+                />
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}

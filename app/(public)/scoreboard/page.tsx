@@ -9,6 +9,7 @@ import { Scoreboard } from "@/components/scoreboard/Scoreboard";
 import { buildScoreboard, type Measure } from "@/lib/scoreboard";
 import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
+import { AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 
 export const revalidate = 3600;
 
@@ -70,20 +71,10 @@ export default async function ScoreboardPage() {
           caption="Robotaxi operators compared on fleet size, cities live, autonomous miles and paid rides per week"
           staleCells={stale}
           withheldCells={input.withheld}
-          dateLabel={{
-            prefix: "recorded",
-            explain:
-              "The date this figure was recorded here, from the source linked beside it. A record can carry forward an older disclosure, so the figure itself may describe an earlier date.",
-          }}
+          dateLabel={RECORDED_DATE_LABEL}
+          operatorHrefBase="/operators"
           cellNotes={cellNotes}
-          measureLabels={{
-            driverless_miles: {
-              label: "Autonomous miles",
-              note: "Cumulative",
-              explain:
-                "Cumulative autonomous miles as each operator defines and reports them. Definitions differ, and some programs run with a safety operator on board, so this row is not like for like.",
-            },
-          }}
+          measureLabels={{ driverless_miles: AUTONOMOUS_MILES_LABEL }}
         />
       </div>
       {input.withheld.length > 0 && (
