@@ -1,0 +1,277 @@
+{
+  "_about": [
+    "Lane 6 data refresh: candidate figures researched 2026-12-22 (plans/lane-6-data-refresh.md).",
+    "NOTHING HERE IS VERIFIED OR PUBLISHED. These are leads for the proposer, not facts for the site.",
+    "Each quote was read through a web reader that can shorten or paraphrase. Before any candidate becomes a proposal, the proposer must fetch the URL itself, store the page, and find the quote word for word; a candidate that fails is dropped and reported, never repaired by hand.",
+    "bound: exact_as_stated, at_least (the source says 'more than'), or approximate (the source says 'roughly').",
+    "tier follows the document cited, not the origin of the number: a company figure read in a press article is press_reported."
+  ],
+  "researched_on": "2026-12-22",
+  "candidates": [
+    {
+      "program": "waymo-one",
+      "measure": "driverless_miles",
+      "value": 339000000,
+      "unit": "miles",
+      "bound": "exact_as_stated",
+      "as_of": "2026-09-30",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://waymo.com/blog/shorts/dec2026safetyhub/",
+      "publisher": "Waymo",
+      "published": "2026-12-16",
+      "quote": "Now covering 339 million fully autonomous miles through September 2026 across 11 operating regions",
+      "quote_is_excerpt": true,
+      "notes": "Fully autonomous (rider-only) miles. 'Through September 2026' taken as 2026-09-30."
+    },
+    {
+      "program": "waymo-one",
+      "measure": "paid_rides",
+      "value": 500000,
+      "unit": "rides per week",
+      "bound": "exact_as_stated",
+      "as_of": "2026-03-27",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://techcrunch.com/2026/03/27/waymo-skyrocketing-ridership-in-one-chart/",
+      "publisher": "TechCrunch",
+      "published": "2026-03-27",
+      "quote": "Waymo is now providing 500,000 paid robotaxi rides every week across 10 U.S. cities, the company shared in a post on X this week.",
+      "quote_is_excerpt": false,
+      "notes": "Company figure reported by press; the X post itself was not opened. Older than 100 days at launch: needs a visible 'no disclosure since' note unless a newer company figure is found. Alphabet's Q1 2026 call (2026-04-29) reportedly repeated 500,000; that transcript was not opened."
+    },
+    {
+      "program": "waymo-one",
+      "measure": "cities_live",
+      "value": 15,
+      "unit": "cities",
+      "bound": "exact_as_stated",
+      "as_of": "2026-09-24",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/",
+      "publisher": "TechCrunch",
+      "published": "2026-09-24",
+      "quote": "Today, it offers robotaxi service in 15 U.S. cities, with most of those commercial launches occurring in the past year.",
+      "quote_is_excerpt": false,
+      "notes": "Not attributed to Waymo in the article. A better source probably exists: Waymo's own year in review, https://waymo.com/blog/2026/12/2026-year-in-review/ (2026-12-22, headline 'From 5 cities to 15'); only its headline was seen, not its body."
+    },
+    {
+      "program": "waymo-one",
+      "measure": "fleet_size",
+      "value": 4000,
+      "unit": "vehicles",
+      "bound": "approximate",
+      "as_of": "2026-09-24",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/",
+      "publisher": "TechCrunch",
+      "published": "2026-09-24",
+      "quote": "About 80% of Waymo's roughly 4,000 robotaxis are in California and Texas",
+      "quote_is_excerpt": true,
+      "notes": "'Roughly 4,000', with no source named in the article. Waymo has not published a fleet count; the last regulator figure seen in press is 3,067 (NHTSA filing, December 2025)."
+    },
+    {
+      "program": "tesla-robotaxi",
+      "measure": "driverless_miles",
+      "value": 3112541,
+      "unit": "miles",
+      "bound": "exact_as_stated",
+      "as_of": "2026-10-18",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://driveteslacanada.ca/robotaxi/tesla-robotaxi-safety-report-zero-injuries/",
+      "publisher": "Drive Tesla Canada",
+      "published": "2026-10-21",
+      "quote": "its fleet drove 3,112,541 autonomous miles between January 22 and October 18, 2026.",
+      "quote_is_excerpt": true,
+      "notes": "'Autonomous miles' as Tesla's Robotaxi Safety Report defines them, which is NOT the same as unsupervised miles: Tesla's Q3 2026 update separately says 'nearly two million cumulative unsupervised miles' as of 2026-09-30 (see gaps). The two must be shown side by side and the owner picks. Tesla's own page (https://www.tesla.com/robotaxi/safety) returned no figures when opened, so this cites press."
+    },
+    {
+      "program": "tesla-robotaxi",
+      "measure": "cities_live",
+      "value": 6,
+      "unit": "cities",
+      "bound": "exact_as_stated",
+      "as_of": "2026-10-21",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://driveteslacanada.ca/robotaxi/tesla-robotaxi-safety-report-zero-injuries/",
+      "publisher": "Drive Tesla Canada",
+      "published": "2026-10-21",
+      "quote": "now operating in six cities",
+      "quote_is_excerpt": true,
+      "notes": "Austin, Dallas, Houston, Miami, Orlando, Tampa per the article. A Dallas Cybercab launch was announced for November 2026; a newer count may exist."
+    },
+    {
+      "program": "zoox",
+      "measure": "driverless_miles",
+      "value": 3000000,
+      "unit": "miles",
+      "bound": "at_least",
+      "as_of": "2026-11-16",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://news3lv.com/news/local/zoox-robotaxis-now-available-through-uber-in-las-vegas",
+      "publisher": "KSNV News 3 Las Vegas",
+      "published": "2026-11-16",
+      "quote": "The company says it has driven more than three million autonomous miles and served more than one million riders through its Las Vegas service and a pilot program in San Francisco.",
+      "quote_is_excerpt": false,
+      "notes": "'More than three million': a floor, not a count. Article date assumed to be the launch day it reports, 2026-11-16; confirm on the page."
+    },
+    {
+      "program": "apollo-go",
+      "measure": "cities_live",
+      "value": 30,
+      "unit": "cities",
+      "bound": "exact_as_stated",
+      "as_of": "2026-10-31",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://finviz.com/news/422901/baidu-announces-third-quarter-2026-results",
+      "publisher": "Baidu, Inc. (PR Newswire release, Finviz copy)",
+      "published": "2026-11-16",
+      "quote": "As of October 2026, Apollo Go's global footprint has reached 30 cities.",
+      "quote_is_excerpt": false,
+      "notes": "'Global footprint' includes cities where it is only testing, so it overstates 'open to public riders'. Owner decision: show with that caveat, or leave the cell as not disclosed. Replace the Finviz copy with Baidu's own IR or SEC URL before publishing."
+    },
+    {
+      "program": "apollo-go",
+      "measure": "driverless_miles",
+      "value": 242334690,
+      "unit": "miles",
+      "bound": "at_least",
+      "as_of": "2026-10-31",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://finviz.com/news/422901/baidu-announces-third-quarter-2026-results",
+      "publisher": "Baidu, Inc. (PR Newswire release, Finviz copy)",
+      "published": "2026-11-16",
+      "quote": "As of October 31, 2026, Apollo Go fleet has accumulated more than 390 million autonomous kilometers",
+      "quote_is_excerpt": true,
+      "stated_value": 390000000,
+      "stated_unit": "kilometers",
+      "conversion": "390,000,000 km x 0.621371 = 242,334,690 miles",
+      "notes": "Stated in kilometres; the miles value is our arithmetic and must be labeled as converted. 'Autonomous' kilometres, not 'fully driverless': includes distance with a safety operator. A floor ('more than')."
+    },
+    {
+      "program": "pony-ai",
+      "measure": "fleet_size",
+      "value": 2768,
+      "unit": "vehicles",
+      "bound": "exact_as_stated",
+      "as_of": "2026-09-30",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://www.sec.gov/Archives/edgar/data/0001969302/000110465926129308/tm2629888d1_ex99-1.htm",
+      "publisher": "Pony AI Inc. (Form 6-K, exhibit 99.1)",
+      "published": "2026-11-18",
+      "quote": "Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026, advancing toward our full-year target of 3,500 vehicles.",
+      "quote_is_excerpt": false,
+      "notes": ""
+    },
+    {
+      "program": "weride",
+      "measure": "fleet_size",
+      "value": 2300,
+      "unit": "vehicles",
+      "bound": "at_least",
+      "as_of": "2026-10-31",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://finviz.com/news/425691/overseas-revenue-up-1715-yoy-contributing-nearly-half-of-total-revenue-record-high-quarterly-robotaxi-revenue-of-over-rmb100-million-third-quarter-2026-revenue-of-rmb3215-million-up-880-yoy-gross-margin-reached-430",
+      "publisher": "WeRide Inc. (GlobeNewswire release, Finviz copy)",
+      "published": "2026-11-20",
+      "quote": "global L4 fleet comprised approximately 4,100 vehicles, including more than 2,300 Robotaxis",
+      "quote_is_excerpt": true,
+      "notes": "'More than 2,300 Robotaxis': a floor. The 4,100 is all L4 vehicles (buses, vans, sweepers) and must not be used as the robotaxi fleet. Replace the Finviz copy with WeRide's SEC 6-K or IR URL before publishing."
+    }
+  ],
+  "gaps": [
+    {
+      "program": "tesla-robotaxi",
+      "measure": "driverless_miles",
+      "what": "Unsupervised miles: Tesla's Q3 2026 update (2026-10-21) says 'nearly two million cumulative unsupervised miles' as of quarter end. No exact number is stated and Tesla's own document was not opened (only press quoting it), so no value is proposed. This is the reading closest to 'driverless'; the 3,112,541 'autonomous miles' candidate is the broader one.",
+      "needs": "owner decision on which reading the scoreboard shows; Tesla's Q3 2026 Update PDF as the source"
+    },
+    {
+      "program": "tesla-robotaxi",
+      "measure": "fleet_size",
+      "what": "Not disclosed as a total. Tesla says '300+' Cybercabs in Austin (October 2026); Model Y robotaxis are not counted anywhere.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "tesla-robotaxi",
+      "measure": "paid_rides",
+      "what": "Not disclosed.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "zoox",
+      "measure": "cities_live",
+      "what": "Paid public service in Las Vegas only (since 2026-08-10); San Francisco is a free pilot. Whether that is 1 or 2 'cities live' is a definition question.",
+      "needs": "owner decision on the definition"
+    },
+    {
+      "program": "zoox",
+      "measure": "fleet_size",
+      "what": "'About 100 robotaxis as of September 2026' appears third-hand (Built In citing TechCrunch); the TechCrunch page was not opened.",
+      "needs": "the TechCrunch article, or leave as not disclosed"
+    },
+    {
+      "program": "zoox",
+      "measure": "paid_rides",
+      "what": "Not disclosed. 'More than one million riders' is a cumulative count that includes free rides, not weekly paid rides. One search result attributed '450,000 paid rides per week' to Zoox; that is Waymo's figure misattributed and was discarded.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "apollo-go",
+      "measure": "paid_rides",
+      "what": "The Q3 2026 release gives no ride count, only growth rates. The last counts seen are a year old (3.1 million fully driverless rides in Q3 2025; over 250,000 a week in October 2025).",
+      "needs": "the Q3 2026 earnings call transcript, which may state a number; otherwise a 'no disclosure since October 2025' note"
+    },
+    {
+      "program": "apollo-go",
+      "measure": "fleet_size",
+      "what": "Not stated in the Q3 2026 release.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "pony-ai",
+      "measure": "cities_live",
+      "what": "Only a year-end target is stated (20 cities). No current count.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "pony-ai",
+      "measure": "paid_rides",
+      "what": "Not disclosed (revenue only).",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "pony-ai",
+      "measure": "driverless_miles",
+      "what": "Not disclosed in the Q3 2026 release (one figure for Zagreb only).",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "weride",
+      "measure": "cities_live",
+      "what": "No robotaxi city count. The release names Guangzhou, Abu Dhabi, Dubai, Zurich and Singapore and says the company operates 'across 13 countries' for all products.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "weride",
+      "measure": "paid_rides",
+      "what": "No total. Guangzhou averaged 21 orders per vehicle per day in Q3 2026; Singapore passed 20,000 rides.",
+      "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "weride",
+      "measure": "driverless_miles",
+      "what": "Not stated.",
+      "needs": "nothing: show as not disclosed"
+    }
+  ]
+}

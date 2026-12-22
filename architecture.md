@@ -673,6 +673,10 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
+- OPEN (lane 6): `data/refresh/2026-12-candidates.json` holds researched,
+  UNVERIFIED candidate figures and explained gaps. Nothing reads it. The
+  proposer that turns candidates into `proposed_changes` (fetching and
+  storing each page and checking each quote word for word) is not built.
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage
