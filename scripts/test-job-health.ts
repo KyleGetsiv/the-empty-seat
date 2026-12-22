@@ -5,6 +5,7 @@
 
 import { strict as assert } from "assert";
 import { assessJobs, JOB_EXPECTATIONS, unhealthySummary, type JobExpectation, type JobRun } from "@/lib/job-health";
+import { runExtraction } from "@/lib/extraction/run";
 import {
   cpucOutcome,
   detailForOutcome,
@@ -322,6 +323,34 @@ async function main() {
     assert.equal(o.rowsFetched, 2);
     assert.equal(o.rowsChanged, 3);
     assert.match(o.detail ?? "", /1 failed to extract/);
+  });
+
+  // Codex review, pull request 18: a failed queue read must not be recorded
+  // as "Nothing pending."
+  const fakeClient = (answer: unknown) => {
+    const chain: unknown = new Proxy(function () {}, {
+      get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(answer) : chain),
+      apply: () => chain,
+    });
+    return chain as never;
+  };
+  const noModel = async () => { throw new Error("the model must not be called"); };
+
+  await test("extraction: a queue read that errors is a fatal and a failed run, not an empty queue", async () => {
+    const r = await runExtraction({ client: fakeClient({ data: null, error: { message: "connection refused" }, count: null }), callModel: noModel as never });
+    assert.match(r.fatal ?? "", /could not read the extraction queue: connection refused/);
+    assert.equal(statusForOutcome(extractionOutcome(r)), "failed");
+  });
+
+  await test("extraction: a queue read that returns no rows and no error is an empty queue", async () => {
+    const r = await runExtraction({ client: fakeClient({ data: [], error: null, count: 0 }), callModel: noModel as never });
+    assert.equal(r.fatal, undefined);
+    assert.equal(statusForOutcome(extractionOutcome(r)), "ok");
+  });
+
+  await test("extraction: a pending count that cannot be read is a fatal", async () => {
+    const r = await runExtraction({ client: fakeClient({ data: [], error: null, count: null }), callModel: noModel as never });
+    assert.match(r.fatal ?? "", /could not count pending events/);
   });
 
   if (failures > 0) {

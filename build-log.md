@@ -810,3 +810,9 @@ and lane 6 all wait on it, so Claude built it and Codex reviewed it.
   response at 1000 rows and the hourly job would crowd out the weekly ones,
   and seven weekly transcript runs span more than any sensible window.
 - Not verified here: the real database write. Tests use a fake store.
+- `runExtraction` ignored the error on its queue reads and treated null
+  data as an empty list, so a database outage would have been recorded as
+  "Nothing pending." every hour and read as healthy. Those reads now throw
+  into the existing fatal path (Slack error, exit 1). Codex's review found
+  it. This is the one place an exit code changes: a failed queue read used
+  to exit 0.
