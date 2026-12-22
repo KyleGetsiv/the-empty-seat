@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: setup (staging database, CI database job)
+Module: Bake-off B (publish gate)
 Date: 2026-12-22
-Commit: setup work
+Commit: Bake-off B work
 
 ---
 
@@ -299,6 +299,11 @@ cascade to a child dynamic route (4.6a).
   records usage, writes the drop log, Slack cost line). Zero relevant
   passages = 'extracted', 0 mentions, 0 model calls. Entry
   `scripts/run-extraction.ts`; tests 21/6/9/14 across the four suites.
+- **publish-gate.ts (Bake-off B):** `decidePublish()` checks two model
+  readings, the primary quote verification result, source tier and published
+  history. It returns all review reasons in rule order before considering
+  a duplicate (`noop`) or a new fact (`publish`). Only
+  `scripts/test-publish-gate.ts` calls it. Extraction and promotion are unchanged.
 - **earnings-mentions.ts (4.5, client-safe):** `MENTION_TYPES`,
   `METRIC_PROMOTION` (ride_count -> weekly_rides, city_count ->
   cities_count, fleet_size -> fleet_size), `REVIEW_STATUSES`,
@@ -673,7 +678,7 @@ components/                  sections/, charts/, ui/, operations/,
 
 lib/
   cohorts, state-tiers (client-safe), state-fill-layer, disclosed-metrics,
-  site-content, notify, last-updated,
+  site-content, notify, last-updated, publish-gate,
   cpuc-calendar, landscape (server), landscape-types (client-safe),
   earnings-review, earnings-promote, earnings-public (server),
   earnings-mentions, earnings-slug, earnings-types, earnings-table,
@@ -687,7 +692,8 @@ lib/
 public/                      us-states.json (51 features, ~66KB, also the
                              fixture for test-state-tiers)
 supabase/                    migrations/ 0001-0013; seed.sql (6 companies)
-scripts/                     run-scraper-*, run-extraction, test-*, and
+scripts/                     run-scraper-*, run-extraction, run-tests.mjs,
+                             test-* (including test-publish-gate.ts), and
                              idempotent seed-*/update-*/fix-* one-offs
 .github/workflows/           scrape-{cpuc,transcripts} weekly, scrape-edgar
                              daily, extract-earnings hourly
