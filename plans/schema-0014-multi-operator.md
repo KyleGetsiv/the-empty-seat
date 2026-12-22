@@ -65,7 +65,8 @@ Columns: `id` uuid pk; `job` text not null; `started_at` timestamptz not null; `
 - `lib/supabase/types.ts` regenerated, or hand-extended for the new columns and tables if the generator needs production credentials (say which in the pull request).
 - `schema.md`: entries for the two new tables and the two new columns, including the note that `waymo_mentions` now holds mentions about any operator.
 - `architecture.md`: migration history line; debt item for making `subject_company_id` not null.
-- `scripts/test-rls.ts` extended: anon cannot select from `proposed_changes` or `job_runs`, and cannot insert into either. These must fail if the policies are missing.
+- `scripts/test-rls.ts` extended: anon cannot select from `proposed_changes` or `job_runs`, and cannot insert into either.
+- A policy check that can tell "locked down on purpose" from "no policies at all". With RLS on and no policies, Postgres denies everything, so anon-denial tests alone would pass even if every admin policy were missing (Codex review, pull request 11). Add `scripts/check-policies.sql`, run by the CI database job with `psql` against staging, which fails unless: RLS is enabled on both new tables; `proposed_changes` has admin select, insert and update policies and no anon-visible policy and no delete policy; `job_runs` has admin select and insert policies and no anon-visible policy. It reads `pg_class.relrowsecurity` and `pg_policies` and raises an exception naming what is missing.
 
 ## Not in this pull request
 
@@ -76,7 +77,7 @@ No code reads or writes the new columns or tables yet. Extraction, the review qu
 1. The migration applies cleanly to staging on top of 0013 (the CI database job).
 2. Applied twice, the second run is a no-op (the CLI's migration table already guarantees this; the SQL must not depend on it by using `if not exists` where cheap).
 3. On staging, after applying: every `waymo_mentions` row whose event has a subject has a non-null `subject_company_id` equal to it; every `disclosed_metrics` row has a `source_tier` consistent with its `attribution` per the mapping above. Staging has no rows in either table, so also show the two backfill statements are correct by a seeded check in the pull request description: insert one row of each attribution on staging before the migration in a scratch run, or state plainly that the backfill was verified by reading and not by execution.
-4. `scripts/test-rls.ts` passes on staging and fails if the `proposed_changes` or `job_runs` policies are removed.
+4. `scripts/test-rls.ts` passes on staging (anon is denied on both new tables), and `scripts/check-policies.sql` passes on staging and fails when any one expected policy is dropped or RLS is disabled on either table. Show the failing run for one dropped policy in the pull request description, then restore it.
 5. `npm run typecheck` passes with the updated types.
 6. A `proposed_changes` row with `operation = 'update'` and no `target_id` is rejected by the database.
 7. A `job_runs` row with `status = 'done'` is rejected by the database.
