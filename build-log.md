@@ -578,3 +578,22 @@ it "Pending at CPUC" for 25 of those days.
 - Accuracy pass (architecture.md, Security-relevant integration rows): the
   GitHub Actions row now lists the staging secrets; no other drift found
   in that table.
+
+## Bake-off A (Codex), scoreboard preview (2026-12-22)
+
+- Built the ranking function, server table and fixture at
+  `/preview/scoreboard`. Real data wiring stays in the later workstream.
+  The date links use example.com to demonstrate source links for invented data.
+- Operator D has a larger community fleet estimate than Operator C's filing.
+  Keeping the estimate visible beside the bold eligible leader makes the
+  ranking rule easy to check. Press figures can win without raising the
+  disclosure count, so the function calculates the two counts separately.
+- Chromium exposed page-wide overflow from screen reader text on mobile.
+  Positioning the scroll region keeps that text inside the table. Verified
+  horizontal scrolling and pinned measures at 390px, desktop leaders and
+  tier tooltips, and HTTP 404 with `VERCEL_ENV=production` locally. The
+  shared footer used a local stub returning empty results.
+- Typecheck, lint and all 14 offline test files passed, including the ten
+  scoreboard cases. Raised the test file floor by one.
+- Accuracy pass covered `components/ui/`. All nine documented components
+  and the tooltip and Markdown behavior matched the files. No drift found.

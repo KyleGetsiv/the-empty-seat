@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: setup (staging database, CI database job)
+Module: Bake-off A (scoreboard)
 Date: 2026-12-22
-Commit: setup work
+Commit: Bake-off A work
 
 ---
 
@@ -64,12 +64,13 @@ because they are conventions, not reference.
 
 ### Public routes
 
-All ISR 3600s with on-demand revalidation from the relevant admin
-mutations.
+The data pages use ISR 3600s with on-demand revalidation from the relevant
+admin mutations. The scoreboard preview uses a local fixture.
 
 | path | renders | data |
 |------|---------|------|
 | / | ThesisHero, Thesis, KeyStats, NationalTrajectory, Operations, RecentMilestones | ride_estimates, disclosed_metrics, site_content, cities, milestones |
+| /preview/scoreboard | Fixture banner and Scoreboard. Unlinked, returns 404 when VERCEL_ENV is production. | scoreboard-fixture, six invented operators |
 | /milestones, /milestones/[id] | listing with tag chips; detail with source and annotation (404 for drafts) | milestones, sources |
 | /methodology, /methodology/sources | methodology_body markdown; auto-generated source list by publisher | site_content, sources |
 | /landscape | intro, OperatorTable, SupervisionStrip, regulatory section (CpucComparisonChart + Tesla sidebar), US OperatorMap, China/export + world map, methodology | operator_programs, roles, competitor_snapshots, ride_estimates, cities, site_content |
@@ -164,6 +165,12 @@ cascade to a child dynamic route (4.6a).
   entered or the opt-out is ticked. The server action arrives as a prop, so
   the card is still a form post.
 
+### components/scoreboard/ (Bake-off A)
+
+- **Scoreboard (server):** table with a sticky measure column, bold row
+  leaders and an accent border around the overall leader. Each figure
+  has a tier tooltip and a date linking to the source when available.
+
 ### components/landscape/ (3.3)
 
 - **OperatorTable (client):** one row per program, public-serving first then
@@ -236,6 +243,10 @@ cascade to a child dynamic route (4.6a).
 ## Libraries and integrations
 
 ### lib/
+
+- **scoreboard.ts:** pure `buildScoreboard` returns ordered columns with
+  leading measures, rows led, disclosures and the overall leader flag.
+  **scoreboard-fixture.ts** supplies the preview only.
 
 - **state-tiers.ts (client-safe) + state-fill-layer.ts:** the state fill.
   Tier from `cities.status` (public 3, waitlist/employee 2,
@@ -372,6 +383,11 @@ cascade to a child dynamic route (4.6a).
 ---
 
 ## Conventions adopted
+
+- **Scoreboard:** count tied leaders in full. Sort by rows led, eligible
+  paid rides, then name. Missing figures and community estimates never
+  rank. Press figures can lead. Only company and regulatory figures count
+  toward disclosures. With no wins, leave every column unmarked.
 
 - **Pending-state pattern:** section + Container always rendered; pending
   branch is a serif paragraph, no Card.
@@ -658,7 +674,8 @@ app/
   page.tsx, layout.tsx, globals.css   landing composition, root layout, @theme
   (public)/                  layout.tsx wraps in PageShell; milestones/,
                              methodology/, landscape/, earnings/ (4.6a:
-                             page.tsx timeline, [slug]/ permalink).
+                             page.tsx timeline, [slug]/ permalink),
+                             preview/scoreboard/ (Bake-off A).
                              financials/, outlook/, safety/ exist but are
                              EMPTY placeholder dirs, no page.tsx yet
   admin/                     layout.tsx passthrough; login/; (protected)/
@@ -669,11 +686,11 @@ app/
   api/og/[kind]/[id]/        social card route (4.6b); _fonts/ vendored woff
 
 components/                  sections/, charts/, ui/, operations/,
-                             milestones/, landscape/, admin/, earnings/
+                             milestones/, landscape/, admin/, earnings/, scoreboard/
 
 lib/
   cohorts, state-tiers (client-safe), state-fill-layer, disclosed-metrics,
-  site-content, notify, last-updated,
+  site-content, notify, last-updated, scoreboard, scoreboard-fixture,
   cpuc-calendar, landscape (server), landscape-types (client-safe),
   earnings-review, earnings-promote, earnings-public (server),
   earnings-mentions, earnings-slug, earnings-types, earnings-table,
