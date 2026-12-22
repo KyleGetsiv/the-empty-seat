@@ -1,0 +1,38 @@
+# Lane 3: earnings extraction for eight companies
+
+Written 2026-12-22. Backend lane (Codex), in three pull requests. Depends on: migration 0014 (applied), the publish gate (merged). Parts B and C need decisions from the owner, listed at the end.
+
+## Goal
+
+The earnings tracker covers eight speaking companies (Alphabet, Tesla, Amazon, Uber, Lyft, Baidu, Pony.ai, WeRide) for the last four quarters, and each extracted mention records which operator it is about.
+
+## Part A: subjects and speakers (no new sources, no new secrets)
+
+- `companies`: make sure all eight speakers and every operator they discuss exist, by an idempotent `scripts/seed-earnings-companies.ts` (dry run by default, `--write` to apply, run from a GitHub Actions job, never a session).
+- Extraction schema (`lib/extraction/schema.ts`): each mention gains `subject_company_slug`, chosen from a closed list passed in the prompt. The prompt's relevance filter widens from "Waymo or Other Bets" to "robotaxi or autonomous ride-hailing, any operator". Bump the extraction version.
+- Persist `subject_company_id` on every new mention. A mention whose slug is not in the list is dropped and logged, as other invalid mentions are.
+- Do not change passage derivation in `lib/extraction/text.ts`: the source viewer re-derives passage ids from it.
+- Existing Alphabet events are not re-extracted in this part.
+
+Acceptance: fixture tests with an injected fake model (the 4.4 pattern) show a two-operator Uber passage yielding two mentions with different subjects; an unknown slug is dropped; `verifyQuote` still gates every quote; the 162 approved Alphabet mentions are untouched.
+
+## Part B: sources for the other seven speakers
+
+- EDGAR is the base for all eight: 8-K exhibits (US filers) and 6-K exhibits (Baidu, Pony.ai, WeRide). Extend the existing scraper's filer list; discovery stays on the submissions API, never guessed URLs.
+- Call transcripts: extend `TRANSCRIPT_TARGETS` where Motley Fool publishes them. Where it does not, the quarter is recorded as "no transcript source" on the event, not silently skipped.
+- Backfill: last four quarters per speaker, as a dispatchable GitHub Actions job with a per-run cap and a cost line in Slack.
+
+Acceptance: a dry run lists, per speaker per quarter, which documents were found and which were not; a speaker with nothing found fails loudly; every request keeps the existing scraper etiquette in AGENTS.md (identified requests, 2-second spacing).
+
+## Part C: the second reading and the gate
+
+- A second model family reads each extracted passage independently and returns the same structured reading. `decidePublish` decides: agreement plus a verified quote publishes; anything else lands in `proposed_changes` with `gate_decision` and `gate_reasons`.
+- The second reader sees only the passage text. It gets no tools and no secrets.
+
+Acceptance: with injected fake models, agreement publishes, each disagreement type lands in `proposed_changes` with the right reasons, and nothing reaches a live table without `verifyQuote`.
+
+## Needs the owner before parts B and C
+
+1. **An OpenAI API key as a GitHub secret** for the second reading (a new secret and a new paid service). Until it exists, part C cannot run and every mention waits for manual review, as today.
+2. **A spend cap** for the backfill. Rough size: eight speakers, four quarters, two or three documents each, read twice.
+3. **Whether to re-extract the existing Alphabet events** under the wider prompt, which would put new pending mentions about other operators into the queue.
