@@ -840,3 +840,18 @@ Plan: `plans/lane-6-data-refresh.md`. `data/refresh/2026-12-candidates.json`.
   cell has two candidates, every cell has a candidate or an explained gap.
 - Not built yet: the proposer script (fetch, store, verify, write
   `proposed_changes`) and the scoreboard's switch to per-figure rows.
+
+## Schema 0016: approve a proposal in one transaction (2026-12-22, Claude build)
+
+Plan: `plans/schema-0016-approve-proposal.md`. Came from Codex's review of
+the review inbox (pull request 20): claiming a proposal, writing the figure
+and recording the link as three statements could strand a proposal as
+approved with nothing published.
+
+- One function, no table changes. The company and source are read from the
+  proposal row inside the function, so the caller cannot supply them.
+- Tested on a local Postgres 16 with migrations 0001 to 0015 and the seed:
+  the test file fails before the migration, passes after, leaves no rows,
+  and the migration applies twice cleanly. Three mutations (no company
+  check, no timestamp check, no pending check) each fail the matching test.
+- `lib/supabase/types.ts` extended by hand again (same open debt as 0014).
