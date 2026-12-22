@@ -21,7 +21,9 @@ The latest `competitor_snapshots` row per operator program, the same read the la
 
 Tier, from the snapshot's `disclosure_quality` (one tier per snapshot, so all four cells of an operator share it): `regulatory` to `regulatory`; `company_disclosed` and `earnings_disclosed` to `company_disclosed`; `press_reported` to `press_reported`; `estimated` to `community_tracked` (an estimate must not lead a row, and that is the tier that cannot).
 
-`asOf` is `snapshot_date`. `sourceUrl` is the snapshot's source URL.
+`asOf` is `snapshot_date`. `sourceUrl` is the snapshot's source URL. A snapshot with no usable source URL is withheld: its figures are not shown or ranked, and the cell says so.
+
+**The date is when the figure was recorded, not when it was disclosed.** A snapshot has one date for all its columns, and a snapshot can carry forward an older disclosure: the Waymo row dated 2026-08-15 holds a miles figure its own notes date to February (Codex review, pull request 14). So on this page the date is labeled "recorded", its tooltip says the disclosure may be older, and the summary sentence speaks of when figures were recorded. The stale marker is therefore a floor: a figure is at least that old. True per-figure dates arrive with lane 6, which enters refreshed figures in `disclosed_metrics` (one row per metric, with its own `as_of`, source and tier); the scoreboard then reads those in preference to a snapshot column.
 
 Ranked operators, by program slug, in the rebuild plan's set: `waymo-one`, `tesla-robotaxi`, `zoox`, `apollo-go`, `pony-ai`, `weride`. Emerging, listed below the table without ranks: `uber-nuro-lucid`, `motional`, `avride`, `may-mobility`. A ranked program with no snapshot still gets a column, all "Not disclosed". A program missing from the database is omitted and logged, never invented.
 
@@ -45,7 +47,8 @@ Ranked operators, by program slug, in the rebuild plan's set: `waymo-one`, `tesl
 4. A ranked slug with no snapshot yields four "not disclosed" cells.
 5. The stale rule: 120 days is not stale, 121 is; the reference date is a parameter, not the clock.
 6. `estimated` figures cannot lead a row (through `buildScoreboard`).
-7. The oldest and newest as-of dates in the summary sentence come from the data.
+7. The oldest and newest recorded dates in the summary sentence come from the data.
+8. A figure from a snapshot with no usable source URL is withheld: not shown, not ranked, and reported.
 
 ## Must not change
 

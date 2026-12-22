@@ -1,6 +1,6 @@
 # Lane 3: earnings extraction for eight companies
 
-Written 2026-12-22. Backend lane (Codex), in three pull requests. Depends on: migration 0014 (applied), the publish gate (merged). Parts B and C need decisions from the owner, listed at the end.
+Written 2026-12-22. Backend lane (Codex) in three pull requests, plus one front-end pull request (Claude, part A2). Depends on: migration 0014 (applied), the publish gate (merged). Parts B and C need decisions from the owner, listed at the end.
 
 ## Goal
 
@@ -18,6 +18,16 @@ The earnings tracker covers eight speaking companies (Alphabet, Tesla, Amazon, U
 - Existing Alphabet events are not re-extracted in this part.
 
 Acceptance: an end-to-end fixture through `processEvent()` with a document that contains no "Waymo" and no "Other Bets" reaches the (fake) model with its robotaxi passages and yields mentions; passage ids for an existing stored Alphabet fixture are byte-identical before and after; approving one mention, and bulk-approving, on an event whose mentions have two different subjects writes each promoted metric under its own subject's company, and a legacy mention with a null subject still promotes under the event's subject (extend the `decidePromotion` tests; fix(4.5) and 4.12 regression tests still pass); an end-to-end fixture where two subjects have the same metric, value and period keeps both mentions; fixture tests with an injected fake model (the 4.4 pattern) show a two-operator Uber passage yielding two mentions with different subjects; an unknown slug is dropped; `verifyQuote` still gates every quote; the 162 approved Alphabet mentions are untouched.
+
+## Part A2: the public earnings pages show each mention's subject (front-end lane, Claude)
+
+The public pages assume every mention is about Waymo: both mention queries in `lib/earnings-public.ts` omit `subject_company_id`, `PublicMention` has no subject, and `app/(public)/earnings/[slug]/page.tsx` writes "on Waymo" and "about Waymo" into titles and descriptions (Codex review, pull request 14). Once Part A produces mixed-subject events, those pages would attribute a Tesla quote to Waymo.
+
+- Carry the resolved subject (`coalesce(mention.subject_company_id, event.subject_company_id)`) through the public read model, and render it on every mention.
+- Titles, descriptions and Open Graph cards name the event's actual subjects, derived from its approved mentions, never a hardcoded company.
+- A mixed-subject permalink fixture: one event, approved mentions about two operators, each shown under its own operator.
+
+**Sequencing rule:** Part A's code may merge, but the widened extraction must not run against production until Part A2 is live. Part A therefore ships with the wider relevance pattern behind a flag that defaults to the current behavior, and the flag is turned on in the same pull request that completes Part A2, or after it.
 
 ## Part B: sources for the other seven speakers
 
