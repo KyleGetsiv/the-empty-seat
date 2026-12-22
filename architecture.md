@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 5B, admin health page
+Module: lane 5C part 1, review inbox
 Date: 2026-12-22
-Commit: lane 5B work
+Commit: lane 5C work
 
 ---
 
@@ -376,6 +376,16 @@ cascade to a child dynamic route (4.6a).
   giving each job `healthy`, `late`, `empty_streak` or `failing`, plus
   unknown job names; `JOB_EXPECTATIONS` (cadence, tolerated empties,
   timeout per job, keyed by workflow file name); `unhealthySummary`.
+- **review/apply-plan.ts (lane 5C, 2026-12-22):** pure `planApply(proposal,
+  payload, ctx)`: what approving a proposed change would do (insert,
+  update or refuse, with reasons). Holds the table whitelist
+  (`APPLY_TABLES`, today only `disclosed_metrics`), the figure validation,
+  the stale-target and duplicate checks, and plain words for the publish
+  gate's reasons. Everything that can refuse an approval is here and tested.
+- **review/inbox.ts (lane 5C):** service-role reads and writes behind
+  `/admin/review`. `approveProposal` claims the proposal (pending to
+  approved, at most once), writes the live row, records its id, and puts
+  the proposal back if the write fails. `rejectProposal`.
 - **admin-health.ts (lane 5B, 2026-12-22):** `getAdminHealth(now)`, the
   service-role reads behind `/admin/health` (job assessment plus data
   freshness). Every read throws on error; a failed count is never a zero.
@@ -701,6 +711,20 @@ cascade to a child dynamic route (4.6a).
   tests use a fake store. The first scheduled run after merge proves it: a
   failed write does not stop the job and sends a Slack WARN. Check that
   `job_runs` has rows within an hour of merge (extraction is hourly).
+- OPEN (lane 5C): `/admin/review` approves proposals for
+  `disclosed_metrics` only. Proposals for the other four tables
+  `proposed_changes` accepts (cities, milestones, competitor_snapshots,
+  waymo_mentions) are shown and can be rejected, not approved: each needs
+  its own apply function and validation. The plan asked for all of them;
+  this is part 1, scoped to what the data refresh (lane 6) needs.
+- OPEN (lane 5C): approving has never run against a database. The decision
+  logic is tested; the reads, the claim and the write are not. Nothing
+  writes `proposed_changes` yet, so the first real proposal is the test,
+  and the owner should approve one and check the public page before
+  approving the rest.
+- OPEN (lane 5C): the hand-entry forms under `/admin/disclosed-metrics`
+  still write with no validation beyond the browser's. The inbox validates
+  more strictly than they do; the forms were not changed.
 - OPEN (lane 5B): `/admin/health` (admin nav: Health) was checked on
   fixture data and for the unauthenticated redirect only. The signed-in
   page against the database has not been seen by anyone; the build session

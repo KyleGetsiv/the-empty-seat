@@ -833,3 +833,27 @@ Plan: `plans/lane-5-heartbeat-health-inbox.md`, part B.
 - Found while preparing to watch the first heartbeat: all four scheduled
   workflows are in state `disabled_inactivity` since about 2026-12-01.
   Recorded in the debt ledger; left for the owner to re-enable.
+
+## Lane 5C part 1: review inbox (2026-12-22, Claude build)
+
+Plan: `plans/lane-5-heartbeat-health-inbox.md`, part C.
+
+- `/admin/review` lists pending proposed changes (quote, source, the
+  gate's reasons in plain words) and earnings documents with pending
+  mentions, each linking to the existing queue. Approve, edit then approve
+  (figure, date, note), reject.
+- Narrower than the plan, flagged in the pull request: approval is built
+  for `disclosed_metrics` only. The plan says "one apply function per
+  whitelisted table"; four tables have none yet and are refused.
+- The plan says approvals use "the same validation the admin forms use".
+  The forms have none to share, so the inbox has its own, stricter: a blank
+  figure is refused instead of becoming 0, the date must be real and not in
+  the future, the tier is required and must agree with the attribution.
+- An edit cannot change the company or the source: both come from the
+  proposal's own columns.
+- Order of an approval: decide, claim, write, link. Claiming first means a
+  double click cannot publish twice. A failed write releases the claim.
+- Each server action checks the session itself; a server action is
+  reachable without rendering the page that holds its form.
+- Checked: decision logic by tests; layout on a fixture; signed-out
+  redirect. Not checked: anything against a database.
