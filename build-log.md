@@ -578,3 +578,16 @@ it "Pending at CPUC" for 25 of those days.
 - Accuracy pass (architecture.md, Security-relevant integration rows): the
   GitHub Actions row now lists the staging secrets; no other drift found
   in that table.
+
+## Bake-off B (Codex), publish gate (2026-12-22)
+
+- Added `decidePublish` as a pure decision function. It takes the primary
+  quote verification result as input. Only the offline tests call it.
+- A matching fact can coexist with a conflict. The gate checks the full
+  history before returning `noop` and reports each review reason once in
+  rule order. Checking later dates also catches a backfill that would put
+  a cumulative total above a more recent disclosure.
+- Added `scripts/test-publish-gate.ts` and raised the offline test floor
+  from 13 to 14. Typecheck, lint and all 14 offline test files passed.
+- Accuracy pass for `components/ui/` in `architecture.md` found all nine
+  components in place and confirmed the tooltip behavior. No drift found.
