@@ -175,12 +175,15 @@ Append-only, written by `audit_trigger_fn()`, admin-read only via RLS.
 
 ### Functions
 
-#### approve_proposed_metric(p_id, p_row, p_expected_updated_at) (0016)
+#### approve_proposed_metric(p_id, p_row, p_expected_updated_at) (0016, 0017)
 Publishes a proposed figure and settles its proposal in one transaction;
 called by the review inbox with the service role, which is the only role
 that may execute it. Locks the `proposed_changes` row; refuses with
 `proposal_not_found`, `proposal_not_pending`, `unsupported_table` (only
-`disclosed_metrics` today), `unsupported_operation` or `target_changed`.
+`disclosed_metrics` today), `unsupported_operation`, `target_changed`, `quote_missing` or
+`quote_unverified` (0017: a proposal needs a quote and must not carry
+the `quote_unverified` gate reason; the word-for-word check against the
+stored source is the caller's, since SQL cannot read Storage).
 `company_id` and `source_id` come from the proposal row, never from
 `p_row`. An update applies only when the target belongs to the proposal's
 company and its `updated_at` equals `p_expected_updated_at`. A duplicate

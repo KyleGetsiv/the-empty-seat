@@ -1,5 +1,5 @@
 -- scripts/test-0016.sql
--- Database-level acceptance tests for migration 0016
+-- Database-level acceptance tests for migrations 0016 and 0017
 -- (plans/schema-0016-approve-proposal.md).
 -- Run by the CI database job against staging:
 --   psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/test-0016.sql
@@ -31,8 +31,8 @@ begin
     values ('https://example.com/test-0016', 'test-0016', 'test-0016') returning id into v_source;
 
   -- Test 1: approving an insert publishes one figure and settles the proposal.
-  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin)
-    values ('disclosed_metrics', 'insert', v_good, v_company, v_source, 'test-0016') returning id into v_p;
+  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin, quote_text)
+    values ('disclosed_metrics', 'insert', v_good, v_company, v_source, 'test-0016', 'a quote for test-0016') returning id into v_p;
   -- The caller tries to smuggle another company and source in; both are ignored.
   v_id := approve_proposed_metric(v_p, v_good || jsonb_build_object('company_id', v_other, 'source_id', gen_random_uuid()));
   select * into v_row from disclosed_metrics where id = v_id;
@@ -58,8 +58,8 @@ begin
   if not v_refused or v_count <> 1 then raise exception 'test 2 failed: refused=%, rows=%', v_refused, v_count; end if;
 
   -- Test 3: a collision with a published figure is refused; the proposal stays pending.
-  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin)
-    values ('disclosed_metrics', 'insert', v_good, v_company, v_source, 'test-0016') returning id into v_p2;
+  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin, quote_text)
+    values ('disclosed_metrics', 'insert', v_good, v_company, v_source, 'test-0016', 'a quote for test-0016') returning id into v_p2;
   v_refused := false;
   begin
     perform approve_proposed_metric(v_p2, v_good);
@@ -74,8 +74,8 @@ begin
   -- Test 4: an update needs the updated_at the caller read.
   update disclosed_metrics set updated_at = now() - interval '1 day' where id = v_id returning updated_at into v_stamp;
   select updated_at into v_stamp from disclosed_metrics where id = v_id;
-  insert into proposed_changes (target_table, operation, target_id, payload, company_id, source_id, origin)
-    values ('disclosed_metrics', 'update', v_id, v_good, v_company, v_source, 'test-0016') returning id into v_p2;
+  insert into proposed_changes (target_table, operation, target_id, payload, company_id, source_id, origin, quote_text)
+    values ('disclosed_metrics', 'update', v_id, v_good, v_company, v_source, 'test-0016', 'a quote for test-0016') returning id into v_p2;
   v_refused := false;
   begin
     perform approve_proposed_metric(v_p2, v_good || '{"value":"999"}', v_stamp - interval '1 second');
@@ -106,8 +106,8 @@ begin
 
   -- Test 5: an update whose target belongs to another company is refused.
   select updated_at into v_stamp from disclosed_metrics where id = v_id;
-  insert into proposed_changes (target_table, operation, target_id, payload, company_id, source_id, origin)
-    values ('disclosed_metrics', 'update', v_id, v_good, v_other, v_source, 'test-0016') returning id into v_p2;
+  insert into proposed_changes (target_table, operation, target_id, payload, company_id, source_id, origin, quote_text)
+    values ('disclosed_metrics', 'update', v_id, v_good, v_other, v_source, 'test-0016', 'a quote for test-0016') returning id into v_p2;
   v_refused := false;
   begin
     perform approve_proposed_metric(v_p2, v_good || '{"value":"5"}', v_stamp);
@@ -121,8 +121,8 @@ begin
   end if;
 
   -- Test 6: a proposal for another table is refused.
-  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin)
-    values ('cities', 'insert', '{"name":"test-0016"}', v_company, v_source, 'test-0016') returning id into v_p2;
+  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin, quote_text)
+    values ('cities', 'insert', '{"name":"test-0016"}', v_company, v_source, 'test-0016', 'a quote for test-0016') returning id into v_p2;
   v_refused := false;
   begin
     perform approve_proposed_metric(v_p2, v_good || '{"as_of":"2026-11-07"}');
@@ -140,6 +140,41 @@ begin
     v_refused := (sqlerrm = 'proposal_not_found');
   end;
   if not v_refused then raise exception 'unknown proposal id was not refused'; end if;
+
+  -- Test 8 (0017): a proposal with no quote, or a blank one, is refused.
+  insert into proposed_changes (target_table, operation, payload, company_id, source_id, origin)
+    values ('disclosed_metrics', 'insert', v_good || '{"as_of":"2026-11-08"}', v_company, v_source, 'test-0016') returning id into v_p2;
+  v_refused := false;
+  begin
+    perform approve_proposed_metric(v_p2, v_good || '{"as_of":"2026-11-08"}');
+  exception when others then
+    if sqlerrm <> 'quote_missing' then raise exception 'test 8 failed: wrong refusal: %', sqlerrm; end if;
+    v_refused := true;
+  end;
+  if not v_refused then raise exception 'test 8 failed: a proposal with no quote was applied'; end if;
+  update proposed_changes set quote_text = '   ' where id = v_p2;
+  v_refused := false;
+  begin
+    perform approve_proposed_metric(v_p2, v_good || '{"as_of":"2026-11-08"}');
+  exception when others then
+    v_refused := (sqlerrm = 'quote_missing');
+  end;
+  if not v_refused then raise exception 'test 8 failed: a blank quote was accepted'; end if;
+
+  -- Test 9 (0017): a proposal flagged quote_unverified is refused.
+  update proposed_changes set quote_text = 'a quote', gate_reasons = array['no_second_reading', 'quote_unverified'] where id = v_p2;
+  v_refused := false;
+  begin
+    perform approve_proposed_metric(v_p2, v_good || '{"as_of":"2026-11-08"}');
+  exception when others then
+    if sqlerrm <> 'quote_unverified' then raise exception 'test 9 failed: wrong refusal: %', sqlerrm; end if;
+    v_refused := true;
+  end;
+  select count(*) into v_count from disclosed_metrics where metric = 'test_0016_metric' and as_of = date '2026-11-08';
+  if not v_refused or v_count <> 0 then raise exception 'test 9 failed: refused=%, rows=%', v_refused, v_count; end if;
+  -- With the flag gone and a quote present, the same proposal applies.
+  update proposed_changes set gate_reasons = array['no_second_reading'] where id = v_p2;
+  perform approve_proposed_metric(v_p2, v_good || '{"as_of":"2026-11-08"}');
 
   -- Test 7: only the service role may execute it.
   if has_function_privilege('anon', 'approve_proposed_metric(uuid, jsonb, timestamptz)', 'execute')

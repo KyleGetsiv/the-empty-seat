@@ -1,4 +1,4 @@
-# Schema 0016: approve a proposed figure in one transaction
+# Schema 0016 and 0017: approve a proposed figure in one transaction
 
 Written 2026-12-22. Schema lane. Prerequisite for lane 5 part C (review inbox). Came out of Codex's review of pull request 20.
 
@@ -11,6 +11,7 @@ When the owner approves a proposed figure, the figure is published and the propo
 One new database function, `approve_proposed_metric(p_id, p_row, p_expected_updated_at)`. No table, column, row or policy changes.
 
 - Locks the proposal. Refuses unless it is `pending` and targets `disclosed_metrics`.
+- Refuses a proposal with no quote, or one flagged `quote_unverified` (added as 0017 after review). The database cannot read the stored source document, so the word-for-word check is done by the app before it calls; the function enforces that the evidence exists and was not already found wanting.
 - Insert: writes the figure with the proposal's own `company_id` and `source_id`. The caller cannot supply either.
 - Update: changes the target only if it belongs to the proposal's company and its `updated_at` is the one the caller read. Otherwise refuses.
 - Marks the proposal `approved`, stores what was applied and the id of the published row.
@@ -34,6 +35,8 @@ Tables, policies, existing functions and triggers. `scripts/check-policies.sql` 
 5. An update whose target belongs to another company is refused.
 6. A proposal for another table is refused.
 7. `anon` and `authenticated` cannot execute the function.
+8. A proposal with no quote, or a blank one, is refused.
+9. A proposal flagged `quote_unverified` is refused; with the flag removed it applies.
 
 ## What to click
 
