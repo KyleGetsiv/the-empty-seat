@@ -1,5 +1,5 @@
 -- scripts/test-0014.sql
--- Database-level acceptance tests for migration 0014
+-- Database-level acceptance tests for migrations 0014 and 0015
 -- (plans/schema-0014-multi-operator.md, tests 3, 6, 7 and 8).
 -- Run by the CI database job against staging:
 --   psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/test-0014.sql
@@ -71,6 +71,23 @@ begin
   if v_tier <> 'regulatory' then raise exception 'explicit regulatory insert got tier %', v_tier; end if;
   update disclosed_metrics set attribution = 'media', source_tier = 'community_tracked' where id = v_id returning source_tier into v_tier;
   if v_tier <> 'community_tracked' then raise exception 'explicit tier on update got %', v_tier; end if;
+
+  -- A tier set on purpose survives an attribution change that leaves it
+  -- alone (0015). v_id is at attribution 'media', tier 'community_tracked'.
+  update disclosed_metrics set attribution = 'company' where id = v_id returning source_tier into v_tier;
+  if v_tier <> 'community_tracked' then raise exception 'a deliberate tier was overwritten: %', v_tier; end if;
+  update disclosed_metrics set attribution = 'media', source_tier = 'community_tracked' where id = v_id returning source_tier into v_tier;
+  if v_tier <> 'community_tracked' then raise exception 'an explicitly retained tier was overwritten: %', v_tier; end if;
+  -- Same for a regulator figure whose attribution is corrected.
+  insert into disclosed_metrics (company_id, metric, value, as_of, attribution, source_tier)
+    values (v_company, 'test_0014_h', 1, '1999-01-01', 'company', 'regulatory') returning id into v_id;
+  update disclosed_metrics set attribution = 'analyst' where id = v_id returning source_tier into v_tier;
+  if v_tier <> 'regulatory' then raise exception 'regulatory tier lost on attribution change: %', v_tier; end if;
+  -- A tier that was following attribution still follows it.
+  insert into disclosed_metrics (company_id, metric, value, as_of, attribution)
+    values (v_company, 'test_0014_i', 1, '1999-01-01', 'media') returning id into v_id;
+  update disclosed_metrics set attribution = 'company' where id = v_id returning source_tier into v_tier;
+  if v_tier <> 'company_disclosed' then raise exception 'a following tier did not follow: %', v_tier; end if;
 
   -- An unknown tier is refused.
   begin

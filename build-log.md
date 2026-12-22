@@ -670,6 +670,12 @@ it "Pending at CPUC" for 25 of those days.
   of 'company_disclosed'; Codex's review pointed out that the admin form
   writes only `attribution`, so a press figure entered there would have
   been labeled a company disclosure. The trigger replaced the default.
+- 0015 exists because 0014's trigger overwrote a deliberately set tier
+  when attribution changed (media plus community_tracked, updated to
+  company, became company_disclosed). Codex's review of this pull request
+  found it. The update rule now re-derives only when the old tier was
+  following the old attribution. It is a second file, not an edit to 0014,
+  because CI had already applied 0014 to staging.
 - The catalog check exists because anon-denial tests cannot tell a closed
   table from a table with no policies: with RLS on and no policies,
   Postgres denies everything. Also from Codex's review of the plan.

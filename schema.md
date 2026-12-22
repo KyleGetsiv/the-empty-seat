@@ -91,9 +91,15 @@ in the scoreboard's vocabulary. `source_tier_for_attribution()` maps
 'company' to 'company_disclosed' and 'investor', 'media', 'analyst' to
 'press_reported' (not confirmed in a company or regulator document). A
 before-insert-or-update trigger derives the tier when a writer omits it,
-and re-derives it when `attribution` changes without the tier, so writers
-that only know `attribution` stay correct. An explicit tier always wins:
-that is the only way a row becomes 'regulatory' or 'community_tracked'.
+and on update re-derives it when `attribution` changes, the tier value
+does not, and the old tier was the one its old attribution maps to (0015).
+So writers that only know `attribution` stay correct, and a tier set on
+purpose ('regulatory', 'community_tracked') survives a later attribution
+change. Setting the tier explicitly is the only way a row gets those two.
+One limit: a row trigger sees values, not which columns a statement named,
+so a tier that was following attribution is re-derived even if the
+statement repeats its old value while changing attribution; change the
+tier first, in its own statement, to pin it.
 There is no default because a default of 'company_disclosed' would label
 a press figure as a company disclosure whenever a writer forgot the
 column.
