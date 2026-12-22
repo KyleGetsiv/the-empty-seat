@@ -728,6 +728,11 @@ it "Pending at CPUC" for 25 of those days.
   found it. The cell reads "Withheld: no source on file", because "Not
   disclosed" would be untrue of a number we hold, and the page counts the
   withheld figures in a sentence.
+- The date beside each figure is labeled "recorded", not "as of". A
+  snapshot has one date for all its columns and can carry forward an older
+  disclosure: the Waymo row dated 2026-08-15 holds a miles figure its notes
+  date to February. So the stale marker is a floor. Per-figure dates come
+  with lane 6, in `disclosed_metrics`. Codex's review of the plan found it.
 - The component stays free of a clock and of data access: the page passes
   which cells are stale. Carried over from the unmerged Codex scoreboard
   build: the labeled, focusable scroll region and the sideways-scroll hint.

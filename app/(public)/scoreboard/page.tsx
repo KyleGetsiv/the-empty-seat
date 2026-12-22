@@ -57,10 +57,11 @@ export default async function ScoreboardPage() {
       {range && (
         <p className="mt-3 max-w-2xl text-sm text-foreground">
           {range.oldest === range.newest
-            ? `Every figure below is as of ${formatDate(range.newest)}.`
-            : `Figures below date from ${formatDate(range.oldest)} to ${formatDate(range.newest)}.`}{" "}
+            ? `Every figure below was recorded on ${formatDate(range.newest)}.`
+            : `Figures below were recorded between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`}{" "}
+          The date beside a figure is when we recorded it; the disclosure behind it can be older.{" "}
           {stale.length > 0 &&
-            `${stale.length} of them are more than ${STALE_AFTER_DAYS} days old and are marked. Each figure links to its source.`}
+            `${stale.length} of them were recorded more than ${STALE_AFTER_DAYS} days ago and are marked. Each figure links to its source.`}
         </p>
       )}
       <div className="mt-10">
@@ -69,6 +70,11 @@ export default async function ScoreboardPage() {
           caption="Robotaxi operators compared on fleet size, cities live, autonomous miles and paid rides per week"
           staleCells={stale}
           withheldCells={input.withheld}
+          dateLabel={{
+            prefix: "recorded",
+            explain:
+              "The date this figure was recorded here, from the source linked beside it. A record can carry forward an older disclosure, so the figure itself may describe an earlier date.",
+          }}
           cellNotes={cellNotes}
           measureLabels={{
             driverless_miles: {

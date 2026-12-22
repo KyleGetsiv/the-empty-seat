@@ -75,12 +75,14 @@ function CellBody({
   stale,
   note,
   withheld,
+  dateLabel,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
   stale: boolean;
   note: string | null;
   withheld: boolean;
+  dateLabel: DateLabel;
 }) {
   if (cell.value === null) {
     // "Not disclosed" would be untrue for a figure we hold but cannot source.
@@ -112,7 +114,18 @@ function CellBody({
             </span>
           </Tooltip>
         )}
-        {cell.asOf && <span>as of {formatDate(cell.asOf)}</span>}
+        {cell.asOf &&
+          (dateLabel.explain ? (
+            <Tooltip content={dateLabel.explain}>
+              <span className="cursor-help border-b border-dotted border-muted">
+                {dateLabel.prefix} {formatDate(cell.asOf)}
+              </span>
+            </Tooltip>
+          ) : (
+            <span>
+              {dateLabel.prefix} {formatDate(cell.asOf)}
+            </span>
+          ))}
         {cell.sourceUrl && (
           <a href={cell.sourceUrl} className="underline underline-offset-2 hover:text-accent" rel="noopener noreferrer">
             source
@@ -121,7 +134,7 @@ function CellBody({
       </span>
       {stale && (
         <span className="text-xs text-foreground">
-          <Tooltip content="This figure is more than four months old. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
+          <Tooltip content="This figure was recorded more than four months ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
             <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
           </Tooltip>
         </span>
@@ -130,6 +143,15 @@ function CellBody({
     </div>
   );
 }
+
+// What the date beside a figure means. "as of" claims the figure describes
+// that date; a page that only knows when a figure was entered must say so.
+export interface DateLabel {
+  prefix: string;
+  explain?: string;
+}
+
+const AS_OF: DateLabel = { prefix: "as of" };
 
 export interface ScoreboardProps {
   data: ScoreboardData;
@@ -140,6 +162,9 @@ export interface ScoreboardProps {
   // "slug:measure" keys of cells whose figure is held back for lack of a
   // source. They render as withheld, not as "Not disclosed".
   withheldCells?: readonly string[];
+  // Defaults to "as of". Pass a different label when the date is not the
+  // figure's own disclosure date.
+  dateLabel?: DateLabel;
   // A short note under a cell's figure, by operator slug then measure.
   cellNotes?: Record<string, Partial<Record<Measure, string>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
@@ -151,6 +176,7 @@ export function Scoreboard({
   caption,
   staleCells = [],
   withheldCells = [],
+  dateLabel = AS_OF,
   cellNotes = {},
   measureLabels = {},
 }: ScoreboardProps) {
@@ -222,6 +248,7 @@ export function Scoreboard({
                     isLeader={c.isLeader}
                     stale={stale.has(`${c.slug}:${row.measure}`)}
                     withheld={withheld.has(`${c.slug}:${row.measure}`)}
+                    dateLabel={dateLabel}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                   />
                 </td>

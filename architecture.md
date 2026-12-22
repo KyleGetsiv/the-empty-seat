@@ -640,6 +640,11 @@ cascade to a child dynamic route (4.6a).
   `/admin/snapshots/new` accepts an empty source. The scoreboard withholds
   such rows, but `/landscape` still shows them. Either require a source in
   the form and backfill, or apply the same rule on `/landscape`.
+- OPEN (lane 1): the scoreboard's dates are snapshot dates, when a figure
+  was recorded, not when it was disclosed, and are labeled "recorded". A
+  snapshot can carry forward an older disclosure, so staleness is
+  understated. Lane 6 moves the scoreboard to per-figure rows in
+  `disclosed_metrics` with true as-of dates.
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage
