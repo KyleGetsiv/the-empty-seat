@@ -863,6 +863,30 @@ Plan: `plans/lane-5-heartbeat-health-inbox.md`, part C.
 - Checked: decision logic by tests; layout on a fixture; signed-out
   redirect. Not checked: anything against a database.
 
+## Lane 6, research pass 1: candidate figures (2026-12-22, Claude)
+
+Plan: `plans/lane-6-data-refresh.md`. `data/refresh/2026-12-candidates.json`.
+
+- 11 candidate figures and 14 explained gaps across the 24 scoreboard
+  cells (six operators, four measures). Nothing is verified or published:
+  the file is input for the proposer, which must fetch each page, store it,
+  and find each quote word for word before writing a proposal.
+- The quotes were read through a web reader that can shorten or
+  paraphrase, so several are marked as excerpts and all are unverified.
+- The gaps are the finding. Only Waymo has a current figure for all four
+  measures, and only one of its four comes from Waymo's own page. No
+  operator but Waymo discloses paid rides. Tesla publishes two different
+  mileage figures (about 3.1 million "autonomous" and nearly 2 million
+  "unsupervised"). Apollo Go's city count is a "global footprint" that
+  includes test cities, and its distance is in kilometres and is not
+  limited to driverless running.
+- One search result attributed Waymo's weekly rides to Zoox; discarded.
+- `scripts/test-refresh-candidates.ts` checks shape only: every value is a
+  number its own quote states (or a declared km-to-miles conversion), no
+  cell has two candidates, every cell has a candidate or an explained gap.
+- Not built yet: the proposer script (fetch, store, verify, write
+  `proposed_changes`) and the scoreboard's switch to per-figure rows.
+
 ## Schema 0016: approve a proposal in one transaction (2026-12-22, Claude build)
 
 Plan: `plans/schema-0016-approve-proposal.md`. Came from Codex's review of
