@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
@@ -47,6 +48,7 @@ export default async function EditProgramPage({ params }: { params: Promise<{ id
       if (roleError) throw new Error(`Failed to write operator_program_roles: ${roleError.message}`);
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/programs");
   }
 
@@ -58,6 +60,7 @@ export default async function EditProgramPage({ params }: { params: Promise<{ id
       throw new Error(`Failed to delete operator_programs row: ${error.message}`);
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/programs");
   }
 

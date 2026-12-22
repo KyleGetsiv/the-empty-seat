@@ -866,3 +866,8 @@ rows in preference to a snapshot column").
 - Not done, and flagged for the owner: a caveated figure can still lead its
   row in bold. Excluding it would change the ranking rule, which is on the
   owner-yes list.
+- Second review round: the admin actions that change figures, snapshots,
+  cities or programs, and the earnings review action that can promote a
+  figure, now refresh `/scoreboard` and the profiles at once through
+  `lib/revalidate-figures.ts`. They refreshed only `/` or `/landscape`, so
+  a correction would have stayed public for up to an hour.

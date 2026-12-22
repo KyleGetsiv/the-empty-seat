@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import type { Database } from "@/lib/supabase/types";
@@ -52,6 +53,7 @@ function revalidateAll(eventId: string) {
   // Passing the route pattern with type "page" revalidates all of them, which
   // is cheaper to reason about than deriving this event's slug here.
   revalidatePath("/earnings/[slug]", "page");
+  revalidateOperatorPages();
   revalidatePath(`/admin/earnings/${eventId}`);
   revalidatePath("/admin/earnings");
 }

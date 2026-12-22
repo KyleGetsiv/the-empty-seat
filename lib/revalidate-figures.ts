@@ -1,0 +1,15 @@
+// lib/revalidate-figures.ts
+// The public pages that show an operator's figures or facts. Every admin
+// action that changes one of the tables those pages read calls this, so a
+// correction or a withdrawal is public at once instead of at the next
+// hourly rebuild (Codex review, pull request 23). Server-only.
+//
+// revalidatePath on a literal path does not cascade to a dynamic child, so
+// the profile route is named as a pattern.
+
+import { revalidatePath } from "next/cache";
+
+export function revalidateOperatorPages(): void {
+  revalidatePath("/scoreboard");
+  revalidatePath("/operators/[slug]", "page");
+}

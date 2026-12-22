@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 
@@ -45,6 +46,7 @@ export default async function NewProgramPage() {
       }
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/programs");
   }
 

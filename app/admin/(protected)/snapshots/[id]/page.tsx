@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
@@ -39,6 +40,7 @@ export default async function EditSnapshotPage({ params }: { params: Promise<{ i
       throw new Error(`Failed to update competitor_snapshots row: ${error.message}`);
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/snapshots");
   }
 
@@ -50,6 +52,7 @@ export default async function EditSnapshotPage({ params }: { params: Promise<{ i
       throw new Error(`Failed to delete competitor_snapshots row: ${error.message}`);
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/snapshots");
   }
 

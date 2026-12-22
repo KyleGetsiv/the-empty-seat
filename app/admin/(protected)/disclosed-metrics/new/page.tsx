@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 
@@ -38,6 +39,7 @@ export default async function NewDisclosedMetricPage() {
       throw new Error(`Failed to create disclosed_metrics row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/disclosed-metrics");
   }
 
