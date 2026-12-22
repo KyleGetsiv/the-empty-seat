@@ -36,7 +36,8 @@ Meaning: `earnings_events.company_id` is who spoke (the filer), `waymo_mentions.
 
 ### 2. `disclosed_metrics.source_tier`
 
-- Add `source_tier text not null default 'company_disclosed'` with a check: `company_disclosed`, `regulatory`, `press_reported`, `community_tracked`.
+- Add `source_tier text not null` with a check: `company_disclosed`, `regulatory`, `press_reported`, `community_tracked`. No default: a default of `company_disclosed` would silently label a press or investor figure as a company disclosure whenever a writer omitted the column (Codex review, pull request 11).
+- A `before insert or update` trigger keeps the tier honest while existing writers (the admin form, promotion) still write only `attribution`: on insert, when `source_tier` is null it is derived from `attribution`; on update, when `attribution` changes and `source_tier` was not changed in the same statement, it is re-derived. A writer that sets `source_tier` explicitly always wins, which is how a regulator figure gets `regulatory`.
 - Backfill from the existing `attribution` column: `company` to `company_disclosed`; `media`, `investor` and `analyst` to `press_reported`.
 - `attribution` stays. It records who said it; `source_tier` records how far to trust it. An investor letter and a press report are both "not confirmed in a company or regulator document", which is what `press_reported` means on the scoreboard.
 
@@ -79,8 +80,9 @@ No code reads or writes the new columns or tables yet. Extraction, the review qu
 3. On staging, after applying: every `waymo_mentions` row whose event has a subject has a non-null `subject_company_id` equal to it; every `disclosed_metrics` row has a `source_tier` consistent with its `attribution` per the mapping above. Staging has no rows in either table, so also show the two backfill statements are correct by a seeded check in the pull request description: insert one row of each attribution on staging before the migration in a scratch run, or state plainly that the backfill was verified by reading and not by execution.
 4. `scripts/test-rls.ts` passes on staging (anon is denied on both new tables), and `scripts/check-policies.sql` passes on staging and fails when any one expected policy is dropped or RLS is disabled on either table. Show the failing run for one dropped policy in the pull request description, then restore it.
 5. `npm run typecheck` passes with the updated types.
-6. A `proposed_changes` row with `operation = 'update'` and no `target_id` is rejected by the database.
-7. A `job_runs` row with `status = 'done'` is rejected by the database.
+6. On staging, through the same path the admin form uses (an insert that sets `attribution` and omits `source_tier`): `media`, `investor` and `analyst` rows come back `press_reported`, a `company` row comes back `company_disclosed`. Updating a row's `attribution` from `company` to `investor` without touching the tier moves it to `press_reported`. An insert with `attribution = 'company'` and an explicit `source_tier = 'regulatory'` keeps `regulatory`. Test rows are deleted afterwards.
+7. A `proposed_changes` row with `operation = 'update'` and no `target_id` is rejected by the database.
+8. A `job_runs` row with `status = 'done'` is rejected by the database.
 
 ## Production
 
