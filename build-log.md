@@ -651,3 +651,50 @@ it "Pending at CPUC" for 25 of those days.
   previews build for commits from both tools on the free plan, and sit
   behind Vercel login, so automated browser checks against previews will
   need a bypass token.
+
+## Schema lane: migration 0014 (2026-12-22)
+
+- Built from `plans/schema-0014-multi-operator.md`:
+  `supabase/migrations/0014_multi_operator.sql`,
+  `scripts/check-policies.sql`, `scripts/test-0014.sql`, an extended
+  `scripts/test-rls.ts`, two new steps in the CI database job, and
+  hand-extended `lib/supabase/types.ts`. Built by Claude Fable 5.2.
+- Additive only, by the owner's decision on 2026-12-22: no rename of
+  `waymo_mentions`, no merge of the snapshot tables, no city status
+  history table. Those were in the December research; the smaller plan
+  was chosen so feature lanes start sooner and nothing can be lost.
+- One SQL function, `source_tier_for_attribution()`, is used by both the
+  backfill and the trigger, so the two cannot disagree, and the test can
+  check the mapping directly.
+- `source_tier` has no default. The first draft of the plan had a default
+  of 'company_disclosed'; Codex's review pointed out that the admin form
+  writes only `attribution`, so a press figure entered there would have
+  been labeled a company disclosure. The trigger replaced the default.
+- 0015 exists because 0014's trigger overwrote a deliberately set tier
+  when attribution changed (media plus community_tracked, updated to
+  company, became company_disclosed). Codex's review of this pull request
+  found it. The update rule now re-derives only when the old tier was
+  following the old attribution. It is a second file, not an edit to 0014,
+  because CI had already applied 0014 to staging.
+- The catalog check exists because anon-denial tests cannot tell a closed
+  table from a table with no policies: with RLS on and no policies,
+  Postgres denies everything. Also from Codex's review of the plan.
+- The statements are written to be re-runnable (`if not exists`, `drop
+  ... if exists` before create) although the CLI's migration table already
+  prevents a second run.
+- Verified on a local Postgres 16 with minimal stand-ins for Supabase's
+  `auth` schema and roles: 0001 to 0013 plus the seed applied, rows of
+  each attribution and a mention inserted, then 0014 applied twice. The
+  backfill gave company to company_disclosed and investor, media, analyst
+  to press_reported, and the mention took its event's subject.
+  `test-0014.sql` passed and left no rows. `check-policies.sql` passed,
+  and failed three ways when broken on purpose: one policy dropped, RLS
+  disabled on `job_runs`, and an open `using (true)` policy added. As anon,
+  selects returned no rows and inserts into both tables were refused by
+  RLS. The stand-ins are not Supabase; the CI run against staging is the
+  check that counts.
+- Not done: production. Nothing reads or writes the new columns or tables.
+- Accuracy pass (architecture.md, Cross-cutting schema notes): the RLS
+  model line said public select on all tables except `milestones` and
+  `audit_log`; `waymo_mentions` (approved only for anon, since 0012) was
+  missing from that sentence, and the two closed tables are new. Fixed.

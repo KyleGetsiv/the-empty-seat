@@ -84,6 +84,26 @@ Metric slugs 'weekly_rides', 'cumulative_trips', 'fleet_size',
 Tiger Global 450K as 'investor', 4 cumulative_trips, 3 fleet_size), and
 the target of metric promotion from the earnings review queue (4.1).
 
+`source_tier` (0014): 'company_disclosed' | 'regulatory' |
+'press_reported' | 'community_tracked', not null, NO default.
+`attribution` says who said it; `source_tier` says how far to trust it,
+in the scoreboard's vocabulary. `source_tier_for_attribution()` maps
+'company' to 'company_disclosed' and 'investor', 'media', 'analyst' to
+'press_reported' (not confirmed in a company or regulator document). A
+before-insert-or-update trigger derives the tier when a writer omits it,
+and on update re-derives it when `attribution` changes, the tier value
+does not, and the old tier was the one its old attribution maps to (0015).
+So writers that only know `attribution` stay correct, and a tier set on
+purpose ('regulatory', 'community_tracked') survives a later attribution
+change. Setting the tier explicitly is the only way a row gets those two.
+One limit: a row trigger sees values, not which columns a statement named,
+so a tier that was following attribution is re-derived even if the
+statement repeats its old value while changing attribution; change the
+tier first, in its own statement, to pin it.
+There is no default because a default of 'company_disclosed' would label
+a press figure as a company disclosure whenever a writer forgot the
+column.
+
 #### earnings_events, waymo_mentions (0012, module 4.1)
 `earnings_events` is one row per source document: `company_id` is the
 filer (Alphabet), `subject_company_id` the subject (Waymo).
@@ -97,6 +117,16 @@ extraction passage id (resolvable in the source viewer), and
 sees events and APPROVED mentions only. The v1 extracted_metrics table
 is dropped; disclosed_metrics is the metrics store.
 
+`waymo_mentions.subject_company_id` (0014): who the quote is about.
+`earnings_events.company_id` is who spoke, `earnings_events
+.subject_company_id` is the document's main subject, and this column is
+the subject of one quote, so an Uber call can carry mentions about six
+operators. The table name is historical: it holds mentions about any
+operator and was not renamed, because a rename touches the review queue,
+the public pages, promotion and extraction at once. Nullable for now;
+existing rows were backfilled from their event. Treat null as "the event's
+subject".
+
 Two gotchas the public pages depend on (4.6a). First, anon sees EVERY
 `earnings_events` row, `pending` and `failed` included, and only the
 mentions are filtered; a public surface must therefore read
@@ -109,6 +139,31 @@ files one 8-K and one periodic report per quarter, and would break on an
 amended filing or a second item-2.02 8-K. Add the constraint only
 alongside a decision about what an amendment should do to an existing
 permalink.
+
+#### proposed_changes (0014)
+Where a model-drafted change waits until the publish gate or the owner
+clears it. `target_table` is a whitelist (disclosed_metrics,
+waymo_mentions, cities, milestones, competitor_snapshots); `operation`
+'insert' | 'update', and an update must name its `target_id` (check
+constraint); `payload` jsonb holds the proposed column values;
+`source_id` is required, so nothing can be proposed without a source.
+`gate_decision` ('publish' | 'inbox' | 'noop') and `gate_reasons` store
+what `decidePublish()` returned, so the inbox can say why a row is
+waiting. `status` 'pending' | 'approved' | 'rejected' | 'auto_applied';
+`applied_record_id` points at the live row once applied. `model` and
+`second_model` record the two readers. RLS: no anon policy at all; admin
+select, insert, update; no delete policy, a rejected proposal is kept.
+Audited. Nothing writes to it yet.
+
+#### job_runs (0014)
+One row per run of a scheduled job: `job`, `started_at`, `finished_at`,
+`status`, `rows_fetched`, `rows_changed`, `detail`. `status` is 'running'
+| 'ok' | 'empty' | 'failed', and 'empty' is deliberately not 'ok': a run
+that finished cleanly and fetched nothing is the failure this project has
+had twice (16 green no-op runs, May to August 2026). RLS: no anon policy;
+admin select and insert; written with the service role from GitHub
+Actions. No audit trigger, since the table is itself a log. Nothing
+writes to it yet.
 
 #### site_content
 Key/value store for admin-editable editorial copy, `key` is a text pk.

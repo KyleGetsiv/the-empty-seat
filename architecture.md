@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: bake-off A (scoreboard, Claude build)
+Module: schema lane, migration 0014
 Date: 2026-12-22
-Commit: bake-off A work
+Commit: 0014 work
 
 ---
 
@@ -33,13 +33,16 @@ because they are conventions, not reference.
 ### Cross-cutting schema notes
 
 - **RLS model:** public SELECT on all tables except `milestones`
-  (published only for anon) and `audit_log` (admin only); writes require
+  (published only for anon), `waymo_mentions` (approved only for anon,
+  0012), `audit_log` (admin only) and the two closed tables from 0014,
+  `proposed_changes` and `job_runs` (no anon policy at all); writes require
   `is_admin()` (SQL fn in 0001 reading `app_metadata.is_admin` from the
   JWT; set via service-role client or dashboard).
 - **Audit triggers:** `audit_trigger_fn()` on every UUID-pk table
   (companies, sources, cities, milestones, fleet_snapshots,
   ride_estimates, financial_periods, disclosed_metrics, operator_programs,
-  competitor_snapshots). Not on `site_content` (text pk),
+  competitor_snapshots, proposed_changes). Not on `job_runs` (it is itself
+  a log), nor on `site_content` (text pk),
   `operator_program_roles` (composite pk), or `audit_log`.
 - **updated_at triggers:** companies, cities, milestones,
   financial_periods, site_content, disclosed_metrics, operator_programs,
@@ -57,6 +60,16 @@ because they are conventions, not reference.
   disclosed_metrics; 0009 cities 'employee'; 0010 operator programs,
   roles, competitor_snapshots; 0011 ride_estimates program_id + tier;
   0012 earnings_events, waymo_mentions; 0013 extraction usage columns.
+  0014 (2026-12-22, rebuild schema lane, additive):
+  `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
+  with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
+  trigger's update rule (same pull request). Applied to staging by
+  CI. NOT YET APPLIED TO PRODUCTION: that runs from a named GitHub Actions
+  job after merge, with the owner told before and after.
+- **Closed tables:** `proposed_changes` and `job_runs` have no anon policy
+  at all. `scripts/check-policies.sql` (CI database job) fails unless RLS
+  is on and each has exactly its admin policies; add a table there when it
+  must not be readable by anon.
 
 ---
 
@@ -389,7 +402,7 @@ cascade to a child dynamic route (4.6a).
 | Slack | live (prod) | SLACK_WEBHOOK_URL | production channel in Vercel; dev URL retained in .env.local |
 | Anthropic API | live (4.4) | ANTHROPIC_API_KEY, EXTRACTION_MODEL (optional), EXTRACTION_PRICE_IN/OUT (optional) | `@anthropic-ai/sdk`, tool-use extraction, default `claude-sonnet-5` |
 | Vercel Cron | live | CRON_SECRET, SCRAPER_USER_AGENT (fix(2.2), for scraper-health's HEAD to CPUC) | scraper-health daily; rotated in 1.6 |
-| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation. `ci.yml` (2026-12-22) runs on every pull request and on pushes to main, two jobs. (1) typecheck, lint, `npm test` (every `scripts/test-*.ts` that needs no database, with a floor on the file count). (2) Database tests (not serialized; safe only while the one-open-migration-pull-request rule holds): `supabase db push` of the branch's migrations to the staging project `empty-seat-staging`, seed `supabase/seed.sql` if `companies` is empty, then `scripts/test-rls.ts`. Job 2 requires three secrets and fails without them: `STAGING_DB_URL` (session-pooler connection string), `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` (the publishable key). Production is never touched by CI |
+| GitHub Actions | live | Supabase URL + service key, SCRAPER_USER_AGENT, SLACK_WEBHOOK_URL, ANTHROPIC_API_KEY | scrape-cpuc weekly Mon 13:17 UTC; scrape-edgar daily 14:07 (`since`); scrape-transcripts weekly Wed 15:11 (`from-year`); extract-earnings hourly :23 (`event`, `limit`, `include-failed`); all UTC, dispatch inputs in parens. Inputs reach the shell through env and positional args, never string interpolation. `ci.yml` (2026-12-22) runs on every pull request and on pushes to main, two jobs. (1) typecheck, lint, `npm test` (every `scripts/test-*.ts` that needs no database, with a floor on the file count). (2) Database tests (not serialized; safe only while the one-open-migration-pull-request rule holds): `supabase db push` of the branch's migrations to the staging project `empty-seat-staging`, seed `supabase/seed.sql` if `companies` is empty, then `scripts/test-rls.ts`. Job 2 requires three secrets and fails without them: `STAGING_DB_URL` (session-pooler connection string), `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` (the publishable key). Then `scripts/check-policies.sql` and `scripts/test-0014.sql` (rolled back, leaves no rows). Production is never touched by CI |
 | GitHub API | live (4.5; token set 2026-09-30) | GITHUB_DISPATCH_TOKEN, GITHUB_REPO, GITHUB_DISPATCH_REF | admin reprocess button dispatches extract-earnings.yml for one event; fine-grained PAT with Actions read and write |
 | SEC EDGAR | live (4.2) | SCRAPER_USER_AGENT | data.sec.gov submissions API + Archives; fair-use headers; Alphabet CIK 0001652044 |
 
@@ -604,6 +617,17 @@ cascade to a child dynamic route (4.6a).
   quarter overdue. scraper-health now asks CPUC (HEAD per missing quarter)
   and says INGEST FAILING at once when the zip is live, and a query error is
   an error-level message and a 500.
+- OPEN (0014): `waymo_mentions.subject_company_id` is nullable and no
+  writer sets it. Extraction must write it for every new mention, then a
+  follow-up migration makes it not null. Until then a null means "same as
+  the event's subject", and readers must coalesce to the event.
+- OPEN (0014): nothing reads `source_tier`, `proposed_changes` or
+  `job_runs` yet. The admin form and promotion write only `attribution`
+  and rely on the trigger. No workflow writes a `job_runs` row, so the
+  heartbeat table is empty until the health-page workstream.
+- OPEN (0014): `lib/supabase/types.ts` was extended by hand for 0014 (no
+  staging credentials in the build session). Regenerate from the database
+  at the next schema change and diff.
 - OPEN (4.13): scrape-transcripts green on all 6 runs while logging "Alphabet
   Q2 2026: no transcript listed in sitemaps 2026-07, 2026-08" every week
   (also Q3 2024, Q1 2025). The 16-green-no-op pattern again; already scoped
