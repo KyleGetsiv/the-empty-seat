@@ -173,3 +173,18 @@ No audit trigger (text pk; see CLAUDE.md audit trigger limitation).
 Append-only, written by `audit_trigger_fn()`, admin-read only via RLS.
 `record_id` is UUID, so the trigger fires only on UUID-pk tables.
 
+### Functions
+
+#### approve_proposed_metric(p_id, p_row, p_expected_updated_at) (0016)
+Publishes a proposed figure and settles its proposal in one transaction;
+called by the review inbox with the service role, which is the only role
+that may execute it. Locks the `proposed_changes` row; refuses with
+`proposal_not_found`, `proposal_not_pending`, `unsupported_table` (only
+`disclosed_metrics` today), `unsupported_operation` or `target_changed`.
+`company_id` and `source_id` come from the proposal row, never from
+`p_row`. An update applies only when the target belongs to the proposal's
+company and its `updated_at` equals `p_expected_updated_at`. A duplicate
+(company, metric, as_of) raises the table's own unique violation. Any
+refusal rolls back everything. Gotcha: it trusts `p_row`'s shape; the
+caller validates first (`lib/review/apply-plan.ts`), and the table's own
+constraints are the backstop.
