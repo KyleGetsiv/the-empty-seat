@@ -1,0 +1,81 @@
+name: CI
+
+# The gate every pull request must pass before it can merge. The owner does
+# not read code, so these checks and the cross-family review are the review.
+# See AGENTS.md, "How work happens".
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, lint, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+  database:
+    # Tests that need a real database run against staging, never production.
+    # Until the staging secrets exist this job warns instead of failing, so
+    # the gap is visible on every pull request without blocking all work.
+    name: Database tests (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for staging database
+        id: staging
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::warning title=RLS test not run::No staging database is configured (STAGING_SUPABASE_URL, STAGING_SUPABASE_ANON_KEY). scripts/test-rls.ts did not run on this pull request."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.staging.outputs.configured == 'true'
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.staging.outputs.configured == 'true'
+        run: npm ci
+
+      - name: RLS test
+        if: steps.staging.outputs.configured == 'true'
+        run: npx tsx scripts/test-rls.ts
