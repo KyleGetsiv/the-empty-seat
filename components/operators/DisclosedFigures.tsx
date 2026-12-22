@@ -4,7 +4,7 @@
 import { CellBody, MEASURE_LABEL } from "@/components/scoreboard/Scoreboard";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { MEASURES, type Measure } from "@/lib/scoreboard";
-import { AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
+import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 import type { ProfileFigures } from "@/lib/operators";
 
 export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigures; milesNote: string | null }) {
@@ -37,9 +37,9 @@ export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigur
                   cell={figures.cells[m]}
                   isLeader={false}
                   stale={figures.stale.includes(m)}
-                  note={m === "driverless_miles" ? milesNote : null}
+                  note={[m === "driverless_miles" ? milesNote : null, figures.scopeNotes[m] ?? null].filter(Boolean).join(" · ") || null}
                   withheld={figures.withheld.includes(m)}
-                  dateLabel={RECORDED_DATE_LABEL}
+                  dateLabel={figures.datedAsOf.includes(m) ? AS_OF_DATE_LABEL : RECORDED_DATE_LABEL}
                 />
               </dd>
             </div>

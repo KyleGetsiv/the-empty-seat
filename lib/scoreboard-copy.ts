@@ -10,6 +10,12 @@ export const RECORDED_DATE_LABEL = {
     "The date this figure was recorded here, from the source linked beside it. A record can carry forward an older disclosure, so the figure itself may describe an earlier date.",
 };
 
+// A per-figure row carries the disclosure's own date.
+export const AS_OF_DATE_LABEL = {
+  prefix: "as of",
+  explain: "The date the figure describes, as stated in the source linked beside it.",
+};
+
 // The miles column holds each operator's own definition of autonomous miles.
 export const AUTONOMOUS_MILES_LABEL = {
   label: "Autonomous miles",

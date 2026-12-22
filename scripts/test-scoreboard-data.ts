@@ -6,6 +6,9 @@
 import { strict as assert } from "assert";
 import {
   asOfRange,
+  figuresForProgram,
+  METRIC_FOR_MEASURE,
+  type MetricForScoreboard,
   EMERGING_PROGRAMS,
   hasUsableSource,
   isStale,
@@ -158,6 +161,114 @@ test("8. a figure from an unsourced snapshot is withheld: not shown, not ranked,
 test("supervision is carried for the miles-row note", () => {
   const input = programsToScoreboardInput([program("tesla-robotaxi", snap({ supervision: "mixed" })), program("waymo-one")]);
   assert.deepEqual(input.supervision, { "waymo-one": "driverless", "tesla-robotaxi": "mixed" });
+});
+
+// --- per-figure rows (lane 6) ----------------------------------------------
+
+const metric = (over: Partial<MetricForScoreboard> = {}): MetricForScoreboard => ({
+  metric: "fleet_size",
+  value: 2768,
+  as_of: "2026-09-30",
+  source_tier: "company_disclosed",
+  scope: "worldwide",
+  source_url: "https://example.com/filing",
+  ...over,
+});
+
+test("with no per-figure rows, figures are exactly the snapshot's", () => {
+  const s = snap();
+  const f = figuresForProgram(s, []);
+  assert.deepEqual(f.cells, snapshotToCells(s));
+  assert.deepEqual(f.datedAsOf, []);
+  assert.deepEqual(f.withheld, []);
+});
+
+test("a per-figure row fills a cell the snapshot leaves empty, with its own date, tier and source", () => {
+  const f = figuresForProgram(snap({ vehicle_count: null }), [metric()]);
+  assert.deepEqual(f.cells.fleet_size, { value: 2768, asOf: "2026-09-30", tier: "company_disclosed", sourceUrl: "https://example.com/filing" });
+  assert.deepEqual(f.datedAsOf, ["fleet_size"]);
+  // The other three cells still come from the snapshot.
+  assert.equal(f.cells.paid_rides.asOf, "2026-08-15");
+});
+
+test("a program with no snapshot at all can be shown from per-figure rows alone", () => {
+  const f = figuresForProgram(null, [metric(), metric({ metric: "weekly_rides", value: 500000 })]);
+  assert.equal(f.cells.fleet_size.value, 2768);
+  assert.equal(f.cells.paid_rides.value, 500000);
+  assert.equal(f.cells.cities_live.value, null);
+});
+
+test("between equals in trust, the newer figure is shown, and a tie goes to the per-figure row", () => {
+  // Snapshot is dated 2026-08-15, company disclosed, fleet 100.
+  assert.equal(figuresForProgram(snap(), [metric({ as_of: "2026-09-30" })]).cells.fleet_size.value, 2768);
+  assert.equal(figuresForProgram(snap(), [metric({ as_of: "2026-08-15" })]).cells.fleet_size.value, 2768);
+  const older = figuresForProgram(snap(), [metric({ as_of: "2026-04-30" })]);
+  assert.equal(older.cells.fleet_size.value, 100);
+  assert.deepEqual(older.datedAsOf, []);
+});
+
+test("the newest of several rows for a measure is the one used", () => {
+  const f = figuresForProgram(null, [metric({ as_of: "2026-06-30", value: 1975 }), metric({ as_of: "2026-09-30", value: 2768 }), metric({ as_of: "2026-03-31", value: 1300 })]);
+  assert.equal(f.cells.fleet_size.value, 2768);
+});
+
+// Reference: third-party figures never drive headline surfaces (Tiger Global 450K).
+test("a press figure never displaces a company or regulator figure, even a newer one", () => {
+  const press = metric({ metric: "weekly_rides", value: 450000, as_of: "2026-10-01", source_tier: "press_reported" });
+  const company = metric({ metric: "weekly_rides", value: 400000, as_of: "2026-02-04" });
+  assert.equal(figuresForProgram(null, [press, company]).cells.paid_rides.value, 400000);
+  // Against a company-disclosed snapshot figure (50 rides, August) too.
+  assert.equal(figuresForProgram(snap(), [press]).cells.paid_rides.value, 50);
+  // And a company figure displaces a press snapshot figure whatever the dates.
+  const f = figuresForProgram(snap({ disclosure_quality: "press_reported" }), [metric({ as_of: "2026-01-31" })]);
+  assert.equal(f.cells.fleet_size.value, 2768);
+});
+
+test("a press figure is shown, labeled, when it is all there is", () => {
+  const f = figuresForProgram(null, [metric({ source_tier: "press_reported", value: 4000 })]);
+  assert.equal(f.cells.fleet_size.value, 4000);
+  assert.equal(f.cells.fleet_size.tier, "press_reported");
+});
+
+test("a per-figure row with no source, or an unknown tier, is never shown, and the cell is withheld", () => {
+  for (const bad of [metric({ source_url: null }), metric({ source_url: "not a link" }), metric({ source_tier: "official" })]) {
+    const f = figuresForProgram(null, [bad]);
+    assert.equal(f.cells.fleet_size.value, null);
+    assert.deepEqual(f.withheld, ["fleet_size"]);
+  }
+  // With a sourced snapshot figure behind it, that one shows and nothing is withheld.
+  const f = figuresForProgram(snap(), [metric({ source_url: null })]);
+  assert.equal(f.cells.fleet_size.value, 100);
+  assert.deepEqual(f.withheld, []);
+});
+
+test("a figure narrower than worldwide carries a scope note; a worldwide one does not", () => {
+  assert.deepEqual(figuresForProgram(null, [metric({ scope: "US" })]).scopeNotes, { fleet_size: "Scope: US" });
+  assert.deepEqual(figuresForProgram(null, [metric({ scope: "Worldwide" })]).scopeNotes, {});
+});
+
+test("rows for other metrics are ignored, and each measure reads only its own slug", () => {
+  const f = figuresForProgram(null, [metric({ metric: "cumulative_trips", value: 20000000 }), metric({ metric: "autonomous_miles_cumulative", value: 339000000 }), metric({ metric: "cities_count", value: 15 })]);
+  assert.equal(f.cells.fleet_size.value, null);
+  assert.equal(f.cells.driverless_miles.value, 339000000);
+  assert.equal(f.cells.cities_live.value, 15);
+  assert.deepEqual(Object.values(METRIC_FOR_MEASURE).sort(), ["autonomous_miles_cumulative", "cities_count", "fleet_size", "weekly_rides"]);
+});
+
+test("the scoreboard input carries which cells are dated as of, and a per-figure row can decide a row leader", () => {
+  const programs: ProgramForScoreboard[] = RANKED_PROGRAMS.map((slug, i) => ({
+    slug,
+    display_name: slug,
+    snapshot: i === 0 ? snap() : null,
+    metrics: i === 1 ? [metric({ value: 2768 })] : [],
+  }));
+  const input = programsToScoreboardInput(programs);
+  assert.deepEqual(input.asOfCells, [`${RANKED_PROGRAMS[1]}:fleet_size`]);
+  const board = buildScoreboard(input.ranked);
+  const fleetRow = board.rows.find((r) => r.measure === "fleet_size")!;
+  assert.deepEqual(fleetRow.leaders, [RANKED_PROGRAMS[1]]);
+  // A stale check uses the figure's own date.
+  assert.deepEqual(staleCellKeys(input.ranked, "2027-02-15").includes(`${RANKED_PROGRAMS[1]}:fleet_size`), true);
 });
 
 if (failures > 0) {
