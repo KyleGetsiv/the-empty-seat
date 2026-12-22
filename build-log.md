@@ -871,3 +871,8 @@ rows in preference to a snapshot column").
   figure, now refresh `/scoreboard` and the profiles at once through
   `lib/revalidate-figures.ts`. They refreshed only `/` or `/landscape`, so
   a correction would have stayed public for up to an hour.
+- Third review round: the admin editor for disclosed figures had its own
+  list of metrics, without the miles slug this lane introduces. Opening a
+  miles row would have preselected weekly rides, and saving would have
+  rewritten it as rides. The forms now share `lib/disclosed-metric-slugs.ts`
+  with the scoreboard mapping, and an editor always offers the row's own slug.
