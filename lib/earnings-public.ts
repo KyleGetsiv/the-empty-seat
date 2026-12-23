@@ -18,6 +18,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { eventSlug, findBySlug, type SluggableEvent } from "@/lib/earnings-slug";
 import {
   presenceFor,
+  subjectsOf,
   toMention,
   type PublicMention,
   type PublicEarningsEvent,
@@ -40,9 +41,16 @@ const EVENT_COLUMNS = `
   source:sources(url, title, publisher)
 `;
 
+type SubjectJoin = { display_name: string } | null;
+
+// The event's own subject. Every event has one (the column is not null);
+// the fallback names the absence instead of guessing a company.
+function eventSubjectName(row: Record<string, unknown>): string {
+  return ((row.subject ?? null) as SubjectJoin)?.display_name ?? "an unnamed operator";
+}
+
 function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): PublicEarningsEvent {
   const filer = (row.filer ?? null) as CompanyJoin;
-  const subject = (row.subject ?? null) as CompanyJoin;
   const source = (row.source ?? null) as SourceJoin;
   const companySlug = filer?.slug ?? "unknown";
   const fiscalPeriod = row.fiscal_period as string;
@@ -57,7 +65,8 @@ function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): Publi
     eventType,
     slug: eventSlug({ companySlug, fiscalPeriod, eventType }),
     filerName: filer?.display_name ?? "Unknown filer",
-    subjectName: subject?.display_name ?? "Waymo",
+    subjectName: eventSubjectName(row),
+    subjects: subjectsOf(mentions, eventSubjectName(row)),
     eventDate: row.event_date as string,
     processingStatus,
     reviewComplete: processingStatus === "reviewed",
@@ -85,7 +94,7 @@ export const getEarningsTimeline = cache(async (): Promise<PublicEarningsEvent[]
       supabase
         .from("waymo_mentions")
         .select(
-          "id, earnings_event_id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, created_at"
+          "id, earnings_event_id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, created_at, subject:companies(display_name)"
         )
         .eq("review_status", "approved")
         .order("created_at", { ascending: true }),
@@ -100,11 +109,15 @@ export const getEarningsTimeline = cache(async (): Promise<PublicEarningsEvent[]
     throw new Error(`Failed to read waymo_mentions: ${mentionsError.message}`);
   }
 
+  // Each mention falls back to its own event's subject.
+  const subjectByEvent = new Map<string, string>();
+  for (const e of events ?? []) subjectByEvent.set((e as Record<string, unknown>).id as string, eventSubjectName(e as Record<string, unknown>));
+
   const byEvent = new Map<string, PublicMention[]>();
   for (const row of mentions ?? []) {
     const key = (row as Record<string, unknown>).earnings_event_id as string;
     const list = byEvent.get(key) ?? [];
-    list.push(toMention(row as Record<string, unknown>));
+    list.push(toMention(row as Record<string, unknown>, subjectByEvent.get(key) ?? null));
     byEvent.set(key, list);
   }
 
@@ -153,7 +166,7 @@ export const getEarningsEventById = cache(async (id: string): Promise<PublicEarn
       supabase
         .from("waymo_mentions")
         .select(
-          "id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, created_at"
+          "id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, created_at, subject:companies(display_name)"
         )
         .eq("earnings_event_id", id)
         .eq("review_status", "approved")
@@ -172,7 +185,7 @@ export const getEarningsEventById = cache(async (id: string): Promise<PublicEarn
 
   return toEvent(
     event as Record<string, unknown>,
-    (mentions ?? []).map((m) => toMention(m as Record<string, unknown>))
+    (mentions ?? []).map((m) => toMention(m as Record<string, unknown>, eventSubjectName(event as Record<string, unknown>)))
   );
 });
 

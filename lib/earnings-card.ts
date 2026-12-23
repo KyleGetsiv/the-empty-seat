@@ -12,13 +12,18 @@
 
 import { isTableReading } from "@/lib/earnings-table";
 import { formatMetricValue, metricLabel } from "@/lib/earnings-mentions";
-import { PRESENCE_COPY, type PublicEarningsEvent } from "@/lib/earnings-types";
+import { PRESENCE_COPY, type PublicEarningsEvent, joinNames } from "@/lib/earnings-types";
 
 export type HeadlineKind = "quote" | "figure" | "silent";
 
 export interface CardHeadline {
   text: string;
   kind: HeadlineKind;
+  // Who the headline's own mention is about. A card is shared on its own,
+  // away from the page's per-mention tags, so a quote or figure taken from
+  // a document about several operators has to carry its operator with it.
+  // Null for the "silent" kinds, which are about the document as a whole.
+  subject: string | null;
 }
 
 export const HEADLINE_MAX_CHARS = 240;
@@ -31,7 +36,7 @@ export function truncateForCard(text: string, max = HEADLINE_MAX_CHARS): string 
 // Prose first, then a figure rendered as a figure, then the honest silence.
 export function cardHeadline(event: PublicEarningsEvent): CardHeadline {
   const prose = event.mentions.find((m) => !isTableReading(m.quoteText));
-  if (prose) return { text: truncateForCard(prose.quoteText), kind: "quote" };
+  if (prose) return { text: truncateForCard(prose.quoteText), kind: "quote", subject: prose.subjectName ?? event.subjectName };
 
   const figure = event.mentions.find((m) => m.metricSlug && m.metricValue !== null);
   if (figure) {
@@ -40,11 +45,12 @@ export function cardHeadline(event: PublicEarningsEvent): CardHeadline {
         figure.metricSlug!
       )}`,
       kind: "figure",
+      subject: figure.subjectName ?? event.subjectName,
     };
   }
 
   if (event.presence !== "has_mentions") {
-    return { text: PRESENCE_COPY[event.presence], kind: "silent" };
+    return { text: PRESENCE_COPY[event.presence], kind: "silent", subject: null };
   }
-  return { text: `What Alphabet said about ${event.subjectName}`, kind: "silent" };
+  return { text: `What ${event.filerName} said about ${joinNames(event.subjects)}`, kind: "silent", subject: null };
 }

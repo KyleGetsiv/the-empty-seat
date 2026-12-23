@@ -39,6 +39,7 @@ function mention(over: Partial<PublicMention> = {}): PublicMention {
     metricPeriod: over.metricPeriod ?? null,
     promoted: over.promoted ?? false,
     locator: null,
+    subjectName: null,
   };
 }
 
@@ -51,6 +52,7 @@ function event(over: Partial<PublicEarningsEvent> = {}): PublicEarningsEvent {
     eventType: over.eventType ?? "10-Q",
     filerName: "Alphabet",
     subjectName: "Waymo",
+    subjects: ["Waymo"],
     eventDate: over.eventDate ?? "2026-07-23",
     processingStatus: "reviewed",
     reviewComplete: true,

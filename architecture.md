@@ -15,7 +15,7 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 5C part 1, review inbox
+Module: lane 3 part A2, earnings subjects
 Date: 2026-12-22
 Commit: lane 5C work
 
@@ -726,6 +726,15 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
+- RESOLVED (lane 3 A2, 2026-12-22): the public earnings pages no longer
+  assume every mention is about Waymo. Each mention carries its resolved
+  subject (its own, else its event's); titles, descriptions, the share
+  card and search use the event's real subjects; on a document about more
+  than one operator every mention is tagged. With today's data (all
+  mentions about Waymo) nothing visible changes.
+- OPEN (lane 3 A): extraction still looks only for Waymo and Other Bets
+  and writes no subject on a mention. Part A2 being live is the condition
+  for turning the wider extraction on.
 - OPEN (lane 6): the December 2026 refresh is waiting in the review inbox.
   The proposer ran for real on 2026-12-22 (run 51223351760): 11 of 11
   candidates verified word for word and written as pending proposals. A

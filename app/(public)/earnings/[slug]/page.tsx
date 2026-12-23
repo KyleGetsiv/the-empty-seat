@@ -9,6 +9,8 @@ import {
   getEarningsEventIndex,
 } from "@/lib/earnings-public";
 import { eventTypeLabel, eventTypeShort, formatEventDate } from "@/lib/earnings-mentions";
+import { isMixedSubject, joinNames } from "@/lib/earnings-types";
+import { SubjectTag } from "@/components/earnings/SubjectTag";
 import { PRESENCE_COPY } from "@/lib/earnings-types";
 import { partitionMentions, describeMentionMix } from "@/lib/earnings-table";
 
@@ -29,10 +31,11 @@ export async function generateMetadata({ params }: Props) {
   const event = await getEarningsEventBySlug(slug);
   if (!event) return { title: "Not found | The Empty Seat" };
 
-  const title = `${event.filerName} ${event.fiscalPeriod} ${eventTypeShort(event.eventType)} on Waymo`;
+  const about = joinNames(event.subjects);
+  const title = `${event.filerName} ${event.fiscalPeriod} ${eventTypeShort(event.eventType)} on ${about}`;
   const description =
     event.presence === "has_mentions"
-      ? `${describeMentionMix(event.mentions)} about Waymo, verified against ${
+      ? `${describeMentionMix(event.mentions)} about ${about}, verified against ${
           event.filerName
         }'s ${eventTypeLabel(event.eventType).toLowerCase()} of ${formatEventDate(event.eventDate)}.`
       : `${event.filerName}'s ${eventTypeLabel(event.eventType).toLowerCase()} of ${formatEventDate(
@@ -77,6 +80,8 @@ export default async function EarningsEventPage({ params }: Props) {
   // headings. Lumping them under one count called a segment-table cell a
   // statement, which is what made the Q2 2026 10-Q unreadable.
   const { statements, figures } = partitionMentions(event.mentions);
+  // On a document about more than one operator, every mention says which.
+  const mixed = isMixedSubject(event.subjects);
 
   return (
     <article>
@@ -96,7 +101,7 @@ export default async function EarningsEventPage({ params }: Props) {
         </div>
 
         <h1 className="mt-4 font-serif text-3xl sm:text-4xl leading-tight text-foreground">
-          What {event.filerName} said about {event.subjectName}
+          What {event.filerName} said about {joinNames(event.subjects)}
         </h1>
 
         {event.presence === "has_mentions" ? (
@@ -120,7 +125,10 @@ export default async function EarningsEventPage({ params }: Props) {
                 </h2>
                 <div className="mt-6 flex flex-col gap-10">
                   {statements.map((m) => (
-                    <MentionQuote key={m.id} mention={m} />
+                    <div key={m.id}>
+                      {mixed && <SubjectTag name={m.subjectName} />}
+                      <MentionQuote mention={m} />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -138,7 +146,10 @@ export default async function EarningsEventPage({ params }: Props) {
                 </p>
                 <div className="mt-6 flex flex-col gap-10">
                   {figures.map((m) => (
-                    <TableReading key={m.id} mention={m} />
+                    <div key={m.id}>
+                      {mixed && <SubjectTag name={m.subjectName} />}
+                      <TableReading mention={m} />
+                    </div>
                   ))}
                 </div>
               </section>

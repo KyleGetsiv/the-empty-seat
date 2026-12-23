@@ -51,6 +51,7 @@ const pub = (quoteText: string): PublicMention => ({
   metricPeriod: null,
   promoted: false,
   locator: null,
+  subjectName: null,
 });
 
 const mention = (over: Partial<MentionRowForProfile> & { date?: string } = {}): MentionRowForProfile => ({

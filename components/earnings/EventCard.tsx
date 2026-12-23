@@ -13,6 +13,8 @@
 import Link from "next/link";
 import { Mention } from "./Mention";
 import { eventTypeShort, formatEventDateShort } from "@/lib/earnings-mentions";
+import { isMixedSubject, joinNames } from "@/lib/earnings-types";
+import { SubjectTag } from "@/components/earnings/SubjectTag";
 import { describeMentionMix } from "@/lib/earnings-table";
 import { PRESENCE_COPY, type PublicEarningsEvent } from "@/lib/earnings-types";
 
@@ -44,6 +46,7 @@ export function EventCard({ event }: { event: PublicEarningsEvent }) {
   }
 
   const shown = event.mentions.slice(0, PREVIEW_LIMIT);
+  const mixed = isMixedSubject(event.subjects);
   const remaining = event.mentions.length - shown.length;
 
   return (
@@ -57,6 +60,12 @@ export function EventCard({ event }: { event: PublicEarningsEvent }) {
         <time dateTime={event.eventDate} className="text-xs text-muted tabular-nums">
           {formatEventDateShort(event.eventDate)}
         </time>
+        {/* Who is speaking and who it is about. The card has no other place
+            that says either, and with more than one speaking company and
+            more than one operator neither can be assumed. */}
+        <span className="text-xs text-foreground">
+          {event.filerName} on {joinNames(event.subjects)}
+        </span>
         <span className="text-xs text-muted">{describeMentionMix(event.mentions)} approved</span>
         {!event.reviewComplete && (
           <span
@@ -70,7 +79,10 @@ export function EventCard({ event }: { event: PublicEarningsEvent }) {
 
       <div className="mt-6 flex flex-col gap-6">
         {shown.map((m) => (
-          <Mention key={m.id} mention={m} compact />
+          <div key={m.id}>
+            {mixed && <SubjectTag name={m.subjectName} />}
+            <Mention mention={m} compact />
+          </div>
         ))}
       </div>
 

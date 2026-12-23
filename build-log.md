@@ -1019,3 +1019,33 @@ word against the live pages; 2 dropped; nothing written.
   is recorded as a gap and the March paid figure stays.
 - The three earlier Waymo proposals it supersedes stay in the inbox for
   the owner to reject. Nothing in this lane can withdraw a proposal.
+
+## Lane 3 part A2: public earnings pages show each mention's subject (2026-12-22, Claude build)
+
+Plan: `plans/lane-3-earnings-eight-companies.md`, part A2.
+
+- `PublicMention.subjectName` is the mention's own subject, else its
+  event's. `PublicEarningsEvent.subjects` is who the approved mentions are
+  about, most mentioned first. Both mention reads now select the subject.
+- The permalink's title, description and heading, the share card, the
+  card footer and search all use the derived subjects. The hardcoded
+  "on Waymo", "about Waymo" and "What Alphabet said" are gone, as is the
+  read layer's fallback to the name "Waymo".
+- On a document about more than one operator, every statement and every
+  table figure carries an "About <operator>" tag, on the permalink and on
+  the timeline card. A single-subject document is unchanged: its heading
+  already names the subject.
+- Built before part A on purpose: the plan's sequencing rule is that the
+  wider extraction must not run until this is live.
+- Not checked against the database: the added `subject:companies(...)`
+  join on the two mention reads. The preview build prerenders the earnings
+  pages, so a failing join fails that build.
+- After Codex's review: the timeline card's header now says who is speaking
+  and who it is about ("Alphabet on Waymo") on every card. The tag alone
+  left a single-subject card about another operator unlabeled, under a
+  page that introduces the record as being about Waymo. This is the one
+  visible change today.
+- Second review round: the share card's headline carries its own mention's
+  operator ("ABOUT TESLA") for a quote or a figure. A card travels without
+  the page's tags, and its footer names every operator in the document, so
+  a lifted quote was otherwise unattributed.

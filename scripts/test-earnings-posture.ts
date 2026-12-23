@@ -40,6 +40,7 @@ function m(mentionType: string): PublicMention {
     metricPeriod: null,
     promoted: false,
     locator: null,
+    subjectName: null,
   };
 }
 
@@ -52,6 +53,7 @@ function e(fiscalPeriod: string, mentions: PublicMention[] = []): PublicEarnings
     eventType: "10-Q",
     filerName: "Alphabet",
     subjectName: "Waymo",
+    subjects: ["Waymo"],
     eventDate: "2026-01-01",
     processingStatus: "reviewed",
     reviewComplete: true,

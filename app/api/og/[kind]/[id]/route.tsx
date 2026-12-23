@@ -12,6 +12,7 @@
 // Node runtime, not edge: the fonts are read off disk with fs. Satori parses
 // ttf, otf and woff, and CANNOT parse woff2, which is why _fonts holds woff.
 
+import { joinNames } from "@/lib/earnings-types";
 import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import { getEarningsEventBySlug } from "@/lib/earnings-public";
@@ -85,7 +86,12 @@ export async function GET(
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         {headline.kind === "quote" && (
           <div style={{ display: "flex", fontSize: 22, color: ACCENT, letterSpacing: 1 }}>
-            VERIFIED VERBATIM AGAINST THE FILING
+            {headline.subject ? `ABOUT ${headline.subject.toUpperCase()} · ` : ""}VERIFIED VERBATIM AGAINST THE FILING
+          </div>
+        )}
+        {headline.kind === "figure" && headline.subject && (
+          <div style={{ display: "flex", fontSize: 22, color: ACCENT, letterSpacing: 1 }}>
+            ABOUT {headline.subject.toUpperCase()}
           </div>
         )}
         <div
@@ -117,8 +123,8 @@ export async function GET(
           {event.mentions.length > 0
             ? `${event.mentions.length} approved ${
                 event.mentions.length === 1 ? "statement" : "statements"
-              } about ${event.subjectName}`
-            : `No published statement about ${event.subjectName}`}
+              } about ${joinNames(event.subjects)}`
+            : `No published statement about ${joinNames(event.subjects)}`}
         </span>
       </div>
     </div>,

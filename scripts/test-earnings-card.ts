@@ -36,6 +36,7 @@ function m(over: Partial<PublicMention> = {}): PublicMention {
     metricPeriod: null,
     promoted: false,
     locator: null,
+    subjectName: null,
   };
 }
 
@@ -48,6 +49,7 @@ function e(mentions: PublicMention[], presence: PublicEarningsEvent["presence"] 
     eventType: "10-Q",
     filerName: "Alphabet",
     subjectName: "Waymo",
+    subjects: ["Waymo"],
     eventDate: "2026-07-23",
     processingStatus: "reviewed",
     reviewComplete: true,
