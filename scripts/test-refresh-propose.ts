@@ -6,7 +6,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { againstPublished, agentToken, buildProposal, isRedirect, nextHop, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, describePage, isRedirect, nextHop, shouldRetry, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -111,6 +111,27 @@ test("a quote that is too short, or a page without it, is not verified", () => {
   assert.notEqual(quoteInPage(PAGE, "2,768"), "verified");
   assert.notEqual(quoteInPage("<html><body><p>Access denied.</p></body></html>", cand().quote), "verified");
   assert.notEqual(quoteInPage("", cand().quote), "verified");
+});
+
+// From the first real dry run, 2026-12-22.
+test("only a busy or refusing status earns one more try", () => {
+  for (const s of [403, 429, 500, 503]) assert.equal(shouldRetry(s), true, String(s));
+  for (const s of [200, 301, 404, 410, 451]) assert.equal(shouldRetry(s), false, String(s));
+});
+
+test("the script retries a page at most once and fetches a shared page once", () => {
+  assert.equal((script.match(/await fetchAllowed\(c\.url, userAgent\)/g) ?? []).length, 2, "first try and exactly one retry");
+  assert.ok(script.includes("pages.get(c.url)"));
+  assert.ok(!/while\s*\(/.test(script.slice(script.indexOf("for (const c of candidates)"))), "no retry loop");
+});
+
+test("a failed quote check reports what page was actually read", () => {
+  const d = describePage(PAGE);
+  assert.match(d, /"t"/);
+  assert.match(d, /4 paragraphs/); // the title and three body paragraphs
+  assert.match(describePage("<html><body></body></html>"), /no title, 0 paragraphs/);
+  const miss = quoteInPage(PAGE, "This sentence is not on the page at all.");
+  assert.ok(miss !== "verified" && /on the page|in the page|the page/.test(miss.notVerified) && !miss.notVerified.includes("stored"));
 });
 
 // --- the proposal -----------------------------------------------------------

@@ -984,3 +984,18 @@ between the research and the inbox. Codex reviewed it.
   miles row would have preselected weekly rides, and saving would have
   rewritten it as rides. The forms now share `lib/disclosed-metric-slugs.ts`
   with the scoreboard mapping, and an editor always offers the row's own slug.
+
+## Lane 6: first dry run of the proposer (2026-12-22)
+
+Run 51221012706, on main, dry run. 9 of 11 candidates verified word for
+word against the live pages; 2 dropped; nothing written.
+
+- Tesla miles: the site answered 403 to the first request and 200 to the
+  same URL for the next candidate. The proposer now fetches a shared page
+  once per run and gives a 403, 429 or 5xx exactly one more try after ten
+  seconds.
+- Pony.ai fleet: the quote was not found although a second reading of the
+  filing gives the same sentence, with a line break inside it. The quote
+  is shortened to the part before the break, and a failed quote check now
+  reports the page's title and how much text it held, so a block page is
+  told apart from a missing quote.

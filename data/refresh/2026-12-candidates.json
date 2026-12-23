@@ -167,9 +167,9 @@
       "url": "https://www.sec.gov/Archives/edgar/data/0001969302/000110465926129308/tm2629888d1_ex99-1.htm",
       "publisher": "Pony AI Inc. (Form 6-K, exhibit 99.1)",
       "published": "2026-11-18",
-      "quote": "Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026, advancing toward our full-year target of 3,500 vehicles.",
-      "quote_is_excerpt": false,
-      "notes": ""
+      "quote": "Our Robotaxi fleet reached 2,768 vehicles",
+      "quote_is_excerpt": true,
+      "notes": "Quote shortened to the part before a line break in the filing: the full sentence, re-read on 2026-12-22, is as first recorded, but the first dry run did not find it word for word."
     },
     {
       "program": "weride",

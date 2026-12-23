@@ -114,6 +114,21 @@ export function nextHop(current: string, location: string | null): string | null
   }
 }
 
+// A status worth exactly one more try: the site is busy, or refused a
+// request it may accept a moment later. Anything else is final.
+export function shouldRetry(status: number): boolean {
+  return status === 403 || status === 429 || (status >= 500 && status <= 599);
+}
+
+// What a fetched page is, in a few words, for the report: its title and
+// how much text it holds. A 200 that is really a block page shows here.
+export function describePage(html: string): string {
+  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const paragraphs = passagesFromHtml(html);
+  const chars = paragraphs.reduce((n, p) => n + p.text.length, 0);
+  return `page read: ${title ? `"${title}"` : "no title"}, ${paragraphs.length} paragraphs, ${chars.toLocaleString("en-US")} characters of text`;
+}
+
 // --- the quote --------------------------------------------------------------
 
 // Is the candidate's quote in this page? Uses the page-to-text step and the
@@ -121,7 +136,9 @@ export function nextHop(current: string, location: string | null): string | null
 // through loadPassages, which is passagesFromHtml for an .html key), so a
 // quote that passes here passes there.
 export function quoteInPage(html: string, quote: string): "verified" | { notVerified: string } {
-  return checkQuote(quote, passagesFromHtml(html).map((p) => p.text), normalizeForMatch);
+  const result = checkQuote(quote, passagesFromHtml(html).map((p) => p.text), normalizeForMatch);
+  if (result === "verified") return result;
+  return { notVerified: result.notVerified.replace("the stored source document", "the page") };
 }
 
 // --- the proposal -----------------------------------------------------------
