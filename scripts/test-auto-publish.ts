@@ -34,10 +34,11 @@ interface Db {
   upserts: Record<string, unknown>[];
   mentionUpdates: { id: string; patch: Record<string, unknown> }[];
   metricDeletes: string[];
+  rejectedFilters: string[][];
 }
 
 function fakeDb(over: Partial<Db> = {}) {
-  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], ...over };
+  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], rejectedFilters: [], ...over };
   const from = (table: string) => {
     let op = "select";
     let cols = "";
@@ -59,7 +60,13 @@ function fakeDb(over: Partial<Db> = {}) {
           db.mentionUpdates.push({ id, patch });
           return { error: null };
         }
-        if (cols.startsWith("subject_company_id")) return db.rejectedReadError ? { data: null, error: { message: "boom" } } : { data: db.rejected ?? [], error: null };
+        if (cols.startsWith("subject_company_id")) {
+          db.rejectedFilters.push(eqs.map(([c, v]) => `${c}=${v}`));
+          if (db.rejectedReadError) return { data: null, error: { message: "boom" } };
+          // Filter as the database would, by the JSON paths asked for.
+          const want = Object.fromEntries(eqs);
+          return { data: (db.rejected ?? []).filter((r) => { const em = r.extracted_metric as Record<string, unknown> | null; return em && String(em.metric) === want["extracted_metric->>metric"] && String(em.value) === want["extracted_metric->>value"]; }), error: null };
+        }
         return { count: 0, data: [], error: null };
       }
       return { data: null, error: null };
@@ -251,6 +258,9 @@ test("a figure the owner rejected before does not publish itself when the docume
   assert.equal(result.published.length, 0);
   assert.equal(db.upserts.length, 0);
   assert.deepEqual(gateOf().reasons, ["previously_rejected"]);
+  // The question is asked of the database for this figure alone, so a long
+  // rejection history cannot hide the match behind a row limit.
+  assert.deepEqual(db.rejectedFilters[0], ["review_status=rejected", "extracted_metric->>metric=weekly_rides", "extracted_metric->>value=100000"]);
   // A different value, metric or operator is a different figure.
   assert.equal(wasRejected(rejected, "c-zoox", "weekly_rides", 120000), false);
   assert.equal(wasRejected(rejected, "c-zoox", "cumulative_trips", 100000), false);

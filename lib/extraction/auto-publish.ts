@@ -110,17 +110,6 @@ export async function gateMentions(input: {
   const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 } };
   const now = input.now ?? new Date().toISOString();
 
-  // Figures the owner has rejected, in this event or any other. Reading a
-  // document again produces fresh pending copies of its mentions; a copy of
-  // a figure the owner already turned down must not publish itself (Codex
-  // review, pull request 44). Read once. If it cannot be read, nothing in
-  // this run publishes.
-  const { data: rejectedRows, error: rejectedError } = await client
-    .from("waymo_mentions")
-    .select("subject_company_id, extracted_metric")
-    .eq("review_status", "rejected");
-  const rejected = (rejectedRows ?? []) as { subject_company_id: string | null; extracted_metric: unknown }[];
-
   for (const m of input.mentions) {
     const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null; achieved?: boolean | null }) | null;
     if (!em || typeof em.metric !== "string" || typeof em.value !== "number") continue;
@@ -183,8 +172,20 @@ export async function gateMentions(input: {
     const blockers: GateReason[] = [];
     if (readError) blockers.push("published_check_failed");
     if (!event.source_id) blockers.push("no_source");
+    // Has the owner rejected this figure, in this event or any other?
+    // Reading a document again produces fresh pending copies of its
+    // mentions; a copy of a figure the owner turned down must not publish
+    // itself (Codex review, pull request 44). Asked for this figure alone,
+    // filtered in the database by quantity and value, so the answer does
+    // not depend on how long the rejection history has grown.
+    const { data: rejectedRows, error: rejectedError } = await client
+      .from("waymo_mentions")
+      .select("subject_company_id, extracted_metric")
+      .eq("review_status", "rejected")
+      .eq("extracted_metric->>metric", em.metric)
+      .eq("extracted_metric->>value", String(em.value));
     if (rejectedError) blockers.push("rejections_check_failed");
-    else if (wasRejected(rejected, m.subject_company_id, em.metric, em.value)) blockers.push("previously_rejected");
+    else if (wasRejected((rejectedRows ?? []) as never, m.subject_company_id, em.metric, em.value)) blockers.push("previously_rejected");
     const reasons: GateReason[] = [...gate.reasons, ...blockers];
     let decision: GateResult["decision"] = blockers.length > 0 ? "inbox" : gate.decision;
 
