@@ -736,6 +736,10 @@ cascade to a child dynamic route (4.6a).
   version 1 are unchanged, pinned by a hash test. Never tested on a real
   non-Alphabet document. Do not set the variable in production until it has
   been, and the owner says so.
+- (2026-12-23) GitHub does not honor the hourly extraction schedule: its
+  scheduled runs historically start 5 to 14 hours apart. The health check
+  now expects one within 24 hours (was 4). The "missed" runs after
+  re-enabling on 2026-12-23 were this, not a broken schedule.
 - (lane 3, 2026-12-23) `scripts/eval-wide-extraction.ts` and the manual
   workflow "Evaluate wide extraction" read one real EDGAR results filing
   with the eight-speaker reading and print the result. The job holds no
