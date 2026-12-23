@@ -997,6 +997,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_proposed_metric: {
+        Args: { p_id: string; p_row: Json; p_expected_updated_at?: string }
+        Returns: string
+      }
       is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
