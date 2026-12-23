@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: review queue shows the gate; approve-by-hand guards
+Module: lane 9, city pages
 Date: 2026-12-22
-Commit: review queue gate work
+Commit: lane 9 work
 
 ---
 
@@ -811,6 +811,20 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 3 part C): the gate runs when a document is read. The 20
   events read before it existed were not gated; their mentions wait for
   review as usual.
+- (lane 9, 2026-12-23) City pages. `/cities` ranks every city on file by
+  operators carrying public riders; the top five (derived on each render,
+  `splitTopCities`) have a page at `/cities/[slug]`, any other slug is a
+  404. `lib/city-pages.ts`, `components/cities/CityViews.tsx`. "Cities" is
+  in the navigation. Admin edits to cities refresh both.
+- OPEN (lane 9): city pages are only as complete as the `cities` table,
+  which is thorough for Waymo and thin for the others, and almost no
+  status has a source yet. Metro grouping relies on `metro_area` being
+  entered consistently across operators.
+- OPEN (owner): Robotaxi Tracker service areas are NOT shown. On
+  2026-12-23 its terms, methodology and machine-readable index were read
+  and none states a license or offers boundary files. The CC BY 4.0 line
+  in AGENTS.md could not be confirmed and should be treated as unverified
+  until the owner hears from the site's owner.
 - RESOLVED 2026-12-23: approving by hand no longer publishes a partner's
   statement as the operator's own, a figure for part of the service as a
   worldwide total, or a target as achieved. The quote is approved; the

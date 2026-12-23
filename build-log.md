@@ -1323,3 +1323,23 @@ wrong figure by hand were still open after the automatic path closed them.
 - Checked by rendering three sample cards locally (a partner statement, a
   footprint, a target). Not seen on the live admin: Vercel was rate
   limited.
+
+## Lane 9: city pages (2026-12-23, Claude build)
+
+Plan: `plans/lane-9-city-pages.md`.
+
+- Which five cities get a page is computed from the data on every render.
+  The page for a slug outside the five is a 404, so the set follows the
+  record without a list to maintain.
+- An operator with several rows in one metro gets one line, with its most
+  advanced status.
+- A status with no source is shown and marked, and a line under the table
+  says how many are unsourced. Nearly all are today.
+- Rendered locally from a fixture (index and one city). That caught a
+  sentence that said the opposite of what it meant; it is now a tested
+  function. Not seen on real data: Vercel was rate limited.
+- Robotaxi Tracker service areas were approved by the owner for this
+  session and not done. Reading its terms, methodology and llms.txt found
+  no license statement and no boundary files, only a request for credit
+  and a link. Showing its maps on the strength of an unconfirmed license
+  would be the wrong call; it needs a word from its owner.

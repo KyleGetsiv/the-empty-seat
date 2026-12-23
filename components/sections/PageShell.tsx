@@ -11,6 +11,7 @@ const navLinks = [
   { label: "Scoreboard", href: "/" },
   { label: "Waymo", href: "/waymo" },
   { label: "Landscape", href: "/landscape" },
+  { label: "Cities", href: "/cities" },
   { label: "Earnings", href: "/earnings" },
 ];
 

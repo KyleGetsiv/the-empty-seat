@@ -14,4 +14,7 @@ export function revalidateOperatorPages(): void {
   revalidatePath("/");
   revalidatePath("/waymo");
   revalidatePath("/operators/[slug]", "page");
+  // City pages read the cities table the admin edits.
+  revalidatePath("/cities");
+  revalidatePath("/cities/[slug]", "page");
 }
