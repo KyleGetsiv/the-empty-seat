@@ -175,13 +175,19 @@ test("both approval paths in the review page promote under the mention's subject
 // --- end to end through processEvent, with a fake model and a fake database -
 
 function fakeClient(html: string) {
-  const answer = { data: null, error: null };
-  const chain: unknown = new Proxy(function () {}, {
-    get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(answer) : chain),
-    apply: () => chain,
-  });
+  // The eight-speaker scope reads the companies table (second half of part
+  // A), so the fake answers that one read with the event's filer.
+  const chainFor = (answer: unknown) => {
+    const chain: unknown = new Proxy(function () {}, {
+      get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(answer) : chain),
+      apply: () => chain,
+    });
+    return chain;
+  };
+  const empty = chainFor({ data: null, error: null });
+  const companies = chainFor({ data: [{ id: "c-tesla", slug: "tesla", display_name: "Tesla" }], error: null });
   return {
-    from: () => chain,
+    from: (table: string) => (table === "companies" ? companies : empty),
     storage: {
       from: () => ({
         download: async () => ({ data: { text: async () => html }, error: null }),
@@ -191,7 +197,7 @@ function fakeClient(html: string) {
   } as never;
 }
 
-const EVENT = { id: "e1", event_type: "earnings_call", fiscal_period: "Q3 2026", event_date: "2026-10-21", storage_key: "x/doc.html" } as never;
+const EVENT = { id: "e1", company_id: "c-tesla", event_type: "earnings_call", fiscal_period: "Q3 2026", event_date: "2026-10-21", storage_key: "x/doc.html" } as never;
 const NO_WAYMO = DOC.replace("<p>Waymo is mentioned exactly once, here.</p>", "<p>Margins improved.</p>");
 
 async function runWithScope(scope: string | undefined, html: string) {

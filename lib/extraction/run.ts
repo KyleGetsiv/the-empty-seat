@@ -16,7 +16,6 @@ import { notifySlack } from "@/lib/notify";
 import type { SpeakerTurn } from "@/lib/scrapers/transcripts";
 import {
   EXTRACTION_MODEL,
-  EXTRACTION_VERSION,
   PRICE_USD_PER_MTOK_IN,
   PRICE_USD_PER_MTOK_OUT,
 } from "./schema";
@@ -30,6 +29,7 @@ import {
   type Passage,
 } from "./text";
 import { extractionScope, relevancePatternFor } from "./subjects";
+import { extractionVersionFor } from "./schema";
 
 type Client = SupabaseClient<Database>;
 type EventRow = Database["public"]["Tables"]["earnings_events"]["Row"];
@@ -120,27 +120,68 @@ export async function processEvent(
     usage: { input_tokens: 0, output_tokens: 0 },
   };
 
+  // Read once: the filter, the prompt, the schema and the recorded version
+  // must all come from the same scope.
+  const scope = extractionScope();
+  const version = extractionVersionFor(scope);
+
   try {
     if (!event.storage_key) throw new Error("event has no storage_key");
+    // The eight-speaker reading names the filer in the prompt and stores the
+    // operator each mention is about, so it needs the companies table. A
+    // failed or empty read stops the event: without it every subject would
+    // be unresolvable and the event would look like it had nothing to say.
+    let companyIdBySlug = new Map<string, string>();
+    let filerName: string | undefined;
+    if (scope === "all") {
+      const { data: companies, error: cErr } = await client.from("companies").select("id, slug, display_name");
+      if (cErr || !companies || companies.length === 0) {
+        throw new Error(`could not read companies: ${cErr?.message ?? "no rows returned"}`);
+      }
+      companyIdBySlug = new Map(companies.map((c) => [c.slug, c.id]));
+      filerName = companies.find((c) => c.id === event.company_id)?.display_name;
+      if (!filerName) throw new Error("event's filer has no companies row");
+    }
     const passages = await loadPassages(client, event.storage_key);
     base.passages_total = passages.length;
     // Today's filter unless EXTRACTION_SCOPE=all (lib/extraction/subjects.ts).
-    const relevant = selectRelevantPassages(passages, 1, relevancePatternFor(extractionScope()));
+    const relevant = selectRelevantPassages(passages, 1, relevancePatternFor(scope));
     base.passages_relevant = relevant.length;
     const chunks = chunkPassages(relevant);
     base.chunks = chunks.length;
 
-    const context = { fiscal_period: event.fiscal_period, event_type: event.event_type, event_date: event.event_date };
+    const context = { fiscal_period: event.fiscal_period, event_type: event.event_type, event_date: event.event_date, filer_name: filerName };
     const rows: Database["public"]["Tables"]["waymo_mentions"]["Insert"][] = [];
     const dropped: DroppedQuote[] = [];
     for (const chunk of chunks) {
-      const r = await extractChunk(chunk, context, callModel);
+      const r = await extractChunk(chunk, context, callModel, scope);
       base.usage.input_tokens += r.usage.input_tokens;
       base.usage.output_tokens += r.usage.output_tokens;
       dropped.push(...r.dropped);
       base.dropped += r.dropped.length;
       for (const m of r.mentions) {
+        let subjectId: string | undefined;
+        if (scope === "all") {
+          // A subject the schema allows but the database does not know
+          // cannot be stored against a company. Dropped and logged, never
+          // filed under the event's subject instead.
+          subjectId = m.subject_company_slug ? companyIdBySlug.get(m.subject_company_slug) : undefined;
+          if (!subjectId) {
+            dropped.push({
+              reason: "invalid_schema",
+              chunk: chunk.index + 1,
+              locator: m.verified_locator,
+              quote_text: m.quote_text,
+              mention_type: m.mention_type,
+              detail: `subject_company_slug '${m.subject_company_slug ?? ""}' has no companies row`,
+            });
+            base.dropped += 1;
+            console.warn(`[extract] dropped mention: no companies row for subject '${m.subject_company_slug ?? ""}'`);
+            continue;
+          }
+        }
         rows.push({
+          ...(subjectId ? { subject_company_id: subjectId } : {}),
           earnings_event_id: event.id,
           mention_type: m.mention_type,
           quote_text: m.quote_text,
@@ -181,7 +222,7 @@ export async function processEvent(
       .from("earnings_events")
       .update({
         processing_status: "extracted",
-        extraction_version: EXTRACTION_VERSION,
+        extraction_version: version,
         extraction_model: EXTRACTION_MODEL,
         extraction_input_tokens: base.usage.input_tokens,
         extraction_output_tokens: base.usage.output_tokens,
@@ -198,7 +239,7 @@ export async function processEvent(
     // extraction lost nothing" from "this event predates the log".
     base.drop_log_written = await writeDropLog(client, {
       event_id: event.id,
-      extraction_version: EXTRACTION_VERSION,
+      extraction_version: version,
       extraction_model: EXTRACTION_MODEL,
       run_at: new Date().toISOString(),
       chunks: base.chunks,
@@ -247,7 +288,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       opts.callModel ??
       (() => {
         if (!process.env.ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
-        return makeAnthropicCaller();
+        return makeAnthropicCaller(undefined, extractionScope());
       })();
 
     let events: EventRow[] = [];
@@ -313,7 +354,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         { input_tokens: 0, output_tokens: 0 }
       );
       const msg =
-        `Extraction (${EXTRACTION_MODEL} v${EXTRACTION_VERSION}): ${result.processed.length} event(s), ` +
+        `Extraction (${EXTRACTION_MODEL} v${extractionVersionFor(extractionScope())}): ${result.processed.length} event(s), ` +
         `~$${estimateCostUsd(totalUsage).toFixed(2)} est., ${result.remaining_pending} still pending.\n` +
         lines.join("\n");
       await notifySlack(msg, failed > 0 ? "warn" : "info");

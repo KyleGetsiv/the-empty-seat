@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 7, scoreboard homepage
+Module: lane 3 part A, second half
 Date: 2026-12-22
-Commit: lane 7 work
+Commit: lane 3 part A second half work
 
 ---
 
@@ -726,6 +726,24 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
+- BUILT, SWITCHED OFF (lane 3 part A second half, 2026-12-23): the
+  eight-speaker reading. With `EXTRACTION_SCOPE=all`: prompt
+  `SYSTEM_PROMPT_ALL`, schema `WideMentionSchema` (adds
+  `subject_company_slug` from the closed list in
+  `lib/extraction/subjects.ts`; metric scope is `operator` or
+  `parent_segment`), `subject_company_id` stored on each new mention,
+  `extraction_version` 2. Unset (today, everywhere): prompt, schema and
+  version 1 are unchanged, pinned by a hash test. Never tested on a real
+  non-Alphabet document. Do not set the variable in production until it has
+  been, and the owner says so.
+- OPEN (lane 3): the wide schema's metric list has no driverless-miles
+  slug, so a miles figure on a call is recorded as `other` and cannot be
+  promoted. The metric scope vocabulary differs by version (`waymo` /
+  `other_bets` in v1, `operator` / `parent_segment` in v2); nothing reads
+  it today.
+- OPEN (lane 3): `scripts/seed-earnings-companies.ts` (workflow "Seed
+  earnings companies", manual, dry run by default) adds Amazon, Lyft and
+  Baidu the filer to `companies`. Not yet run with write.
 - RESOLVED (lane 7, 2026-12-22): the scoreboard is the homepage. `/` renders
   `components/scoreboard/WhoIsAhead.tsx`; the former Waymo-first homepage is
   at `/waymo` with the same sections and anchors; `/scoreboard` redirects to
