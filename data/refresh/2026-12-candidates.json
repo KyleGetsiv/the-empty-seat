@@ -76,18 +76,18 @@
     {
       "program": "tesla-robotaxi",
       "measure": "driverless_miles",
-      "value": 3112541,
+      "value": 2000000,
       "unit": "miles",
-      "bound": "exact_as_stated",
-      "as_of": "2026-10-18",
-      "tier": "press_reported",
-      "attribution": "media",
-      "url": "https://driveteslacanada.ca/robotaxi/tesla-robotaxi-safety-report-zero-injuries/",
-      "publisher": "Drive Tesla Canada",
+      "bound": "approximate",
+      "as_of": "2026-09-30",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/exhibit9914.htm",
+      "publisher": "Tesla",
       "published": "2026-10-21",
-      "quote": "its fleet drove 3,112,541 autonomous miles between January 22 and October 18, 2026.",
+      "quote": "We reached nearly two million cumulative unsupervised miles for our Robotaxi service as of the end of the quarter.",
       "quote_is_excerpt": true,
-      "notes": "'Autonomous miles' as Tesla's Robotaxi Safety Report defines them, which is NOT the same as unsupervised miles: Tesla's Q3 2026 update separately says 'nearly two million cumulative unsupervised miles' as of 2026-09-30 (see gaps). The two must be shown side by side and the owner picks. Tesla's own page (https://www.tesla.com/robotaxi/safety) returned no figures when opened, so this cites press."
+      "notes": "\"Nearly\": just under two million; Tesla gives no exact number. Unsupervised miles are the reading closest to this row's meaning, and the owner said on 2026-12-22 he prefers it for Tesla. This replaces the earlier candidate for this cell: 3,112,541 'autonomous miles' to 2026-10-18, a broader measure reported by Drive Tesla Canada, which was approved and is on the scoreboard now. If this is approved the scoreboard shows this figure instead, because a company figure outranks a press one; the press row stays on file. Quote confirmed word for word in Tesla's SEC filing by the extraction evaluation of 2026-12-23 (run 51263578184)."
     },
     {
       "program": "tesla-robotaxi",
@@ -195,12 +195,6 @@
       "measure": "paid_rides",
       "what": "Waymo's year in review (2026-12-22) says it 'provided more than 925,000 rides' last week. It does not say how many were paid, so it is not proposed for the paid-rides row: total rides is not a floor for paid rides. The row keeps the last figure stated as paid, 500,000 a week from March 2026.",
       "needs": "owner decision: keep the row as paid rides with the March figure and a 'no disclosure since' note, or redefine the row as all rides (a change to a scoreboard measure)"
-    },
-    {
-      "program": "tesla-robotaxi",
-      "measure": "driverless_miles",
-      "what": "Unsupervised miles: Tesla's Q3 2026 update (2026-10-21) says 'nearly two million cumulative unsupervised miles' as of quarter end. No exact number is stated and Tesla's own document was not opened (only press quoting it), so no value is proposed. This is the reading closest to 'driverless'; the 3,112,541 'autonomous miles' candidate is the broader one.",
-      "needs": "owner decision on which reading the scoreboard shows; Tesla's Q3 2026 Update PDF as the source"
     },
     {
       "program": "tesla-robotaxi",
