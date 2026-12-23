@@ -1120,3 +1120,14 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part A.
   asserts the same things as before.
 - Not done here: nothing has been run against a real document. The filter
   word list and the prompt are untuned.
+
+## Lane 3: a write-nothing evaluation of the eight-speaker reading (2026-12-23, Claude build)
+
+The wide reading had only ever met fixtures. This adds a manual workflow
+that fetches one real results filing from EDGAR (submissions index, then
+the press-release exhibit, 2 seconds between requests), runs the wide
+filter, prompt and quote check on it, and prints mentions and drops. It is
+given the Anthropic key and the scraper identity and nothing else, so it
+cannot write to the database. The CIK typed in must match the name EDGAR
+holds for it. The companies seed was run with write the same day: Amazon,
+Lyft and Baidu inserted, 12 rows already present, none changed.

@@ -1,0 +1,110 @@
+// scripts/eval-wide-extraction.ts
+// Reads one real results filing with the eight-speaker extraction and prints
+// what it found. Writes nothing anywhere: no database client is created, and
+// the document is not stored. For tuning the prompt and the passage filter
+// before EXTRACTION_SCOPE=all is ever set (lane 3).
+//
+// Usage: npx tsx scripts/eval-wide-extraction.ts --cik 1318605 --name Tesla [--form 8-K] [--max-chunks 4]
+// Run from the "Evaluate wide extraction" workflow.
+
+import { extractChunk, makeAnthropicCaller } from "@/lib/extraction/extract";
+import { EVAL_FORMS, filerMatches, looksLikeResultsRelease, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
+import { EXTRACTION_MODEL, PRICE_USD_PER_MTOK_IN, PRICE_USD_PER_MTOK_OUT } from "@/lib/extraction/schema";
+import { ALL_RELEVANCE_PATTERN } from "@/lib/extraction/subjects";
+import { chunkPassages, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
+import { filingDocUrl, filingIndexUrl, pickPressReleaseExhibit, type SubmissionsRecent } from "@/lib/scrapers/sec-edgar";
+
+const DELAY_MS = 2000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+async function main() {
+  const userAgent = process.env.SCRAPER_USER_AGENT;
+  if (!userAgent) throw new Error("Missing SCRAPER_USER_AGENT");
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
+  const cik = padCik(arg("cik") ?? "");
+  const name = (arg("name") ?? "").trim();
+  const form = (arg("form") ?? "8-K") as EvalForm;
+  const maxChunks = Math.min(Math.max(Number(arg("max-chunks") ?? 4) || 4, 1), 8);
+  if (!cik) throw new Error("--cik must be 1 to 10 digits");
+  if (!name) throw new Error("--name is required");
+  if (!(EVAL_FORMS as readonly string[]).includes(form)) throw new Error(`--form must be one of ${EVAL_FORMS.join(", ")}`);
+  const cikInt = String(Number(cik));
+  const get = async (url: string) => {
+    await sleep(DELAY_MS);
+    const res = await fetch(url, { headers: { "User-Agent": userAgent, "Accept-Encoding": "gzip, deflate" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return res;
+  };
+
+  const sub = (await (await get(`https://data.sec.gov/submissions/CIK${cik}.json`)).json()) as { name: string; filings: { recent: SubmissionsRecent } };
+  if (!filerMatches(sub.name, name)) throw new Error(`CIK ${cik} is "${sub.name}" on EDGAR, which does not match "${name}"`);
+  const candidates = resultsFilings(sub.filings.recent, form);
+  if (candidates.length === 0) throw new Error(`no ${form} results filing found for ${sub.name}`);
+
+  // Newest first, stopping at the first exhibit that is a results release.
+  let picked: { url: string; filingDate: string; html: string } | null = null;
+  for (const f of candidates) {
+    const idx = (await (await get(`${filingIndexUrl(cikInt, f.accessionNoDash)}index.json`)).json()) as { directory: { item: { name: string }[] } };
+    const exhibit = pickPressReleaseExhibit(idx.directory.item.map((i) => i.name));
+    if (!exhibit) {
+      console.log(`[eval] ${f.form} filed ${f.filingDate}: no press-release exhibit, trying the next`);
+      continue;
+    }
+    const url = filingDocUrl(cikInt, f.accessionNoDash, exhibit);
+    const doc = await (await get(url)).text();
+    // An 8-K under item 2.02 is a results release. A 6-K has to say so.
+    if (form === "6-K" && !looksLikeResultsRelease(passagesFromHtml(doc).map((p) => p.text).join(" "))) {
+      console.log(`[eval] 6-K filed ${f.filingDate}: exhibit is not a results release, trying the next`);
+      continue;
+    }
+    picked = { url, filingDate: f.filingDate, html: doc };
+    break;
+  }
+  if (!picked) throw new Error(`none of the ${candidates.length} most recent ${form} filings has a results press release`);
+
+  const passages = passagesFromHtml(picked.html);
+  if (passages.length === 0) throw new Error(`document parsed to zero passages: ${picked.url}`);
+  const relevant = selectRelevantPassages(passages, 1, ALL_RELEVANCE_PATTERN);
+  const chunks = chunkPassages(relevant);
+  console.log(`[eval] ${sub.name} ${form} filed ${picked.filingDate}`);
+  console.log(`[eval] ${picked.url}`);
+  console.log(`[eval] passages: ${passages.length} total, ${relevant.length} kept by the filter, ${chunks.length} chunk(s), reading ${Math.min(chunks.length, maxChunks)}`);
+  for (const p of relevant.filter((p) => ALL_RELEVANCE_PATTERN.test(p.text)).slice(0, 12)) {
+    console.log(`[eval] kept [${p.id}] ${p.text.replace(/\s+/g, " ").slice(0, 160)}`);
+  }
+
+  const call = makeAnthropicCaller(undefined, "all");
+  const context = { fiscal_period: "evaluation", event_type: form, event_date: picked.filingDate, filer_name: name };
+  let tokensIn = 0;
+  let tokensOut = 0;
+  let kept = 0;
+  let droppedCount = 0;
+  for (const chunk of chunks.slice(0, maxChunks)) {
+    const r = await extractChunk(chunk, context, call, "all");
+    tokensIn += r.usage.input_tokens;
+    tokensOut += r.usage.output_tokens;
+    for (const m of r.mentions) {
+      kept++;
+      const metric = m.extracted_metric ? ` | ${m.extracted_metric.metric}=${m.extracted_metric.value} (${m.extracted_metric.scope}, ${m.extracted_metric.period ?? "no period"})` : "";
+      console.log(`[eval] MENTION ${m.subject_company_slug} | ${m.mention_type} | ${m.confidence}${metric}`);
+      console.log(`[eval]   "${m.quote_text.replace(/\s+/g, " ").slice(0, 300)}"`);
+    }
+    for (const d of r.dropped) {
+      droppedCount++;
+      console.log(`[eval] DROPPED ${d.reason}: ${d.detail ?? ""} | "${d.quote_text.replace(/\s+/g, " ").slice(0, 160)}"`);
+    }
+  }
+  const cost = (tokensIn * PRICE_USD_PER_MTOK_IN + tokensOut * PRICE_USD_PER_MTOK_OUT) / 1_000_000;
+  console.log(`[eval] ${EXTRACTION_MODEL}: ${kept} mention(s) kept, ${droppedCount} dropped, ${tokensIn} in / ${tokensOut} out (~$${cost.toFixed(3)} est.)`);
+  console.log("[eval] nothing was written");
+}
+
+main().catch((err) => {
+  console.error(`[eval] FAILED: ${err instanceof Error ? err.message : err}`);
+  process.exit(1);
+});
