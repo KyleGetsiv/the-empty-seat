@@ -31,7 +31,7 @@ Acceptance: counts only sourced, dated, fresh `employee` cities for the right pr
 
 ## What the owner does
 
-After part 1 merges: on each test city in the admin (Waymo has four on file), pick the source and the date. Under five minutes. Until then the line shows nothing, which is correct.
+After part 1 merges: for each city an operator is testing in, make sure it is in the admin with status "Employee-only", a source and a date. Corrected 2026-12-23: `schema.md` records no employee-only cities for Waymo since the September 2026 roster update (the four from July moved to waitlist), so there may be none on file today and the line will show nothing until some are entered. I can research and propose them.
 
 ## Must not change
 

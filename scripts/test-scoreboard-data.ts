@@ -374,6 +374,19 @@ test("the navigation links only to routes that exist, and to no homepage anchor"
   }
 });
 
+test("both city forms save the status source and date, and an old source is never dropped by the picker", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  for (const f of ["app/admin/(protected)/cities/[id]/page.tsx", "app/admin/(protected)/cities/new/page.tsx"]) {
+    const src = fs.readFileSync(f, "utf8");
+    assert.ok(src.includes('status_source_id: (formData.get("status_source_id") as string) || null'), f);
+    assert.ok(src.includes('status_as_of: (formData.get("status_as_of") as string) || null'), f);
+    assert.ok(src.includes('name="status_source_id"') && src.includes('name="status_as_of"'), f);
+  }
+  const edit = fs.readFileSync("app/admin/(protected)/cities/[id]/page.tsx", "utf8");
+  assert.ok(edit.includes("!sources.some((s) => s.id === city.status_source_id)"), "a source outside the newest 100 is fetched and listed");
+});
+
 if (failures > 0) {
   console.error(`\n${failures} scoreboard data test(s) failed`);
   process.exit(1);

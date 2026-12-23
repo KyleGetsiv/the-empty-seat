@@ -90,6 +90,8 @@ export type Database = {
           service_area_geojson: Json | null
           service_area_sq_mi: number | null
           status: string
+          status_as_of: string | null
+          status_source_id: string | null
           updated_at: string
         }
         Insert: {
@@ -109,6 +111,8 @@ export type Database = {
           service_area_geojson?: Json | null
           service_area_sq_mi?: number | null
           status: string
+          status_as_of?: string | null
+          status_source_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -128,6 +132,8 @@ export type Database = {
           service_area_geojson?: Json | null
           service_area_sq_mi?: number | null
           status?: string
+          status_as_of?: string | null
+          status_source_id?: string | null
           updated_at?: string
         }
         Relationships: [

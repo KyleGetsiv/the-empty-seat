@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3, wide reading corrections
+Module: lane 8 part 1, migration 0018
 Date: 2026-12-22
-Commit: lane 3 wide reading corrections work
+Commit: lane 8 part 1 work
 
 ---
 
@@ -63,7 +63,8 @@ because they are conventions, not reference.
   0016 (2026-12-22): function `approve_proposed_metric`, which publishes
   a proposed figure and settles its proposal in one transaction; service
   role only; no table changes. 0017 replaces it to refuse a proposal
-  with no quote or one flagged `quote_unverified`.
+  with no quote or one flagged `quote_unverified`. 0018 adds
+  `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill).
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
@@ -767,11 +768,12 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
-- OPEN (owner decision 2026-12-22, not built): "Testing in N more" under a
-  cities figure. `cities` carries no source and no as-of date for a city's
-  status, so a count of test cities cannot meet the published-number rule.
-  Needs a migration (source and status date on `cities`) and sourced rows
-  first. Helper code parked on branch `wip/testing-cities`.
+- IN PROGRESS (lane 8): "Testing in N more" under a cities figure. Part 1
+  (migration 0018) gives `cities` a source and a date for its status. Part
+  2, the line itself, is not built; helper code is parked on branch
+  `wip/testing-cities`. `schema.md` records zero `employee` cities for
+  Waymo as of 2026-09-30, so the line will show nothing until test cities
+  are entered with a source and date.
 - OPEN (owner decision 2026-12-22, not yet enforced in code): a cities
   figure that includes test cities must not be shown as a cities count.
   Today that is kept by not approving such a figure (Apollo Go's 30).

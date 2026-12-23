@@ -7,11 +7,20 @@ import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
 
 export default async function EditCityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ data: city }, { data: rawCompanies }] = await Promise.all([
+  const [{ data: city }, { data: rawCompanies }, { data: recentSources }] = await Promise.all([
     supabaseAdmin.from("cities").select("*").eq("id", id).single(),
     supabaseAdmin.from("companies").select("id, slug, display_name").order("display_name"),
+    supabaseAdmin.from("sources").select("id, title, publisher").order("created_at", { ascending: false }).limit(100),
   ]);
   if (!city) notFound();
+  // The picker lists the 100 newest sources. If this city's source is older
+  // than that it would be missing from the list, and saving the form would
+  // clear it; fetch it and put it first.
+  let sources = recentSources ?? [];
+  if (city.status_source_id && !sources.some((s) => s.id === city.status_source_id)) {
+    const { data: current } = await supabaseAdmin.from("sources").select("id, title, publisher").eq("id", city.status_source_id).maybeSingle();
+    if (current) sources = [current, ...sources];
+  }
   const companies = [
     ...(rawCompanies?.filter((c) => c.slug === "waymo") ?? []),
     ...(rawCompanies?.filter((c) => c.slug !== "waymo") ?? []),
@@ -30,6 +39,8 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
       service_area_sq_mi: formData.get("service_area_sq_mi") ? Number(formData.get("service_area_sq_mi")) : null,
       latitude: formData.get("latitude") ? Number(formData.get("latitude")) : null,
       longitude: formData.get("longitude") ? Number(formData.get("longitude")) : null,
+      status_source_id: (formData.get("status_source_id") as string) || null,
+      status_as_of: (formData.get("status_as_of") as string) || null,
       notes: (formData.get("notes") as string) || null,
     }).eq("id", id);
     if (error) {
@@ -111,6 +122,20 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
             <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
             <input name="longitude" type="number" step="any" defaultValue={city.longitude ?? ""} className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
           </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Source for this status</label>
+          <select name="status_source_id" defaultValue={city.status_source_id ?? ""} className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+            <option value="">None</option>
+            {sources?.map((s) => (
+              <option key={s.id} value={s.id}>{s.publisher}: {s.title.slice(0, 60)}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-500">Where the status above comes from. A city with no source and date is not counted in any published figure.</p>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Status as of</label>
+          <input name="status_as_of" type="date" defaultValue={city.status_as_of ?? ""} className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>

@@ -41,6 +41,10 @@ insert. `content_hash` dedupes scrapes, `storage_key` locates the raw
 document in Storage.
 
 #### cities
+`status_source_id` -> sources and `status_as_of` (0018, both nullable, no
+backfill): where the current status comes from and when it held. A city
+without both is not counted in any published figure. Deleting a source a
+city relies on is refused by the foreign key.
 One row per city per company. `status` (0009): 'announced', 'waitlist',
 'employee' (driverless ops, employee riders only), 'public', 'paused'.
 Waymo roster 18 rows as of 2026-09-30 (10 public, 5 waitlist, 0 employee,
