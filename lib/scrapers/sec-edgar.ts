@@ -124,13 +124,20 @@ export function filingDocUrl(cikInt: string, accessionNoDash: string, doc: strin
 // From an EDGAR filing index.json listing, pick the earnings press-release
 // exhibit (EX-99.1). Alphabet names it like "googexhibit991q22026.htm";
 // other filers use "ex99-1.htm" or "ex991.htm". Match by "99" plus "1"
-// adjacency in the filename, .htm/.html only.
+// adjacency in the filename, .htm/.html only; failing that, by a name that
+// says press release or earnings release.
 export function pickPressReleaseExhibit(itemNames: string[]): string | null {
   const htm = itemNames.filter((n) => /\.html?$/i.test(n));
   const strong = htm.find((n) => /(ex|exhibit)[-_]?99[-_.]?1\b/i.test(n));
   if (strong) return strong;
   const loose = htm.find((n) => /99[-_.]?1/i.test(n) && /ex/i.test(n));
-  return loose ?? null;
+  if (loose) return loose;
+  // Some filers name the exhibit for what it is, with no exhibit number, and
+  // EDGAR truncates long names: Uber's is "uberq326earningspressrelea.htm"
+  // (found by the evaluation run of 2026-12-23). Last resort, so a filer
+  // matched by the rules above is picked exactly as before.
+  const named = htm.find((n) => /press[-_]?rele|earnings[-_]?rele/i.test(n));
+  return named ?? null;
 }
 
 // ---------------------------------------------------------------------------

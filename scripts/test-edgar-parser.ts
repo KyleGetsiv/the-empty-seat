@@ -77,5 +77,17 @@ test("pickPressReleaseExhibit finds Alphabet-style and generic EX-99.1 names", (
   assert.equal(pickPressReleaseExhibit(["d8k.htm","R1.htm"]), null);
 });
 
+test("pickPressReleaseExhibit falls back to a name that says what the exhibit is", () => {
+  // Uber's real listing, 8-K filed 2026-11-04.
+  const uber = ["0001543151-26-000039-index-headers.html", "0001543151-26-000039-index.html", "R1.htm", "uber-20261104.htm", "uberq326earningspressrelea.htm"];
+  assert.equal(pickPressReleaseExhibit(uber), "uberq326earningspressrelea.htm");
+  assert.equal(pickPressReleaseExhibit(["a8k.htm", "q3-earnings-release.htm"]), "q3-earnings-release.htm");
+  // A numbered exhibit still wins over a named one: filers matched before are picked as before.
+  assert.equal(pickPressReleaseExhibit(["pressrelease.htm", "ex99-1.htm"]), "ex99-1.htm");
+  // The filing's own index pages and cover document are never the exhibit.
+  assert.equal(pickPressReleaseExhibit(["0001-index.html", "R1.htm", "uber-20261104.htm"]), null);
+  assert.equal(pickPressReleaseExhibit(["pressrelease.pdf", "earnings.htm"]), null);
+});
+
 if (failures > 0) { console.error(`\n${failures} test(s) failed`); process.exit(1); }
 console.log("\nAll EDGAR tests passed");
