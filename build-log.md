@@ -1266,3 +1266,11 @@ cities and fleet counts always to the inbox.
   the model's own reading beside it is left as it was.
 - Expect it to publish rarely. Across the five real filings read so far it
   would have published nothing, which is the right answer for each of them.
+- Two findings from Codex's review, both fixed before merge. First: a
+  figure for one city ("100,000 paid rides per week in Las Vegas", which
+  was this file's own test fixture) would have been published as the
+  operator's worldwide total, because promotion writes scope worldwide.
+  Both models now state a figure's coverage, and only "whole service" from
+  both can publish; unclear means part. Second: the rollback after a failed
+  approval could have deleted a figure that was already published and only
+  being linked to. It now withdraws only a figure this run created.

@@ -792,13 +792,20 @@ cascade to a child dynamic route (4.6a).
   `AUTO_PUBLISH=on` calls `promoteMetric` (the approve click's own
   function) and marks the mention approved. Publishes only: weekly rides
   that say "paid", or cumulative trips; a company's own figure or its
-  owner's (`statementTier`); both models agreeing; high confidence. Every
+  owner's (`statementTier`); a figure both models read as covering the
+  operator's whole service (`coverage`), never one city or one partner's
+  app; both models agreeing; high confidence. Every
   failure leaves the mention pending. Auto-published figures are named in
   the Slack line. Kill switch: remove `AUTO_PUBLISH: on` from
   `extract-earnings.yml`.
 - OPEN (lane 3 part C): the gate runs when a document is read. The 20
   events read before it existed were not gated; their mentions wait for
   review as usual.
+- OPEN (pre-existing, found in review 2026-12-23): `promoteMetric` writes
+  `scope: "worldwide"` for every promoted figure. The automatic path now
+  refuses a figure that covers part of the service; approving one by hand
+  ("100,000 rides per week in Las Vegas") still publishes it as worldwide.
+  The review queue should show `coverage` and warn. Fix before launch.
 - OPEN (pre-existing, found 2026-12-23): `promoteMetric` writes
   `attribution: "company"` for every approved mention, so approving by hand
   a partner's statement (Uber about Waymo) publishes it labeled as company

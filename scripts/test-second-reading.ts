@@ -32,8 +32,8 @@ function test(name: string, fn: () => void | Promise<void>) {
 }
 
 const QUOTE = "Zoox is now completing 100,000 paid rides per week in Las Vegas.";
-const primary: PrimaryFigure = { subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: "Q3 2026", scope: "operator", confidence: "high", quote: QUOTE };
-const fig = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "Paid rides  per week", period: "q3 2026", scope: "operator", ...over });
+const primary: PrimaryFigure = { subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: "Q3 2026", scope: "operator", coverage: "whole_service", confidence: "high", quote: QUOTE };
+const fig = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "Paid rides  per week", period: "q3 2026", scope: "operator", coverage: "whole_service", ...over });
 const gate = (over: Partial<Parameters<typeof gateFigure>[0]> = {}) =>
   gateFigure({ primary, second: [fig()], quoteVerified: true, tier: "company_disclosed", asOf: "2026-10-29", published: [], ...over });
 
@@ -188,7 +188,7 @@ test("the second reader's prompt and schema list exactly the subjects, and it is
   const schema = secondReadingJsonSchema() as { properties: { figures: { items: { properties: { subject_company_slug: { enum: string[] } }; required: string[]; additionalProperties: boolean } } } };
   assert.deepEqual(schema.properties.figures.items.properties.subject_company_slug.enum, SUBJECTS.map((s) => s.slug));
   assert.equal(schema.properties.figures.items.additionalProperties, false);
-  assert.equal(schema.properties.figures.items.required.length, 6);
+  assert.equal(schema.properties.figures.items.required.length, 7);
 });
 
 test("the second reader is sent the passage and the filer, and nothing of the first reading", async () => {

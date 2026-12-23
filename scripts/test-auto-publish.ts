@@ -78,10 +78,10 @@ function fakeDb(over: Partial<Db> = {}) {
 }
 
 const EVENT = { id: "e1", event_date: "2026-10-29", event_type: "8-K", fiscal_period: "Q3 2026", source_id: "s1" };
-const QUOTE = "Zoox is now completing 100,000 paid rides per week in Las Vegas.";
-const metric = (over: Record<string, unknown> = {}) => ({ metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", ...over });
+const QUOTE = "Across its service, Zoox is now completing 100,000 paid rides per week.";
+const metric = (over: Record<string, unknown> = {}) => ({ metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", ...over });
 const mention = (over: Partial<GatedMention> = {}): GatedMention => ({ id: "m1", subject_company_id: "c-zoox", mention_type: "ride_count", quote_text: QUOTE, confidence: "high", page_or_timestamp: "p3", extracted_metric: metric(), ...over });
-const second = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", ...over });
+const second = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", ...over });
 const readerOf = (figures: SecondFigure[], calls: { passage: string; filerName: string }[] = []): SecondReader => async (input) => {
   calls.push(input);
   return { figures, invalid: 0, usage: { input_tokens: 7, output_tokens: 3 } };
@@ -190,6 +190,10 @@ test("every way of not agreeing leaves the mention pending, with the reason stor
     ["fleet", { mentions: [mention({ extracted_metric: metric({ metric: "fleet_size", unit: "vehicles" }) })], reader: readerOf([second({ metric: "fleet_size", unit: "vehicles" })]) }, "metric_requires_review"],
     ["not said to be paid", { mentions: [mention({ quote_text: "Zoox completes 100,000 rides per week." })] }, "definition_unclear"],
     ["conflict", { db: { published: [{ value: 80000, as_of: "2026-10-29" }] } }, "conflicts_with_published"],
+    // A true figure for one city must never be published as the operator's total.
+    ["one city", { mentions: [mention({ quote_text: "Zoox is now completing 100,000 paid rides per week in Las Vegas.", extracted_metric: metric({ coverage: "part" }) })], reader: readerOf([second({ coverage: "part" })]) }, "covers_part_of_service"],
+    ["models differ on coverage", { reader: readerOf([second({ coverage: "part" })]) }, "coverage_mismatch"],
+    ["read before coverage existed", { mentions: [mention({ extracted_metric: { metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator" } })] }, "covers_part_of_service"],
   ];
   for (const [name, over, reason] of cases) {
     const { result, db, gateOf } = await run(over);
@@ -230,6 +234,36 @@ test("if the mention cannot be marked approved, the publication is taken back", 
   assert.equal(last.patch.review_status, undefined);
   assert.ok((last.patch.extracted_metric as { gate: GateRecord }).gate.reasons.includes("publish_failed"));
   assert.equal(gateOf(db.mentionUpdates.length - 1).applied, false);
+});
+
+test("a failed approval never deletes a figure that was already published", async () => {
+  // The figure is already on file (same value, an earlier date), so
+  // promotion links to it instead of creating one.
+  const { client, db } = fakeDb({ mentionUpdateError: (patch) => patch.review_status === "approved" });
+  const realFrom = (client as unknown as { from: (t: string) => unknown }).from;
+  (client as unknown as { from: (t: string) => unknown }).from = (table: string) => {
+    const chain = realFrom(table) as Record<string, unknown>;
+    if (table !== "disclosed_metrics") return chain;
+    let cols = "";
+    const wrapped: unknown = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === "select") return (c: string) => { cols = c; (chain.select as (c: string) => unknown)(c); return wrapped; };
+        if (prop === "then" && cols.startsWith("id")) return (resolve: (v: unknown) => void) => resolve({ data: [{ id: "dm-seeded", metric: "weekly_rides", as_of: "2026-09-01", scope: "worldwide", notes: null }], error: null });
+        const v = (chain as Record<string | symbol, unknown>)[prop];
+        if (prop === "then") return v;
+        return (...args: unknown[]) => { (v as (...a: unknown[]) => unknown)(...args); return wrapped; };
+      },
+    });
+    return wrapped;
+  };
+  const result = await gateMentions({
+    client, event: EVENT, filerSlug: "amazon", filerName: "Amazon",
+    slugByCompanyId: new Map([["c-zoox", "zoox"]]), mentions: [mention()],
+    passageText: () => QUOTE, reader: readerOf([second()]), publish: true, now: "2026-12-23T00:00:00.000Z",
+  });
+  assert.equal(result.published.length, 0);
+  assert.deepEqual(db.metricDeletes, [], "the seeded figure is still there");
+  assert.equal(db.upserts.length, 0, "and nothing new was written");
 });
 
 test("mentions with no figure, or no subject, are not sent to the second model", async () => {

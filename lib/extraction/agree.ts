@@ -20,6 +20,9 @@ export interface PrimaryFigure {
   unit: string | null;
   period: string | null;
   scope: string;
+  // 'whole_service' or 'part'. Absent (a mention read before this field
+  // existed) is treated as a part.
+  coverage?: string | null;
   confidence: "high" | "medium" | "low";
   quote: string;
 }
@@ -31,6 +34,8 @@ export type GateReason =
   | "second_reading_failed"
   | "subject_mismatch"
   | "scope_mismatch"
+  | "covers_part_of_service"
+  | "coverage_mismatch"
   | "metric_mismatch"
   | "value_mismatch"
   | "unit_mismatch"
@@ -147,6 +152,11 @@ export function gateFigure(input: {
   // Whether the figure is the operator's own or a wider segment's is part
   // of the reading: the two models must agree on that too.
   if (match && match.scope !== primary.scope) extra.push("scope_mismatch");
+  // A published figure is the operator's total. A number for one city or
+  // one partner's app must never be published as that total, and both
+  // models have to have read it as the whole service.
+  if (primary.coverage !== "whole_service") extra.push("covers_part_of_service");
+  if (match && match.coverage !== (primary.coverage === "whole_service" ? "whole_service" : "part")) extra.push("coverage_mismatch");
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.

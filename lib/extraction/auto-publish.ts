@@ -95,7 +95,7 @@ export async function gateMentions(input: {
   const now = input.now ?? new Date().toISOString();
 
   for (const m of input.mentions) {
-    const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string }) | null;
+    const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null }) | null;
     if (!em || typeof em.metric !== "string" || typeof em.value !== "number") continue;
     const subjectSlug = m.subject_company_id ? input.slugByCompanyId.get(m.subject_company_id) : undefined;
     if (!m.subject_company_id || !subjectSlug) continue;
@@ -107,6 +107,7 @@ export async function gateMentions(input: {
       unit: em.unit ?? null,
       period: em.period ?? null,
       scope: em.scope ?? "",
+      coverage: em.coverage ?? null,
       confidence: m.confidence as PrimaryFigure["confidence"],
       quote: m.quote_text,
     };
@@ -169,10 +170,13 @@ export async function gateMentions(input: {
             .update({ review_status: "approved", disclosed_metric_id: promoted.id, extracted_metric: { ...em, gate: { ...record, applied: true } } as never })
             .eq("id", m.id);
           if (updError) {
-            // The figure was published but the mention could not be marked
-            // as its citation. Take the publication back, so nothing is
-            // public without an approved mention behind it.
-            await withdrawPromotion(client, m.id, promoted.id);
+            // The mention could not be marked as the figure's citation. If
+            // this run created the figure, take it back, so nothing new is
+            // public without an approved mention behind it. If the figure
+            // was already published and this run only linked to it, leave
+            // it alone: withdrawing would delete a figure someone else
+            // entered and verified (Codex review, pull request 44).
+            if (!promoted.linked) await withdrawPromotion(client, m.id, promoted.id);
             throw new Error(`marking the mention approved failed: ${updError.message}`);
           }
           result.published.push({ mentionId: m.id, subject: subjectSlug, metric: em.metric, value: em.value });
