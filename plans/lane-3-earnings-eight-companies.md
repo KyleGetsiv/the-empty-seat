@@ -45,6 +45,8 @@ Acceptance: a 6-K event row inserts on staging after the prerequisite migration 
 - A second model family reads each extracted passage independently and returns the same structured reading. `decidePublish` decides: agreement plus a verified quote publishes; anything else lands in `proposed_changes` with `gate_decision` and `gate_reasons`.
 - The second reader sees only the passage text. It gets no tools and no secrets.
 
+Amended 2026-12-23 at build: part C lands in two steps. Step 1 (built): the second reader, the gate function, and both wired into the write-nothing evaluation so they can be judged on real filings. Step 2 (not built): storing the second reading with each mention and acting on a "publish" decision. Step 2 turns automatic publishing on and is asked of the owner in plain language first. The gate also refuses to publish on low confidence, a subject mismatch, a segment figure, or a metric the site has no reviewed publishing path for.
+
 Acceptance: with injected fake models, agreement publishes, each disagreement type lands in `proposed_changes` with the right reasons, and nothing reaches a live table without `verifyQuote`.
 
 ## Needs the owner before parts B and C

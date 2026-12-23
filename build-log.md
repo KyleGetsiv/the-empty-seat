@@ -1163,3 +1163,28 @@ source a city relies on cannot be deleted; a silent un-sourcing would have
 dropped a city from a published count with no one told. The plan said Waymo
 had four test cities on file; `schema.md` says they moved to waitlist in
 September, so the plan was corrected.
+
+## Lane 3 part C: the second reading and its gate (2026-12-23, Claude build)
+
+Plan: `plans/lane-3-earnings-eight-companies.md`, part C.
+
+- The second model is given the passage and the filer's name and asked
+  what figures the passage states. It is not shown the first reading. A
+  model asked "is this right?" tends to agree; a model asked "what does this
+  say?" has to read.
+- A reply that cannot be read is an error, never an empty reading. "Found
+  nothing" and "could not be read" lead to different gate reasons.
+- The gate reuses `decidePublish` for the comparison and adds what is
+  specific to a figure read from a document. A miles figure cannot
+  auto-publish even in full agreement, because the site has no reviewed
+  path that publishes miles from a call yet.
+- Real runs, write-nothing, on the branch: Amazon (run 51271577498) and
+  Tesla (run 51271899460). Both models agreed on Zoox's 12 cities and on
+  Tesla's two million unsupervised miles. The first run exposed two
+  brittle comparisons, fixed the same day: units ("cities" against "U.S.
+  cities") and a period one model had filled from the filing date.
+- Both figures still went to the inbox, correctly: Zoox's "operating in 12
+  cities" on a period mismatch (and it is a footprint, which the owner does
+  not show as a count), Tesla's miles because miles are not publishable
+  from a call.
+- OpenAI model id checked against OpenAI's models page on 2026-12-22.
