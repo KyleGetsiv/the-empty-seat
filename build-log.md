@@ -1181,10 +1181,12 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part C.
 - Real runs, write-nothing, on the branch: Amazon (run 51271577498) and
   Tesla (run 51271899460). Both models agreed on Zoox's 12 cities and on
   Tesla's two million unsupervised miles. The first run exposed two
-  brittle comparisons, fixed the same day: units ("cities" against "U.S.
-  cities") and a period one model had filled from the filing date.
+  comparisons to settle: units ("cities" against "U.S. cities") and a
+  period one model had filled from the filing date. The period was fixed in
+  both prompts. The unit pair was first treated as agreement, then, on
+  review, as the mismatch it is: geography changes what is counted.
 - Both figures still went to the inbox, correctly: Zoox's "operating in 12
-  cities" on a period mismatch (and it is a footprint, which the owner does
+  cities" on a unit and period mismatch (and it is a footprint, which the owner does
   not show as a count), Tesla's miles because miles are not publishable
   from a call.
 - OpenAI model id checked against OpenAI's models page on 2026-12-22.

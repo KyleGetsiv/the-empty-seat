@@ -108,16 +108,30 @@ test("text is compared without case or spacing, but words count", () => {
   assert.equal(normalizeText(null), "");
 });
 
-test("units agree when only a neutral word or the order differs, and not when a claim word does", () => {
-  // The first real run: one model wrote "cities", the other "U.S. cities".
-  assert.equal(unitKey("U.S. cities"), unitKey("cities"));
+test("units agree when only a filler word or the order differs, and not when a claim word does", () => {
   assert.equal(unitKey("Paid rides per week"), unitKey("paid rides per week"));
   assert.equal(unitKey("rides per week, paid"), unitKey("paid rides per week"));
+  assert.equal(unitKey("total vehicles"), unitKey("vehicles"));
   assert.notEqual(unitKey("unsupervised miles"), unitKey("miles"));
   assert.notEqual(unitKey("paid rides per week"), unitKey("rides per week"));
   assert.notEqual(unitKey("rides per week"), unitKey("rides per month"));
   assert.notEqual(unitKey("fully driverless miles"), unitKey("driverless miles"));
   assert.deepEqual(gate({ primary: { ...primary, unit: "rides per week (paid)" } }).reasons, []);
+});
+
+test("geography is part of the unit: a U.S. figure and an unqualified one do not agree", () => {
+  assert.notEqual(unitKey("U.S. cities"), unitKey("cities"));
+  assert.notEqual(unitKey("US vehicles"), unitKey("vehicles"));
+  assert.notEqual(unitKey("vehicles in China"), unitKey("vehicles"));
+  assert.deepEqual(gate({ primary: { ...primary, unit: "U.S. paid rides per week" } }).reasons, ["unit_mismatch"]);
+  // And a published U.S. figure is not mistaken for the same figure unqualified.
+  assert.ok(gate({ published: [{ value: 100000, unit: "U.S. paid rides per week", asOf: "2026-10-29" }] }).reasons.includes("conflicts_with_published"));
+});
+
+test("the two models must agree on whether the figure is the operator's own", () => {
+  assert.deepEqual(gate({ second: [fig({ scope: "parent_segment" })] }).reasons, ["scope_mismatch"]);
+  const seg = gate({ primary: { ...primary, scope: "parent_segment" }, second: [fig()] });
+  assert.ok(seg.reasons.includes("scope_mismatch") && seg.reasons.includes("segment_figure"));
 });
 
 test("both models leaving the period empty is agreement; one stating it is not", () => {

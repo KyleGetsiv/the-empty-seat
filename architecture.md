@@ -756,8 +756,8 @@ cascade to a child dynamic route (4.6a).
   the reply. `lib/extraction/agree.ts` `gateFigure` wraps
   `lib/publish-gate.ts` and adds: subject must match, confidence must be
   high, the figure must be the operator's own, the metric must be
-  promotable, units compared by claim words (`unitKey`), periods compared
-  as stated. Used only by the write-nothing evaluation (`--second`).
+  promotable, both models must agree on scope, units compared by claim
+  words including geography (`unitKey`), periods compared as stated. Used only by the write-nothing evaluation (`--second`).
   Nothing publishes automatically: no code path calls `gateFigure` and then
   writes.
 - OPEN (lane 3 part C): periods are compared as free text, so "now"

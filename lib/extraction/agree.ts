@@ -30,6 +30,7 @@ export type GateReason =
   | "no_second_reading"
   | "second_reading_failed"
   | "subject_mismatch"
+  | "scope_mismatch"
   | "metric_mismatch"
   | "value_mismatch"
   | "unit_mismatch"
@@ -56,11 +57,12 @@ export function normalizeText(s: string | null): string {
 }
 
 // A unit, reduced to the words that make it a claim. Two models rarely write
-// a unit identically ("cities" and "U.S. cities" in the first real run), so
-// words that do not change what is being counted are dropped and order is
-// ignored. Every other word must match: "paid", "unsupervised", "per week"
-// are the claim.
-const NEUTRAL_UNIT_WORDS = new Set(["u.s.", "us", "the", "of", "total", "in", "a"]);
+// a unit identically, so filler words are dropped and order is ignored.
+// Every other word must match: "paid", "unsupervised", "per week" and any
+// place name are the claim. "U.S. cities" and "cities" count different
+// things for an operator in more than one country, so geography is kept
+// (Codex review, pull request 41); that pair is a unit mismatch.
+const NEUTRAL_UNIT_WORDS = new Set(["the", "of", "total", "a"]);
 export function unitKey(unit: string | null): string {
   return normalizeText(unit)
     .split(/[\s/(),]+/)
@@ -105,6 +107,9 @@ export function gateFigure(input: {
     if (elsewhere) extra.push("subject_mismatch");
   }
 
+  // Whether the figure is the operator's own or a wider segment's is part
+  // of the reading: the two models must agree on that too.
+  if (match && match.scope !== primary.scope) extra.push("scope_mismatch");
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.
