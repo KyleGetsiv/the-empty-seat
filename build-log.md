@@ -1094,3 +1094,29 @@ the refreshed figures were approved in the review inbox.
 - Checked locally: `/scoreboard` answers 307 to `/`; `/admin/health`
   still redirects to login. The homepage itself needs the database and was
   not rendered locally; the preview build renders it.
+
+## Lane 3 part A, second half: the eight-speaker reading (2026-12-23, Claude build)
+
+Plan: `plans/lane-3-earnings-eight-companies.md`, part A.
+
+- A second prompt and schema beside the first, chosen by the same
+  `EXTRACTION_SCOPE` switch as the passage filter. The Waymo prompt was not
+  edited into a general one: the 162 approved Alphabet mentions were made
+  with it, and the model-change rule in AGENTS.md measures against them. A
+  hash test pins its text.
+- The subject is the one field the output repair step will not fix. Every
+  other malformed field has a harmless default; a guessed subject puts one
+  company's statement under another's name.
+- A subject the schema allows but `companies` lacks is dropped and logged,
+  not filed under the event's subject, for the same reason.
+- The wide reading fails the event if `companies` cannot be read or reads
+  as empty, before the model is called.
+- Metric scope is `operator` / `parent_segment` in the wide schema. The old
+  names (`waymo` / `other_bets`) would be wrong on a Baidu figure.
+- The companies seed creates only speakers that are not operators (Amazon,
+  Lyft, Baidu). A missing operator row stops the run: those rows carry
+  editorial copy a script should not invent.
+- The first-half test's fake database now answers the companies read. It
+  asserts the same things as before.
+- Not done here: nothing has been run against a real document. The filter
+  word list and the prompt are untuned.

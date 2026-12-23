@@ -12,8 +12,18 @@
 
 import { z } from "zod";
 import { MENTION_TYPES } from "@/lib/earnings-mentions";
+import { SUBJECTS, type ExtractionScope } from "./subjects";
 
 export const EXTRACTION_VERSION = 1;
+
+// The eight-speaker extraction (lane 3 part A): a different prompt and a
+// schema with a subject on every mention, so a different version. Events
+// record the version they were read with; the two never mix silently.
+export const EXTRACTION_VERSION_ALL = 2;
+
+export function extractionVersionFor(scope: ExtractionScope): number {
+  return scope === "all" ? EXTRACTION_VERSION_ALL : EXTRACTION_VERSION;
+}
 
 // Model decision recorded in CLAUDE.md (Phase 4). Overridable per
 // environment so a re-run can be pinned to a specific dated snapshot.
@@ -97,6 +107,59 @@ export const MentionSchema = z.object({
 });
 export type ExtractedMention = z.infer<typeof MentionSchema>;
 
+// --- the eight-speaker schema (scope "all") --------------------------------
+//
+// Same shape plus the operator each statement is about, chosen from a closed
+// list built from lib/extraction/subjects.ts: the list the passage filter is
+// built from, so a term that lets a passage through always has a subject.
+
+export const SUBJECT_SLUGS = SUBJECTS.map((s) => s.slug) as [string, ...string[]];
+
+// What a figure covers. 'operator': the robotaxi business itself.
+// 'parent_segment': a reporting segment that contains it and other things
+// (Alphabet's Other Bets). The Waymo-only schema calls these 'waymo' and
+// 'other_bets'; those names would be wrong on a Baidu figure.
+export const WIDE_METRIC_SCOPES = ["operator", "parent_segment"] as const;
+
+export const WideExtractedMetricSchema = ExtractedMetricSchema.extend({
+  scope: z
+    .enum(WIDE_METRIC_SCOPES)
+    .describe(
+      "'operator' if the figure is explicitly about the robotaxi operator named in subject_company_slug; 'parent_segment' if it is a figure for a larger reporting segment that contains that operator (for example Alphabet's Other Bets, which contains Waymo but is not Waymo alone)."
+    ),
+});
+
+export const WideMentionSchema = MentionSchema.extend({
+  subject_company_slug: z
+    .enum(SUBJECT_SLUGS)
+    .describe(
+      "The robotaxi operator this statement is about, from the closed list in the instructions. One operator per mention. If a sentence is about two operators, record it once per operator."
+    ),
+  quote_text: z
+    .string()
+    .min(10)
+    .describe(
+      "A verbatim, contiguous excerpt from the labelled passage: the sentence or sentences about the operator. Copy characters exactly; do not paraphrase, abbreviate, or stitch non-adjacent sentences together."
+    ),
+  extracted_metric: WideExtractedMetricSchema.nullable().describe(
+    "Populate only when the quote states a specific number for a quantity of the operator or of a reporting segment that contains it. Otherwise null."
+  ),
+  confidence: z
+    .enum(["high", "medium", "low"])
+    .describe(
+      "high: the quote is unambiguously about the operator and, if a metric is attached, the number and its meaning are explicit. medium: some interpretation was needed (for example 'the service' clearly refers back to the operator). low: plausible but uncertain, including when which operator is meant is uncertain."
+    ),
+});
+export type WideExtractedMention = z.infer<typeof WideMentionSchema>;
+
+export const WideExtractionOutputSchema = z.object({
+  mentions: z.array(WideMentionSchema).describe("Every qualifying passage in the input. Empty array if none qualify."),
+});
+
+export function mentionSchemaFor(scope: ExtractionScope) {
+  return scope === "all" ? WideMentionSchema : MentionSchema;
+}
+
 export const ExtractionOutputSchema = z.object({
   mentions: z.array(MentionSchema).describe("Every qualifying passage in the input. Empty array if none qualify."),
 });
@@ -107,7 +170,12 @@ export type ExtractionOutput = z.infer<typeof ExtractionOutputSchema>;
 // to 'other'), an unknown mention_type (mapped to 'other'), a stringified
 // or malformed extracted_metric (set to null). Per-mention validation then
 // runs in extract.ts and drops individual mentions that still fail.
-export function coerceExtractionOutput(raw: unknown): { mentions: unknown[] } | null {
+//
+// The subject is deliberately NOT repaired: an unknown or missing
+// subject_company_slug has no safe default (guessing one would attribute a
+// statement to the wrong company), so that mention fails validation and is
+// dropped and logged.
+export function coerceExtractionOutput(raw: unknown, scope: ExtractionScope = "waymo"): { mentions: unknown[] } | null {
   let obj = raw;
   if (typeof obj === "string") {
     try { obj = JSON.parse(obj); } catch { return null; }
@@ -128,7 +196,9 @@ export function coerceExtractionOutput(raw: unknown): { mentions: unknown[] } | 
       const em = { ...(mm.extracted_metric as Record<string, unknown>) };
       if (typeof em.metric === "string" && !(METRIC_SLUGS as readonly string[]).includes(em.metric)) em.metric = "other";
       if (typeof em.value === "string") { const n = Number(String(em.value).replace(/[,$]/g, "")); em.value = Number.isFinite(n) ? n : em.value; }
-      if (em.scope !== "waymo" && em.scope !== "other_bets") em.scope = "waymo";
+      if (scope === "all") {
+        if (em.scope !== "operator" && em.scope !== "parent_segment") em.scope = "operator";
+      } else if (em.scope !== "waymo" && em.scope !== "other_bets") em.scope = "waymo";
       if (em.unit === undefined) em.unit = null;
       if (em.period === undefined) em.period = null;
       mm.extracted_metric = em;
@@ -144,6 +214,6 @@ export function coerceExtractionOutput(raw: unknown): { mentions: unknown[] } | 
 
 // JSON Schema for the tool definition. Zod 4 ships a converter; the model
 // sees the same descriptions the validator enforces.
-export function extractionToolInputSchema(): Record<string, unknown> {
-  return z.toJSONSchema(ExtractionOutputSchema) as Record<string, unknown>;
+export function extractionToolInputSchema(scope: ExtractionScope = "waymo"): Record<string, unknown> {
+  return z.toJSONSchema(scope === "all" ? WideExtractionOutputSchema : ExtractionOutputSchema) as Record<string, unknown>;
 }
