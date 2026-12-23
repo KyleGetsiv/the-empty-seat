@@ -26,7 +26,7 @@ export function OperatorProfileView({ profile, today }: { profile: OperatorProfi
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
-        <Link href="/scoreboard" className="underline underline-offset-2 hover:text-accent">
+        <Link href="/" className="underline underline-offset-2 hover:text-accent">
           Who is ahead
         </Link>
       </p>

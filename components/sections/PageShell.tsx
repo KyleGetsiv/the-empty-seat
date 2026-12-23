@@ -8,10 +8,8 @@ import { format } from "date-fns";
 // earnings, unit economics, safety, outlook) are added here as they ship;
 // linking to a 404 is worse than not linking (3.5).
 const navLinks = [
-  { label: "Thesis", href: "/#thesis" },
-  { label: "Trajectory", href: "/#trajectory" },
-  { label: "Operations", href: "/#operations" },
-  { label: "Milestones", href: "/#milestones" },
+  { label: "Scoreboard", href: "/" },
+  { label: "Waymo", href: "/waymo" },
   { label: "Landscape", href: "/landscape" },
   { label: "Earnings", href: "/earnings" },
 ];

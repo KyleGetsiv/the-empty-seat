@@ -10,6 +10,8 @@
 import { revalidatePath } from "next/cache";
 
 export function revalidateOperatorPages(): void {
-  revalidatePath("/scoreboard");
+  // The scoreboard is the homepage; the Waymo deep dive reads the same tables.
+  revalidatePath("/");
+  revalidatePath("/waymo");
   revalidatePath("/operators/[slug]", "page");
 }

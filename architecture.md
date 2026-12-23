@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3 part A2, earnings subjects
+Module: lane 7, scoreboard homepage
 Date: 2026-12-22
-Commit: lane 5C work
+Commit: lane 7 work
 
 ---
 
@@ -726,6 +726,24 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
+- RESOLVED (lane 7, 2026-12-22): the scoreboard is the homepage. `/` renders
+  `components/scoreboard/WhoIsAhead.tsx`; the former Waymo-first homepage is
+  at `/waymo` with the same sections and anchors; `/scoreboard` redirects to
+  `/` (307). Navigation: Scoreboard, Waymo, Landscape, Earnings,
+  Methodology. `revalidateOperatorPages()` refreshes `/` and `/waymo`.
+- OPEN (lane 7): the homepage reads the database when it renders and
+  throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
+  last good page; a failed first build fails the deploy. Deliberate: a
+  scoreboard built from a failed read would show an empty table as fact.
+- OPEN (owner decision 2026-12-22, not built): "Testing in N more" under a
+  cities figure. `cities` carries no source and no as-of date for a city's
+  status, so a count of test cities cannot meet the published-number rule.
+  Needs a migration (source and status date on `cities`) and sourced rows
+  first. Helper code parked on branch `wip/testing-cities`.
+- OPEN (owner decision 2026-12-22, not yet enforced in code): a cities
+  figure that includes test cities must not be shown as a cities count.
+  Today that is kept by not approving such a figure (Apollo Go's 30).
+  `disclosed_metrics` has no field that marks a figure as off-definition.
 - RESOLVED (lane 3 A2, 2026-12-22): the public earnings pages no longer
   assume every mention is about Waymo. Each mention carries its resolved
   subject (its own, else its event's); titles, descriptions, the share

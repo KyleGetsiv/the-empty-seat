@@ -305,7 +305,10 @@ test("every admin action that changes what the scoreboard and profiles read refr
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const fs = require("fs") as typeof import("fs");
   const helper = fs.readFileSync("lib/revalidate-figures.ts", "utf8");
-  assert.ok(helper.includes('revalidatePath("/scoreboard")'));
+  // The scoreboard moved to the homepage on 2026-12-22 (lane 7); the helper
+  // refreshes "/" and the Waymo deep dive where it used to name /scoreboard.
+  assert.ok(helper.includes('revalidatePath("/")'));
+  assert.ok(helper.includes('revalidatePath("/waymo")'));
   assert.ok(helper.includes('revalidatePath("/operators/[slug]", "page")'));
   const dirs = ["disclosed-metrics", "snapshots", "cities", "programs"];
   for (const dir of dirs) {
@@ -334,6 +337,41 @@ test("every slug the scoreboard reads is one the admin editor offers, and an edi
   const edit = fs.readFileSync("app/admin/(protected)/disclosed-metrics/[id]/page.tsx", "utf8");
   assert.ok(edit.includes("metricOptionsFor(row.metric)"), "the edit form must offer the row's own metric");
   assert.ok(!/const METRICS = \[/.test(edit + fs.readFileSync("app/admin/(protected)/disclosed-metrics/new/page.tsx", "utf8")), "no private metric list in the forms");
+});
+
+// --- lane 7: the scoreboard is the homepage ----------------------------------
+
+test("the homepage is the scoreboard, and the old homepage is whole at /waymo", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const home = fs.readFileSync("app/page.tsx", "utf8");
+  assert.ok(home.includes("<WhoIsAhead />"));
+  const sections = ["ThesisHero", "Thesis", "KeyStats", "NationalTrajectory", "Operations", "RecentMilestones"];
+  for (const sec of sections) assert.ok(!home.includes(`<${sec} />`), `${sec} is still on the homepage`);
+  const waymo = fs.readFileSync("app/(public)/waymo/page.tsx", "utf8");
+  const order = sections.map((sec) => waymo.indexOf(`<${sec} />`));
+  assert.ok(order.every((i) => i > 0), "every old section is on /waymo");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "in the old order");
+});
+
+test("/scoreboard sends readers to the homepage with a redirect that can be taken back", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("app/(public)/scoreboard/page.tsx", "utf8");
+  assert.ok(/\bredirect\("\/"\)/.test(src));
+  assert.ok(!/permanentRedirect\(/.test(src), "a permanent redirect is cached by browsers");
+});
+
+test("the navigation links only to routes that exist, and to no homepage anchor", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const shell = fs.readFileSync("components/sections/PageShell.tsx", "utf8");
+  const hrefs = [...shell.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]).concat([...shell.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]));
+  assert.ok(hrefs.includes("/") && hrefs.includes("/waymo"));
+  for (const href of new Set(hrefs)) {
+    assert.ok(!href.includes("#"), `${href} points at a homepage section that moved`);
+    if (href === "/") continue;
+    assert.ok(fs.existsSync(`app/(public)${href}/page.tsx`), `${href} has no page`);
+  }
 });
 
 if (failures > 0) {

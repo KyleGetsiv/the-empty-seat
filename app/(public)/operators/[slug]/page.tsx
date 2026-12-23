@@ -1,6 +1,6 @@
 // One page per ranked operator. Spec: plans/lane-2-operator-profiles.md.
 // Same sections for every operator; where one discloses little, the gaps
-// are the content. Not in the navigation yet: reached from /scoreboard.
+// are the content. Reached from the operator names on the homepage scoreboard.
 
 import { notFound } from "next/navigation";
 import { OperatorProfileView } from "@/components/operators/OperatorProfileView";

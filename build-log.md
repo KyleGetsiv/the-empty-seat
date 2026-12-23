@@ -1073,3 +1073,24 @@ running a model on real documents.
 - An end-to-end test drives `processEvent` with a fake model and database:
   a call that never says Waymo sends nothing to the model today, and sends
   its robotaxi passages with their neighbours under the wider scope.
+
+## Lane 7: the scoreboard becomes the homepage (2026-12-22, Claude build)
+
+Plan: `plans/lane-7-home-scoreboard.md`. Owner decision, 2026-12-22, after
+the refreshed figures were approved in the review inbox.
+
+- The scoreboard page's body moved into `WhoIsAhead`, rendered by `/`. The
+  old homepage's six sections moved, unchanged and in order, to `/waymo`.
+- `/scoreboard` redirects with a 307, not a 308, so it can be taken back.
+- Navigation lost its four links to sections of the old homepage and
+  gained Scoreboard and Waymo.
+- "Testing in N more" was built, then taken out in review. The count came
+  from `cities` rows with status `employee`, and `cities` has no source or
+  as-of date for a status. Codex's point stands: the line would have put an
+  unsourced number under a sourced one. It waits for a schema lane.
+- Owner's other answers that day, none needing code: the rides row stays
+  "paid rides"; Tesla's miles show the 3.1 million "autonomous" figure with
+  its supervision note, since Tesla gives no exact unsupervised number.
+- Checked locally: `/scoreboard` answers 307 to `/`; `/admin/health`
+  still redirects to login. The homepage itself needs the database and was
+  not rendered locally; the preview build renders it.
