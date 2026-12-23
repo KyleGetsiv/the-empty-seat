@@ -1,0 +1,47 @@
+name: Evaluate wide extraction
+
+# Manual only. Reads one real results filing from EDGAR with the
+# eight-speaker extraction and prints what it found (lane 3). Writes
+# nothing: the job is given no database credentials at all.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cik:
+        description: 'EDGAR CIK, digits only (Tesla 1318605)'
+        required: true
+      name:
+        description: 'Company name, must match EDGAR (Tesla)'
+        required: true
+      form:
+        description: '8-K (US filers) or 6-K (foreign filers)'
+        required: true
+        default: '8-K'
+      max-chunks:
+        description: 'Most chunks to read (1 to 8)'
+        required: false
+        default: '4'
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Evaluate
+        # Inputs reach the shell through env, never string interpolation.
+        env:
+          INPUT_CIK: ${{ inputs.cik }}
+          INPUT_NAME: ${{ inputs.name }}
+          INPUT_FORM: ${{ inputs.form }}
+          INPUT_MAX_CHUNKS: ${{ inputs.max-chunks }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EXTRACTION_MODEL: ${{ vars.EXTRACTION_MODEL }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+        run: npx tsx scripts/eval-wide-extraction.ts --cik "$INPUT_CIK" --name "$INPUT_NAME" --form "$INPUT_FORM" --max-chunks "$INPUT_MAX_CHUNKS"

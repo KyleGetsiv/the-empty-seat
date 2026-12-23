@@ -18,6 +18,7 @@ import {
   WideMentionSchema,
 } from "@/lib/extraction/schema";
 import { SUBJECTS } from "@/lib/extraction/subjects";
+import { filerMatches, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
 let failures = 0;
@@ -271,6 +272,39 @@ test("every speaker and every subject is required; seedable rows are speakers on
     assert.ok(!SUBJECTS.some((s) => s.slug === c.slug), "an operator row is never created here");
     assert.ok(!("status_summary" in c));
   }
+});
+
+// --- the evaluation's filing picker -----------------------------------------
+
+const RECENT = {
+  accessionNumber: ["0001-26-000003", "0001-26-000004", "0001-26-000002", "0001-26-000001"],
+  filingDate: ["2026-10-22", "2026-11-02", "2026-07-23", "2026-06-01"],
+  reportDate: ["", "", "", ""],
+  form: ["8-K", "8-K", "8-K", "6-K"],
+  items: ["2.02,9.01", "5.02", "9.01, 2.02", ""],
+  primaryDocument: ["a.htm", "b.htm", "c.htm", "d.htm"],
+  primaryDocDescription: ["", "", "", ""],
+  size: [1, 1, 1, 1],
+};
+
+test("the evaluation reads results filings only, newest first", () => {
+  const picked = resultsFilings(RECENT, "8-K");
+  assert.deepEqual(picked.map((f) => f.filingDate), ["2026-10-22", "2026-07-23"], "the 8-K without item 2.02 is not a results filing");
+  assert.equal(picked[0].accessionNoDash, "000126000003");
+  assert.deepEqual(resultsFilings(RECENT, "6-K").map((f) => f.primaryDocument), ["d.htm"]);
+  assert.equal(resultsFilings(RECENT, "8-K", 1).length, 1);
+});
+
+test("a CIK whose EDGAR name is another company is refused", () => {
+  assert.ok(filerMatches("Tesla, Inc.", "Tesla"));
+  assert.ok(filerMatches("AMAZON COM INC", "amazon"));
+  assert.ok(filerMatches("Uber Technologies, Inc", "Uber"));
+  assert.ok(!filerMatches("Tesla Exploration Ltd", "Lyft"));
+  assert.ok(!filerMatches("Teslarati Corp", "Tesla"), "a whole word, not a prefix");
+  assert.ok(!filerMatches("Anything Inc", ""));
+  assert.equal(padCik("1318605"), "0001318605");
+  assert.equal(padCik("13186x5"), null);
+  assert.equal(padCik(""), null);
 });
 
 queue.then(() => {

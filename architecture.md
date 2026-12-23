@@ -736,14 +736,19 @@ cascade to a child dynamic route (4.6a).
   version 1 are unchanged, pinned by a hash test. Never tested on a real
   non-Alphabet document. Do not set the variable in production until it has
   been, and the owner says so.
+- (lane 3, 2026-12-23) `scripts/eval-wide-extraction.ts` and the manual
+  workflow "Evaluate wide extraction" read one real EDGAR results filing
+  with the eight-speaker reading and print the result. The job holds no
+  database credentials and stores nothing. It is how the prompt and filter
+  get tuned before `EXTRACTION_SCOPE=all` is set.
 - OPEN (lane 3): the wide schema's metric list has no driverless-miles
   slug, so a miles figure on a call is recorded as `other` and cannot be
   promoted. The metric scope vocabulary differs by version (`waymo` /
   `other_bets` in v1, `operator` / `parent_segment` in v2); nothing reads
   it today.
-- OPEN (lane 3): `scripts/seed-earnings-companies.ts` (workflow "Seed
+- DONE 2026-12-23 (lane 3): `scripts/seed-earnings-companies.ts` (workflow "Seed
   earnings companies", manual, dry run by default) adds Amazon, Lyft and
-  Baidu the filer to `companies`. Not yet run with write.
+  Baidu the filer to `companies`. Run with write 2026-12-23: 3 inserted.
 - RESOLVED (lane 7, 2026-12-22): the scoreboard is the homepage. `/` renders
   `components/scoreboard/WhoIsAhead.tsx`; the former Waymo-first homepage is
   at `/waymo` with the same sections and anchors; `/scoreboard` redirects to
