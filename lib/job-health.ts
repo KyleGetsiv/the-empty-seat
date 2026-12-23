@@ -42,8 +42,12 @@ export const JOB_EXPECTATIONS: readonly JobExpectation[] = [
   // Weekly (Wednesdays). Finds nothing in most weeks between calls, so
   // several empties are normal; more than six weeks of them is not.
   { job: "scrape-transcripts", label: "Earnings call transcripts", cadenceHours: 8 * 24, toleratedEmptyRuns: 6, timeoutHours: 2 },
-  // Hourly. "Nothing pending" is declared as expected, so it is never empty.
-  { job: "extract-earnings", label: "Earnings extraction", cadenceHours: 4, toleratedEmptyRuns: 0, timeoutHours: 2 },
+  // Scheduled hourly, but GitHub does not run it hourly. Its scheduled runs
+  // in November 2026 started 5 to 14 hours apart (24 consecutive runs,
+  // 2026-11-22 to 11-30). Four hours, the first value here, would have
+  // flagged a healthy job most days. A day without a run is the signal.
+  // "Nothing pending" is declared as expected, so it is never empty.
+  { job: "extract-earnings", label: "Earnings extraction", cadenceHours: 24, toleratedEmptyRuns: 0, timeoutHours: 2 },
 ];
 
 export type JobHealthStatus = "healthy" | "late" | "empty_streak" | "failing";

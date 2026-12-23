@@ -353,7 +353,15 @@ async function main() {
     assert.match(r.fatal ?? "", /could not count pending events/);
   });
 
-  if (failures > 0) {
+  test("the extraction job is not called late inside GitHub's real gaps, and is after a day", () => {
+  const exp = JOB_EXPECTATIONS.find((e) => e.job === "extract-earnings")!;
+  // The longest gap between scheduled runs observed in November 2026 was
+  // under 14 hours.
+  assert.ok(exp.cadenceHours >= 14, "must tolerate the gaps GitHub actually leaves");
+  assert.ok(exp.cadenceHours <= 24, "a full day without a run must still be flagged");
+});
+
+if (failures > 0) {
     console.error(`\n${failures} test(s) failed`);
     process.exit(1);
   }
