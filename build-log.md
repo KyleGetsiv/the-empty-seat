@@ -1008,11 +1008,14 @@ word against the live pages; 2 dropped; nothing written.
   `proposed_changes`) ran against the database. Tesla's source refused the
   first request and answered the one retry.
 - Waymo published a year in review the same day. Its own figures (15
-  cities, over 7,000 vehicles, over 420 million fully autonomous miles,
-  more than 925,000 rides in the last week) replace the four Waymo
-  candidates, three of which came from TechCrunch. The press fleet figure,
+  cities, over 7,000 vehicles, over 420 million fully autonomous miles)
+  replace three Waymo candidates, two of which came from TechCrunch. The press fleet figure,
   "roughly 4,000" in September, was badly out of date; that is the case for
   preferring a company's own document whenever one exists.
-- Waymo says "rides", not "paid rides"; the note on that proposal says so.
-- The four earlier Waymo proposals stay in the inbox for the owner to
-  reject. Nothing in this lane can withdraw a proposal.
+- Waymo's new rides figure (more than 925,000 last week) is for all
+  rides. It was first drafted as a paid-rides candidate with a caveat;
+  Codex's review rejected that, rightly: a caveat does not make total
+  rides a floor for paid rides, and the number would have led the row. It
+  is recorded as a gap and the March paid figure stays.
+- The three earlier Waymo proposals it supersedes stay in the inbox for
+  the owner to reject. Nothing in this lane can withdraw a proposal.

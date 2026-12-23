@@ -5,7 +5,7 @@
     "Each quote was read through a web reader that can shorten or paraphrase. Before any candidate becomes a proposal, the proposer must fetch the URL itself, store the page, and find the quote word for word; a candidate that fails is dropped and reported, never repaired by hand.",
     "bound: exact_as_stated, at_least (the source says 'more than'), or approximate (the source says 'roughly').",
     "tier follows the document cited, not the origin of the number: a company figure read in a press article is press_reported.",
-    "2026-12-22, second pass: Waymo published its own year in review on the research date. Its four figures replace the four Waymo candidates first listed here (one from Waymo's safety hub, three from TechCrunch), which had already been proposed to the inbox and should be rejected there in favour of these."
+    "2026-12-22, second pass: Waymo published its own year in review on the research date. Its figures for miles, cities and fleet replace the Waymo candidates first listed here (one from Waymo's safety hub, two from TechCrunch), which had already been proposed to the inbox and should be rejected there in favour of these. Its rides figure is for all rides, not paid rides, and is recorded as a gap."
   ],
   "researched_on": "2026-12-22",
   "candidates": [
@@ -28,18 +28,18 @@
     {
       "program": "waymo-one",
       "measure": "paid_rides",
-      "value": 925000,
+      "value": 500000,
       "unit": "rides per week",
-      "bound": "at_least",
-      "as_of": "2026-12-22",
-      "tier": "company_disclosed",
-      "attribution": "company",
-      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
-      "publisher": "Waymo",
-      "published": "2026-12-22",
-      "quote": "last week, provided more than 925,000 rides",
-      "quote_is_excerpt": true,
-      "notes": "Waymo says 'rides', not 'paid rides': the sentence does not say every ride was paid. One week's count ('last week', relative to 2026-12-22), not an average. Replaces the 500,000 (March 2026, via TechCrunch) proposed earlier in this batch."
+      "bound": "exact_as_stated",
+      "as_of": "2026-03-27",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://techcrunch.com/2026/03/27/waymo-skyrocketing-ridership-in-one-chart/",
+      "publisher": "TechCrunch",
+      "published": "2026-03-27",
+      "quote": "Waymo is now providing 500,000 paid robotaxi rides every week across 10 U.S. cities, the company shared in a post on X this week.",
+      "quote_is_excerpt": false,
+      "notes": "Company figure reported by press; the X post itself was not opened. Older than 100 days at launch: needs a visible 'no disclosure since' note unless a newer company figure is found. Alphabet's Q1 2026 call (2026-04-29) reportedly repeated 500,000; that transcript was not opened. Kept as the last figure that says 'paid': Waymo's year in review (2026-12-22) gives a newer, larger number for all rides, which cannot stand in for paid rides (see gaps)."
     },
     {
       "program": "waymo-one",
@@ -190,6 +190,12 @@
     }
   ],
   "gaps": [
+    {
+      "program": "waymo-one",
+      "measure": "paid_rides",
+      "what": "Waymo's year in review (2026-12-22) says it 'provided more than 925,000 rides' last week. It does not say how many were paid, so it is not proposed for the paid-rides row: total rides is not a floor for paid rides. The row keeps the last figure stated as paid, 500,000 a week from March 2026.",
+      "needs": "owner decision: keep the row as paid rides with the March figure and a 'no disclosure since' note, or redefine the row as all rides (a change to a scoreboard measure)"
+    },
     {
       "program": "tesla-robotaxi",
       "measure": "driverless_miles",

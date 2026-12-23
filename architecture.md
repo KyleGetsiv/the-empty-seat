@@ -729,9 +729,11 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 6): the December 2026 refresh is waiting in the review inbox.
   The proposer ran for real on 2026-12-22 (run 51223351760): 11 of 11
   candidates verified word for word and written as pending proposals. A
-  second pass then replaced Waymo's four candidates with figures from
-  Waymo's own year in review, so the inbox holds both sets for Waymo; the
-  owner approves the company set and rejects the four earlier ones. Tesla
+  second pass then replaced three of Waymo's candidates (miles, cities,
+  fleet) with figures from Waymo's own year in review, so the inbox holds
+  both for those; the owner approves the company ones and rejects the
+  three earlier ones. Waymo's new rides figure is for all rides, so the
+  paid-rides proposal stays the March one. Tesla
   paid rides and fleet, and 13 other cells, are explained gaps in
   `data/refresh/2026-12-candidates.json`.
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
