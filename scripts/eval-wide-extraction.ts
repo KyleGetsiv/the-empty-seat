@@ -52,7 +52,11 @@ async function main() {
     const idx = (await (await get(`${filingIndexUrl(cikInt, f.accessionNoDash)}index.json`)).json()) as { directory: { item: { name: string }[] } };
     const exhibit = pickPressReleaseExhibit(idx.directory.item.map((i) => i.name));
     if (!exhibit) {
-      console.log(`[eval] ${f.form} filed ${f.filingDate}: no press-release exhibit, trying the next`);
+      // Name what the filing does hold: a filer whose exhibit is named in a
+      // way the picker does not know is a picker gap, and this line is how
+      // it gets found (Uber, 2026-12-23).
+      const names = idx.directory.item.map((i) => i.name).filter((n) => /\.html?$/i.test(n));
+      console.log(`[eval] ${f.form} filed ${f.filingDate}: no press-release exhibit among [${names.join(", ")}], trying the next`);
       continue;
     }
     const url = filingDocUrl(cikInt, f.accessionNoDash, exhibit);
