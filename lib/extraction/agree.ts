@@ -40,6 +40,8 @@ export type GateReason =
   | "low_confidence"
   | "segment_figure"
   | "metric_not_publishable"
+  | "definition_unclear"
+  | "unit_needs_conversion"
   | "already_published";
 
 export interface GateResult {
@@ -71,6 +73,23 @@ export function unitKey(unit: string | null): string {
     .join(" ");
 }
 
+// Words that mean a count is wider than the row it would publish under.
+// Two models agreeing on "footprint has reached 30 cities" agree on what the
+// sentence says, not on whether a footprint is a count of cities open to
+// riders. The owner ruled on 2026-12-22 that it is not. Found on Baidu's
+// 6-K, where the gate would otherwise have published it.
+const WIDER_THAN_LIVE = /\b(footprint|presence|operating in|operates in|testing|test(?:s|ed)? in|pilots?|announced|planned|plans to)\b/i;
+
+export function definitionUnclear(metric: string, quote: string): boolean {
+  return metric === "cities_count" && WIDER_THAN_LIVE.test(quote);
+}
+
+// The site's distance rows are in miles. A figure stated in kilometers needs
+// a conversion a person has checked before it is published as miles.
+export function unitNeedsConversion(unit: string | null): boolean {
+  return /\b(km|kilomet(?:er|re)s?)\b/i.test(unit ?? "");
+}
+
 // Which of the second model's figures answers the first model's figure.
 // Same operator and same quantity; if it gave several, the one with the same
 // value, so two figures in one passage are not compared crosswise.
@@ -98,6 +117,8 @@ export function gateFigure(input: {
   if (primary.scope !== "operator") extra.push("segment_figure");
   if (!isPromotableMetric(primary.metric)) extra.push("metric_not_publishable");
   if (input.secondFailed) extra.push("second_reading_failed");
+  if (definitionUnclear(primary.metric, primary.quote)) extra.push("definition_unclear");
+  if (unitNeedsConversion(primary.unit)) extra.push("unit_needs_conversion");
 
   const match = second && !input.secondFailed ? matchingSecond(primary, second) : null;
   if (second && !input.secondFailed && !match) {

@@ -5,7 +5,7 @@
 // Run with: npx tsx scripts/test-second-reading.ts
 
 import { strict as assert } from "assert";
-import { gateFigure, matchingSecond, normalizeText, unitKey, type PrimaryFigure } from "@/lib/extraction/agree";
+import { definitionUnclear, gateFigure, matchingSecond, normalizeText, unitKey, unitNeedsConversion, type PrimaryFigure } from "@/lib/extraction/agree";
 import {
   SECOND_READER_PROMPT,
   makeOpenAIReader,
@@ -142,6 +142,37 @@ test("both models leaving the period empty is agreement; one stating it is not",
 test("both prompts forbid filling the period from the document's date", () => {
   assert.ok(SYSTEM_PROMPT_ALL.includes("Never fill it from the document's date"));
   assert.ok(SECOND_READER_PROMPT.includes("null if the passage states none. Never infer one"));
+});
+
+// --- from Baidu's 6-K (evaluation run 51273382109) --------------------------
+
+test("two models agreeing on a footprint does not publish it as a cities count", () => {
+  const quote = "As of October 2026, Apollo Go\u2019s global footprint has reached 30 cities.";
+  const cities = { ...primary, subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "as of october 2026", quote };
+  const r = gate({ primary: cities, second: [fig({ subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "As of October 2026" })] });
+  assert.deepEqual(r, { decision: "inbox", reasons: ["definition_unclear"] });
+  assert.ok(definitionUnclear("cities_count", "Zoox is now operating in 12 U.S. cities."));
+  assert.ok(definitionUnclear("cities_count", "a presence in 20 cities, including testing"));
+  assert.ok(!definitionUnclear("cities_count", "Waymo now serves public riders in 15 cities."));
+  assert.ok(!definitionUnclear("fleet_size", "our footprint includes 2,000 vehicles"), "the rule is about the cities row");
+});
+
+test("a figure stated in kilometers never publishes without a checked conversion", () => {
+  assert.ok(unitNeedsConversion("autonomous kilometers"));
+  assert.ok(unitNeedsConversion("km"));
+  assert.ok(unitNeedsConversion("fully driverless kilometres"));
+  assert.ok(!unitNeedsConversion("unsupervised miles"));
+  assert.ok(!unitNeedsConversion(null));
+  const km = { ...primary, unit: "paid rides per kilometer" };
+  assert.ok(gate({ primary: km, second: [fig({ unit: "paid rides per kilometer" })] }).reasons.includes("unit_needs_conversion"));
+});
+
+test("both prompts say a footprint is not a cities count and a quarter's distance is not cumulative", () => {
+  for (const prompt of [SYSTEM_PROMPT_ALL, SECOND_READER_PROMPT]) {
+    assert.ok(/footprint/.test(prompt) && /presence/.test(prompt));
+    assert.ok(/Never convert kilometers to miles/.test(prompt));
+    assert.ok(/quarter/.test(prompt));
+  }
 });
 
 // --- the second reader ------------------------------------------------------

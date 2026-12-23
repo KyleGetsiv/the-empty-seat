@@ -1190,3 +1190,16 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part C.
   not show as a count), Tesla's miles because miles are not publishable
   from a call.
 - OpenAI model id checked against OpenAI's models page on 2026-12-22.
+- Baidu's 6-K (run 51273382109) showed what two-model agreement cannot
+  catch. Both models read "global footprint has reached 30 cities" as a
+  cities count, and the gate said publish: the figure the owner had removed
+  from the site the day before. Agreement proves what a sentence says, not
+  that it fits the row's definition. The gate now refuses a cities count
+  whose quote speaks of a footprint, presence, operating or testing, and
+  both prompts say such a count is not `cities_count`. The same filing
+  gave distances in kilometers, one of them a single quarter's: the gate
+  refuses kilometers until a person has checked the conversion, and both
+  prompts say a quarter's distance is not cumulative.
+- Baidu's filing also breaks sentences across passages, so several quotes
+  are fragments ("was selected as a"). They verify, but they read badly.
+  Not fixed here: passage splitting is shared with the source viewer.

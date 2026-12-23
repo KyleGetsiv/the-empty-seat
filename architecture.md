@@ -760,6 +760,15 @@ cascade to a child dynamic route (4.6a).
   words including geography (`unitKey`), periods compared as stated. Used only by the write-nothing evaluation (`--second`).
   Nothing publishes automatically: no code path calls `gateFigure` and then
   writes.
+- OPEN (lane 3 part C, for the owner): two models agreeing is not proof a
+  figure fits a row's definition (Baidu's 30-city footprint, 2026-12-23).
+  The gate has a word list for the cities row (`definitionUnclear`) and
+  refuses kilometers (`unitNeedsConversion`). A word list is a backstop.
+  Whether cities and fleet counts should ever publish without a click is a
+  question for the owner before automatic publishing is turned on.
+- OPEN (lane 3): filings that break sentences across lines (Baidu's 6-K)
+  yield fragment quotes. They verify but read badly. Fix belongs in
+  `lib/extraction/text.ts`, which the source viewer shares.
 - OPEN (lane 3 part C): periods are compared as free text, so "now"
   against an empty period is a mismatch. Conservative (it sends the figure
   to the inbox) but it will keep agreement rare until periods are resolved
