@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3 part B, US speakers and the switch
+Module: lane 3 part C step 2, the gate after extraction
 Date: 2026-12-22
-Commit: lane 3 part B US speakers work
+Commit: lane 3 part C step 2 work
 
 ---
 
@@ -784,12 +784,38 @@ cascade to a child dynamic route (4.6a).
   against an empty period is a mismatch. Conservative (it sends the figure
   to the inbox) but it will keep agreement rare until periods are resolved
   to dates.
-- OPEN (lane 3 part C): wiring. Storing the second reading and the gate
-  decision with each mention, routing "publish" decisions, and the Slack
-  cost line for the second model are not built. Turning automatic
-  publishing on is a change to what publishes without review and needs the
-  owner's yes at that point, even though the rule itself was decided
-  2026-12-21.
+- ON (lane 3 part C step 2, 2026-12-23, owner's "build and turn on"):
+  after an event is read under the wide scope, `gateMentions`
+  (`lib/extraction/auto-publish.ts`) has the second model read each
+  passage that produced a figure, stores the decision in
+  `waymo_mentions.extracted_metric.gate`, and on "publish" with
+  `AUTO_PUBLISH=on` calls `promoteMetric` (the approve click's own
+  function) and marks the mention approved. Publishes only: weekly rides
+  that say "paid", or cumulative trips; a company's own figure or its
+  owner's (`statementTier`); a figure both models read as covering the
+  operator's whole service (`coverage`), never one city or one partner's
+  app; a figure both models read as already achieved, never a target;
+  an event with a source record; both models agreeing; high confidence.
+  The wide reading is extraction version 3 from this change (20 events
+  were read at version 2, without coverage or achieved). Every
+  failure leaves the mention pending. Auto-published figures are named in
+  the Slack line. Kill switch: remove `AUTO_PUBLISH: on` from
+  `extract-earnings.yml`.
+- OPEN (lane 3 part C): the gate runs when a document is read. The 20
+  events read before it existed were not gated; their mentions wait for
+  review as usual.
+- OPEN (pre-existing, found in review 2026-12-23): `promoteMetric` writes
+  `scope: "worldwide"` for every promoted figure. The automatic path now
+  refuses a figure that covers part of the service; approving one by hand
+  ("100,000 rides per week in Las Vegas") still publishes it as worldwide.
+  The review queue should show `coverage` and warn. Fix before launch.
+- OPEN (pre-existing, found 2026-12-23): `promoteMetric` writes
+  `attribution: "company"` for every approved mention, so approving by hand
+  a partner's statement (Uber about Waymo) publishes it labeled as company
+  disclosed. The automatic path refuses such statements; the manual path
+  does not yet label them. Fix before launch.
+- OPEN (lane 3 part C): the review queue does not yet show the stored gate
+  decision and reasons. Front-end work.
 - OPEN (lane 3): the wide schema can now record cumulative driverless
   miles (`autonomous_miles_cumulative`, company's qualifier verbatim in
   `unit`), but the promotion path cannot publish it: the slug is not in

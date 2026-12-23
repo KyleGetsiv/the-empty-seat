@@ -1243,3 +1243,47 @@ repair step gave up on the whole event.
   (Q3 2026) that had been sitting in a failed state. It was read with the
   eight-company reading and produced 4 pending mentions. No approved
   mention was touched.
+
+## Lane 3 part C, step 2: the gate after extraction, and automatic publishing on (2026-12-23, Claude build)
+
+Owner, 2026-12-23: "Build and turn on", for rides and trips only, with
+cities and fleet counts always to the inbox.
+
+- The gate runs after the event is recorded as extracted and inside its
+  own try: a broken gate leaves every mention pending, which is exactly the
+  state before the gate existed.
+- Publishing uses `promoteMetric`, the function behind the approve click,
+  so there is one way a figure reaches `disclosed_metrics`, not two.
+- If the figure is written but the mention cannot be marked approved, the
+  figure is withdrawn. Nothing is public without an approved mention
+  behind it.
+- A weekly rides figure must itself say the rides are paid. The scoreboard
+  row is paid rides, and "925,000 rides last week" was kept off it by hand
+  the day before.
+- A company speaking about another company's operator (Uber about Waymo)
+  is not a company disclosure and never auto-publishes.
+- The decision is stored inside `extracted_metric.gate`: no migration, and
+  the model's own reading beside it is left as it was.
+- Expect it to publish rarely. Across the five real filings read so far it
+  would have published nothing, which is the right answer for each of them.
+- Two findings from Codex's review, both fixed before merge. First: a
+  figure for one city ("100,000 paid rides per week in Las Vegas", which
+  was this file's own test fixture) would have been published as the
+  operator's worldwide total, because promotion writes scope worldwide.
+  Both models now state a figure's coverage, and only "whole service" from
+  both can publish; unclear means part. Second: the rollback after a failed
+  approval could have deleted a figure that was already published and only
+  being linked to. It now withdraws only a figure this run created.
+- Second review round, two more, both fixed before merge. A target ("we
+  expect 100,000 paid rides per week next year") could have published as
+  an achieved figure: both models now say whether a number has happened,
+  the mention type and the quote's own wording are checked as backstops,
+  and the wide reading becomes version 3. And an event with no source
+  record could have published a figure with no source: now refused.
+- Four review findings on this one pull request, each a real way to put a
+  wrong number on the site. This is the change the cross-family review
+  rule exists for.
+- Third round, one more: reading a document again makes fresh copies of
+  its mentions, and a copy of a figure the owner had rejected could have
+  published itself. The gate now reads past rejections first and refuses a
+  figure that matches one; if they cannot be read, nothing publishes.

@@ -20,6 +20,14 @@ export interface PrimaryFigure {
   unit: string | null;
   period: string | null;
   scope: string;
+  // 'whole_service' or 'part'. Absent (a mention read before this field
+  // existed) is treated as a part.
+  coverage?: string | null;
+  // True only if the model said the number has already happened. Absent is
+  // treated as not achieved.
+  achieved?: boolean | null;
+  // The mention's classification, when known.
+  mention_type?: string | null;
   confidence: "high" | "medium" | "low";
   quote: string;
 }
@@ -31,6 +39,13 @@ export type GateReason =
   | "second_reading_failed"
   | "subject_mismatch"
   | "scope_mismatch"
+  | "covers_part_of_service"
+  | "coverage_mismatch"
+  | "not_an_achieved_figure"
+  | "achieved_mismatch"
+  | "no_source"
+  | "previously_rejected"
+  | "rejections_check_failed"
   | "metric_mismatch"
   | "value_mismatch"
   | "unit_mismatch"
@@ -42,6 +57,9 @@ export type GateReason =
   | "metric_not_publishable"
   | "definition_unclear"
   | "unit_needs_conversion"
+  | "metric_requires_review"
+  | "published_check_failed"
+  | "publish_failed"
   | "already_published";
 
 export interface GateResult {
@@ -50,6 +68,14 @@ export interface GateResult {
 }
 
 const CUMULATIVE = new Set(["cumulative_trips", "autonomous_miles_cumulative"]);
+
+// A backstop behind the models' own 'achieved' reading.
+const SOUNDS_FUTURE = /\b(expects?|expected|expecting|targets?|targeting|plans?|planned|planning|aims?|aiming|goals?|forecasts?|anticipates?|on track to|will (?:reach|exceed|hit|be|have|grow)|by (?:year[- ]end|the end of|20\d\d)|next (?:year|quarter))\b/i;
+
+// The only quantities that may publish without the owner's click (owner,
+// 2026-12-23). Cities and fleet counts can be promoted, but always by hand:
+// they are the counts companies stretch (a footprint, a fleet on order).
+export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set(["weekly_rides", "cumulative_trips"]);
 
 // Free text compared as text: case, surrounding space and runs of space do
 // not matter, words do. "unsupervised miles" and "miles" are different
@@ -80,8 +106,15 @@ export function unitKey(unit: string | null): string {
 // 6-K, where the gate would otherwise have published it.
 const WIDER_THAN_LIVE = /\b(footprint|presence|operating in|operates in|testing|test(?:s|ed)? in|pilots?|announced|planned|plans to)\b/i;
 
+// The site's rides row is PAID rides per week. "925,000 rides last week"
+// does not say they were paid, and was kept off that row by hand on
+// 2026-12-22. A weekly rides figure must say so itself.
+const SAYS_PAID = /\b(paid|paying|fared?|revenue[- ]generating)\b/i;
+
 export function definitionUnclear(metric: string, quote: string): boolean {
-  return metric === "cities_count" && WIDER_THAN_LIVE.test(quote);
+  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
+  if (metric === "weekly_rides") return !SAYS_PAID.test(quote);
+  return false;
 }
 
 // The site's distance rows are in miles. A figure stated in kilometers needs
@@ -116,6 +149,7 @@ export function gateFigure(input: {
   if (primary.confidence !== "high") extra.push("low_confidence");
   if (primary.scope !== "operator") extra.push("segment_figure");
   if (!isPromotableMetric(primary.metric)) extra.push("metric_not_publishable");
+  else if (!AUTO_PUBLISH_METRICS.has(primary.metric)) extra.push("metric_requires_review");
   if (input.secondFailed) extra.push("second_reading_failed");
   if (definitionUnclear(primary.metric, primary.quote)) extra.push("definition_unclear");
   if (unitNeedsConversion(primary.unit)) extra.push("unit_needs_conversion");
@@ -131,6 +165,16 @@ export function gateFigure(input: {
   // Whether the figure is the operator's own or a wider segment's is part
   // of the reading: the two models must agree on that too.
   if (match && match.scope !== primary.scope) extra.push("scope_mismatch");
+  // A published figure is the operator's total. A number for one city or
+  // one partner's app must never be published as that total, and both
+  // models have to have read it as the whole service.
+  if (primary.coverage !== "whole_service") extra.push("covers_part_of_service");
+  if (match && match.coverage !== (primary.coverage === "whole_service" ? "whole_service" : "part")) extra.push("coverage_mismatch");
+  // A published figure is something that happened. A target both models
+  // read identically ("we expect 100,000 paid rides per week next year") is
+  // still a target (Codex review, pull request 44).
+  if (primary.achieved !== true || primary.mention_type === "forward_guidance" || SOUNDS_FUTURE.test(primary.quote)) extra.push("not_an_achieved_figure");
+  if (match && match.achieved !== (primary.achieved === true)) extra.push("achieved_mismatch");
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.

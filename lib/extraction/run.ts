@@ -30,6 +30,8 @@ import {
 } from "./text";
 import { extractionScope, relevancePatternFor } from "./subjects";
 import { extractionVersionFor } from "./schema";
+import { autoPublishOn, gateMentions, type GateRunResult, type GatedMention } from "./auto-publish";
+import { makeOpenAIReader, type SecondReader } from "./second-reader";
 
 type Client = SupabaseClient<Database>;
 type EventRow = Database["public"]["Tables"]["earnings_events"]["Row"];
@@ -48,6 +50,8 @@ export interface EventResult {
   // False when the run produced a drop log but Storage refused it, so the
   // review queue's "no log yet" state stays honest about why.
   drop_log_written?: boolean;
+  // What the second reading and the gate did, when they ran.
+  gate?: GateRunResult;
   error?: string;
 }
 
@@ -101,10 +105,18 @@ export async function loadPassages(client: Client, storageKey: string): Promise<
   return passagesFromHtml(text);
 }
 
+export interface GateOptions {
+  // The second model. Absent: no second reading, no gate, as before.
+  secondReader?: SecondReader | null;
+  // True: a "publish" decision publishes. False: it is only recorded.
+  autoPublish?: boolean;
+}
+
 export async function processEvent(
   client: Client,
   event: EventRow,
-  callModel: ModelCaller
+  callModel: ModelCaller,
+  gateOptions: GateOptions = {}
 ): Promise<EventResult> {
   const label = `${event.event_type} ${event.fiscal_period}`;
   const base: EventResult = {
@@ -212,9 +224,14 @@ export async function processEvent(
       .eq("review_status", "pending");
     if (delErr) throw new Error(`clearing pending mentions: ${delErr.message}`);
 
+    let inserted: GatedMention[] = [];
     if (rows.length > 0) {
-      const { error: insErr } = await client.from("waymo_mentions").insert(rows);
+      const { data: insData, error: insErr } = await client
+        .from("waymo_mentions")
+        .insert(rows)
+        .select("id, subject_company_id, mention_type, quote_text, confidence, page_or_timestamp, extracted_metric");
       if (insErr) throw new Error(`inserting mentions: ${insErr.message}`);
+      inserted = (insData ?? []) as GatedMention[];
     }
     base.mentions = rows.length;
 
@@ -248,6 +265,30 @@ export async function processEvent(
       dropped,
     });
     base.status = "extracted";
+
+    // The second reading and the gate (lane 3 part C). After the event is
+    // safely recorded as extracted, and never able to fail it: a gate that
+    // breaks leaves every mention pending, which is the state before it ran.
+    if (scope === "all" && gateOptions.secondReader && inserted.length > 0 && filerName) {
+      try {
+        const textById = new Map(relevant.map((p) => [p.id, p.text]));
+        const filerSlug = [...companyIdBySlug.entries()].find(([, id]) => id === event.company_id)?.[0] ?? "";
+        const g = await gateMentions({
+          client,
+          event,
+          filerSlug,
+          filerName,
+          slugByCompanyId: new Map([...companyIdBySlug.entries()].map(([slug, id]) => [id, slug])),
+          mentions: inserted,
+          passageText: (locator) => (locator ? textById.get(locator) ?? null : null),
+          reader: gateOptions.secondReader,
+          publish: gateOptions.autoPublish === true,
+        });
+        base.gate = g;
+      } catch (err) {
+        console.warn(`[gate] ${label}: the gate did not run; every mention stays pending: ${err instanceof Error ? err.message : err}`);
+      }
+    }
   } catch (err) {
     base.error = err instanceof Error ? err.message : String(err);
     await client
@@ -265,6 +306,9 @@ export interface RunOptions {
   reprocessBelowVersion?: number; // re-run 'extracted' events with older extraction_version
   callModel?: ModelCaller;
   client?: Client;
+  // Tests inject these; in production they come from the environment.
+  secondReader?: SecondReader | null;
+  autoPublish?: boolean;
 }
 
 export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
@@ -290,6 +334,14 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         if (!process.env.ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
         return makeAnthropicCaller(undefined, extractionScope());
       })();
+
+    // The second reader exists only with its key. Without it nothing is
+    // gated and nothing can auto-publish: every mention waits for review.
+    const gateOptions: GateOptions = {
+      secondReader: opts.secondReader !== undefined ? opts.secondReader : process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null,
+      autoPublish: opts.autoPublish !== undefined ? opts.autoPublish : autoPublishOn(),
+    };
+    const autoPublished: string[] = [];
 
     let events: EventRow[] = [];
     if (opts.eventId) {
@@ -323,7 +375,14 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
     }
 
     for (const ev of events) {
-      const r = await processEvent(client, ev, callModel);
+      const r = await processEvent(client, ev, callModel, gateOptions);
+      if (r.gate) {
+        console.log(
+          `[gate] ${r.label}: ${r.gate.gated} figure(s) checked by the second model, ${r.gate.published.length} published, ` +
+            `${r.gate.secondFailed} second reading(s) failed, ${r.gate.usage.input_tokens} in / ${r.gate.usage.output_tokens} out`
+        );
+        for (const p of r.gate.published) autoPublished.push(`${p.subject} ${p.metric} ${p.value} (${r.label})`);
+      }
       result.processed.push(r);
       const cost = estimateCostUsd(r.usage);
       console.log(
@@ -356,7 +415,9 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       const msg =
         `Extraction (${EXTRACTION_MODEL} v${extractionVersionFor(extractionScope())}): ${result.processed.length} event(s), ` +
         `~$${estimateCostUsd(totalUsage).toFixed(2)} est., ${result.remaining_pending} still pending.\n` +
-        lines.join("\n");
+        lines.join("\n") +
+        // Anything that went public without a click is named, every time.
+        (autoPublished.length > 0 ? `\nPublished automatically (two models agreed, quote verified):\n${autoPublished.map((p) => `  ${p}`).join("\n")}` : "");
       await notifySlack(msg, failed > 0 ? "warn" : "info");
     } else {
       console.log("[extract] nothing to process");

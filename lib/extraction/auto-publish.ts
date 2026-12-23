@@ -1,0 +1,239 @@
+// lib/extraction/auto-publish.ts
+// Lane 3 part C, step 2 (plans/lane-3-earnings-eight-companies.md): after an
+// event is read, a second model reads each passage that produced a figure,
+// the gate decides, the decision is stored with the mention, and a figure
+// that clears the gate is published by the same function the owner's
+// approve click uses.
+//
+// The rule (AGENTS.md, decided 2026-12-21; narrowed by the owner
+// 2026-12-23): a company-disclosed figure may publish without a click only
+// when two models from different families independently agree and the quote
+// verifies. Only rides and trips. Cities and fleet counts always wait for
+// the owner, because those are the counts companies stretch.
+//
+// Everything here fails toward the inbox. A second reading that errors, a
+// database read that errors, a promotion that errors: the mention stays
+// pending and says why.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
+import { promoteMetric, withdrawPromotion } from "@/lib/earnings-promote";
+import { gateFigure, type GateReason, type GateResult, type PrimaryFigure } from "./agree";
+import { SECOND_READER_MODEL, type SecondFigure, type SecondReader } from "./second-reader";
+
+type Client = SupabaseClient<Database>;
+
+// AUTO_PUBLISH=on lets a "publish" decision act. Anything else, including
+// unset or a typo, only records what the gate would have done.
+export function autoPublishOn(env: Record<string, string | undefined> = process.env): boolean {
+  return env.AUTO_PUBLISH === "on";
+}
+
+// A company speaking about its own robotaxi business, or about the one it
+// owns, is a company disclosure. A company speaking about someone else's
+// (Uber about Waymo) is a third party's statement: real, quotable, and not
+// the operator's own number. The gate only publishes the first kind.
+const OWNER_OF: Record<string, string> = { waymo: "alphabet", zoox: "amazon", "baidu-apollo": "baidu" };
+
+export function statementTier(filerSlug: string, subjectSlug: string): "company_disclosed" | "press_reported" {
+  return filerSlug === subjectSlug || OWNER_OF[subjectSlug] === filerSlug ? "company_disclosed" : "press_reported";
+}
+
+// Has the owner rejected this figure before? Same quantity and value, for
+// the same operator. A rejected mention with no subject of its own (read
+// before subjects existed) counts for any operator: the cautious reading.
+export function wasRejected(
+  rejected: readonly { subject_company_id: string | null; extracted_metric: unknown }[],
+  subjectCompanyId: string,
+  metric: string,
+  value: number,
+): boolean {
+  return rejected.some((r) => {
+    const em = r.extracted_metric as { metric?: unknown; value?: unknown } | null;
+    if (!em || em.metric !== metric || Number(em.value) !== value) return false;
+    return r.subject_company_id === null || r.subject_company_id === subjectCompanyId;
+  });
+}
+
+// What is stored with the mention, inside extracted_metric.gate, so the
+// review queue can show why a figure is waiting.
+export interface GateRecord {
+  decision: GateResult["decision"];
+  reasons: GateReason[];
+  second_model: string;
+  // The second model's figure that was compared, if it gave one.
+  second: SecondFigure | null;
+  checked_at: string;
+  // True only when this decision published the figure.
+  applied: boolean;
+}
+
+export interface GatedMention {
+  id: string;
+  subject_company_id: string | null;
+  mention_type: string;
+  quote_text: string;
+  confidence: string;
+  page_or_timestamp: string | null;
+  extracted_metric: unknown;
+}
+
+export interface GateRunResult {
+  gated: number;
+  published: { mentionId: string; subject: string; metric: string; value: number }[];
+  secondFailed: number;
+  usage: { input_tokens: number; output_tokens: number };
+}
+
+interface EventForGate {
+  id: string;
+  event_date: string;
+  event_type: string;
+  fiscal_period: string;
+  source_id: string | null;
+}
+
+export async function gateMentions(input: {
+  client: Client;
+  event: EventForGate;
+  filerSlug: string;
+  filerName: string;
+  slugByCompanyId: Map<string, string>;
+  mentions: readonly GatedMention[];
+  // The text of the passage a mention's quote came from.
+  passageText: (locator: string | null) => string | null;
+  reader: SecondReader;
+  publish: boolean;
+  now?: string;
+}): Promise<GateRunResult> {
+  const { client, event } = input;
+  const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 } };
+  const now = input.now ?? new Date().toISOString();
+
+  for (const m of input.mentions) {
+    const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null; achieved?: boolean | null }) | null;
+    if (!em || typeof em.metric !== "string" || typeof em.value !== "number") continue;
+    const subjectSlug = m.subject_company_id ? input.slugByCompanyId.get(m.subject_company_id) : undefined;
+    if (!m.subject_company_id || !subjectSlug) continue;
+
+    const primary: PrimaryFigure = {
+      subject_company_slug: subjectSlug,
+      metric: em.metric,
+      value: em.value,
+      unit: em.unit ?? null,
+      period: em.period ?? null,
+      scope: em.scope ?? "",
+      coverage: em.coverage ?? null,
+      achieved: em.achieved ?? null,
+      mention_type: m.mention_type,
+      confidence: m.confidence as PrimaryFigure["confidence"],
+      quote: m.quote_text,
+    };
+
+    // The second reading. An error is recorded, never swallowed.
+    let second: SecondFigure[] | null = null;
+    let secondFailed = false;
+    const passage = input.passageText(m.page_or_timestamp);
+    if (passage === null) {
+      secondFailed = true;
+    } else {
+      try {
+        const r = await input.reader({ filerName: input.filerName, passage });
+        second = r.figures;
+        result.usage.input_tokens += r.usage.input_tokens;
+        result.usage.output_tokens += r.usage.output_tokens;
+      } catch (err) {
+        secondFailed = true;
+        console.warn(`[gate] second reading failed for mention ${m.id}: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+    if (secondFailed) result.secondFailed++;
+
+    // What is already published for this operator and quantity. If that
+    // cannot be read, the figure cannot be checked against it: inbox.
+    const { data: rows, error: readError } = await client
+      .from("disclosed_metrics")
+      .select("value, as_of")
+      .eq("company_id", m.subject_company_id)
+      .eq("metric", em.metric);
+    const gate = gateFigure({
+      primary,
+      second,
+      secondFailed,
+      quoteVerified: true, // extraction stores only quotes that verified
+      tier: statementTier(input.filerSlug, subjectSlug),
+      asOf: event.event_date,
+      // disclosed_metrics has no unit column; the unit is taken as the
+      // figure's own, so the comparison is on value and date.
+      published: (rows ?? []).map((r) => ({ value: Number(r.value), unit: primary.unit ?? "", asOf: String(r.as_of).slice(0, 10) })),
+    });
+    // No published number without a source record (AGENTS.md). An event can
+    // lack one; its figures then wait for a person.
+    const blockers: GateReason[] = [];
+    if (readError) blockers.push("published_check_failed");
+    if (!event.source_id) blockers.push("no_source");
+    // Has the owner rejected this figure, in this event or any other?
+    // Reading a document again produces fresh pending copies of its
+    // mentions; a copy of a figure the owner turned down must not publish
+    // itself (Codex review, pull request 44). Asked for this figure alone,
+    // filtered in the database by quantity and value, so the answer does
+    // not depend on how long the rejection history has grown.
+    const { data: rejectedRows, error: rejectedError } = await client
+      .from("waymo_mentions")
+      .select("subject_company_id, extracted_metric")
+      .eq("review_status", "rejected")
+      .eq("extracted_metric->>metric", em.metric)
+      .eq("extracted_metric->>value", String(em.value));
+    if (rejectedError) blockers.push("rejections_check_failed");
+    else if (wasRejected((rejectedRows ?? []) as never, m.subject_company_id, em.metric, em.value)) blockers.push("previously_rejected");
+    const reasons: GateReason[] = [...gate.reasons, ...blockers];
+    let decision: GateResult["decision"] = blockers.length > 0 ? "inbox" : gate.decision;
+
+    const matched = second?.find((f) => f.subject_company_slug === subjectSlug && f.metric === em.metric) ?? null;
+    const record: GateRecord = { decision, reasons, second_model: SECOND_READER_MODEL, second: matched, checked_at: now, applied: false };
+    result.gated++;
+
+    if (decision === "publish" && input.publish) {
+      try {
+        const promoted = await promoteMetric(
+          client,
+          { subjectId: m.subject_company_id, eventDate: event.event_date, eventType: event.event_type, fiscalPeriod: event.fiscal_period, sourceId: event.source_id },
+          em.metric,
+          em.value,
+        );
+        if (promoted.id) {
+          const { error: updError } = await client
+            .from("waymo_mentions")
+            .update({ review_status: "approved", disclosed_metric_id: promoted.id, extracted_metric: { ...em, gate: { ...record, applied: true } } as never })
+            .eq("id", m.id);
+          if (updError) {
+            // The mention could not be marked as the figure's citation. If
+            // this run created the figure, take it back, so nothing new is
+            // public without an approved mention behind it. If the figure
+            // was already published and this run only linked to it, leave
+            // it alone: withdrawing would delete a figure someone else
+            // entered and verified (Codex review, pull request 44).
+            if (!promoted.linked) await withdrawPromotion(client, m.id, promoted.id);
+            throw new Error(`marking the mention approved failed: ${updError.message}`);
+          }
+          result.published.push({ mentionId: m.id, subject: subjectSlug, metric: em.metric, value: em.value });
+          continue;
+        }
+        decision = "inbox";
+        record.decision = "inbox";
+        record.reasons = [...record.reasons, "publish_failed"];
+      } catch (err) {
+        console.warn(`[gate] publishing mention ${m.id} failed; left pending: ${err instanceof Error ? err.message : err}`);
+        record.decision = "inbox";
+        record.reasons = [...record.reasons, "publish_failed"];
+      }
+    }
+
+    const { error: recError } = await client
+      .from("waymo_mentions")
+      .update({ extracted_metric: { ...em, gate: record } as never })
+      .eq("id", m.id);
+    if (recError) console.warn(`[gate] could not store the gate decision for mention ${m.id}: ${recError.message}`);
+  }
+  return result;
+}
