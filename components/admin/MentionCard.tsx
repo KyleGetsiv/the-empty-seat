@@ -27,6 +27,13 @@ export interface MentionCardData {
   // The model's own reading of which quantity the quote measures (4.12).
   // This, not mention_type, decides what approving publishes.
   metric_slug: string | null;
+  // The operator the statement is about.
+  subject_name: string | null;
+  // What the second model and the publish gate found, in plain words
+  // (lib/review/mention-flags.ts).
+  notes: string[];
+  // Set when approving must not publish the figure, with the reason.
+  promotion_block: string | null;
 }
 
 export function MentionCard({
@@ -46,7 +53,8 @@ export function MentionCard({
   // fallback. Shown explicitly below, because otherwise a reviewer picks
   // "ride_count", watches it file as cumulative trips, and has nothing on
   // screen explaining why.
-  const promotesTo = resolvePromotionSlug(mention.metric_slug, mentionType);
+  // A blocked figure is approved as a quote only, whatever its type.
+  const promotesTo = mention.promotion_block ? null : resolvePromotionSlug(mention.metric_slug, mentionType);
   const hasNumber = metricValue.trim() !== "" && Number(metricValue) > 0;
   // A metric-type mention with no number can never reach disclosed_metrics.
   // Approving it silently is how a disclosure goes missing from the site, so
@@ -75,6 +83,12 @@ export function MentionCard({
         </span>
       </div>
       <div className="text-xs text-gray-500 mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {mention.subject_name && (
+          <>
+            <span className="rounded border border-gray-300 px-1.5 py-0.5 text-gray-700">about {mention.subject_name}</span>
+            <span className="text-gray-300">|</span>
+          </>
+        )}
         <span>{mention.speaker ? mention.speaker : "filing text"}</span>
         {sourceHref && mention.page_or_timestamp && (
           <>
@@ -102,6 +116,20 @@ export function MentionCard({
           <span>publishes no figure</span>
         )}
       </div>
+
+      {mention.notes.length > 0 && (
+        <ul className="mb-3 list-disc space-y-1 pl-5 text-xs text-gray-600">
+          {mention.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+
+      {mention.promotion_block && mention.metric_value !== null && (
+        <div className="mb-3 rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+          {mention.promotion_block}
+        </div>
+      )}
 
       {needsNumber && mention.review_status === "pending" && (
         <div className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
