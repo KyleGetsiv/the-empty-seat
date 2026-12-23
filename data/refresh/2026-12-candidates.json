@@ -123,22 +123,6 @@
     },
     {
       "program": "apollo-go",
-      "measure": "cities_live",
-      "value": 30,
-      "unit": "cities",
-      "bound": "exact_as_stated",
-      "as_of": "2026-10-31",
-      "tier": "company_disclosed",
-      "attribution": "company",
-      "url": "https://finviz.com/news/422901/baidu-announces-third-quarter-2026-results",
-      "publisher": "Baidu, Inc. (PR Newswire release, Finviz copy)",
-      "published": "2026-11-16",
-      "quote": "As of October 2026, Apollo Go's global footprint has reached 30 cities.",
-      "quote_is_excerpt": false,
-      "notes": "'Global footprint' includes cities where it is only testing, so it overstates 'open to public riders'. Owner decision: show with that caveat, or leave the cell as not disclosed. Replace the Finviz copy with Baidu's own IR or SEC URL before publishing."
-    },
-    {
-      "program": "apollo-go",
       "measure": "driverless_miles",
       "value": 242334690,
       "unit": "miles",
@@ -273,6 +257,12 @@
       "measure": "driverless_miles",
       "what": "Not stated.",
       "needs": "nothing: show as not disclosed"
+    },
+    {
+      "program": "apollo-go",
+      "measure": "cities_live",
+      "what": "Baidu states a footprint of 30 cities as of 2026-10-31 (https://finviz.com/news/422901/baidu-announces-third-quarter-2026-results), which counts cities where Apollo Go is testing as well as cities open to riders. The owner decided on 2026-12-22 that a footprint is not shown as a cities count, and removed it. No count of cities open to the public is disclosed.",
+      "needs": "a company or regulator source that counts only cities open to public riders"
     }
   ]
 }

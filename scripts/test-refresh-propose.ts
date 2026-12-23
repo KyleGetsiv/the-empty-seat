@@ -6,7 +6,8 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { againstPublished, agentToken, buildProposal, describePage, fetchPageOnce, isRedirect, nextHop, shouldRetry, type PageResult, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+import {
+  alreadyDecided, againstPublished, agentToken, buildProposal, describePage, fetchPageOnce, isRedirect, nextHop, shouldRetry, type PageResult, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -361,7 +362,22 @@ test("a dry run builds no database client", () => {
 });
 
 Promise.all(tests2).then(() => {
-  if (failures > 0) {
+  test("a figure the owner already approved or rejected is not proposed again; a new value is", () => {
+  assert.equal(alreadyDecided([30], 30), true);
+  assert.equal(alreadyDecided([4000, 7000], 7000), true);
+  assert.equal(alreadyDecided([30], 31), false);
+  assert.equal(alreadyDecided([], 30), false);
+});
+
+test("the proposer reads decided proposals and checks them before proposing", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("scripts/propose-refresh.ts", "utf8");
+  assert.ok(src.includes('.in("status", ["approved", "rejected"])'));
+  assert.ok(src.includes("proposed_changes (decided) read failed"), "a failed read stops the run");
+  assert.ok(src.indexOf("alreadyDecided(decided.get(key)") < src.indexOf("const waitingValues = waiting.get(key)"));
+});
+
+if (failures > 0) {
     console.error(`\n${failures} test(s) failed`);
     process.exit(1);
   }
