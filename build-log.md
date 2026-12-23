@@ -999,3 +999,23 @@ word against the live pages; 2 dropped; nothing written.
   is shortened to the part before the break, and a failed quote check now
   reports the page's title and how much text it held, so a block page is
   told apart from a missing quote.
+
+## Lane 6: first real proposer run, and Waymo's own figures (2026-12-22)
+
+- Run 51223351760, not a dry run: 11 of 11 candidates verified against the
+  live pages and written as pending proposals, with each source page
+  stored. This was the first time the write path (sources, Storage,
+  `proposed_changes`) ran against the database. Tesla's source refused the
+  first request and answered the one retry.
+- Waymo published a year in review the same day. Its own figures (15
+  cities, over 7,000 vehicles, over 420 million fully autonomous miles)
+  replace three Waymo candidates, two of which came from TechCrunch. The press fleet figure,
+  "roughly 4,000" in September, was badly out of date; that is the case for
+  preferring a company's own document whenever one exists.
+- Waymo's new rides figure (more than 925,000 last week) is for all
+  rides. It was first drafted as a paid-rides candidate with a caveat;
+  Codex's review rejected that, rightly: a caveat does not make total
+  rides a floor for paid rides, and the number would have led the row. It
+  is recorded as a gap and the March paid figure stays.
+- The three earlier Waymo proposals it supersedes stay in the inbox for
+  the owner to reject. Nothing in this lane can withdraw a proposal.

@@ -4,25 +4,26 @@
     "NOTHING HERE IS VERIFIED OR PUBLISHED. These are leads for the proposer, not facts for the site.",
     "Each quote was read through a web reader that can shorten or paraphrase. Before any candidate becomes a proposal, the proposer must fetch the URL itself, store the page, and find the quote word for word; a candidate that fails is dropped and reported, never repaired by hand.",
     "bound: exact_as_stated, at_least (the source says 'more than'), or approximate (the source says 'roughly').",
-    "tier follows the document cited, not the origin of the number: a company figure read in a press article is press_reported."
+    "tier follows the document cited, not the origin of the number: a company figure read in a press article is press_reported.",
+    "2026-12-22, second pass: Waymo published its own year in review on the research date. Its figures for miles, cities and fleet replace the Waymo candidates first listed here (one from Waymo's safety hub, two from TechCrunch), which had already been proposed to the inbox and should be rejected there in favour of these. Its rides figure is for all rides, not paid rides, and is recorded as a gap."
   ],
   "researched_on": "2026-12-22",
   "candidates": [
     {
       "program": "waymo-one",
       "measure": "driverless_miles",
-      "value": 339000000,
+      "value": 420000000,
       "unit": "miles",
-      "bound": "exact_as_stated",
-      "as_of": "2026-09-30",
+      "bound": "at_least",
+      "as_of": "2026-12-22",
       "tier": "company_disclosed",
       "attribution": "company",
-      "url": "https://waymo.com/blog/shorts/dec2026safetyhub/",
+      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
       "publisher": "Waymo",
-      "published": "2026-12-16",
-      "quote": "Now covering 339 million fully autonomous miles through September 2026 across 11 operating regions",
+      "published": "2026-12-22",
+      "quote": "brought our lifetime mileage to over 420 million fully autonomous miles",
       "quote_is_excerpt": true,
-      "notes": "Fully autonomous (rider-only) miles. 'Through September 2026' taken as 2026-09-30."
+      "notes": "Lifetime fully autonomous miles, from Waymo's 2026 year in review. Replaces the 339 million through September 2026 from Waymo's safety hub, which was proposed earlier in this batch and is the older figure."
     },
     {
       "program": "waymo-one",
@@ -38,7 +39,7 @@
       "published": "2026-03-27",
       "quote": "Waymo is now providing 500,000 paid robotaxi rides every week across 10 U.S. cities, the company shared in a post on X this week.",
       "quote_is_excerpt": false,
-      "notes": "Company figure reported by press; the X post itself was not opened. Older than 100 days at launch: needs a visible 'no disclosure since' note unless a newer company figure is found. Alphabet's Q1 2026 call (2026-04-29) reportedly repeated 500,000; that transcript was not opened."
+      "notes": "Company figure reported by press; the X post itself was not opened. Older than 100 days at launch: needs a visible 'no disclosure since' note unless a newer company figure is found. Alphabet's Q1 2026 call (2026-04-29) reportedly repeated 500,000; that transcript was not opened. Kept as the last figure that says 'paid': Waymo's year in review (2026-12-22) gives a newer, larger number for all rides, which cannot stand in for paid rides (see gaps)."
     },
     {
       "program": "waymo-one",
@@ -46,31 +47,31 @@
       "value": 15,
       "unit": "cities",
       "bound": "exact_as_stated",
-      "as_of": "2026-09-24",
-      "tier": "press_reported",
-      "attribution": "media",
-      "url": "https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/",
-      "publisher": "TechCrunch",
-      "published": "2026-09-24",
-      "quote": "Today, it offers robotaxi service in 15 U.S. cities, with most of those commercial launches occurring in the past year.",
-      "quote_is_excerpt": false,
-      "notes": "Not attributed to Waymo in the article. A better source probably exists: Waymo's own year in review, https://waymo.com/blog/2026/12/2026-year-in-review/ (2026-12-22, headline 'From 5 cities to 15'); only its headline was seen, not its body."
+      "as_of": "2026-12-22",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+      "publisher": "Waymo",
+      "published": "2026-12-22",
+      "quote": "grew our commercial service from five major U.S. cities to 15",
+      "quote_is_excerpt": true,
+      "notes": "'Commercial service' in 15 U.S. cities; the same post also says 'fifteen cities where we are serving the public'. Replaces the TechCrunch 15 (September 2026) proposed earlier in this batch: same number, Waymo's own document."
     },
     {
       "program": "waymo-one",
       "measure": "fleet_size",
-      "value": 4000,
+      "value": 7000,
       "unit": "vehicles",
-      "bound": "approximate",
-      "as_of": "2026-09-24",
-      "tier": "press_reported",
-      "attribution": "media",
-      "url": "https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/",
-      "publisher": "TechCrunch",
-      "published": "2026-09-24",
-      "quote": "About 80% of Waymo's roughly 4,000 robotaxis are in California and Texas",
+      "bound": "at_least",
+      "as_of": "2026-12-22",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+      "publisher": "Waymo",
+      "published": "2026-12-22",
+      "quote": "grew our fleet to over 7,000 vehicles",
       "quote_is_excerpt": true,
-      "notes": "'Roughly 4,000', with no source named in the article. Waymo has not published a fleet count; the last regulator figure seen in press is 3,067 (NHTSA filing, December 2025)."
+      "notes": "Replaces the 'roughly 4,000' (TechCrunch, September 2026) proposed earlier in this batch, which this shows was far out of date."
     },
     {
       "program": "tesla-robotaxi",
@@ -189,6 +190,12 @@
     }
   ],
   "gaps": [
+    {
+      "program": "waymo-one",
+      "measure": "paid_rides",
+      "what": "Waymo's year in review (2026-12-22) says it 'provided more than 925,000 rides' last week. It does not say how many were paid, so it is not proposed for the paid-rides row: total rides is not a floor for paid rides. The row keeps the last figure stated as paid, 500,000 a week from March 2026.",
+      "needs": "owner decision: keep the row as paid rides with the March figure and a 'no disclosure since' note, or redefine the row as all rides (a change to a scoreboard measure)"
+    },
     {
       "program": "tesla-robotaxi",
       "measure": "driverless_miles",
