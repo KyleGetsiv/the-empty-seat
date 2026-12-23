@@ -1283,3 +1283,7 @@ cities and fleet counts always to the inbox.
 - Four review findings on this one pull request, each a real way to put a
   wrong number on the site. This is the change the cross-family review
   rule exists for.
+- Third round, one more: reading a document again makes fresh copies of
+  its mentions, and a copy of a figure the owner had rejected could have
+  published itself. The gate now reads past rejections first and refuses a
+  figure that matches one; if they cannot be read, nothing publishes.

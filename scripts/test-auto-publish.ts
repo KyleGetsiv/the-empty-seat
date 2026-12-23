@@ -7,7 +7,7 @@
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { AUTO_PUBLISH_METRICS, definitionUnclear, gateFigure } from "@/lib/extraction/agree";
-import { autoPublishOn, gateMentions, statementTier, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
+import { autoPublishOn, gateMentions, statementTier, wasRejected, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
 import type { SecondFigure, SecondReader } from "@/lib/extraction/second-reader";
 
 let failures = 0;
@@ -29,6 +29,8 @@ interface Db {
   published: { value: number; as_of: string }[];
   publishedReadError?: boolean;
   mentionUpdateError?: (patch: Record<string, unknown>) => boolean;
+  rejected?: { subject_company_id: string | null; extracted_metric: unknown }[];
+  rejectedReadError?: boolean;
   upserts: Record<string, unknown>[];
   mentionUpdates: { id: string; patch: Record<string, unknown> }[];
   metricDeletes: string[];
@@ -57,6 +59,7 @@ function fakeDb(over: Partial<Db> = {}) {
           db.mentionUpdates.push({ id, patch });
           return { error: null };
         }
+        if (cols.startsWith("subject_company_id")) return db.rejectedReadError ? { data: null, error: { message: "boom" } } : { data: db.rejected ?? [], error: null };
         return { count: 0, data: [], error: null };
       }
       return { data: null, error: null };
@@ -240,6 +243,27 @@ test("if the mention cannot be marked approved, the publication is taken back", 
   assert.equal(last.patch.review_status, undefined);
   assert.ok((last.patch.extracted_metric as { gate: GateRecord }).gate.reasons.includes("publish_failed"));
   assert.equal(gateOf(db.mentionUpdates.length - 1).applied, false);
+});
+
+test("a figure the owner rejected before does not publish itself when the document is read again", async () => {
+  const rejected = [{ subject_company_id: "c-zoox", extracted_metric: { metric: "weekly_rides", value: 100000 } }];
+  const { result, db, gateOf } = await run({ db: { rejected } });
+  assert.equal(result.published.length, 0);
+  assert.equal(db.upserts.length, 0);
+  assert.deepEqual(gateOf().reasons, ["previously_rejected"]);
+  // A different value, metric or operator is a different figure.
+  assert.equal(wasRejected(rejected, "c-zoox", "weekly_rides", 120000), false);
+  assert.equal(wasRejected(rejected, "c-zoox", "cumulative_trips", 100000), false);
+  assert.equal(wasRejected(rejected, "c-waymo", "weekly_rides", 100000), false);
+  // A rejection from before mentions had subjects counts for any operator.
+  assert.equal(wasRejected([{ subject_company_id: null, extracted_metric: { metric: "weekly_rides", value: 100000 } }], "c-waymo", "weekly_rides", 100000), true);
+  assert.equal(wasRejected([{ subject_company_id: "c-zoox", extracted_metric: null }], "c-zoox", "weekly_rides", 100000), false);
+});
+
+test("if past rejections cannot be read, nothing publishes", async () => {
+  const { db, gateOf } = await run({ db: { rejectedReadError: true } });
+  assert.equal(db.upserts.length, 0);
+  assert.deepEqual(gateOf().reasons, ["rejections_check_failed"]);
 });
 
 test("an event with no source record publishes nothing", async () => {

@@ -39,6 +39,22 @@ export function statementTier(filerSlug: string, subjectSlug: string): "company_
   return filerSlug === subjectSlug || OWNER_OF[subjectSlug] === filerSlug ? "company_disclosed" : "press_reported";
 }
 
+// Has the owner rejected this figure before? Same quantity and value, for
+// the same operator. A rejected mention with no subject of its own (read
+// before subjects existed) counts for any operator: the cautious reading.
+export function wasRejected(
+  rejected: readonly { subject_company_id: string | null; extracted_metric: unknown }[],
+  subjectCompanyId: string,
+  metric: string,
+  value: number,
+): boolean {
+  return rejected.some((r) => {
+    const em = r.extracted_metric as { metric?: unknown; value?: unknown } | null;
+    if (!em || em.metric !== metric || Number(em.value) !== value) return false;
+    return r.subject_company_id === null || r.subject_company_id === subjectCompanyId;
+  });
+}
+
 // What is stored with the mention, inside extracted_metric.gate, so the
 // review queue can show why a figure is waiting.
 export interface GateRecord {
@@ -93,6 +109,17 @@ export async function gateMentions(input: {
   const { client, event } = input;
   const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 } };
   const now = input.now ?? new Date().toISOString();
+
+  // Figures the owner has rejected, in this event or any other. Reading a
+  // document again produces fresh pending copies of its mentions; a copy of
+  // a figure the owner already turned down must not publish itself (Codex
+  // review, pull request 44). Read once. If it cannot be read, nothing in
+  // this run publishes.
+  const { data: rejectedRows, error: rejectedError } = await client
+    .from("waymo_mentions")
+    .select("subject_company_id, extracted_metric")
+    .eq("review_status", "rejected");
+  const rejected = (rejectedRows ?? []) as { subject_company_id: string | null; extracted_metric: unknown }[];
 
   for (const m of input.mentions) {
     const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null; achieved?: boolean | null }) | null;
@@ -156,6 +183,8 @@ export async function gateMentions(input: {
     const blockers: GateReason[] = [];
     if (readError) blockers.push("published_check_failed");
     if (!event.source_id) blockers.push("no_source");
+    if (rejectedError) blockers.push("rejections_check_failed");
+    else if (wasRejected(rejected, m.subject_company_id, em.metric, em.value)) blockers.push("previously_rejected");
     const reasons: GateReason[] = [...gate.reasons, ...blockers];
     let decision: GateResult["decision"] = blockers.length > 0 ? "inbox" : gate.decision;
 

@@ -44,6 +44,8 @@ export type GateReason =
   | "not_an_achieved_figure"
   | "achieved_mismatch"
   | "no_source"
+  | "previously_rejected"
+  | "rejections_check_failed"
   | "metric_mismatch"
   | "value_mismatch"
   | "unit_mismatch"
