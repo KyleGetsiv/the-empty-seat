@@ -22,7 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
-import { againstPublished, agentToken, buildProposal, figureKey, isRedirect, MAX_REDIRECTS, nextHop, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, figureKey, describePage, fetchPageOnce, isRedirect, MAX_REDIRECTS, nextHop, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -57,6 +57,8 @@ async function politeFetch(url: string, userAgent: string): Promise<Response> {
   return fetch(url, { headers: { "User-Agent": userAgent, Accept: "text/html,application/xhtml+xml" }, redirect: "manual" });
 }
 
+const RETRY_WAIT_MS = 10_000;
+const pages = new Map<string, PageResult>();
 const robotsCache = new Map<string, string | null>();
 
 // null means "could not be read": treated as not allowed. A 404 means the
@@ -86,7 +88,7 @@ async function robotsFor(origin: string, userAgent: string): Promise<string | nu
 // Fetches a page, following redirects one hop at a time. Before every
 // request, including each redirect destination, the destination's
 // robots.txt is checked and its host's two-second wait applies.
-async function fetchAllowed(start: string, userAgent: string): Promise<{ html: string } | { refused: string }> {
+async function fetchAllowed(start: string, userAgent: string): Promise<PageResult> {
   let at = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = new URL(at);
@@ -103,7 +105,7 @@ async function fetchAllowed(start: string, userAgent: string): Promise<{ html: s
       at = next;
       continue;
     }
-    if (!res.ok) return { refused: `the page answered HTTP ${res.status}` };
+    if (!res.ok) return { refused: `the page answered HTTP ${res.status}`, status: res.status };
     return { html: await res.text() };
   }
   return { refused: `the page redirected more than ${MAX_REDIRECTS} times` };
@@ -209,7 +211,17 @@ async function main() {
     }
     let html: string;
     try {
-      const page = await fetchAllowed(c.url, userAgent);
+      // One page can back several candidates: at most two requests per
+      // page per run (lib/refresh/propose.ts, fetchPageOnce).
+      const page = await fetchPageOnce(
+        c.url,
+        pages,
+        (u) => fetchAllowed(u, userAgent),
+        async () => {
+          console.log(`[propose] ${new URL(c.url).host} refused or was busy; trying once more in ${RETRY_WAIT_MS / 1000}s`);
+          await sleep(RETRY_WAIT_MS);
+        },
+      );
       if ("refused" in page) {
         drop(page.refused);
         continue;
@@ -222,7 +234,9 @@ async function main() {
 
     const quote = quoteInPage(html, draft.proposal.quote_text);
     if (quote !== "verified") {
-      drop(`quote not confirmed: ${quote.notVerified}`);
+      // Say what was actually read, so a block page or a consent wall is
+      // told apart from a quote that is really not there.
+      drop(`quote not confirmed: ${quote.notVerified} (${describePage(html)})`);
       continue;
     }
 
