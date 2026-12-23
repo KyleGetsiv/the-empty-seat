@@ -726,14 +726,14 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
-- OPEN (lane 6): `data/refresh/2026-12-candidates.json` holds researched,
-  UNVERIFIED candidate figures and explained gaps. The proposer
-  (`scripts/propose-refresh.ts`, run by hand from the "Propose data
-  refresh" workflow) turns them into pending `proposed_changes` rows. It
-  has never run: the build session has no network route to the source
-  sites and no database keys. Run it as a dry run first; expect some
-  candidates to be dropped (a site's robots.txt, a block on automated
-  fetches, or a quote the reader paraphrased).
+- OPEN (lane 6): the December 2026 refresh is waiting in the review inbox.
+  The proposer ran for real on 2026-12-22 (run 51223351760): 11 of 11
+  candidates verified word for word and written as pending proposals. A
+  second pass then replaced Waymo's four candidates with figures from
+  Waymo's own year in review, so the inbox holds both sets for Waymo; the
+  owner approves the company set and rejects the four earlier ones. Tesla
+  paid rides and fleet, and 13 other cells, are explained gaps in
+  `data/refresh/2026-12-candidates.json`.
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage
