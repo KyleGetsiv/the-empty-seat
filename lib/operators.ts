@@ -166,7 +166,7 @@ export function selectProfileMentions(
       eventType: r.event.event_type,
       fiscalPeriod: r.event.fiscal_period,
       eventDate: r.event.event_date,
-      href: `/earnings/${eventSlug({ companySlug: r.event.filer_slug, fiscalPeriod: r.event.fiscal_period, eventType: r.event.event_type })}`,
+      href: `/earnings/${eventSlug({ companySlug: r.event.filer_slug, fiscalPeriod: r.event.fiscal_period, eventType: r.event.event_type, eventDate: r.event.event_date })}`,
     })),
   };
 }

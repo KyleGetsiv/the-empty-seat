@@ -103,6 +103,46 @@ async function main() {
     assert.equal(hit.collisions.length, 2);
   });
 
+  await test("an 8-K's permalink carries its date, so two results filings in one quarter do not collide", () => {
+    // Tesla, Q3 2026: deliveries on October 2, results on October 21.
+    const deliveries = { companySlug: "tesla", fiscalPeriod: "Q3 2026", eventType: "8-K", eventDate: "2026-10-02" };
+    const results = { companySlug: "tesla", fiscalPeriod: "Q3 2026", eventType: "8-K", eventDate: "2026-10-21" };
+    assert.equal(eventSlug(results), "tesla-q3-2026-8-k-2026-10-21");
+    assert.notEqual(eventSlug(deliveries), eventSlug(results));
+    const hit = findBySlug([deliveries, results], "tesla-q3-2026-8-k-2026-10-21");
+    assert.equal(hit.match, results);
+    assert.equal(hit.collisions.length, 0);
+    // A timestamp is cut to its date.
+    assert.equal(eventSlug({ ...results, eventDate: "2026-10-21T00:00:00+00:00" }), "tesla-q3-2026-8-k-2026-10-21");
+  });
+
+  await test("other document types keep the shorter permalink, with or without a date", () => {
+    assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "earnings_call", eventDate: "2026-04-29" }), "alphabet-q1-2026-earnings-call");
+    assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "FY 2025", eventType: "10-K", eventDate: "2026-02-04" }), "alphabet-fy-2025-10-k");
+    // An 8-K whose date is unknown falls back to the short form rather than a malformed one.
+    assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K" }), "alphabet-q1-2026-8-k");
+    assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K", eventDate: "soon" }), "alphabet-q1-2026-8-k");
+  });
+
+  await test("every place that builds a permalink passes the document's date", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    const pub = fs.readFileSync("lib/earnings-public.ts", "utf8");
+    assert.ok(pub.includes("eventSlug({ companySlug, fiscalPeriod, eventType, eventDate })"));
+    assert.ok(pub.includes('.select("id, fiscal_period, event_type, event_date, filer:'), "the slug index reads the date");
+    assert.ok(fs.readFileSync("lib/operators.ts", "utf8").includes("eventDate: r.event.event_date })"));
+  });
+
+  await test("the earnings page is about every filer, and the Alphabet chart is fed Alphabet's documents only", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const page = (require("fs") as typeof import("fs")).readFileSync("app/(public)/earnings/page.tsx", "utf8");
+    assert.ok(page.includes("<Heading level={1}>What the companies say</Heading>"));
+    assert.ok(!page.includes("What Alphabet says</Heading>"));
+    assert.ok(page.includes("<DisclosurePosture events={alphabetEvents} />"));
+    assert.ok(page.includes("<EarningsTimeline events={events} />"), "the record lists every filer");
+    assert.ok(!page.includes("Nothing extracted is public until it is approved by hand"), "no longer true since automatic publishing");
+  });
+
   await test("a 10-K groups under the quarter it is filed beside", () => {
     assert.equal(periodGroupKey("FY 2025"), "Q4 2025");
     assert.equal(periodGroupKey("Q4 2025"), "Q4 2025");

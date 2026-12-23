@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3 part C step 2, the gate after extraction
+Module: earnings page for five filers, dated 8-K permalinks
 Date: 2026-12-22
-Commit: lane 3 part C step 2 work
+Commit: earnings page and permalink work
 
 ---
 
@@ -733,11 +733,18 @@ cascade to a child dynamic route (4.6a).
   beside Alphabet's full set (`EDGAR_FILERS`). Every mention is pending
   review. Baidu, Pony.ai and WeRide wait for the 6-K migration. The
   transcript scraper still covers Alphabet only.
-- OPEN (front end, before launch): `/earnings` is written as "What
-  Alphabet says" and lists every event. With four more filers loaded its
-  heading and copy are wrong, and non-Alphabet events with no approved
-  mention show as awaiting review under that heading. Not visible to the
-  public while `SITE_PUBLIC` is off.
+- RESOLVED 2026-12-23: `/earnings` is headed "What the companies say" and
+  lists every filer; the Alphabet introduction and `DisclosurePosture` are
+  a section fed Alphabet's events only. 8-K permalinks carry the document
+  date (`eventSlug`), because Tesla files two results 8-Ks a quarter and
+  the two collided and returned 404.
+- OPEN (owner copy): the earnings introduction for all companies
+  (`earnings_intro_all`, a marked placeholder) and the methodology text.
+  The stored `earnings_methodology` copy, if the owner has saved one, was
+  written when everything was approved by hand; since 2026-12-23 paid
+  rides and trips can publish automatically, and the page's fallback text
+  says so. A saved copy needs the same correction from the owner.
+- OPEN: the timeline filter has no company filter.
 - BUILT (lane 3 part A second half, 2026-12-23), now on, see above: the
   eight-speaker reading. With `EXTRACTION_SCOPE=all`: prompt
   `SYSTEM_PROMPT_ALL`, schema `WideMentionSchema` (adds
