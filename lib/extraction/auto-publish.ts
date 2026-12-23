@@ -18,6 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { promoteMetric, withdrawPromotion } from "@/lib/earnings-promote";
+import { statementTier } from "@/lib/statement-tier";
 import { gateFigure, type GateReason, type GateResult, type PrimaryFigure } from "./agree";
 import { SECOND_READER_MODEL, type SecondFigure, type SecondReader } from "./second-reader";
 
@@ -29,15 +30,9 @@ export function autoPublishOn(env: Record<string, string | undefined> = process.
   return env.AUTO_PUBLISH === "on";
 }
 
-// A company speaking about its own robotaxi business, or about the one it
-// owns, is a company disclosure. A company speaking about someone else's
-// (Uber about Waymo) is a third party's statement: real, quotable, and not
-// the operator's own number. The gate only publishes the first kind.
-const OWNER_OF: Record<string, string> = { waymo: "alphabet", zoox: "amazon", "baidu-apollo": "baidu" };
-
-export function statementTier(filerSlug: string, subjectSlug: string): "company_disclosed" | "press_reported" {
-  return filerSlug === subjectSlug || OWNER_OF[subjectSlug] === filerSlug ? "company_disclosed" : "press_reported";
-}
+// Whose statement it is lives in lib/statement-tier.ts, shared with the
+// review queue.
+export { statementTier };
 
 // Has the owner rejected this figure before? Same quantity and value, for
 // the same operator. A rejected mention with no subject of its own (read
