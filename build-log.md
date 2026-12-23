@@ -1203,3 +1203,22 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part C.
 - Baidu's filing also breaks sentences across passages, so several quotes
   are fragments ("was selected as a"). They verify, but they read badly.
   Not fixed here: passage splitting is shared with the source viewer.
+
+## Lane 3 part B: four US speakers loaded and the eight-company reading switched on (2026-12-23, Claude build)
+
+Owner's yes, 2026-12-23: load Tesla, Amazon, Uber and Lyft results filings
+and switch the reading on; mentions wait in the review queue.
+
+- `EDGAR_FILERS` gains the four, results 8-Ks only, from 2026-01-01. The
+  floor date is on the filer, not only on the run: without it the first
+  ordinary daily run would have ingested every results filing in EDGAR's
+  recent list for each of them.
+- The scraper now checks EDGAR's own name for each CIK before reading its
+  filings, and refuses to create an event for a new speaker's results 8-K
+  when no press-release exhibit was stored. An event built from a cover
+  page would read as "said nothing".
+- `EXTRACTION_SCOPE: all` is set in the hourly workflow. Alphabet's 162
+  approved mentions are untouched; nothing is re-read.
+- Not in this part: 6-K filers (needs the event-type migration, held for
+  the owner), call transcripts for the new speakers, and the public
+  earnings page, which still says "What Alphabet says".

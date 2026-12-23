@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3 part C, second reading and gate
+Module: lane 3 part B, US speakers and the switch
 Date: 2026-12-22
-Commit: lane 3 part C work
+Commit: lane 3 part B US speakers work
 
 ---
 
@@ -727,7 +727,18 @@ cascade to a child dynamic route (4.6a).
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
-- BUILT, SWITCHED OFF (lane 3 part A second half, 2026-12-23): the
+- ON (2026-12-23, owner's yes): the hourly extraction runs with
+  `EXTRACTION_SCOPE=all` (set in `extract-earnings.yml`). The EDGAR scraper
+  ingests results 8-Ks from 2026-01-01 for Tesla, Amazon, Uber and Lyft
+  beside Alphabet's full set (`EDGAR_FILERS`). Every mention is pending
+  review. Baidu, Pony.ai and WeRide wait for the 6-K migration. The
+  transcript scraper still covers Alphabet only.
+- OPEN (front end, before launch): `/earnings` is written as "What
+  Alphabet says" and lists every event. With four more filers loaded its
+  heading and copy are wrong, and non-Alphabet events with no approved
+  mention show as awaiting review under that heading. Not visible to the
+  public while `SITE_PUBLIC` is off.
+- BUILT (lane 3 part A second half, 2026-12-23), now on, see above: the
   eight-speaker reading. With `EXTRACTION_SCOPE=all`: prompt
   `SYSTEM_PROMPT_ALL`, schema `WideMentionSchema` (adds
   `subject_company_slug` from the closed list in
@@ -738,8 +749,8 @@ cascade to a child dynamic route (4.6a).
   document (Tesla 8-K exhibit, 2026-12-23, write-nothing run): quotes all
   verified, four readings wrong, prompt and schema corrected the same day.
   The corrected prompt has not been re-run yet, and no Uber, Amazon, Lyft or
-  foreign filer document has been read. Do not set the variable in
-  production until those runs are clean and the owner says so.
+  foreign filer document has been read. (Since done: Amazon, Uber, Lyft
+  and Baidu, see build-log.md.)
 - (2026-12-23) GitHub does not honor the hourly extraction schedule: its
   scheduled runs historically start 5 to 14 hours apart. The health check
   now expects one within 24 hours (was 4). The "missed" runs after

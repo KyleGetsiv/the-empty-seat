@@ -55,5 +55,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The eight-company reading (lane 3). Switched on 2026-12-23 with the
+          # owner's yes, after write-nothing runs on Tesla, Amazon, Uber, Lyft
+          # and Baidu filings. Remove this line to return to the Waymo-only
+          # reading. Every mention still lands as pending review.
+          EXTRACTION_SCOPE: all
           EXTRACTION_MODEL: ${{ vars.EXTRACTION_MODEL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
