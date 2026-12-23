@@ -31,8 +31,18 @@ export function slugifyPart(value: string): string {
 
 // 'alphabet' + 'Q1 2026' + 'earnings_call' -> 'alphabet-q1-2026-earnings-call'
 // 'alphabet' + 'FY 2025' + '10-K'          -> 'alphabet-fy-2025-10-k'
+// 'tesla' + 'Q3 2026' + '8-K' + '2026-10-21' -> 'tesla-q3-2026-8-k-2026-10-21'
+//
+// An 8-K's slug carries its date (2026-12-23). A company can file more than
+// one results 8-K in a quarter: Tesla files one for deliveries and one for
+// results, and the two collided and both returned 404. The date goes on
+// every 8-K, not only on the ones that collide, so a permalink never changes
+// when a second filing arrives. Other document types are one per period and
+// keep the shorter form. The site had not been public when this changed, so
+// no outside link was broken.
 export function eventSlug(event: SluggableEvent): string {
-  return [event.companySlug, event.fiscalPeriod, event.eventType]
+  const dated = event.eventType === "8-K" && /^\d{4}-\d{2}-\d{2}/.test(event.eventDate ?? "");
+  return [event.companySlug, event.fiscalPeriod, event.eventType, dated ? (event.eventDate as string).slice(0, 10) : ""]
     .map(slugifyPart)
     .filter(Boolean)
     .join("-");

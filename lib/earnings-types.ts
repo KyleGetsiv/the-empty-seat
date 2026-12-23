@@ -42,6 +42,9 @@ export interface SluggableEventFields {
   companySlug: string;
   fiscalPeriod: string;
   eventType: string;
+  // The document's date (YYYY-MM-DD). Part of an 8-K's permalink; see
+  // lib/earnings-slug.ts.
+  eventDate?: string;
 }
 
 export interface PublicEarningsEvent extends SluggableEventFields {

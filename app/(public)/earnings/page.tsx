@@ -14,11 +14,21 @@ import { DisclosurePosture } from "@/components/earnings/DisclosurePosture";
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "What Alphabet Says About Waymo | The Empty Seat",
+  title: "What the Companies Say | The Empty Seat",
+  // TODO: user to replace with final copy
   description:
-    "Every Alphabet filing and earnings call since 2023, read for what it says about Waymo. Quotes are verified verbatim against the source document and reviewed by hand before publication.",
+    "Company filings and earnings calls, read for what they say about robotaxi operators. Every quote is verified word for word against the source document.",
 };
 
+// The page covers several companies since 2026-12-23 (lane 3). This short
+// introduction is new and is a placeholder for the owner's own.
+// TODO: user to replace with final copy (edit via /admin/site-content/earnings_intro_all)
+const INTRO_ALL_FALLBACK = `Robotaxi operators and the companies around them say very little about these businesses, and what they do say is scattered across results releases, filings and earnings calls. This page collects it: each document is read whole, and every statement about a robotaxi operator is quoted word for word with its source.
+
+Documents that say nothing are listed too. Silence is part of the record.`;
+
+// The original introduction, about Alphabet and Waymo. Shown above the
+// Alphabet section.
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_intro)
 const INTRO_FALLBACK = `Alphabet does not report Waymo. There is no Waymo revenue line, no Waymo segment, no Waymo margin. What exists instead is a scatter of sentences: a number Sundar Pichai gives on a call, a clause in a 10-K risk factor, a figure in an Other Bets table that includes Waymo and six other businesses. Read one at a time they are anecdotes. Read in sequence they are the only first-party record of how fast this is going.
 
@@ -29,32 +39,43 @@ Documents where Alphabet said nothing about Waymo are listed too, and say so. Th
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_methodology)
 const METHOD_FALLBACK = `**How a quote gets here.** Filings arrive from the SEC's own submissions API (10-K, 10-Q, and the 8-K earnings releases, which is where the segment tables live). Call transcripts arrive from published sitemaps, never by guessing URLs. Each document is stored whole so extraction can be re-run against the exact bytes that were read.
 
-**What the model does, and what it is not trusted to do.** The document is split into labeled passages, and only passages mentioning Waymo or Other Bets, plus one neighbor for context, are sent to the model. The model's job is to return quotes and point at the passage each came from. It is not trusted to transcribe: every returned quote is matched character by character against the passage it cites, and a quote that does not appear there verbatim is discarded and logged rather than corrected. Speaker names come from the transcript's own turn structure, not from the model.
+**What the model does, and what it is not trusted to do.** The document is split into labeled passages, and only passages mentioning a robotaxi operator or the subject itself, plus one neighbor for context, are sent to the model. The model's job is to return quotes and point at the passage each came from. It is not trusted to transcribe: every returned quote is matched character by character against the passage it cites, and a quote that does not appear there verbatim is discarded and logged rather than corrected. Speaker names come from the transcript's own turn structure, not from the model.
 
-**What a human does.** Nothing extracted is public until it is approved by hand. Approval is per quote, so one bad item cannot carry a good one with it, and rejection is recorded rather than deleted. Where an approved quote carries a figure, approving it publishes that figure as a disclosed metric, which is how the numbers on the rest of this site acquire a named speaker and a dated primary source.
+**What a human does.** Quotes are approved by hand, one at a time, so one bad item cannot carry a good one with it, and rejection is recorded rather than deleted. Where an approved quote carries a figure, approving it publishes that figure as a disclosed metric, which is how the numbers on the rest of this site acquire a named speaker and a dated primary source.
 
-**What this page cannot tell you.** Alphabet chooses what to say. A quarter of silence is a fact about Alphabet's disclosure, not about Waymo's business, and the two should not be confused. Figures given on a call are not audited segment reporting. Where a quarter's transcript was never published, the document is absent rather than assumed.`;
+**The one exception.** A company's own figure for paid rides or total trips is published without waiting for a person when two models from different developers, reading the passage separately, agree on the operator, the number, its unit and its period, and the quote verifies. City and fleet counts are never published this way.
+
+**What this page cannot tell you.** Companies choose what to say. A quarter of silence is a fact about a company's disclosure, not about the business, and the two should not be confused. Figures given on a call are not audited segment reporting. Where a quarter's transcript was never published, the document is absent rather than assumed.`;
 
 export default async function EarningsPage() {
-  const [events, intro, method] = await Promise.all([
+  const [events, introAll, intro, method] = await Promise.all([
     getEarningsTimeline(),
+    getSiteContent("earnings_intro_all"),
     getSiteContent("earnings_intro"),
     getSiteContent("earnings_methodology"),
   ]);
 
   const stats = summarizeCorpus(events);
+  // The Alphabet section (its introduction and the disclosure chart) was
+  // written about Alphabet's documents and is fed only those.
+  const alphabetEvents = events.filter((e) => e.companySlug === "alphabet");
+  const filerNames = [...new Set(events.map((e) => e.filerName))].sort();
 
   return (
     <>
       <section className="border-b border-border">
         <Container className="py-24 sm:py-32 max-w-3xl">
-          <Heading level={1}>What Alphabet says</Heading>
+          <Heading level={1}>What the companies say</Heading>
+          {/* TODO: user to replace with final copy */}
           <p className="mt-3 text-muted text-base">
-            The first-party record on Waymo, quote by quote, silence by silence.
+            The record on robotaxis in the companies&apos; own words, quote by quote, silence by silence.
           </p>
           <div className="mt-10">
-            <MarkdownBody content={intro?.markdown_body ?? INTRO_FALLBACK} />
+            <MarkdownBody content={introAll?.markdown_body ?? INTRO_ALL_FALLBACK} />
           </div>
+          {filerNames.length > 0 && (
+            <p className="mt-6 text-sm text-muted">Documents from: {filerNames.join(", ")}.</p>
+          )}
         </Container>
       </section>
 
@@ -65,7 +86,7 @@ export default async function EarningsPage() {
         <Container className="py-10">
           {stats.documents === 0 ? (
             <p className="font-serif text-[1.75rem] leading-tight text-foreground max-w-2xl">
-              No Alphabet documents have been ingested yet. The timeline appears once the
+              No documents have been ingested yet. The timeline appears once the
               filing and transcript scrapers have run.
             </p>
           ) : (
@@ -95,18 +116,23 @@ export default async function EarningsPage() {
               {stats.awaitingReview}{" "}
               {stats.awaitingReview === 1 ? "document has" : "documents have"} been ingested but not
               yet reviewed, and {stats.awaitingReview === 1 ? "is" : "are"} listed below without
-              quotes. Nothing is published from a document until it has been checked by hand.
+              quotes.
             </p>
           )}
         </Container>
       </section>
 
-      <section id="posture" className="border-b border-border scroll-mt-20">
-        <Container className="py-20 sm:py-24">
-          <Heading level={2}>How the talking changed</Heading>
-          <DisclosurePosture events={events} />
-        </Container>
-      </section>
+      {alphabetEvents.length > 0 && (
+        <section id="posture" className="border-b border-border scroll-mt-20">
+          <Container className="py-20 sm:py-24">
+            <Heading level={2}>Alphabet on Waymo: how the talking changed</Heading>
+            <div className="mt-6 max-w-3xl">
+              <MarkdownBody content={intro?.markdown_body ?? INTRO_FALLBACK} />
+            </div>
+            <DisclosurePosture events={alphabetEvents} />
+          </Container>
+        </section>
+      )}
 
       <section id="timeline" className="border-b border-border scroll-mt-20">
         <Container className="py-20 sm:py-24">

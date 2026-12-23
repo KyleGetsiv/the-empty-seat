@@ -1287,3 +1287,20 @@ cities and fleet counts always to the inbox.
   its mentions, and a copy of a figure the owner had rejected could have
   published itself. The gate now reads past rejections first and refuses a
   figure that matches one; if they cannot be read, nothing publishes.
+
+## The earnings page for five filers, and dated 8-K permalinks (2026-12-23, Claude build)
+
+A consequence of loading four more filers (lane 3 part B). No separate plan
+file: the plan's part A2 already required titles and headings to name the
+actual companies, and this finishes that for the index page.
+
+- The page heading and introduction are general; the original Alphabet
+  introduction and the disclosure chart became a section fed Alphabet's
+  events only, so nothing the owner wrote is lost and no chart mixes
+  filers.
+- Every 8-K permalink now carries its date, not only the colliding ones,
+  so a link never changes when a second filing arrives in the quarter.
+- The methodology fallback no longer says nothing is public until approved
+  by hand, which stopped being true the same day.
+- Not seen rendered: Vercel's daily deploy limit was reached, and the page
+  needs the database. Checked by typecheck, lint and tests only.

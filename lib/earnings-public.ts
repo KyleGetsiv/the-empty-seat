@@ -55,6 +55,7 @@ function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): Publi
   const companySlug = filer?.slug ?? "unknown";
   const fiscalPeriod = row.fiscal_period as string;
   const eventType = row.event_type as string;
+  const eventDate = row.event_date as string;
   const processingStatus = row.processing_status as string;
   const extractionChunks = (row.extraction_chunks as number | null) ?? null;
 
@@ -63,7 +64,7 @@ function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): Publi
     companySlug,
     fiscalPeriod,
     eventType,
-    slug: eventSlug({ companySlug, fiscalPeriod, eventType }),
+    slug: eventSlug({ companySlug, fiscalPeriod, eventType, eventDate }),
     filerName: filer?.display_name ?? "Unknown filer",
     subjectName: eventSubjectName(row),
     subjects: subjectsOf(mentions, eventSubjectName(row)),
@@ -137,7 +138,7 @@ export const getEarningsEventIndex = cache(async (): Promise<EventIndexEntry[]> 
   const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("earnings_events")
-    .select("id, fiscal_period, event_type, filer:companies!earnings_events_company_id_fkey(slug)")
+    .select("id, fiscal_period, event_type, event_date, filer:companies!earnings_events_company_id_fkey(slug)")
     .order("event_date", { ascending: false });
 
   if (error) {
@@ -152,6 +153,7 @@ export const getEarningsEventIndex = cache(async (): Promise<EventIndexEntry[]> 
       companySlug: filer?.slug ?? "unknown",
       fiscalPeriod: r.fiscal_period as string,
       eventType: r.event_type as string,
+      eventDate: r.event_date as string,
     };
     return { id: r.id as string, slug: eventSlug(entry), ...entry };
   });
