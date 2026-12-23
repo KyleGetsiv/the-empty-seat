@@ -267,6 +267,15 @@ export interface RunTally {
   dropped: { what: string; why: string }[];
 }
 
+// Has the owner already decided this exact figure? A proposal that was
+// approved or rejected with the same value is a decision; a later run must
+// not put it back in the inbox. An approved figure the owner then deleted
+// reads the same way: decided, not missing. A different value for the same
+// company, measure and date is a new reading and is proposed.
+export function alreadyDecided(decidedValues: readonly number[], value: number): boolean {
+  return decidedValues.includes(value);
+}
+
 // A run that proposes nothing and finds nothing already there did no work.
 // That must be a failure, not a quiet success (AGENTS.md: a job that can
 // succeed while fetching nothing).

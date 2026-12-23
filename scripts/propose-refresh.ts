@@ -22,7 +22,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
-import { againstPublished, agentToken, buildProposal, figureKey, describePage, fetchPageOnce, isRedirect, MAX_REDIRECTS, nextHop, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
+import {
+  alreadyDecided, againstPublished, agentToken, buildProposal, figureKey, describePage, fetchPageOnce, isRedirect, MAX_REDIRECTS, nextHop, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -140,6 +141,8 @@ async function main() {
   // with their values: a rerun is skipped, a disagreement is not.
   const published = new Map<string, PublishedFigure>();
   const waiting = new Map<string, number[]>();
+  // Figures the owner has already approved or rejected, same keying.
+  const decided = new Map<string, number[]>();
   if (client) {
     const programs = await client.from("operator_programs").select("slug, lead_company_id");
     if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
@@ -156,6 +159,14 @@ async function main() {
       if (!p?.metric || !p.as_of) continue;
       const key = figureKey(r.company_id, p.metric, p.as_of);
       waiting.set(key, [...(waiting.get(key) ?? []), Number(p.value)]);
+    }
+    const settled = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").in("status", ["approved", "rejected"]);
+    if (settled.error || !settled.data) throw new Error(`proposed_changes (decided) read failed: ${settled.error?.message ?? "no data"}`);
+    for (const r of settled.data) {
+      const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
+      if (!p?.metric || !p.as_of) continue;
+      const key = figureKey(r.company_id, p.metric, p.as_of);
+      decided.set(key, [...(decided.get(key) ?? []), Number(p.value)]);
     }
   }
 
@@ -181,6 +192,10 @@ async function main() {
     const standing = againstPublished(c, live);
     if (standing === "same") {
       tally.alreadyThere.push(what);
+      continue;
+    }
+    if (alreadyDecided(decided.get(key) ?? [], c.value)) {
+      tally.alreadyThere.push(`${what} (already decided in the inbox)`);
       continue;
     }
     const waitingValues = waiting.get(key) ?? [];
