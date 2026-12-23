@@ -22,7 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
-import { againstPublished, agentToken, buildProposal, figureKey, describePage, isRedirect, MAX_REDIRECTS, nextHop, shouldRetry, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, figureKey, describePage, fetchPageOnce, isRedirect, MAX_REDIRECTS, nextHop, quoteInPage, robotsAllows, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
 try {
   const envFile = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -58,7 +58,7 @@ async function politeFetch(url: string, userAgent: string): Promise<Response> {
 }
 
 const RETRY_WAIT_MS = 10_000;
-const pages = new Map<string, { html: string } | { refused: string; status?: number }>();
+const pages = new Map<string, PageResult>();
 const robotsCache = new Map<string, string | null>();
 
 // null means "could not be read": treated as not allowed. A 404 means the
@@ -88,7 +88,7 @@ async function robotsFor(origin: string, userAgent: string): Promise<string | nu
 // Fetches a page, following redirects one hop at a time. Before every
 // request, including each redirect destination, the destination's
 // robots.txt is checked and its host's two-second wait applies.
-async function fetchAllowed(start: string, userAgent: string): Promise<{ html: string } | { refused: string; status?: number }> {
+async function fetchAllowed(start: string, userAgent: string): Promise<PageResult> {
   let at = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = new URL(at);
@@ -211,17 +211,17 @@ async function main() {
     }
     let html: string;
     try {
-      // One page can back several candidates: fetch it once per run.
-      let page = pages.get(c.url) ?? (await fetchAllowed(c.url, userAgent));
-      if ("refused" in page && page.status !== undefined && shouldRetry(page.status)) {
-        // The first dry run saw a site answer 403 and then 200 to the same
-        // request moments later. One more try, after a longer wait, and no
-        // more: a second refusal is the answer.
-        console.log(`[propose] ${new URL(c.url).host} answered HTTP ${page.status}; trying once more in ${RETRY_WAIT_MS / 1000}s`);
-        await sleep(RETRY_WAIT_MS);
-        page = await fetchAllowed(c.url, userAgent);
-      }
-      pages.set(c.url, page);
+      // One page can back several candidates: at most two requests per
+      // page per run (lib/refresh/propose.ts, fetchPageOnce).
+      const page = await fetchPageOnce(
+        c.url,
+        pages,
+        (u) => fetchAllowed(u, userAgent),
+        async () => {
+          console.log(`[propose] ${new URL(c.url).host} refused or was busy; trying once more in ${RETRY_WAIT_MS / 1000}s`);
+          await sleep(RETRY_WAIT_MS);
+        },
+      );
       if ("refused" in page) {
         drop(page.refused);
         continue;

@@ -120,6 +120,30 @@ export function shouldRetry(status: number): boolean {
   return status === 403 || status === 429 || (status >= 500 && status <= 599);
 }
 
+export type PageResult = { html: string } | { refused: string; status?: number };
+
+// At most two requests per page per run, however many candidates cite it.
+// A page is fetched on first need; a busy or refusing answer earns one
+// more try after `wait()`; the final outcome, good or bad, is cached and
+// every later candidate gets it without another request. fetchPage and
+// wait are passed in so this can be tested without a network.
+export async function fetchPageOnce(
+  url: string,
+  cache: Map<string, PageResult>,
+  fetchPage: (url: string) => Promise<PageResult>,
+  wait: () => Promise<void>,
+): Promise<PageResult> {
+  const cached = cache.get(url);
+  if (cached) return cached;
+  let page = await fetchPage(url);
+  if ("refused" in page && page.status !== undefined && shouldRetry(page.status)) {
+    await wait();
+    page = await fetchPage(url);
+  }
+  cache.set(url, page);
+  return page;
+}
+
 // What a fetched page is, in a few words, for the report: its title and
 // how much text it holds. A 200 that is really a block page shows here.
 export function describePage(html: string): string {

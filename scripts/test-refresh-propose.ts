@@ -6,7 +6,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { againstPublished, agentToken, buildProposal, describePage, isRedirect, nextHop, shouldRetry, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+import { againstPublished, agentToken, buildProposal, describePage, fetchPageOnce, isRedirect, nextHop, shouldRetry, type PageResult, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -119,10 +119,58 @@ test("only a busy or refusing status earns one more try", () => {
   for (const s of [200, 301, 404, 410, 451]) assert.equal(shouldRetry(s), false, String(s));
 });
 
-test("the script retries a page at most once and fetches a shared page once", () => {
-  assert.equal((script.match(/await fetchAllowed\(c\.url, userAgent\)/g) ?? []).length, 2, "first try and exactly one retry");
-  assert.ok(script.includes("pages.get(c.url)"));
-  assert.ok(!/while\s*\(/.test(script.slice(script.indexOf("for (const c of candidates)"))), "no retry loop");
+// Codex review, pull request 25: behaviour, not source text.
+async function runFetches(answers: PageResult[], candidatesSharingThePage: number) {
+  const cache = new Map<string, PageResult>();
+  let requests = 0;
+  let waits = 0;
+  const results: PageResult[] = [];
+  for (let i = 0; i < candidatesSharingThePage; i++) {
+    results.push(
+      await fetchPageOnce(
+        "https://example.com/p",
+        cache,
+        async () => answers[Math.min(requests++, answers.length - 1)],
+        async () => { waits++; },
+      ),
+    );
+  }
+  return { requests, waits, results };
+}
+
+const tests2: Promise<void>[] = [];
+function testAsync(name: string, fn: () => Promise<void>) {
+  tests2.push(
+    fn().then(
+      () => console.log(`ok    ${name}`),
+      (err) => { failures++; console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`); },
+    ),
+  );
+}
+
+testAsync("a page that keeps refusing is requested twice in a run, however many candidates share it", async () => {
+  const r = await runFetches([{ refused: "HTTP 403", status: 403 }], 3);
+  assert.equal(r.requests, 2);
+  assert.equal(r.waits, 1);
+  assert.ok(r.results.every((p) => "refused" in p));
+});
+
+testAsync("a page that refuses once and then answers is requested twice, and every candidate gets the page", async () => {
+  const r = await runFetches([{ refused: "HTTP 403", status: 403 }, { html: "<p>ok</p>" }], 3);
+  assert.equal(r.requests, 2);
+  assert.equal(r.waits, 1);
+  assert.ok(r.results.every((p) => "html" in p));
+});
+
+testAsync("a page that answers is requested once for any number of candidates", async () => {
+  const r = await runFetches([{ html: "<p>ok</p>" }], 4);
+  assert.equal(r.requests, 1);
+  assert.equal(r.waits, 0);
+});
+
+testAsync("a final refusal (404, robots, no status) is never retried", async () => {
+  assert.equal((await runFetches([{ refused: "HTTP 404", status: 404 }], 2)).requests, 1);
+  assert.equal((await runFetches([{ refused: "robots.txt does not allow" }], 2)).requests, 1);
 });
 
 test("a failed quote check reports what page was actually read", () => {
@@ -312,8 +360,10 @@ test("a dry run builds no database client", () => {
   assert.ok(/const client = dryRun\s*\?\s*null/.test(script));
 });
 
-if (failures > 0) {
-  console.error(`\n${failures} test(s) failed`);
-  process.exit(1);
-}
-console.log("\nall refresh proposer tests passed");
+Promise.all(tests2).then(() => {
+  if (failures > 0) {
+    console.error(`\n${failures} test(s) failed`);
+    process.exit(1);
+  }
+  console.log("\nall refresh proposer tests passed");
+});
