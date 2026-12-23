@@ -1049,3 +1049,27 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part A2.
   operator ("ABOUT TESLA") for a quote or a figure. A card travels without
   the page's tags, and its footer names every operator in the document, so
   a lifted quote was otherwise unattributed.
+
+## Lane 3 part A, first half: subjects in promotion, dedupe and the filter (2026-12-22, Claude build)
+
+Plan: `plans/lane-3-earnings-eight-companies.md`, part A. Backend lane,
+built by Claude because Codex cannot be started without the owner; Codex
+reviewed it. Split in two on purpose: this half changes nothing extraction
+does today, the second half (prompt and schema) cannot be judged without
+running a model on real documents.
+
+- Promotion: `contextForMention` gives each mention its own subject for
+  the candidate lookup and the published row, in single approve and bulk
+  approve. Before, one context built from the event's subject served every
+  mention, which would publish a Tesla figure under Waymo on a mixed call.
+- Deduplication keys include the mention's subject.
+- `lib/extraction/subjects.ts`: one list of operators and terms, and a
+  scope switch. Default scope uses the original pattern, held equal to
+  `RELEVANCE_PATTERN` by a test. `EXTRACTION_SCOPE=all` is not set anywhere.
+- The wider list leaves out the bare names of companies that are also
+  speakers ("Tesla" is in every passage of a Tesla call) and "self-driving"
+  (Tesla's driver-assistance product). Both are guesses about documents
+  this session could not read.
+- An end-to-end test drives `processEvent` with a fake model and database:
+  a call that never says Waymo sends nothing to the model today, and sends
+  its robotaxi passages with their neighbours under the wider scope.

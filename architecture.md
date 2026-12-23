@@ -732,9 +732,16 @@ cascade to a child dynamic route (4.6a).
   card and search use the event's real subjects; on a document about more
   than one operator every mention is tagged. With today's data (all
   mentions about Waymo) nothing visible changes.
-- OPEN (lane 3 A): extraction still looks only for Waymo and Other Bets
-  and writes no subject on a mention. Part A2 being live is the condition
-  for turning the wider extraction on.
+- OPEN (lane 3 A, first half merged 2026-12-22): figures are promoted
+  under each mention's own subject and deduplicated by subject, and the
+  passage filter has a wider scope (`EXTRACTION_SCOPE=all`,
+  `lib/extraction/subjects.ts`) that is OFF: unset, extraction is today's,
+  character for character. Not done: the prompt and schema still ask only
+  about Waymo and write no subject on a mention, so turning the scope on
+  now would send robotaxi passages to a prompt that ignores them. The
+  second half (prompt, schema, version bump, persisting the subject, the
+  company seed script) needs real non-Alphabet documents to tune against.
+  The wider filter's word list is untested on real documents.
 - OPEN (lane 6): the December 2026 refresh is waiting in the review inbox.
   The proposer ran for real on 2026-12-22 (run 51223351760): 11 of 11
   candidates verified word for word and written as pending proposals. A

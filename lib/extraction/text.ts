@@ -145,10 +145,13 @@ export function passagesFromTurns(turns: SpeakerTurn[]): Passage[] {
 // Keeps passages that match RELEVANCE_PATTERN plus `context` neighbours on
 // each side, so a pronoun ("it grew 5x") in the following sentence still
 // resolves. Neighbours are included once even when windows overlap.
-export function selectRelevantPassages(passages: Passage[], context = 1): Passage[] {
+// `pattern` defaults to today's filter. Only which passages are kept
+// depends on it: ids and numbering come from the passage derivation above
+// and are never touched here.
+export function selectRelevantPassages(passages: Passage[], context = 1, pattern: RegExp = RELEVANCE_PATTERN): Passage[] {
   const keep = new Set<number>();
   passages.forEach((p, i) => {
-    if (!RELEVANCE_PATTERN.test(p.text)) return;
+    if (!pattern.test(p.text)) return;
     for (let j = Math.max(0, i - context); j <= Math.min(passages.length - 1, i + context); j++) keep.add(j);
   });
   return passages.filter((_, i) => keep.has(i));

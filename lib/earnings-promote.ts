@@ -27,6 +27,17 @@ export interface PromotionContext {
   sourceId: string | null;
 }
 
+// The context for promoting ONE mention. A document can discuss several
+// operators, so the company a figure is published under is the mention's
+// own subject when it has one, and the event's only as the fallback for
+// mentions that predate per-mention subjects. Using the event's subject for
+// every mention would publish a Tesla figure under Waymo (Codex review,
+// pull request 14).
+export function contextForMention(ctx: PromotionContext | null, mentionSubjectId: string | null | undefined): PromotionContext | null {
+  if (!ctx) return null;
+  return mentionSubjectId ? { ...ctx, subjectId: mentionSubjectId } : ctx;
+}
+
 // A disclosed_metrics row as far as promotion cares about it.
 //
 // `metric` is carried (4.12) so decidePromotion can verify for itself that a
