@@ -18,7 +18,7 @@ import {
   WideMentionSchema,
 } from "@/lib/extraction/schema";
 import { SUBJECTS } from "@/lib/extraction/subjects";
-import { filerMatches, padCik, resultsFilings } from "@/lib/extraction/eval";
+import { filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
 let failures = 0;
@@ -305,6 +305,22 @@ test("a CIK whose EDGAR name is another company is refused", () => {
   assert.equal(padCik("1318605"), "0001318605");
   assert.equal(padCik("13186x5"), null);
   assert.equal(padCik(""), null);
+});
+
+test("a 6-K exhibit is read only if it says it is a results release", () => {
+  for (const t of [
+    "Baidu Announces Third Quarter 2026 Results BEIJING, November 18, 2026",
+    "Pony AI Inc. Reports Third Quarter 2026 Unaudited Financial Results",
+    "WeRide Announces Unaudited Financial Results for the Third Quarter of 2026",
+    "Company Reports Fourth Quarter and Full Year 2025 Financial Results",
+  ]) assert.ok(looksLikeResultsRelease(t), t);
+  for (const t of [
+    "Pony.ai Launches Fully Driverless Commercial Robotaxi Service in Shenzhen",
+    "WeRide and Uber Expand Partnership to 15 More Cities",
+    "Notice of Annual General Meeting of Shareholders",
+    "Baidu Announces Change of Director",
+  ]) assert.ok(!looksLikeResultsRelease(t), t);
+  assert.ok(!looksLikeResultsRelease("x".repeat(3100) + " Third Quarter 2026 Results"), "only the opening counts");
 });
 
 queue.then(() => {

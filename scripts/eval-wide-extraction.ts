@@ -8,7 +8,7 @@
 // Run from the "Evaluate wide extraction" workflow.
 
 import { extractChunk, makeAnthropicCaller } from "@/lib/extraction/extract";
-import { EVAL_FORMS, filerMatches, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
+import { EVAL_FORMS, filerMatches, looksLikeResultsRelease, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
 import { EXTRACTION_MODEL, PRICE_USD_PER_MTOK_IN, PRICE_USD_PER_MTOK_OUT } from "@/lib/extraction/schema";
 import { ALL_RELEVANCE_PATTERN } from "@/lib/extraction/subjects";
 import { chunkPassages, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
@@ -46,20 +46,28 @@ async function main() {
   const candidates = resultsFilings(sub.filings.recent, form);
   if (candidates.length === 0) throw new Error(`no ${form} results filing found for ${sub.name}`);
 
-  let picked: { url: string; filingDate: string } | null = null;
+  // Newest first, stopping at the first exhibit that is a results release.
+  let picked: { url: string; filingDate: string; html: string } | null = null;
   for (const f of candidates) {
     const idx = (await (await get(`${filingIndexUrl(cikInt, f.accessionNoDash)}index.json`)).json()) as { directory: { item: { name: string }[] } };
     const exhibit = pickPressReleaseExhibit(idx.directory.item.map((i) => i.name));
-    if (exhibit) {
-      picked = { url: filingDocUrl(cikInt, f.accessionNoDash, exhibit), filingDate: f.filingDate };
-      break;
+    if (!exhibit) {
+      console.log(`[eval] ${f.form} filed ${f.filingDate}: no press-release exhibit, trying the next`);
+      continue;
     }
-    console.log(`[eval] ${f.form} filed ${f.filingDate}: no press-release exhibit, trying the next`);
+    const url = filingDocUrl(cikInt, f.accessionNoDash, exhibit);
+    const doc = await (await get(url)).text();
+    // An 8-K under item 2.02 is a results release. A 6-K has to say so.
+    if (form === "6-K" && !looksLikeResultsRelease(passagesFromHtml(doc).map((p) => p.text).join(" "))) {
+      console.log(`[eval] 6-K filed ${f.filingDate}: exhibit is not a results release, trying the next`);
+      continue;
+    }
+    picked = { url, filingDate: f.filingDate, html: doc };
+    break;
   }
-  if (!picked) throw new Error(`none of the ${candidates.length} most recent ${form} filings has a press-release exhibit`);
+  if (!picked) throw new Error(`none of the ${candidates.length} most recent ${form} filings has a results press release`);
 
-  const html = await (await get(picked.url)).text();
-  const passages = passagesFromHtml(html);
+  const passages = passagesFromHtml(picked.html);
   if (passages.length === 0) throw new Error(`document parsed to zero passages: ${picked.url}`);
   const relevant = selectRelevantPassages(passages, 1, ALL_RELEVANCE_PATTERN);
   const chunks = chunkPassages(relevant);
