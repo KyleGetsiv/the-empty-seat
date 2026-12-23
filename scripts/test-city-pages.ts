@@ -19,10 +19,13 @@ function test(name: string, fn: () => void) {
 }
 
 const co = (slug: string, name: string) => ({ slug, display_name: name });
+const SRC = { url: "https://example.com/s", publisher: "Example", title: "t" };
+// Sourced and dated by default; `unsourced` rows override both to null.
 const row = (over: Partial<CityRow> & Pick<CityRow, "name" | "company">): CityRow => ({
   metro_area: null, country: "US", status: "public", launch_date: null, public_access_date: null, service_area_sq_mi: null,
-  status_as_of: null, program: null, status_source: null, ...over,
+  status_as_of: "2026-12-01", program: null, status_source: SRC, ...over,
 });
+const NO_SOURCE = { status_as_of: null, status_source: null };
 const WAYMO = co("waymo", "Waymo");
 const TESLA = co("tesla", "Tesla");
 const ZOOX = co("zoox", "Zoox");
@@ -94,17 +97,59 @@ test("the summary sentence is derived from the rows", () => {
   const by = (n: string) => pages.find((c) => c.name === n)!;
   assert.equal(citySummary(by("Austin")), "Two operators carry public riders in Austin. One more is at an earlier stage.");
   assert.equal(citySummary(by("Phoenix")), "One operator carries public riders in Phoenix.");
-  assert.equal(citySummary(by("Denver")), "No operator on record carries public riders in Denver yet. One operator is at an earlier stage.");
-  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0 }), "No operator is on record in Nowhere.");
+  assert.equal(citySummary(by("Denver")), "No sourced status shows an operator carrying public riders in Denver yet. One operator is at an earlier stage.");
+  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0, unsourced: 0 }), "No operator is on record in Nowhere.");
+});
+
+test("only sourced, dated statuses are counted; the rest are listed and said separately", () => {
+  const rows = [
+    row({ name: "Austin", company: WAYMO, status: "public" }),
+    row({ name: "Austin", company: TESLA, program: prog("tesla-robotaxi", "Tesla Robotaxi"), status: "public", ...NO_SOURCE }),
+    row({ name: "Austin", company: ZOOX, program: prog("zoox", "Zoox"), status: "employee", ...NO_SOURCE }),
+  ];
+  const austin = buildCityPages(rows)[0];
+  assert.equal(austin.operators.length, 3, "all three are listed");
+  assert.equal(austin.carrying, 1, "only the sourced one is counted");
+  assert.equal(austin.unsourced, 2);
+  assert.equal(citySummary(austin), "One operator carries public riders in Austin. The site's own record lists a further two operators here without a source.");
+  // A source with no date does not count either.
+  const undated = buildCityPages([row({ name: "Austin", company: WAYMO, status: "public", status_as_of: null })])[0];
+  assert.equal(undated.carrying, 0);
+  assert.equal(undated.unsourced, 1);
+  assert.equal(undated.operators[0].source, null);
+});
+
+test("a city with nothing sourced gives no count, and does not read as no service", () => {
+  const page = buildCityPages([
+    row({ name: "Phoenix", company: WAYMO, status: "public", ...NO_SOURCE }),
+    row({ name: "Phoenix", company: TESLA, status: "waitlist", ...NO_SOURCE }),
+  ])[0];
+  assert.equal(page.carrying, 0);
+  assert.equal(citySummary(page), "No status in Phoenix has a source on file yet, so no count is given. The site's own record lists two operators here without a source.");
+});
+
+test("an unsourced city never outranks a sourced one", () => {
+  const pages = buildCityPages([
+    row({ name: "Aaa", company: WAYMO, status: "public", ...NO_SOURCE }),
+    row({ name: "Aaa", company: TESLA, status: "public", ...NO_SOURCE }),
+    row({ name: "Zzz", company: WAYMO, status: "public" }),
+  ]);
+  assert.deepEqual(rankCities(pages).map((c) => c.name), ["Zzz", "Aaa"]);
 });
 
 test("a status with no source says so; a sourced one names its publisher and date", () => {
-  const pages = buildCityPages(ROWS);
+  const pages = buildCityPages([...ROWS, row({ name: "Tucson", company: WAYMO, ...NO_SOURCE })]);
   const vegas = pages.find((c) => c.name === "Las Vegas")!.operators[0];
   assert.equal(sourceLine(vegas), "Zoox, as of 2025-09-10");
   assert.equal(vegas.source?.url, "https://zoox.com/x");
-  assert.equal(sourceLine(pages.find((c) => c.name === "Phoenix")!.operators[0]), "source not on file");
-  assert.equal(sourceLine({ source: { url: "u", publisher: "Waymo", asOf: null } }), "Waymo, undated");
+  assert.equal(sourceLine(pages.find((c) => c.name === "Tucson")!.operators[0]), "source not on file");
+});
+
+test("service area is not shown: it has no source of its own", () => {
+  const views = readFileSync("components/cities/CityViews.tsx", "utf8");
+  assert.ok(!/service[ _]area/i.test(views));
+  const page = buildCityPages([row({ name: "Austin", company: WAYMO, service_area_sq_mi: 90 })])[0];
+  assert.ok(!("service_area_sq_mi" in page.operators[0]));
 });
 
 test("the note about unsourced statuses says what it means", () => {
@@ -122,7 +167,6 @@ test("a failed read is an error, a slug outside the top five is a 404, and the v
   assert.ok(page.includes("splitTopCities(await getCityPages()).top.find((c) => c.slug === slug)"));
   assert.ok(page.includes("if (!page) notFound();"));
   const views = readFileSync("components/cities/CityViews.tsx", "utf8");
-  assert.ok(views.includes('"not on record"'));
   assert.ok(!views.includes("\u2014"));
   assert.ok(readFileSync("components/sections/PageShell.tsx", "utf8").includes('{ label: "Cities", href: "/cities" }'));
   assert.ok(readFileSync("lib/revalidate-figures.ts", "utf8").includes('revalidatePath("/cities/[slug]", "page")'));

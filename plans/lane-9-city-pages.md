@@ -9,7 +9,7 @@ A reader can see, for the cities where the most robotaxi operators run, who is t
 ## What the owner should see
 
 - `/cities`: every city on file, ranked by how many operators carry public riders there. The top five link to their own pages. The rest are listed without pages.
-- `/cities/<city>`: one table. A row per operator: its status there (open to the public, waitlist, employees only, announced, paused), its dates, its service area where on file, and the source for the status with its date, or "source not on file".
+- `/cities/<city>`: one table. A row per operator: its status there (open to the public, waitlist, employees only, announced, paused), its dates, and the source for the status with its date, or "source not on file".
 - "Cities" in the navigation.
 
 ## Data
@@ -18,9 +18,11 @@ No table changes. Reads `cities` with its company, its program, and the status s
 
 ## Rules
 
-- Which five: derived on every build from the data, never a hardcoded list. Rank: operators carrying public riders (status public or waitlist), then operators present at any stage, then name.
+- Which five: derived on every build from the data, never a hardcoded list. Rank: operators carrying public riders on a sourced, dated status (public or waitlist), then operators on record at any stage, then name.
+- Counts are published only from statuses with a source and a date (amended after review, 2026-12-23). An operator the site has on record without a source is listed and marked, said separately in the summary as the site's own record, and never added into a count. "None sourced yet" must never read as "no service".
+- Service area is not shown: `cities.service_area_sq_mi` has no source or date of its own.
 - A city is grouped by its metro area where one is recorded, otherwise by its name, within a country.
-- Nothing is invented. A missing date reads "date not on record"; a missing source reads "source not on file"; a missing service area is left out.
+- Nothing is invented. A missing date reads "date not on record"; a missing source reads "source not on file".
 - A status with no source is shown and is visibly marked as unsourced. It is not counted into any published figure (lane 8).
 - No live maps, wait times or fares (AGENTS.md).
 

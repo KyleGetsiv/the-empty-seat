@@ -19,8 +19,9 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
       <Heading level={1}>Where robotaxis run</Heading>
       {/* TODO: user to replace with final copy */}
       <p className="mt-4 max-w-2xl text-base text-muted">
-        Cities ranked by how many operators carry public riders there. The record is fuller for some operators than
-        others, so a city can show fewer operators than are really present.
+        Cities ranked by how many operators carry public riders there, counting only statuses with a source on file.
+        The record is fuller for some operators than others, and most statuses are not sourced yet, so a city can show
+        fewer operators than are really present.
       </p>
       {all.length === 0 ? (
         <p className="mt-10 font-serif text-2xl text-foreground">No cities are on record yet.</p>
@@ -49,7 +50,7 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
                   <li key={c.slug} className="flex items-baseline justify-between gap-4">
                     <span className="text-foreground">{c.name}</span>
                     <span className="text-xs text-muted">
-                      {c.carrying} carrying riders, {c.operators.length} on record
+                      {c.operators.length} on record, {c.operators.length - c.unsourced} sourced
                     </span>
                   </li>
                 ))}
@@ -63,7 +64,7 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
 }
 
 export function CityPageView({ page }: { page: CityPage }) {
-  const unsourced = page.operators.filter((o) => !o.source).length;
+  const unsourced = page.unsourced;
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
@@ -80,7 +81,6 @@ export function CityPageView({ page }: { page: CityPage }) {
               <th scope="col" className="py-3 pr-6 font-normal">Operator</th>
               <th scope="col" className="py-3 pr-6 font-normal">Status</th>
               <th scope="col" className="py-3 pr-6 font-normal">Dates</th>
-              <th scope="col" className="py-3 pr-6 font-normal">Service area</th>
               <th scope="col" className="py-3 font-normal">Source for the status</th>
             </tr>
           </thead>
@@ -108,9 +108,6 @@ export function CityPageView({ page }: { page: CityPage }) {
                 </td>
                 <td className="py-4 pr-6 text-muted">
                   {cityDateLine({ name: page.name, country: page.country, status: o.status, launch_date: o.launch_date, public_access_date: o.public_access_date })}
-                </td>
-                <td className="py-4 pr-6 tabular-nums text-muted">
-                  {o.service_area_sq_mi != null ? `${o.service_area_sq_mi.toLocaleString("en-US")} sq mi` : "not on record"}
                 </td>
                 <td className="py-4 text-muted">
                   {o.source ? (

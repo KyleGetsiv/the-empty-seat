@@ -816,10 +816,14 @@ cascade to a child dynamic route (4.6a).
   `splitTopCities`) have a page at `/cities/[slug]`, any other slug is a
   404. `lib/city-pages.ts`, `components/cities/CityViews.tsx`. "Cities" is
   in the navigation. Admin edits to cities refresh both.
-- OPEN (lane 9): city pages are only as complete as the `cities` table,
-  which is thorough for Waymo and thin for the others, and almost no
-  status has a source yet. Metro grouping relies on `metro_area` being
-  entered consistently across operators.
+- OPEN (lane 9): city pages count an operator as carrying riders only
+  when its status has a source and a date. Almost none has yet, so until
+  the owner sources statuses in the admin most pages say "no count is
+  given" and list operators as the site's own unsourced record. The
+  `cities` table is also thorough for Waymo and thin for the others, and
+  metro grouping relies on `metro_area` being entered consistently.
+  `service_area_sq_mi` is not shown anywhere on these pages: it has no
+  source or date of its own.
 - OPEN (owner): Robotaxi Tracker service areas are NOT shown. On
   2026-12-23 its terms, methodology and machine-readable index were read
   and none states a license or offers boundary files. The CC BY 4.0 line

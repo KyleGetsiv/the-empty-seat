@@ -1343,3 +1343,10 @@ Plan: `plans/lane-9-city-pages.md`.
   no license statement and no boundary files, only a request for credit
   and a link. Showing its maps on the strength of an unconfirmed license
   would be the wrong call; it needs a word from its owner.
+- Two review findings, both fixed before merge. Counts were being made
+  from statuses with no source, which is most of them today: a count is
+  now made only from sourced, dated statuses, an unsourced operator is
+  listed and said separately as the site's own record, and a city with
+  nothing sourced says no count is given, so it cannot read as "no
+  service". And the service-area column showed a figure with no source of
+  its own: removed.

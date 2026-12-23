@@ -36,8 +36,8 @@ export interface CityOperator {
   statusExplain: string | null;
   launch_date: string | null;
   public_access_date: string | null;
-  service_area_sq_mi: number | null;
-  source: { url: string; publisher: string; asOf: string | null } | null;
+  // A source counts only with a date: both, or the status is unsourced.
+  source: { url: string; publisher: string; asOf: string } | null;
 }
 
 export interface CityPage {
@@ -45,8 +45,12 @@ export interface CityPage {
   name: string;
   country: string;
   operators: CityOperator[];
-  // Operators carrying public riders here.
+  // Operators carrying public riders here, counting only statuses that
+  // have a source and a date. This is the only count the pages publish.
   carrying: number;
+  // Operators the site's own record lists here whose status has no source
+  // or no date. Shown, marked, and never added into `carrying`.
+  unsourced: number;
 }
 
 function slugify(value: string): string {
@@ -116,22 +120,28 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
         statusExplain: CITY_STATUS_LABEL[r.status]?.explain ?? null,
         launch_date: r.launch_date,
         public_access_date: r.public_access_date,
-        service_area_sq_mi: r.service_area_sq_mi,
-        // A source counts only with the row it belongs to.
-        source: r.status_source ? { url: r.status_source.url, publisher: r.status_source.publisher, asOf: r.status_as_of } : null,
+        // Service area is not carried: the table has a figure for some
+        // cities but no source or date for it, so it is not shown (Codex
+        // review, pull request 48).
+        source:
+          r.status_source && r.status_as_of
+            ? { url: r.status_source.url, publisher: r.status_source.publisher, asOf: r.status_as_of }
+            : null,
       }));
     return {
       slug: citySlug(g.name, g.country),
       name: g.name,
       country: g.country,
       operators,
-      carrying: operators.filter((o) => CARRYING.has(o.status)).length,
+      carrying: operators.filter((o) => o.source && CARRYING.has(o.status)).length,
+      unsourced: operators.filter((o) => !o.source).length,
     };
   });
 }
 
-// Most operators carrying public riders first, then most operators at any
-// stage, then by name so the order never depends on how rows came back.
+// Most operators carrying public riders on a sourced status first, then
+// most operators on record at any stage, then by name so the order never
+// depends on how rows came back.
 export function rankCities(pages: readonly CityPage[]): CityPage[] {
   return [...pages].sort(
     (a, b) => b.carrying - a.carrying || b.operators.length - a.operators.length || a.name.localeCompare(b.name) || a.country.localeCompare(b.country),
@@ -146,20 +156,27 @@ export function splitTopCities(pages: readonly CityPage[], count = CITY_PAGE_COU
 const plural = (n: number, one: string, many: string) => `${n === 1 ? "One" : NUMBER_WORD[n] ?? String(n)} ${n === 1 ? one : many}`;
 const NUMBER_WORD: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine" };
 
-// One sentence, derived from the rows, never written by hand.
+// Derived from the rows, never written by hand. Only sourced, dated
+// statuses are counted as fact. What the site has on record without a
+// source is said separately and called that, so "none sourced yet" is never
+// read as "no service".
 export function citySummary(page: CityPage): string {
-  const others = page.operators.length - page.carrying;
   if (page.operators.length === 0) return `No operator is on record in ${page.name}.`;
-  if (page.carrying === 0) {
-    return `No operator on record carries public riders in ${page.name} yet. ${plural(others, "operator is", "operators are")} at an earlier stage.`;
+  const sourced = page.operators.length - page.unsourced;
+  const earlier = sourced - page.carrying;
+  let lead: string;
+  if (sourced === 0) lead = `No status in ${page.name} has a source on file yet, so no count is given.`;
+  else if (page.carrying === 0) lead = `No sourced status shows an operator carrying public riders in ${page.name} yet. ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
+  else {
+    lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
+    if (earlier > 0) lead += ` ${plural(earlier, "more is", "more are")} at an earlier stage.`;
   }
-  const lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
-  return others > 0 ? `${lead} ${plural(others, "more is", "more are")} at an earlier stage.` : lead;
+  if (page.unsourced === 0) return lead;
+  return `${lead} The site's own record lists ${page.unsourced === page.operators.length ? "" : "a further "}${plural(page.unsourced, "operator", "operators").toLowerCase()} here without a source.`;
 }
 
 export function sourceLine(op: Pick<CityOperator, "source">): string {
-  if (!op.source) return "source not on file";
-  return op.source.asOf ? `${op.source.publisher}, as of ${op.source.asOf}` : `${op.source.publisher}, undated`;
+  return op.source ? `${op.source.publisher}, as of ${op.source.asOf}` : "source not on file";
 }
 
 // How many of a page's statuses have no source. Caught by looking at a
