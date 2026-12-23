@@ -12,6 +12,9 @@ import {
   fiscalPeriodFor,
   eventTypeFor,
   pickPressReleaseExhibit,
+  EDGAR_FILERS,
+  laterDate,
+  waitBeforeRequest,
   filingDocUrl,
   type SubmissionsRecent,
 } from "@/lib/scrapers/sec-edgar";
@@ -87,6 +90,66 @@ test("pickPressReleaseExhibit falls back to a name that says what the exhibit is
   // The filing's own index pages and cover document are never the exhibit.
   assert.equal(pickPressReleaseExhibit(["0001-index.html", "R1.htm", "uber-20261104.htm"]), null);
   assert.equal(pickPressReleaseExhibit(["pressrelease.pdf", "earnings.htm"]), null);
+});
+
+test("selectFilings can be limited to some forms", () => {
+  const all = selectFilings(recent);
+  const only8k = selectFilings(recent, { forms: ["8-K"] });
+  assert.ok(all.some((f) => f.form !== "8-K"), "the fixture has other forms");
+  assert.ok(only8k.length > 0 && only8k.every((f) => f.form === "8-K"));
+  assert.deepEqual(selectFilings(recent, { forms: [] }), []);
+});
+
+test("the later of two dates, either of which may be absent", () => {
+  assert.equal(laterDate("2026-01-01", "2026-07-01"), "2026-07-01");
+  assert.equal(laterDate("2026-07-01", "2026-01-01"), "2026-07-01");
+  assert.equal(laterDate(undefined, "2026-01-01"), "2026-01-01");
+  assert.equal(laterDate("2026-01-01", undefined), "2026-01-01");
+  assert.equal(laterDate("", "2026-01-01"), "2026-01-01");
+  assert.equal(laterDate(undefined, undefined), undefined);
+});
+
+test("Alphabet is ingested as before; each new US speaker is results-only, floored and must have its exhibit", () => {
+  const alphabet = EDGAR_FILERS.find((f) => f.filerSlug === "alphabet")!;
+  assert.deepEqual(alphabet, { cik: "0001652044", cikInt: "1652044", filerSlug: "alphabet", subjectSlug: "waymo", label: "Alphabet" });
+  const added = EDGAR_FILERS.filter((f) => f.filerSlug !== "alphabet");
+  assert.deepEqual(added.map((f) => f.filerSlug).sort(), ["amazon", "lyft", "tesla", "uber"]);
+  for (const f of added) {
+    assert.deepEqual(f.forms, ["8-K"], f.label);
+    assert.ok(f.since && /^\d{4}-\d{2}-\d{2}$/.test(f.since), `${f.label} needs a floor date`);
+    assert.equal(f.requireExhibit, true, f.label);
+    assert.match(f.cik, /^\d{10}$/);
+    assert.equal(String(Number(f.cik)), f.cikInt);
+  }
+  assert.equal(new Set(EDGAR_FILERS.map((f) => f.cik)).size, EDGAR_FILERS.length);
+});
+
+test("the scraper checks EDGAR's name for the CIK, floors each filer, and refuses a results 8-K with no exhibit", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("lib/scrapers/sec-edgar.ts", "utf8");
+  assert.ok(src.includes("filerMatches(submissions.name ?? \"\", filer.label)"));
+  assert.ok(src.includes("since: laterDate(opts.since, filer.since), forms: filer.forms"));
+  assert.ok(src.includes("no press-release exhibit could be stored"));
+});
+
+test("requests to the SEC are spaced at least two seconds apart on every path", () => {
+  assert.equal(waitBeforeRequest(null, 1_000_000), 0, "the first request does not wait");
+  assert.equal(waitBeforeRequest(1_000_000, 1_000_000), 2000);
+  assert.equal(waitBeforeRequest(1_000_000, 1_000_500), 1500);
+  assert.equal(waitBeforeRequest(1_000_000, 1_002_000), 0);
+  assert.equal(waitBeforeRequest(1_000_000, 1_009_000), 0);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("lib/scrapers/sec-edgar.ts", "utf8");
+  // The spacing lives in the one function every request goes through, and
+  // nothing in the file calls fetch for the SEC any other way.
+  assert.equal((src.match(/\bfetch\(/g) ?? []).length, 1, "one fetch call, inside secFetch");
+  assert.ok(src.indexOf("waitBeforeRequest(lastSecRequestAt, Date.now())") < src.indexOf("return fetch(url"));
+});
+
+test("the hourly extraction runs the eight-company reading", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const wf = (require("fs") as typeof import("fs")).readFileSync(".github/workflows/extract-earnings.yml", "utf8");
+  assert.ok(/^\s+EXTRACTION_SCOPE: all$/m.test(wf));
 });
 
 if (failures > 0) { console.error(`\n${failures} test(s) failed`); process.exit(1); }

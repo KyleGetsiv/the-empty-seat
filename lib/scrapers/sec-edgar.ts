@@ -14,6 +14,7 @@
 // and an earnings_events row is created with a sources row pointing at
 // the SEC filing index. Dedupe key: accession_number (unique in the DB).
 
+import { filerMatches } from "@/lib/extraction/eval";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { notifySlack } from "@/lib/notify";
 
@@ -29,11 +30,40 @@ export interface EdgarFiler {
   filerSlug: string; // companies.slug of the filer
   subjectSlug: string; // companies.slug of the subject of mentions
   label: string;
+  // Which forms to ingest. Absent: every tracked form (Alphabet).
+  forms?: readonly string[];
+  // Never ingest a filing dated before this (YYYY-MM-DD). Without a floor,
+  // the first ordinary daily run for a new filer would ingest every results
+  // filing in EDGAR's recent list, years of them.
+  since?: string;
+  // True: a results 8-K whose press-release exhibit cannot be found is an
+  // error, not an event built from the cover page. A cover page says
+  // nothing, so the event would read as "said nothing about robotaxis".
+  requireExhibit?: boolean;
 }
+
+// The speakers of the eight-company earnings tracker that file with the SEC
+// as US companies (lane 3 part B). Results releases only, from the start of
+// 2026: the last four quarters at launch. `subjectSlug` is the event's
+// default subject; under the eight-company reading every mention names its
+// own. Baidu, Pony.ai and WeRide file 6-Ks, which the event_type check does
+// not allow yet (plan, part B); they are added with that migration.
+const US_SPEAKER = { forms: ["8-K"], since: "2026-01-01", requireExhibit: true } as const;
 
 export const EDGAR_FILERS: EdgarFiler[] = [
   { cik: "0001652044", cikInt: "1652044", filerSlug: "alphabet", subjectSlug: "waymo", label: "Alphabet" },
+  { cik: "0001318605", cikInt: "1318605", filerSlug: "tesla", subjectSlug: "tesla", label: "Tesla", ...US_SPEAKER },
+  { cik: "0001018724", cikInt: "1018724", filerSlug: "amazon", subjectSlug: "zoox", label: "Amazon", ...US_SPEAKER },
+  { cik: "0001543151", cikInt: "1543151", filerSlug: "uber", subjectSlug: "uber", label: "Uber", ...US_SPEAKER },
+  { cik: "0001759509", cikInt: "1759509", filerSlug: "lyft", subjectSlug: "lyft", label: "Lyft", ...US_SPEAKER },
 ];
+
+// The later of two optional YYYY-MM-DD dates.
+export function laterDate(a?: string, b?: string): string | undefined {
+  if (!a) return b || undefined;
+  if (!b) return a;
+  return a > b ? a : b;
+}
 
 export const TRACKED_FORMS = new Set(["10-K", "10-Q", "8-K"]);
 
@@ -63,11 +93,12 @@ export interface FilingRef {
 }
 
 // Selects filings worth ingesting from the submissions "recent" block.
-export function selectFilings(recent: SubmissionsRecent, opts: { since?: string } = {}): FilingRef[] {
+export function selectFilings(recent: SubmissionsRecent, opts: { since?: string; forms?: readonly string[] } = {}): FilingRef[] {
   const out: FilingRef[] = [];
   for (let i = 0; i < recent.form.length; i++) {
     const form = recent.form[i];
     if (!TRACKED_FORMS.has(form)) continue;
+    if (opts.forms && !opts.forms.includes(form)) continue;
     const filingDate = recent.filingDate[i];
     if (opts.since && filingDate < opts.since) continue;
     const items = (recent.items[i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -155,7 +186,22 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// How long to wait before the next request so that requests to the SEC are
+// at least `minGapMs` apart. Pure, so the rule is tested.
+export function waitBeforeRequest(lastRequestAt: number | null, now: number, minGapMs = REQUEST_DELAY_MS): number {
+  if (lastRequestAt === null) return 0;
+  return Math.max(0, lastRequestAt + minGapMs - now);
+}
+
+// Every request to the SEC goes through here, so the two-second spacing
+// holds on every path, including a daily run where every filing is already
+// known and one filer's index is fetched straight after another's (Codex
+// review, pull request 42).
+let lastSecRequestAt: number | null = null;
 async function secFetch(url: string, userAgent: string): Promise<Response> {
+  const wait = waitBeforeRequest(lastSecRequestAt, Date.now());
+  if (wait > 0) await sleep(wait);
+  lastSecRequestAt = Date.now();
   return fetch(url, {
     headers: {
       "User-Agent": userAgent,
@@ -221,8 +267,13 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
 
       const subRes = await secFetch(`${SEC_SUBMISSIONS_BASE}/CIK${filer.cik}.json`, userAgent);
       if (!subRes.ok) throw new Error(`submissions HTTP ${subRes.status} for ${filer.label}`);
-      const submissions = (await subRes.json()) as { filings: { recent: SubmissionsRecent } };
-      const filings = selectFilings(submissions.filings.recent, opts);
+      const submissions = (await subRes.json()) as { name?: string; filings: { recent: SubmissionsRecent } };
+      // A wrong CIK would load another company's filings under this one's
+      // name. EDGAR's own name for the CIK has to match.
+      if (!filerMatches(submissions.name ?? "", filer.label)) {
+        throw new Error(`CIK ${filer.cik} is "${submissions.name ?? ""}" on EDGAR, which does not match ${filer.label}`);
+      }
+      const filings = selectFilings(submissions.filings.recent, { since: laterDate(opts.since, filer.since), forms: filer.forms });
       result.checked += filings.length;
 
       for (const f of filings) {
@@ -268,6 +319,9 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
                   mainDocKey = `${storagePrefix}/${exhibit}`;
                 }
               }
+            }
+            if (filer.requireExhibit && mainDocKey === `${storagePrefix}/${f.primaryDocument}`) {
+              throw new Error(`no press-release exhibit could be stored for ${filer.label} 8-K ${f.accession}`);
             }
           }
 
