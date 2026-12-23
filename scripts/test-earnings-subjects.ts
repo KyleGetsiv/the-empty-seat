@@ -96,7 +96,22 @@ test("the share card names the filer and the real subjects, not a fixed company"
     presence: "has_mentions",
     mentions: [toMention(row({ quote_text: "[Three Months Ended | Revenues:] Other Bets 373 382" }), "Waymo")],
   } as unknown as PublicEarningsEvent;
-  assert.deepEqual(cardHeadline(event), { text: "What Uber said about Waymo and Tesla", kind: "silent" });
+  assert.deepEqual(cardHeadline(event), { text: "What Uber said about Waymo and Tesla", kind: "silent", subject: null });
+  // Codex review, pull request 27: a quote or figure lifted onto a card
+  // carries its own operator, not the document's list.
+  const quoteAboutTesla = { ...event, mentions: [toMention(row({ quote_text: "We expanded the service to two more cities.", subject: { display_name: "Tesla" } }), "Waymo")] } as PublicEarningsEvent;
+  assert.equal(cardHeadline(quoteAboutTesla).kind, "quote");
+  assert.equal(cardHeadline(quoteAboutTesla).subject, "Tesla");
+  const legacyQuote = { ...event, mentions: [toMention(row({ quote_text: "We expanded the service to two more cities." }), "Waymo")] } as PublicEarningsEvent;
+  assert.equal(cardHeadline(legacyQuote).subject, "Waymo");
+  const figureAboutTesla = {
+    ...event,
+    mentions: [toMention(row({ quote_text: "[Three Months Ended | Fleet:] Vehicles 300", extracted_metric: { metric: "fleet_size", value: 300, unit: "vehicles" }, subject: { display_name: "Tesla" } }), "Waymo")],
+  } as PublicEarningsEvent;
+  assert.equal(cardHeadline(figureAboutTesla).kind, "figure");
+  assert.equal(cardHeadline(figureAboutTesla).subject, "Tesla");
+  const og = readFileSync("app/api/og/[kind]/[id]/route.tsx", "utf8");
+  assert.ok((og.match(/headline\.subject/g) ?? []).length >= 3, "the card renders the headline's own subject for quotes and figures");
   assert.ok(!readFileSync("lib/earnings-card.ts", "utf8").includes("What Alphabet said"));
 });
 

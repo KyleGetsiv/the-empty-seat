@@ -1045,3 +1045,7 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part A2.
   left a single-subject card about another operator unlabeled, under a
   page that introduces the record as being about Waymo. This is the one
   visible change today.
+- Second review round: the share card's headline carries its own mention's
+  operator ("ABOUT TESLA") for a quote or a figure. A card travels without
+  the page's tags, and its footer names every operator in the document, so
+  a lifted quote was otherwise unattributed.

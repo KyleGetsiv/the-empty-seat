@@ -86,7 +86,12 @@ export async function GET(
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         {headline.kind === "quote" && (
           <div style={{ display: "flex", fontSize: 22, color: ACCENT, letterSpacing: 1 }}>
-            VERIFIED VERBATIM AGAINST THE FILING
+            {headline.subject ? `ABOUT ${headline.subject.toUpperCase()} · ` : ""}VERIFIED VERBATIM AGAINST THE FILING
+          </div>
+        )}
+        {headline.kind === "figure" && headline.subject && (
+          <div style={{ display: "flex", fontSize: 22, color: ACCENT, letterSpacing: 1 }}>
+            ABOUT {headline.subject.toUpperCase()}
           </div>
         )}
         <div
