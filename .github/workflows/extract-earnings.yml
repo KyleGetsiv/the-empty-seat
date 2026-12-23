@@ -7,7 +7,10 @@ on:
     # run. Nothing to do on most hours: the run exits after one cheap query.
     # GitHub Actions rather than Vercel Cron because Hobby crons are daily-only
     # and a 10-K can need a dozen model calls, past the function duration limit.
-    - cron: '23 * * * *'
+    # Minute moved from 23 to 37 on 2026-12-23: after the workflow was
+    # re-enabled, GitHub fired no scheduled run for over three hours. A
+    # change to the schedule on the default branch makes it register again.
+    - cron: '37 * * * *'
   workflow_dispatch:
     inputs:
       event:
