@@ -1243,3 +1243,26 @@ repair step gave up on the whole event.
   (Q3 2026) that had been sitting in a failed state. It was read with the
   eight-company reading and produced 4 pending mentions. No approved
   mention was touched.
+
+## Lane 3 part C, step 2: the gate after extraction, and automatic publishing on (2026-12-23, Claude build)
+
+Owner, 2026-12-23: "Build and turn on", for rides and trips only, with
+cities and fleet counts always to the inbox.
+
+- The gate runs after the event is recorded as extracted and inside its
+  own try: a broken gate leaves every mention pending, which is exactly the
+  state before the gate existed.
+- Publishing uses `promoteMetric`, the function behind the approve click,
+  so there is one way a figure reaches `disclosed_metrics`, not two.
+- If the figure is written but the mention cannot be marked approved, the
+  figure is withdrawn. Nothing is public without an approved mention
+  behind it.
+- A weekly rides figure must itself say the rides are paid. The scoreboard
+  row is paid rides, and "925,000 rides last week" was kept off it by hand
+  the day before.
+- A company speaking about another company's operator (Uber about Waymo)
+  is not a company disclosure and never auto-publishes.
+- The decision is stored inside `extracted_metric.gate`: no migration, and
+  the model's own reading beside it is left as it was.
+- Expect it to publish rarely. Across the five real filings read so far it
+  would have published nothing, which is the right answer for each of them.

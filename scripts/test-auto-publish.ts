@@ -1,0 +1,272 @@
+// scripts/test-auto-publish.ts
+// Lane 3 part C, step 2: the gate run after extraction, what it stores, and
+// the only path by which a figure publishes without the owner's click.
+// A fake second model and a recording fake database; no network.
+// Run with: npx tsx scripts/test-auto-publish.ts
+
+import { strict as assert } from "assert";
+import { readFileSync } from "fs";
+import { AUTO_PUBLISH_METRICS, definitionUnclear, gateFigure } from "@/lib/extraction/agree";
+import { autoPublishOn, gateMentions, statementTier, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
+import type { SecondFigure, SecondReader } from "@/lib/extraction/second-reader";
+
+let failures = 0;
+let queue: Promise<void> = Promise.resolve();
+function test(name: string, fn: () => void | Promise<void>) {
+  queue = queue.then(() =>
+    Promise.resolve()
+      .then(fn)
+      .then(
+        () => console.log(`ok    ${name}`),
+        (err) => { failures++; console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`); },
+      ),
+  );
+}
+
+// --- a fake database that records writes ------------------------------------
+
+interface Db {
+  published: { value: number; as_of: string }[];
+  publishedReadError?: boolean;
+  mentionUpdateError?: (patch: Record<string, unknown>) => boolean;
+  upserts: Record<string, unknown>[];
+  mentionUpdates: { id: string; patch: Record<string, unknown> }[];
+  metricDeletes: string[];
+}
+
+function fakeDb(over: Partial<Db> = {}) {
+  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], ...over };
+  const from = (table: string) => {
+    let op = "select";
+    let cols = "";
+    let patch: Record<string, unknown> = {};
+    const eqs: [string, unknown][] = [];
+    const answer = () => {
+      if (table === "disclosed_metrics") {
+        if (op === "upsert") return { data: { id: "dm-new" }, error: null };
+        if (op === "delete") { db.metricDeletes.push(String(eqs.find(([c]) => c === "id")?.[1])); return { error: null }; }
+        if (op === "update") return { error: null };
+        // The gate's read asks for value and as_of; promotion's asks for ids.
+        if (cols.startsWith("value")) return db.publishedReadError ? { data: null, error: { message: "boom" } } : { data: db.published, error: null };
+        return { data: [], error: null };
+      }
+      if (table === "waymo_mentions") {
+        if (op === "update") {
+          const id = String(eqs.find(([c]) => c === "id")?.[1]);
+          if (db.mentionUpdateError?.(patch)) return { error: { message: "update refused" } };
+          db.mentionUpdates.push({ id, patch });
+          return { error: null };
+        }
+        return { count: 0, data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    const chain: unknown = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === "then") return (resolve: (v: unknown) => void) => resolve(answer());
+        if (prop === "select") return (c: string) => { if (op === "select") cols = c ?? ""; return chain; };
+        if (prop === "upsert") return (row: Record<string, unknown>) => { op = "upsert"; db.upserts.push(row); return chain; };
+        if (prop === "update") return (row: Record<string, unknown>) => { op = "update"; patch = row; return chain; };
+        if (prop === "delete") return () => { op = "delete"; return chain; };
+        if (prop === "eq") return (c: string, v: unknown) => { eqs.push([c, v]); return chain; };
+        return () => chain;
+      },
+    });
+    return chain;
+  };
+  return { client: { from } as never, db };
+}
+
+const EVENT = { id: "e1", event_date: "2026-10-29", event_type: "8-K", fiscal_period: "Q3 2026", source_id: "s1" };
+const QUOTE = "Zoox is now completing 100,000 paid rides per week in Las Vegas.";
+const metric = (over: Record<string, unknown> = {}) => ({ metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", ...over });
+const mention = (over: Partial<GatedMention> = {}): GatedMention => ({ id: "m1", subject_company_id: "c-zoox", mention_type: "ride_count", quote_text: QUOTE, confidence: "high", page_or_timestamp: "p3", extracted_metric: metric(), ...over });
+const second = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", ...over });
+const readerOf = (figures: SecondFigure[], calls: { passage: string; filerName: string }[] = []): SecondReader => async (input) => {
+  calls.push(input);
+  return { figures, invalid: 0, usage: { input_tokens: 7, output_tokens: 3 } };
+};
+
+async function run(over: {
+  db?: Partial<Db>;
+  mentions?: GatedMention[];
+  reader?: SecondReader;
+  publish?: boolean;
+  filerSlug?: string;
+  passage?: string | null;
+} = {}) {
+  const { client, db } = fakeDb(over.db);
+  const result = await gateMentions({
+    client,
+    event: EVENT,
+    filerSlug: over.filerSlug ?? "amazon",
+    filerName: "Amazon",
+    slugByCompanyId: new Map([["c-zoox", "zoox"], ["c-waymo", "waymo"]]),
+    mentions: over.mentions ?? [mention()],
+    passageText: () => (over.passage === undefined ? `Some context. ${QUOTE}` : over.passage),
+    reader: over.reader ?? readerOf([second()]),
+    publish: over.publish ?? true,
+    now: "2026-12-23T00:00:00.000Z",
+  });
+  const gateOf = (i = 0) => (db.mentionUpdates[i]?.patch.extracted_metric as { gate: GateRecord }).gate;
+  return { result, db, gateOf };
+}
+
+// --- the switch and the tier ------------------------------------------------
+
+test("auto-publish is on only when AUTO_PUBLISH is exactly 'on'", () => {
+  assert.equal(autoPublishOn({}), false);
+  assert.equal(autoPublishOn({ AUTO_PUBLISH: "" }), false);
+  assert.equal(autoPublishOn({ AUTO_PUBLISH: "true" }), false);
+  assert.equal(autoPublishOn({ AUTO_PUBLISH: "ON" }), false);
+  assert.equal(autoPublishOn({ AUTO_PUBLISH: "on" }), true);
+});
+
+test("a company speaking of its own operator is a company disclosure; a partner is not", () => {
+  assert.equal(statementTier("tesla", "tesla"), "company_disclosed");
+  assert.equal(statementTier("alphabet", "waymo"), "company_disclosed");
+  assert.equal(statementTier("amazon", "zoox"), "company_disclosed");
+  assert.equal(statementTier("baidu", "baidu-apollo"), "company_disclosed");
+  assert.equal(statementTier("uber", "waymo"), "press_reported");
+  assert.equal(statementTier("lyft", "waymo"), "press_reported");
+  assert.equal(statementTier("amazon", "waymo"), "press_reported");
+});
+
+test("only rides and trips may publish without a click", () => {
+  assert.deepEqual([...AUTO_PUBLISH_METRICS].sort(), ["cumulative_trips", "weekly_rides"]);
+  const base = { second: [], quoteVerified: true, tier: "company_disclosed" as const, asOf: "2026-10-29", published: [] };
+  for (const m of ["fleet_size", "cities_count"]) {
+    const primary = { subject_company_slug: "zoox", metric: m, value: 50, unit: "vehicles", period: null, scope: "operator", confidence: "high" as const, quote: "Zoox has 50 vehicles serving riders." };
+    const r = gateFigure({ ...base, primary, second: [second({ metric: m as never, value: 50, unit: "vehicles" })] });
+    assert.equal(r.decision, "inbox");
+    assert.ok(r.reasons.includes("metric_requires_review"), m);
+  }
+});
+
+test("a weekly rides figure must itself say the rides are paid", () => {
+  assert.ok(definitionUnclear("weekly_rides", "Waymo provided more than 925,000 rides last week."));
+  assert.ok(!definitionUnclear("weekly_rides", QUOTE));
+  assert.ok(!definitionUnclear("weekly_rides", "over 250,000 paying rides each week"));
+  assert.ok(!definitionUnclear("cumulative_trips", "more than 20 million trips to date"));
+});
+
+// --- publishing -------------------------------------------------------------
+
+test("agreement on a company's own paid rides publishes: the figure is written and the mention approved and linked", async () => {
+  const calls: { passage: string; filerName: string }[] = [];
+  const { result, db, gateOf } = await run({ reader: readerOf([second()], calls) });
+  assert.equal(result.published.length, 1);
+  assert.deepEqual(result.published[0], { mentionId: "m1", subject: "zoox", metric: "weekly_rides", value: 100000 });
+  assert.equal(db.upserts.length, 1);
+  assert.equal(db.upserts[0].company_id, "c-zoox");
+  assert.equal(db.upserts[0].metric, "weekly_rides");
+  assert.equal(db.upserts[0].value, 100000);
+  assert.equal(db.upserts[0].as_of, "2026-10-29");
+  assert.equal(db.upserts[0].source_id, "s1");
+  assert.equal(db.mentionUpdates[0].patch.review_status, "approved");
+  assert.equal(db.mentionUpdates[0].patch.disclosed_metric_id, "dm-new");
+  assert.equal(gateOf().applied, true);
+  assert.equal(gateOf().decision, "publish");
+  assert.deepEqual(calls, [{ filerName: "Amazon", passage: `Some context. ${QUOTE}` }], "the second model saw the passage and the filer only");
+  assert.deepEqual(result.usage, { input_tokens: 7, output_tokens: 3 });
+});
+
+test("with the switch off the same agreement is recorded and nothing is published", async () => {
+  const { result, db, gateOf } = await run({ publish: false });
+  assert.equal(result.published.length, 0);
+  assert.equal(db.upserts.length, 0);
+  assert.equal(db.mentionUpdates[0].patch.review_status, undefined, "the mention stays pending");
+  assert.equal(gateOf().decision, "publish");
+  assert.equal(gateOf().applied, false);
+});
+
+test("every way of not agreeing leaves the mention pending, with the reason stored", async () => {
+  const cases: [string, Parameters<typeof run>[0], string][] = [
+    ["value", { reader: readerOf([second({ value: 90000 })]) }, "value_mismatch"],
+    ["no figure", { reader: readerOf([]) }, "no_second_reading"],
+    ["subject", { reader: readerOf([second({ subject_company_slug: "waymo" })]) }, "subject_mismatch"],
+    ["partner", { filerSlug: "uber" }, "tier_requires_review"],
+    ["low confidence", { mentions: [mention({ confidence: "medium" })] }, "low_confidence"],
+    ["fleet", { mentions: [mention({ extracted_metric: metric({ metric: "fleet_size", unit: "vehicles" }) })], reader: readerOf([second({ metric: "fleet_size", unit: "vehicles" })]) }, "metric_requires_review"],
+    ["not said to be paid", { mentions: [mention({ quote_text: "Zoox completes 100,000 rides per week." })] }, "definition_unclear"],
+    ["conflict", { db: { published: [{ value: 80000, as_of: "2026-10-29" }] } }, "conflicts_with_published"],
+  ];
+  for (const [name, over, reason] of cases) {
+    const { result, db, gateOf } = await run(over);
+    assert.equal(result.published.length, 0, name);
+    assert.equal(db.upserts.length, 0, name);
+    assert.equal(gateOf().decision, "inbox", name);
+    assert.ok(gateOf().reasons.includes(reason as never), `${name}: ${gateOf().reasons.join(",")}`);
+    assert.equal(db.mentionUpdates[0].patch.review_status, undefined, name);
+  }
+});
+
+test("a second reading that errors, or a passage that cannot be found, is recorded as a failure and publishes nothing", async () => {
+  const failing: SecondReader = async () => { throw new Error("HTTP 401"); };
+  for (const over of [{ reader: failing }, { passage: null }]) {
+    const { result, db, gateOf } = await run(over);
+    assert.equal(result.secondFailed, 1);
+    assert.equal(db.upserts.length, 0);
+    assert.ok(gateOf().reasons.includes("second_reading_failed"));
+  }
+});
+
+test("if the published figures cannot be read, nothing publishes", async () => {
+  const { db, gateOf } = await run({ db: { publishedReadError: true } });
+  assert.equal(db.upserts.length, 0);
+  assert.equal(gateOf().decision, "inbox");
+  assert.ok(gateOf().reasons.includes("published_check_failed"));
+});
+
+test("if the mention cannot be marked approved, the publication is taken back", async () => {
+  // The first update (approve and link) is refused; later ones succeed.
+  let refused = false;
+  const { result, db, gateOf } = await run({
+    db: { mentionUpdateError: (patch) => { if (patch.review_status === "approved" && !refused) { refused = true; return true; } return false; } },
+  });
+  assert.equal(result.published.length, 0);
+  assert.deepEqual(db.metricDeletes, ["dm-new"], "the published row is removed");
+  const last = db.mentionUpdates.at(-1)!;
+  assert.equal(last.patch.review_status, undefined);
+  assert.ok((last.patch.extracted_metric as { gate: GateRecord }).gate.reasons.includes("publish_failed"));
+  assert.equal(gateOf(db.mentionUpdates.length - 1).applied, false);
+});
+
+test("mentions with no figure, or no subject, are not sent to the second model", async () => {
+  const calls: { passage: string; filerName: string }[] = [];
+  const { result, db } = await run({
+    reader: readerOf([second()], calls),
+    mentions: [mention({ id: "a", extracted_metric: null }), mention({ id: "b", subject_company_id: null }), mention({ id: "c", subject_company_id: "c-unknown" })],
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(result.gated, 0);
+  assert.equal(db.mentionUpdates.length, 0);
+});
+
+test("the model's own reading is kept when the gate record is stored beside it", async () => {
+  const { db } = await run({ publish: false });
+  const em = db.mentionUpdates[0].patch.extracted_metric as Record<string, unknown>;
+  assert.equal(em.metric, "weekly_rides");
+  assert.equal(em.value, 100000);
+  assert.equal(em.unit, "paid rides per week");
+  assert.equal((em.gate as GateRecord).checked_at, "2026-12-23T00:00:00.000Z");
+});
+
+// --- wiring -----------------------------------------------------------------
+
+test("the gate runs after the event is recorded, cannot fail it, and needs both the wide scope and a second reader", () => {
+  const src = readFileSync("lib/extraction/run.ts", "utf8");
+  assert.ok(src.indexOf('base.status = "extracted";') < src.indexOf("await gateMentions({"), "after the event is safely extracted");
+  assert.ok(src.includes('if (scope === "all" && gateOptions.secondReader && inserted.length > 0 && filerName)'));
+  assert.ok(src.includes("the gate did not run; every mention stays pending"));
+  assert.ok(src.includes("process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null"));
+  assert.ok(src.includes("Published automatically (two models agreed, quote verified)"), "anything published without a click is named in Slack");
+});
+
+queue.then(() => {
+  if (failures > 0) {
+    console.error(`\n${failures} test(s) failed`);
+    process.exit(1);
+  }
+  console.log("\nall auto-publish tests passed");
+});

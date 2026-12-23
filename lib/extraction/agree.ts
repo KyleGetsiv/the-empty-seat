@@ -42,6 +42,9 @@ export type GateReason =
   | "metric_not_publishable"
   | "definition_unclear"
   | "unit_needs_conversion"
+  | "metric_requires_review"
+  | "published_check_failed"
+  | "publish_failed"
   | "already_published";
 
 export interface GateResult {
@@ -50,6 +53,11 @@ export interface GateResult {
 }
 
 const CUMULATIVE = new Set(["cumulative_trips", "autonomous_miles_cumulative"]);
+
+// The only quantities that may publish without the owner's click (owner,
+// 2026-12-23). Cities and fleet counts can be promoted, but always by hand:
+// they are the counts companies stretch (a footprint, a fleet on order).
+export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set(["weekly_rides", "cumulative_trips"]);
 
 // Free text compared as text: case, surrounding space and runs of space do
 // not matter, words do. "unsupervised miles" and "miles" are different
@@ -80,8 +88,15 @@ export function unitKey(unit: string | null): string {
 // 6-K, where the gate would otherwise have published it.
 const WIDER_THAN_LIVE = /\b(footprint|presence|operating in|operates in|testing|test(?:s|ed)? in|pilots?|announced|planned|plans to)\b/i;
 
+// The site's rides row is PAID rides per week. "925,000 rides last week"
+// does not say they were paid, and was kept off that row by hand on
+// 2026-12-22. A weekly rides figure must say so itself.
+const SAYS_PAID = /\b(paid|paying|fared?|revenue[- ]generating)\b/i;
+
 export function definitionUnclear(metric: string, quote: string): boolean {
-  return metric === "cities_count" && WIDER_THAN_LIVE.test(quote);
+  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
+  if (metric === "weekly_rides") return !SAYS_PAID.test(quote);
+  return false;
 }
 
 // The site's distance rows are in miles. A figure stated in kilometers needs
@@ -116,6 +131,7 @@ export function gateFigure(input: {
   if (primary.confidence !== "high") extra.push("low_confidence");
   if (primary.scope !== "operator") extra.push("segment_figure");
   if (!isPromotableMetric(primary.metric)) extra.push("metric_not_publishable");
+  else if (!AUTO_PUBLISH_METRICS.has(primary.metric)) extra.push("metric_requires_review");
   if (input.secondFailed) extra.push("second_reading_failed");
   if (definitionUnclear(primary.metric, primary.quote)) extra.push("definition_unclear");
   if (unitNeedsConversion(primary.unit)) extra.push("unit_needs_conversion");

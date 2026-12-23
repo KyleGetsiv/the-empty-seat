@@ -60,5 +60,14 @@ jobs:
           # and Baidu filings. Remove this line to return to the Waymo-only
           # reading. Every mention still lands as pending review.
           EXTRACTION_SCOPE: all
+          # The second model and the publish gate (lane 3 part C). With the
+          # key present every figure is read a second time and the gate's
+          # decision is stored with the mention. AUTO_PUBLISH: on lets a
+          # "publish" decision act: rides and trips only, a company's own
+          # figure, both models agreeing, quote verified (owner, 2026-12-23).
+          # Remove the AUTO_PUBLISH line and every figure waits for review.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SECOND_READER_MODEL: ${{ vars.SECOND_READER_MODEL }}
+          AUTO_PUBLISH: on
           EXTRACTION_MODEL: ${{ vars.EXTRACTION_MODEL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

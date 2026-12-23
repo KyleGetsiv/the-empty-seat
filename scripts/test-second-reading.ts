@@ -150,7 +150,11 @@ test("two models agreeing on a footprint does not publish it as a cities count",
   const quote = "As of October 2026, Apollo Go\u2019s global footprint has reached 30 cities.";
   const cities = { ...primary, subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "as of october 2026", quote };
   const r = gate({ primary: cities, second: [fig({ subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "As of October 2026" })] });
-  assert.deepEqual(r, { decision: "inbox", reasons: ["definition_unclear"] });
+  // Since 2026-12-23 a cities count also never publishes without a click
+  // (metric_requires_review); the footprint reason is still given.
+  assert.equal(r.decision, "inbox");
+  assert.ok(r.reasons.includes("definition_unclear"));
+  assert.ok(r.reasons.includes("metric_requires_review"));
   assert.ok(definitionUnclear("cities_count", "Zoox is now operating in 12 U.S. cities."));
   assert.ok(definitionUnclear("cities_count", "a presence in 20 cities, including testing"));
   assert.ok(!definitionUnclear("cities_count", "Waymo now serves public riders in 15 cities."));
