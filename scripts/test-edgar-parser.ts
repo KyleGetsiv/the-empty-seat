@@ -14,6 +14,7 @@ import {
   pickPressReleaseExhibit,
   EDGAR_FILERS,
   laterDate,
+  waitBeforeRequest,
   filingDocUrl,
   type SubmissionsRecent,
 } from "@/lib/scrapers/sec-edgar";
@@ -129,6 +130,20 @@ test("the scraper checks EDGAR's name for the CIK, floors each filer, and refuse
   assert.ok(src.includes("filerMatches(submissions.name ?? \"\", filer.label)"));
   assert.ok(src.includes("since: laterDate(opts.since, filer.since), forms: filer.forms"));
   assert.ok(src.includes("no press-release exhibit could be stored"));
+});
+
+test("requests to the SEC are spaced at least two seconds apart on every path", () => {
+  assert.equal(waitBeforeRequest(null, 1_000_000), 0, "the first request does not wait");
+  assert.equal(waitBeforeRequest(1_000_000, 1_000_000), 2000);
+  assert.equal(waitBeforeRequest(1_000_000, 1_000_500), 1500);
+  assert.equal(waitBeforeRequest(1_000_000, 1_002_000), 0);
+  assert.equal(waitBeforeRequest(1_000_000, 1_009_000), 0);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("lib/scrapers/sec-edgar.ts", "utf8");
+  // The spacing lives in the one function every request goes through, and
+  // nothing in the file calls fetch for the SEC any other way.
+  assert.equal((src.match(/\bfetch\(/g) ?? []).length, 1, "one fetch call, inside secFetch");
+  assert.ok(src.indexOf("waitBeforeRequest(lastSecRequestAt, Date.now())") < src.indexOf("return fetch(url"));
 });
 
 test("the hourly extraction runs the eight-company reading", () => {

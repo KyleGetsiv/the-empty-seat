@@ -186,7 +186,22 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// How long to wait before the next request so that requests to the SEC are
+// at least `minGapMs` apart. Pure, so the rule is tested.
+export function waitBeforeRequest(lastRequestAt: number | null, now: number, minGapMs = REQUEST_DELAY_MS): number {
+  if (lastRequestAt === null) return 0;
+  return Math.max(0, lastRequestAt + minGapMs - now);
+}
+
+// Every request to the SEC goes through here, so the two-second spacing
+// holds on every path, including a daily run where every filing is already
+// known and one filer's index is fetched straight after another's (Codex
+// review, pull request 42).
+let lastSecRequestAt: number | null = null;
 async function secFetch(url: string, userAgent: string): Promise<Response> {
+  const wait = waitBeforeRequest(lastSecRequestAt, Date.now());
+  if (wait > 0) await sleep(wait);
+  lastSecRequestAt = Date.now();
   return fetch(url, {
     headers: {
       "User-Agent": userAgent,
