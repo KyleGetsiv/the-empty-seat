@@ -1222,3 +1222,24 @@ and switch the reading on; mentions wait in the review queue.
 - Not in this part: 6-K filers (needs the event-type migration, held for
   the owner), call transcripts for the new speakers, and the public
   earnings page, which still says "What Alphabet says".
+
+## First live run of the eight-company reading (2026-12-23)
+
+EDGAR run 51278684184: 20 new events (Tesla 8, Amazon 4, Uber 4, Lyft 4),
+0 errors. Extraction run 51279397567: 19 extracted, 39 pending mentions,
+about 40 cents. One failed twice: Tesla's Q3 2026 results. The model
+returned the mentions array as a string that was not clean JSON, and the
+repair step gave up on the whole event.
+
+- Fix: `parseLooseArray` reads the string whole, then bracket to bracket,
+  then object by object. A recovered object is still validated and its
+  quote still verified; an object that cannot be parsed is counted in the
+  drop log. A reply with no array still fails the event.
+- Tesla files two item 2.02 8-Ks a quarter (deliveries, then results), so
+  two events share a filer, period and type. Public permalinks are built
+  from those three and return 404 on a collision. To fix with the earnings
+  page.
+- The retry with "include failed" also read one Alphabet earnings call
+  (Q3 2026) that had been sitting in a failed state. It was read with the
+  eight-company reading and produced 4 pending mentions. No approved
+  mention was touched.

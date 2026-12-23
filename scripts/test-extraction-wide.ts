@@ -16,6 +16,8 @@ import {
   extractionToolInputSchema,
   extractionVersionFor,
   WideMentionSchema,
+  parseLooseArray,
+  UNPARSEABLE_MENTION,
   METRIC_SLUGS,
   WIDE_METRIC_SLUGS,
 } from "@/lib/extraction/schema";
@@ -270,6 +272,54 @@ test("an event whose filer has no companies row fails instead of guessing a name
   const { result, calls } = await run("all", [], { companies: { data: COMPANIES.filter((c) => c.slug !== "uber"), error: null } });
   assert.equal(result.status, "failed");
   assert.equal(calls.length, 0);
+});
+
+// --- a mentions array returned as a string that is not clean JSON -----------
+
+test("a stringified array is read whole, with trailing text, or object by object", () => {
+  const a = { locator: "p1", n: 1 };
+  const b = { locator: "p2", text: 'has "quotes", a } brace and a ] bracket' };
+  assert.deepEqual(parseLooseArray(JSON.stringify([a, b])), [a, b]);
+  assert.deepEqual(parseLooseArray(JSON.stringify([a, b]) + "\n</mentions>"), [a, b], "text after the array");
+  assert.deepEqual(parseLooseArray("Here you go: " + JSON.stringify([a, b])), [a, b], "text before the array");
+  // The last object is cut off: the complete ones are kept and the lost one is marked, not hidden.
+  const cut = JSON.stringify([a, b]).slice(0, -12);
+  assert.deepEqual(parseLooseArray(cut), [a, UNPARSEABLE_MENTION]);
+  // One object in the middle is malformed.
+  assert.deepEqual(parseLooseArray(`[${JSON.stringify(a)}, {"locator": p9}, ${JSON.stringify(b)}]`), [a, UNPARSEABLE_MENTION, b]);
+  assert.deepEqual(parseLooseArray("[]"), []);
+  assert.equal(parseLooseArray("no array here"), null);
+  assert.equal(parseLooseArray("[ nothing useful"), null);
+});
+
+test("an event is not lost to one cut-off mention: the good ones are stored and the lost one is counted", async () => {
+  const good = [mention({ subject_company_slug: "waymo" }), rides("zoox")];
+  const asString = JSON.stringify([...good, mention({ subject_company_slug: "weride" })]).slice(0, -20);
+  const old = process.env.EXTRACTION_SCOPE;
+  process.env.EXTRACTION_SCOPE = "all";
+  const { client, rec } = fakeClient(UBER_DOC);
+  try {
+    const result = await processEvent(client, EVENT, async () => ({ toolInput: { mentions: asString }, usage: { input_tokens: 1, output_tokens: 1 } }));
+    assert.equal(result.status, "extracted", result.error);
+    assert.deepEqual(rec.inserts.map((r) => r.subject_company_id).sort(), ["c-waymo", "c-zoox"]);
+    assert.equal(result.dropped, 1, "the cut-off mention is in the drop log");
+  } finally {
+    if (old === undefined) delete process.env.EXTRACTION_SCOPE;
+    else process.env.EXTRACTION_SCOPE = old;
+  }
+});
+
+test("a reply with no array at all still fails the event loudly", async () => {
+  const old = process.env.EXTRACTION_SCOPE;
+  process.env.EXTRACTION_SCOPE = "all";
+  const { client } = fakeClient(UBER_DOC);
+  try {
+    const result = await processEvent(client, EVENT, async () => ({ toolInput: { mentions: "I could not find anything" }, usage: { input_tokens: 1, output_tokens: 1 } }));
+    assert.equal(result.status, "failed");
+  } finally {
+    if (old === undefined) delete process.env.EXTRACTION_SCOPE;
+    else process.env.EXTRACTION_SCOPE = old;
+  }
 });
 
 // --- the companies seed plan ------------------------------------------------

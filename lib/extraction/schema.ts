@@ -187,6 +187,65 @@ export const ExtractionOutputSchema = z.object({
 });
 export type ExtractionOutput = z.infer<typeof ExtractionOutputSchema>;
 
+// The model sometimes returns the mentions array as a string, and sometimes
+// that string is not clean JSON: text after the closing bracket, or one
+// object cut off (Tesla's Q3 2026 results, 2026-12-23, failed the whole
+// event twice this way). Read what can be read:
+//   1. the string as JSON;
+//   2. the text from the first "[" to the last "]";
+//   3. each complete top-level {...} object on its own.
+// Nothing here trusts the content: every object recovered still goes through
+// the mention schema and verifyQuote. An object that cannot be parsed is
+// returned as the marker below so it is counted as a dropped mention, never
+// silently lost. Returns null only when no array can be found at all.
+export const UNPARSEABLE_MENTION = { __unparseable: true } as const;
+
+export function parseLooseArray(text: string): unknown[] | null {
+  const tryParse = (t: string): unknown => {
+    try { return JSON.parse(t); } catch { return undefined; }
+  };
+  const whole = tryParse(text);
+  if (Array.isArray(whole)) return whole;
+  const start = text.indexOf("[");
+  if (start < 0) return null;
+  const end = text.lastIndexOf("]");
+  if (end > start) {
+    const inner = tryParse(text.slice(start, end + 1));
+    if (Array.isArray(inner)) return inner;
+  }
+  // Walk the top-level objects, respecting strings and escapes.
+  const out: unknown[] = [];
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let objStart = -1;
+  for (let i = start + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0 && objStart >= 0) {
+        const parsed = tryParse(text.slice(objStart, i + 1));
+        out.push(parsed !== undefined ? parsed : UNPARSEABLE_MENTION);
+        objStart = -1;
+      }
+      if (depth < 0) break;
+    }
+  }
+  // An object that was opened and never closed was cut off.
+  if (depth > 0 && objStart >= 0) out.push(UNPARSEABLE_MENTION);
+  return out.length > 0 ? out : null;
+}
+
 // Repairs the shapes the model gets wrong in practice without failing the
 // whole event: a stringified mentions array, an unknown metric slug (mapped
 // to 'other'), an unknown mention_type (mapped to 'other'), a stringified
@@ -205,7 +264,8 @@ export function coerceExtractionOutput(raw: unknown, scope: ExtractionScope = "w
   if (!obj || typeof obj !== "object") return null;
   let mentions = (obj as { mentions?: unknown }).mentions;
   if (typeof mentions === "string") {
-    try { mentions = JSON.parse(mentions); } catch { return null; }
+    mentions = parseLooseArray(mentions);
+    if (mentions === null) return null;
   }
   if (!Array.isArray(mentions)) return null;
   const out = mentions.map((m) => {
