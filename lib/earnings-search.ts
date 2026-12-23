@@ -64,6 +64,7 @@ export function eventHaystack(event: PublicEarningsEvent): string {
       event.eventType,
       event.filerName,
       event.subjectName,
+      ...event.subjects,
       event.eventDate,
       event.sourcePublisher ?? "",
     ]

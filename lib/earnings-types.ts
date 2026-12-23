@@ -19,6 +19,10 @@ export interface PublicMention {
   metricPeriod: string | null;
   promoted: boolean;
   locator: string | null;
+  // Who the mention is about: its own subject when it has one, otherwise
+  // the subject of the event it came from. Null only where the caller gave
+  // neither (the operator profile, which already knows its operator).
+  subjectName: string | null;
 }
 
 // Why an event shows no quotes. These are four different facts and the
@@ -44,7 +48,13 @@ export interface PublicEarningsEvent extends SluggableEventFields {
   id: string;
   slug: string;
   filerName: string;
+  // The event's own subject (earnings_events.subject_company_id).
   subjectName: string;
+  // Who the event's approved mentions are actually about, most mentioned
+  // first; the event's own subject when it has no approved mentions. A call
+  // can discuss several operators, so titles and headings use this, never a
+  // fixed company name (plans/lane-3-earnings-eight-companies.md, part A2).
+  subjects: string[];
   eventDate: string;
   processingStatus: string;
   reviewComplete: boolean;
@@ -91,7 +101,10 @@ type MetricJson = { metric?: string; value?: number; unit?: string; period?: str
 // A waymo_mentions row as the public pages show it. Lives here, not in
 // earnings-public.ts, so every surface that shows a mention (timeline,
 // permalink, operator profile) builds the same shape from the same columns.
-export function toMention(row: Record<string, unknown>): PublicMention {
+// eventSubjectName: the display name of the event's subject, used when the
+// mention row carries no subject of its own (every mention before 0014).
+export function toMention(row: Record<string, unknown>, eventSubjectName: string | null = null): PublicMention {
+  const own = (row.subject ?? null) as { display_name?: string } | null;
   const em = (row.extracted_metric ?? null) as MetricJson;
   return {
     id: row.id as string,
@@ -106,6 +119,31 @@ export function toMention(row: Record<string, unknown>): PublicMention {
     metricPeriod: em?.period ?? null,
     promoted: Boolean(row.disclosed_metric_id),
     locator: (row.page_or_timestamp as string | null) ?? null,
+    subjectName: own?.display_name ?? eventSubjectName,
   };
+}
+
+// The operators an event's approved mentions are about: most mentioned
+// first, ties by name. With no mentions, the event's own subject.
+export function subjectsOf(mentions: readonly Pick<PublicMention, "subjectName">[], eventSubjectName: string): string[] {
+  const counts = new Map<string, number>();
+  for (const m of mentions) {
+    const name = m.subjectName ?? eventSubjectName;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  if (counts.size === 0) return [eventSubjectName];
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+}
+
+// "Waymo", "Waymo and Tesla", "Waymo, Tesla and Zoox".
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+// True when a list of mentions is about more than one operator, in which
+// case each one has to say which.
+export function isMixedSubject(subjects: readonly string[]): boolean {
+  return subjects.length > 1;
 }
 

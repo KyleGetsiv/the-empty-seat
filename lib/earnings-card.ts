@@ -12,7 +12,7 @@
 
 import { isTableReading } from "@/lib/earnings-table";
 import { formatMetricValue, metricLabel } from "@/lib/earnings-mentions";
-import { PRESENCE_COPY, type PublicEarningsEvent } from "@/lib/earnings-types";
+import { PRESENCE_COPY, type PublicEarningsEvent, joinNames } from "@/lib/earnings-types";
 
 export type HeadlineKind = "quote" | "figure" | "silent";
 
@@ -46,5 +46,5 @@ export function cardHeadline(event: PublicEarningsEvent): CardHeadline {
   if (event.presence !== "has_mentions") {
     return { text: PRESENCE_COPY[event.presence], kind: "silent" };
   }
-  return { text: `What Alphabet said about ${event.subjectName}`, kind: "silent" };
+  return { text: `What ${event.filerName} said about ${joinNames(event.subjects)}`, kind: "silent" };
 }
