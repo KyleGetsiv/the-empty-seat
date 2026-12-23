@@ -1,8 +1,10 @@
 name: Evaluate wide extraction
 
 # Manual only. Reads one real results filing from EDGAR with the
-# eight-speaker extraction and prints what it found (lane 3). Writes
-# nothing: the job is given no database credentials at all.
+# eight-speaker extraction and prints what it found (lane 3). With "second"
+# ticked, a second model reads each passage that produced a figure and the
+# publish gate's decision is printed. Writes nothing: the job is given no
+# database credentials at all.
 
 on:
   workflow_dispatch:
@@ -21,6 +23,10 @@ on:
         description: 'Most chunks to read (1 to 8)'
         required: false
         default: '4'
+      second:
+        description: 'Also run the second model and show the publish gate decision'
+        type: boolean
+        default: false
 
 jobs:
   evaluate:
@@ -43,5 +49,11 @@ jobs:
           INPUT_MAX_CHUNKS: ${{ inputs.max-chunks }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EXTRACTION_MODEL: ${{ vars.EXTRACTION_MODEL }}
+          INPUT_SECOND: ${{ inputs.second }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SECOND_READER_MODEL: ${{ vars.SECOND_READER_MODEL }}
           SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
-        run: npx tsx scripts/eval-wide-extraction.ts --cik "$INPUT_CIK" --name "$INPUT_NAME" --form "$INPUT_FORM" --max-chunks "$INPUT_MAX_CHUNKS"
+        run: |
+          set -- --cik "$INPUT_CIK" --name "$INPUT_NAME" --form "$INPUT_FORM" --max-chunks "$INPUT_MAX_CHUNKS"
+          if [ "$INPUT_SECOND" = "true" ]; then set -- "$@" --second; fi
+          npx tsx scripts/eval-wide-extraction.ts "$@"

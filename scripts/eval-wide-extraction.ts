@@ -4,10 +4,14 @@
 // the document is not stored. For tuning the prompt and the passage filter
 // before EXTRACTION_SCOPE=all is ever set (lane 3).
 //
-// Usage: npx tsx scripts/eval-wide-extraction.ts --cik 1318605 --name Tesla [--form 8-K] [--max-chunks 4]
+// Usage: npx tsx scripts/eval-wide-extraction.ts --cik 1318605 --name Tesla [--form 8-K] [--max-chunks 4] [--second]
+// --second also has the second model read each passage that produced a
+// figure, and prints what the publish gate would decide. Still writes nothing.
 // Run from the "Evaluate wide extraction" workflow.
 
+import { gateFigure } from "@/lib/extraction/agree";
 import { extractChunk, makeAnthropicCaller } from "@/lib/extraction/extract";
+import { SECOND_READER_MODEL, makeOpenAIReader } from "@/lib/extraction/second-reader";
 import { EVAL_FORMS, filerMatches, looksLikeResultsRelease, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
 import { EXTRACTION_MODEL, PRICE_USD_PER_MTOK_IN, PRICE_USD_PER_MTOK_OUT } from "@/lib/extraction/schema";
 import { ALL_RELEVANCE_PATTERN } from "@/lib/extraction/subjects";
@@ -26,6 +30,9 @@ async function main() {
   const userAgent = process.env.SCRAPER_USER_AGENT;
   if (!userAgent) throw new Error("Missing SCRAPER_USER_AGENT");
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Missing ANTHROPIC_API_KEY");
+  const withSecond = process.argv.includes("--second");
+  if (withSecond && !process.env.OPENAI_API_KEY) throw new Error("Missing OPENAI_API_KEY (needed for --second)");
+  const secondReader = withSecond ? makeOpenAIReader(process.env.OPENAI_API_KEY as string) : null;
   const cik = padCik(arg("cik") ?? "");
   const name = (arg("name") ?? "").trim();
   const form = (arg("form") ?? "8-K") as EvalForm;
@@ -88,6 +95,9 @@ async function main() {
   let tokensOut = 0;
   let kept = 0;
   let droppedCount = 0;
+  let secondIn = 0;
+  let secondOut = 0;
+  let secondErrors = 0;
   for (const chunk of chunks.slice(0, maxChunks)) {
     const r = await extractChunk(chunk, context, call, "all");
     tokensIn += r.usage.input_tokens;
@@ -97,6 +107,37 @@ async function main() {
       const metric = m.extracted_metric ? ` | ${m.extracted_metric.metric}=${m.extracted_metric.value} (${m.extracted_metric.scope}, ${m.extracted_metric.period ?? "no period"})` : "";
       console.log(`[eval] MENTION ${m.subject_company_slug} | ${m.mention_type} | ${m.confidence}${metric}`);
       console.log(`[eval]   "${m.quote_text.replace(/\s+/g, " ").slice(0, 300)}"`);
+      if (secondReader && m.extracted_metric && m.subject_company_slug) {
+        // The second model reads the whole passage the quote came from, and
+        // is told nothing about the first reading.
+        const passage = chunk.passages.find((p) => p.id === m.verified_locator)!;
+        let second = null;
+        let secondFailed = false;
+        try {
+          const r2 = await secondReader({ filerName: name, passage: passage.text });
+          second = r2.figures;
+          secondIn += r2.usage.input_tokens;
+          secondOut += r2.usage.output_tokens;
+          for (const f of r2.figures) console.log(`[eval]   SECOND ${f.subject_company_slug} | ${f.metric}=${f.value} (${f.scope}, unit ${f.unit ?? "none"}, ${f.period ?? "no period"})`);
+          if (r2.figures.length === 0) console.log("[eval]   SECOND found no figure in the passage");
+          if (r2.invalid > 0) console.log(`[eval]   SECOND returned ${r2.invalid} entr${r2.invalid === 1 ? "y" : "ies"} that failed validation`);
+        } catch (err) {
+          secondFailed = true;
+          secondErrors++;
+          console.log(`[eval]   SECOND FAILED: ${err instanceof Error ? err.message : err}`);
+        }
+        const g = gateFigure({
+          primary: { ...m.extracted_metric, subject_company_slug: m.subject_company_slug, confidence: m.confidence, quote: m.quote_text },
+          second,
+          secondFailed,
+          quoteVerified: true,
+          tier: "company_disclosed",
+          asOf: picked.filingDate,
+          // Not compared with what is published: this job has no database.
+          published: [],
+        });
+        console.log(`[eval]   GATE would ${g.decision}${g.reasons.length ? `: ${g.reasons.join(", ")}` : ""} (first reading unit ${m.extracted_metric.unit ?? "none"})`);
+      }
     }
     for (const d of r.dropped) {
       droppedCount++;
@@ -105,7 +146,11 @@ async function main() {
   }
   const cost = (tokensIn * PRICE_USD_PER_MTOK_IN + tokensOut * PRICE_USD_PER_MTOK_OUT) / 1_000_000;
   console.log(`[eval] ${EXTRACTION_MODEL}: ${kept} mention(s) kept, ${droppedCount} dropped, ${tokensIn} in / ${tokensOut} out (~$${cost.toFixed(3)} est.)`);
+  if (secondReader) console.log(`[eval] second reader ${SECOND_READER_MODEL}: ${secondIn} in / ${secondOut} out, ${secondErrors} failed call(s)`);
   console.log("[eval] nothing was written");
+  // Every second reading failing means the second reader is broken (a bad
+  // key, a retired model). That must not look like a clean run.
+  if (secondReader && secondErrors > 0 && secondIn === 0) throw new Error("every second reading failed");
 }
 
 main().catch((err) => {

@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 8 part 1, migration 0018
+Module: lane 3 part C, second reading and gate
 Date: 2026-12-22
-Commit: lane 8 part 1 work
+Commit: lane 3 part C work
 
 ---
 
@@ -749,6 +749,36 @@ cascade to a child dynamic route (4.6a).
   with the eight-speaker reading and print the result. The job holds no
   database credentials and stores nothing. It is how the prompt and filter
   get tuned before `EXTRACTION_SCOPE=all` is set.
+- BUILT, NOT WIRED TO ANY WRITE (lane 3 part C, 2026-12-23): the second
+  reading. `lib/extraction/second-reader.ts` sends a passage and the
+  filer's name to an OpenAI model (`SECOND_READER_MODEL`, default
+  `gpt-6.2-sol`, Responses API, strict JSON schema, no tools) and validates
+  the reply. `lib/extraction/agree.ts` `gateFigure` wraps
+  `lib/publish-gate.ts` and adds: subject must match, confidence must be
+  high, the figure must be the operator's own, the metric must be
+  promotable, both models must agree on scope, units compared by claim
+  words including geography (`unitKey`), periods compared as stated. Used only by the write-nothing evaluation (`--second`).
+  Nothing publishes automatically: no code path calls `gateFigure` and then
+  writes.
+- OPEN (lane 3 part C, for the owner): two models agreeing is not proof a
+  figure fits a row's definition (Baidu's 30-city footprint, 2026-12-23).
+  The gate has a word list for the cities row (`definitionUnclear`) and
+  refuses kilometers (`unitNeedsConversion`). A word list is a backstop.
+  Whether cities and fleet counts should ever publish without a click is a
+  question for the owner before automatic publishing is turned on.
+- OPEN (lane 3): filings that break sentences across lines (Baidu's 6-K)
+  yield fragment quotes. They verify but read badly. Fix belongs in
+  `lib/extraction/text.ts`, which the source viewer shares.
+- OPEN (lane 3 part C): periods are compared as free text, so "now"
+  against an empty period is a mismatch. Conservative (it sends the figure
+  to the inbox) but it will keep agreement rare until periods are resolved
+  to dates.
+- OPEN (lane 3 part C): wiring. Storing the second reading and the gate
+  decision with each mention, routing "publish" decisions, and the Slack
+  cost line for the second model are not built. Turning automatic
+  publishing on is a change to what publishes without review and needs the
+  owner's yes at that point, even though the rule itself was decided
+  2026-12-21.
 - OPEN (lane 3): the wide schema can now record cumulative driverless
   miles (`autonomous_miles_cumulative`, company's qualifier verbatim in
   `unit`), but the promotion path cannot publish it: the slug is not in
