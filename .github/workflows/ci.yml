@@ -111,6 +111,10 @@ jobs:
         # Runs in one transaction that is rolled back; leaves no rows.
         run: psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/test-0016.sql
 
+      - name: Migration 0018 tests (rolled back)
+        # Runs in one transaction that is rolled back; leaves no rows.
+        run: psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/test-0018.sql
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

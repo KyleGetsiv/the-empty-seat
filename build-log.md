@@ -1152,3 +1152,14 @@ that production is not fleet, that classification follows what a statement
 is about, and that amenities are skipped. The miles slug is deliberately
 not promotable yet. The wide version number stays 2: no event has ever been
 read with it.
+
+## Lane 8 part 1: a source and a date on a city's status (migration 0018, 2026-12-23, Claude build)
+
+Plan: `plans/lane-8-testing-cities.md`. Two nullable columns on `cities`,
+no backfill. Checked on a local Postgres 16 copy of the schema: the test
+file fails before the migration, passes after, the migration applies twice,
+and the test leaves no rows. The foreign key is a plain reference, so a
+source a city relies on cannot be deleted; a silent un-sourcing would have
+dropped a city from a published count with no one told. The plan said Waymo
+had four test cities on file; `schema.md` says they moved to waitlist in
+September, so the plan was corrected.
