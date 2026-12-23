@@ -9,6 +9,7 @@ import { readDropLog } from "@/lib/extraction/drop-log";
 import { resolvePromotionSlug, REVIEW_STATUSES } from "@/lib/earnings-mentions";
 import { getNextUnreviewedEventId } from "@/lib/earnings-review";
 import {
+  contextForMention,
   promoteMetric,
   withdrawPromotion,
   type PromotionContext,
@@ -124,7 +125,7 @@ export default async function ReviewEventPage({
     // empty value and simply promotes nothing.
     const { data: current } = await supabaseAdmin
       .from("waymo_mentions")
-      .select("disclosed_metric_id, extracted_metric")
+      .select("disclosed_metric_id, extracted_metric, subject_company_id")
       .eq("id", mentionId)
       .single();
     // 4.12: the model's reading of WHICH quantity a quote describes decides
@@ -135,7 +136,8 @@ export default async function ReviewEventPage({
 
     if (action === "approve" && promotes && metricValueRaw) {
       const value = Number(metricValueRaw);
-      const { id: dmId } = await promoteMetric(supabaseAdmin, promotionContext, slug, value);
+      // Under the mention's own subject, not the event's.
+      const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, current?.subject_company_id), slug, value);
       if (dmId) {
         patch.disclosed_metric_id = dmId;
         // Write back ONLY the reviewer's number. Before 4.12 this replaced
@@ -168,7 +170,7 @@ export default async function ReviewEventPage({
     "use server";
     const { data: pendingRows, error: readError } = await supabaseAdmin
       .from("waymo_mentions")
-      .select("id, mention_type, extracted_metric")
+      .select("id, mention_type, extracted_metric, subject_company_id")
       .eq("earnings_event_id", id)
       .eq("review_status", "pending");
     if (readError) throw new Error(`Bulk approve failed: ${readError.message}`);
@@ -184,7 +186,7 @@ export default async function ReviewEventPage({
 
       const patch: Database["public"]["Tables"]["waymo_mentions"]["Update"] = { review_status: "approved" };
       if (slug && typeof value === "number") {
-        const { id: dmId } = await promoteMetric(supabaseAdmin, promotionContext, slug, value);
+        const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, m.subject_company_id), slug, value);
         if (dmId) patch.disclosed_metric_id = dmId;
       }
       const { error } = await supabaseAdmin.from("waymo_mentions").update(patch).eq("id", m.id);

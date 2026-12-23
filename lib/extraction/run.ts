@@ -29,6 +29,7 @@ import {
   selectRelevantPassages,
   type Passage,
 } from "./text";
+import { extractionScope, relevancePatternFor } from "./subjects";
 
 type Client = SupabaseClient<Database>;
 type EventRow = Database["public"]["Tables"]["earnings_events"]["Row"];
@@ -68,9 +69,14 @@ export function dedupeMentionRows(rows: MentionInsert[]): MentionInsert[] {
   const out: MentionInsert[] = [];
   for (const r of rows) {
     const em = r.extracted_metric as { metric?: string; value?: number; period?: string | null; scope?: string } | null;
+    // The subject is part of both keys: two operators reported with the
+    // same metric and value on one call are two facts, not a repeat (Codex
+    // review, pull request 14). Rows with no subject of their own all
+    // share the empty key, which is today's behaviour.
+    const subject = r.subject_company_id ?? "";
     const key = em && em.metric && em.value !== undefined
-      ? `m|${em.metric}|${em.value}|${em.period ?? ""}|${em.scope ?? ""}`
-      : `q|${r.mention_type}|${String(r.quote_text).replace(/\s+/g, " ").trim().toLowerCase()}`;
+      ? `m|${subject}|${em.metric}|${em.value}|${em.period ?? ""}|${em.scope ?? ""}`
+      : `q|${subject}|${r.mention_type}|${String(r.quote_text).replace(/\s+/g, " ").trim().toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(r);
@@ -118,7 +124,8 @@ export async function processEvent(
     if (!event.storage_key) throw new Error("event has no storage_key");
     const passages = await loadPassages(client, event.storage_key);
     base.passages_total = passages.length;
-    const relevant = selectRelevantPassages(passages);
+    // Today's filter unless EXTRACTION_SCOPE=all (lib/extraction/subjects.ts).
+    const relevant = selectRelevantPassages(passages, 1, relevancePatternFor(extractionScope()));
     base.passages_relevant = relevant.length;
     const chunks = chunkPassages(relevant);
     base.chunks = chunks.length;
