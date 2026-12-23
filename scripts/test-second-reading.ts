@@ -5,7 +5,7 @@
 // Run with: npx tsx scripts/test-second-reading.ts
 
 import { strict as assert } from "assert";
-import { gateFigure, matchingSecond, normalizeText, type PrimaryFigure } from "@/lib/extraction/agree";
+import { gateFigure, matchingSecond, normalizeText, unitKey, type PrimaryFigure } from "@/lib/extraction/agree";
 import {
   SECOND_READER_PROMPT,
   makeOpenAIReader,
@@ -16,6 +16,7 @@ import {
   type SecondFigure,
 } from "@/lib/extraction/second-reader";
 import { SUBJECTS } from "@/lib/extraction/subjects";
+import { SYSTEM_PROMPT_ALL } from "@/lib/extraction/extract";
 
 let failures = 0;
 const pending: Promise<void>[] = [];
@@ -105,6 +106,28 @@ test("text is compared without case or spacing, but words count", () => {
   assert.equal(normalizeText("  Paid Rides\n per  week "), "paid rides per week");
   assert.notEqual(normalizeText("unsupervised miles"), normalizeText("miles"));
   assert.equal(normalizeText(null), "");
+});
+
+test("units agree when only a neutral word or the order differs, and not when a claim word does", () => {
+  // The first real run: one model wrote "cities", the other "U.S. cities".
+  assert.equal(unitKey("U.S. cities"), unitKey("cities"));
+  assert.equal(unitKey("Paid rides per week"), unitKey("paid rides per week"));
+  assert.equal(unitKey("rides per week, paid"), unitKey("paid rides per week"));
+  assert.notEqual(unitKey("unsupervised miles"), unitKey("miles"));
+  assert.notEqual(unitKey("paid rides per week"), unitKey("rides per week"));
+  assert.notEqual(unitKey("rides per week"), unitKey("rides per month"));
+  assert.notEqual(unitKey("fully driverless miles"), unitKey("driverless miles"));
+  assert.deepEqual(gate({ primary: { ...primary, unit: "rides per week (paid)" } }).reasons, []);
+});
+
+test("both models leaving the period empty is agreement; one stating it is not", () => {
+  assert.deepEqual(gate({ primary: { ...primary, period: null }, second: [fig({ period: null })] }).reasons, []);
+  assert.deepEqual(gate({ primary: { ...primary, period: "as of 2026-10-29" }, second: [fig({ period: null })] }).reasons, ["as_of_mismatch"]);
+});
+
+test("both prompts forbid filling the period from the document's date", () => {
+  assert.ok(SYSTEM_PROMPT_ALL.includes("Never fill it from the document's date"));
+  assert.ok(SECOND_READER_PROMPT.includes("null if the passage states none. Never infer one"));
 });
 
 // --- the second reader ------------------------------------------------------

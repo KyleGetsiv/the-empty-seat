@@ -55,6 +55,20 @@ export function normalizeText(s: string | null): string {
   return (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+// A unit, reduced to the words that make it a claim. Two models rarely write
+// a unit identically ("cities" and "U.S. cities" in the first real run), so
+// words that do not change what is being counted are dropped and order is
+// ignored. Every other word must match: "paid", "unsupervised", "per week"
+// are the claim.
+const NEUTRAL_UNIT_WORDS = new Set(["u.s.", "us", "the", "of", "total", "in", "a"]);
+export function unitKey(unit: string | null): string {
+  return normalizeText(unit)
+    .split(/[\s/(),]+/)
+    .filter((w) => w && !NEUTRAL_UNIT_WORDS.has(w))
+    .sort()
+    .join(" ");
+}
+
 // Which of the second model's figures answers the first model's figure.
 // Same operator and same quantity; if it gave several, the one with the same
 // value, so two figures in one passage are not compared crosswise.
@@ -98,7 +112,7 @@ export function gateFigure(input: {
   const reading = (f: { metric: string; value: number; unit: string | null }) => ({
     metric: f.metric,
     value: f.value,
-    unit: normalizeText(f.unit),
+    unit: unitKey(f.unit),
     asOf: input.asOf,
     quote: primary.quote,
   });
@@ -107,7 +121,9 @@ export function gateFigure(input: {
     secondary: match ? reading(match) : null,
     quoteVerified: input.quoteVerified,
     tier: input.tier,
-    published: input.published,
+    // Published units go through the same reduction, so a figure already
+    // on the site is recognized however its unit was typed.
+    published: input.published.map((f) => ({ ...f, unit: unitKey(f.unit) })),
     cumulative: CUMULATIVE.has(primary.metric),
   });
 
