@@ -25,6 +25,10 @@ on:
         description: 'Also retry failed events (true/false)'
         required: false
         default: 'false'
+      reprocess-version:
+        description: 'Also re-read events read at exactly this extraction version (blank for none)'
+        required: false
+        default: ''
 
 jobs:
   extract:
@@ -47,11 +51,13 @@ jobs:
           if [ -n "$INPUT_EVENT" ]; then set -- "$@" --event "$INPUT_EVENT"; fi
           if [ -n "$INPUT_LIMIT" ]; then set -- "$@" --limit "$INPUT_LIMIT"; fi
           if [ "$INPUT_INCLUDE_FAILED" = "true" ]; then set -- "$@" --include-failed; fi
+          if [ -n "$INPUT_REPROCESS_VERSION" ]; then set -- "$@" --reprocess-version "$INPUT_REPROCESS_VERSION"; fi
           npx tsx scripts/run-extraction.ts "$@"
         env:
           INPUT_EVENT: ${{ github.event.inputs.event }}
           INPUT_LIMIT: ${{ github.event.inputs.limit }}
           INPUT_INCLUDE_FAILED: ${{ github.event.inputs.include-failed }}
+          INPUT_REPROCESS_VERSION: ${{ github.event.inputs.reprocess-version }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

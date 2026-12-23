@@ -6,6 +6,7 @@
 //   npx tsx scripts/run-extraction.ts --event <uuid>     # one event, any status
 //   npx tsx scripts/run-extraction.ts --include-failed   # also retry failures
 //   npx tsx scripts/run-extraction.ts --reprocess-below 2  # re-run older versions
+//   npx tsx scripts/run-extraction.ts --reprocess-version 2  # re-run exactly that version
 //   npx tsx scripts/run-extraction.ts --dry-run --event <uuid>  # chunk stats, no model call
 //
 // Requires ANTHROPIC_API_KEY, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
@@ -60,6 +61,8 @@ async function main() {
   // Slack notifier, so a missing secret alerts instead of exiting quietly.
   const limitRaw = arg("--limit");
   const belowRaw = arg("--reprocess-below");
+  const exactRaw = arg("--reprocess-version");
+  if (exactRaw && !/^[1-9]\d*$/.test(exactRaw)) throw new Error("--reprocess-version must be a positive whole number");
   // Heartbeat (lane 5A). Exit codes and Slack messages are unchanged. A dry
   // run above is not a run of the job and is not recorded.
   const result = await recordRun("extract-earnings", async () => {
@@ -68,6 +71,7 @@ async function main() {
       eventId,
       includeFailed: process.argv.includes("--include-failed"),
       reprocessBelowVersion: belowRaw ? parseInt(belowRaw, 10) : undefined,
+      reprocessVersion: exactRaw ? parseInt(exactRaw, 10) : undefined,
     });
     return { ...extractionOutcome(value), value };
   });

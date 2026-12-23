@@ -304,6 +304,10 @@ export interface RunOptions {
   eventId?: string; // process exactly this event (any status)
   includeFailed?: boolean; // also retry 'failed' events
   reprocessBelowVersion?: number; // re-run 'extracted' events with older extraction_version
+  // Re-run 'extracted' events read at exactly this version. Unlike
+  // reprocessBelowVersion it cannot sweep in older readings: re-reading the
+  // 2026-12-23 batch (version 2) must not touch Alphabet's version 1 events.
+  reprocessVersion?: number;
   callModel?: ModelCaller;
   client?: Client;
   // Tests inject these; in production they come from the environment.
@@ -361,6 +365,17 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         .limit(limit);
       if (error || !data) throw new Error(`could not read the extraction queue: ${error?.message ?? "no data returned"}`);
       events = data;
+      if (events.length < limit && opts.reprocessVersion !== undefined) {
+        const { data: same, error: sameError } = await client
+          .from("earnings_events")
+          .select("*")
+          .eq("processing_status", "extracted")
+          .eq("extraction_version", opts.reprocessVersion)
+          .order("event_date", { ascending: true })
+          .limit(limit - events.length);
+        if (sameError || !same) throw new Error(`could not read events to reprocess: ${sameError?.message ?? "no data returned"}`);
+        events = events.concat(same);
+      }
       if (events.length < limit && opts.reprocessBelowVersion !== undefined) {
         const { data: stale, error: staleError } = await client
           .from("earnings_events")

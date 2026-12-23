@@ -322,6 +322,19 @@ test("a reply with no array at all still fails the event loudly", async () => {
   }
 });
 
+test("re-reading one version asks for exactly that version, so older readings are never swept in", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const run = fs.readFileSync("lib/extraction/run.ts", "utf8");
+  assert.ok(run.includes('.eq("extraction_version", opts.reprocessVersion)'));
+  assert.ok(run.includes('.lt("extraction_version", opts.reprocessBelowVersion)'), "the older option is unchanged");
+  const script = fs.readFileSync("scripts/run-extraction.ts", "utf8");
+  assert.ok(script.includes("--reprocess-version must be a positive whole number"));
+  const wf = fs.readFileSync(".github/workflows/extract-earnings.yml", "utf8");
+  assert.ok(wf.includes('set -- "$@" --reprocess-version "$INPUT_REPROCESS_VERSION"'), "the input reaches the shell through env, as an argument");
+  assert.ok(!wf.includes("${{ github.event.inputs.reprocess-version }}\""), "never interpolated into the command");
+});
+
 // --- the companies seed plan ------------------------------------------------
 
 const LIVE = ["waymo", "zoox", "tesla", "pony-ai", "weride", "baidu-apollo", "nuro", "lucid", "uber", "avride", "may-mobility", "motional", "alphabet", "didi"];
