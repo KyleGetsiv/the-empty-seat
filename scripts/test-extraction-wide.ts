@@ -7,7 +7,7 @@
 
 import { strict as assert } from "assert";
 import { createHash } from "crypto";
-import { processEvent } from "@/lib/extraction/run";
+import { dedupeById, processEvent } from "@/lib/extraction/run";
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_ALL, systemPromptFor } from "@/lib/extraction/extract";
 import {
   EXTRACTION_VERSION,
@@ -333,6 +333,14 @@ test("re-reading one version asks for exactly that version, so older readings ar
   const wf = fs.readFileSync(".github/workflows/extract-earnings.yml", "utf8");
   assert.ok(wf.includes('set -- "$@" --reprocess-version "$INPUT_REPROCESS_VERSION"'), "the input reaches the shell through env, as an argument");
   assert.ok(!wf.includes("${{ github.event.inputs.reprocess-version }}\""), "never interpolated into the command");
+});
+
+test("an event selected by two reprocess options is read once", () => {
+  assert.deepEqual(dedupeById([{ id: "a" }, { id: "b" }, { id: "a" }, { id: "c" }, { id: "b" }]).map((r) => r.id), ["a", "b", "c"]);
+  assert.deepEqual(dedupeById([]), []);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const run = (require("fs") as typeof import("fs")).readFileSync("lib/extraction/run.ts", "utf8");
+  assert.ok(run.indexOf("events = dedupeById(events);") < run.indexOf("for (const ev of events)"), "before anything is processed");
 });
 
 // --- the companies seed plan ------------------------------------------------

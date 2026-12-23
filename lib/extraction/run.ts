@@ -299,6 +299,11 @@ export async function processEvent(
   return base;
 }
 
+export function dedupeById<T extends { id: string }>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+}
+
 export interface RunOptions {
   limit?: number; // events per run
   eventId?: string; // process exactly this event (any status)
@@ -388,6 +393,10 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         events = events.concat(stale);
       }
     }
+    // The two reprocess options can select the same event. Reading it twice
+    // would pay for it twice and the second reading would delete the first's
+    // pending mentions. One reading per event per run.
+    events = dedupeById(events);
 
     for (const ev of events) {
       const r = await processEvent(client, ev, callModel, gateOptions);
