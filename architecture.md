@@ -64,7 +64,8 @@ because they are conventions, not reference.
   a proposed figure and settles its proposal in one transaction; service
   role only; no table changes. 0017 replaces it to refuse a proposal
   with no quote or one flagged `quote_unverified`. 0018 adds
-  `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill).
+  `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill). 0019 lets
+  `earnings_events.event_type` also be `6-K` or `20-F` (widening only).
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that

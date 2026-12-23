@@ -1304,3 +1304,12 @@ actual companies, and this finishes that for the index page.
   by hand, which stopped being true the same day.
 - Not seen rendered: Vercel's daily deploy limit was reached, and the page
   needs the database. Checked by typecheck, lint and tests only.
+
+## Migration 0019: 6-K and 20-F as event types (2026-12-23, Claude build)
+
+Lane 3 part B's prerequisite. Replaces the event-type check with one that
+also allows the two foreign forms. On a local Postgres 16 copy: the test
+fails before, passes after, the migration applies twice, no rows left.
+Held as a branch, not opened as a pull request, while the owner was in the
+air: once a migration reaches staging every other branch fails the
+database check until it merges, and only the owner can merge a migration.
