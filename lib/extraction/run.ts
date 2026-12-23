@@ -299,11 +299,20 @@ export async function processEvent(
   return base;
 }
 
+export function dedupeById<T extends { id: string }>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+}
+
 export interface RunOptions {
   limit?: number; // events per run
   eventId?: string; // process exactly this event (any status)
   includeFailed?: boolean; // also retry 'failed' events
   reprocessBelowVersion?: number; // re-run 'extracted' events with older extraction_version
+  // Re-run 'extracted' events read at exactly this version. Unlike
+  // reprocessBelowVersion it cannot sweep in older readings: re-reading the
+  // 2026-12-23 batch (version 2) must not touch Alphabet's version 1 events.
+  reprocessVersion?: number;
   callModel?: ModelCaller;
   client?: Client;
   // Tests inject these; in production they come from the environment.
@@ -361,6 +370,17 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         .limit(limit);
       if (error || !data) throw new Error(`could not read the extraction queue: ${error?.message ?? "no data returned"}`);
       events = data;
+      if (events.length < limit && opts.reprocessVersion !== undefined) {
+        const { data: same, error: sameError } = await client
+          .from("earnings_events")
+          .select("*")
+          .eq("processing_status", "extracted")
+          .eq("extraction_version", opts.reprocessVersion)
+          .order("event_date", { ascending: true })
+          .limit(limit - events.length);
+        if (sameError || !same) throw new Error(`could not read events to reprocess: ${sameError?.message ?? "no data returned"}`);
+        events = events.concat(same);
+      }
       if (events.length < limit && opts.reprocessBelowVersion !== undefined) {
         const { data: stale, error: staleError } = await client
           .from("earnings_events")
@@ -373,6 +393,10 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         events = events.concat(stale);
       }
     }
+    // The two reprocess options can select the same event. Reading it twice
+    // would pay for it twice and the second reading would delete the first's
+    // pending mentions. One reading per event per run.
+    events = dedupeById(events);
 
     for (const ev of events) {
       const r = await processEvent(client, ev, callModel, gateOptions);
