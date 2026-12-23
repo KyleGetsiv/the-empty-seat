@@ -1131,3 +1131,24 @@ given the Anthropic key and the scraper identity and nothing else, so it
 cannot write to the database. The CIK typed in must match the name EDGAR
 holds for it. The companies seed was run with write the same day: Amazon,
 Lyft and Baidu inserted, 12 rows already present, none changed.
+
+## Lane 3: first real evaluation of the eight-speaker reading, and its corrections (2026-12-23)
+
+Run on Tesla's 8-K results exhibit filed 2026-10-21 (run 51261457502, about
+6 cents, nothing written). 8 of 37 passages kept by the filter; 10 mentions,
+all quotes verified, none dropped. Four were wrong:
+
+- ">125,000" Cybercab annual factory capacity was read as a fleet of 125,000.
+- "Nearly two million cumulative unsupervised miles" was filed under metric
+  'other': the list had no miles slug.
+- "Miles grew eightfold" was typed ride_count; "launched Cybercab into the
+  fleet" was typed fleet_size.
+- A sentence about the in-car assistant was kept as strategic commentary.
+
+Corrections: the wide metric list gains `autonomous_miles_cumulative` (the
+company's qualifier goes in `unit` verbatim, because "unsupervised",
+"driverless" and "autonomous" are different claims); the prompt gains rules
+that production is not fleet, that classification follows what a statement
+is about, and that amenities are skipped. The miles slug is deliberately
+not promotable yet. The wide version number stays 2: no event has ever been
+read with it.

@@ -16,8 +16,11 @@ import {
   extractionToolInputSchema,
   extractionVersionFor,
   WideMentionSchema,
+  METRIC_SLUGS,
+  WIDE_METRIC_SLUGS,
 } from "@/lib/extraction/schema";
 import { SUBJECTS } from "@/lib/extraction/subjects";
+import { isPromotableMetric } from "@/lib/earnings-mentions";
 import { filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
@@ -179,6 +182,37 @@ test("a subject is never repaired: unknown or missing fails validation", () => {
 test("wide scope repairs an unknown metric scope to 'operator', never to 'waymo'", () => {
   const coerced = coerceExtractionOutput({ mentions: [{ ...rides("zoox"), extracted_metric: { metric: "weekly_rides", value: 1, scope: "waymo" } }] }, "all");
   assert.equal((coerced!.mentions[0] as { extracted_metric: { scope: string } }).extracted_metric.scope, "operator");
+});
+
+// --- tuning from the first real evaluation (Tesla 8-K, 2026-12-23) ----------
+
+test("the wide reading can name cumulative driverless miles; today's cannot", () => {
+  const wide = JSON.stringify(extractionToolInputSchema("all"));
+  assert.ok(wide.includes("autonomous_miles_cumulative"));
+  assert.ok(!JSON.stringify(extractionToolInputSchema("waymo")).includes("autonomous_miles_cumulative"));
+  const miles = { metric: "autonomous_miles_cumulative", value: 2000000, unit: "unsupervised miles", period: "end of quarter", scope: "operator" };
+  const keptWide = coerceExtractionOutput({ mentions: [mention({ subject_company_slug: "tesla", extracted_metric: miles })] }, "all");
+  assert.equal((keptWide!.mentions[0] as { extracted_metric: { metric: string } }).extracted_metric.metric, "autonomous_miles_cumulative");
+  assert.equal(WideMentionSchema.safeParse(keptWide!.mentions[0]).success, true);
+  const narrow = coerceExtractionOutput({ mentions: [mention({ extracted_metric: { ...miles, scope: "waymo" } })] });
+  assert.equal((narrow!.mentions[0] as { extracted_metric: { metric: string } }).extracted_metric.metric, "other", "unchanged for today's reading");
+});
+
+test("the wide metric list is today's list plus miles, nothing dropped", () => {
+  assert.deepEqual([...WIDE_METRIC_SLUGS].filter((m) => m !== "autonomous_miles_cumulative"), [...METRIC_SLUGS]);
+});
+
+test("a miles figure read from a call cannot be promoted yet", () => {
+  assert.equal(isPromotableMetric("autonomous_miles_cumulative"), false);
+});
+
+test("the wide prompt carries the four corrections from the Tesla evaluation", () => {
+  assert.ok(SYSTEM_PROMPT_ALL.includes("Factory capacity, production volumes, production plans, deliveries and supply-chain statements are NOT fleet size"));
+  assert.ok(SYSTEM_PROMPT_ALL.includes("Never attach a fleet_size metric to a capacity or production number"));
+  assert.ok(SYSTEM_PROMPT_ALL.includes("metric 'autonomous_miles_cumulative'"));
+  assert.ok(SYSTEM_PROMPT_ALL.includes("Miles driven with a human supervising"));
+  assert.ok(SYSTEM_PROMPT_ALL.includes("by what the statement is about, not by which words appear"));
+  assert.ok(SYSTEM_PROMPT_ALL.includes("in-car features, entertainment, assistants and rider amenities"));
 });
 
 // --- end to end -------------------------------------------------------------
