@@ -106,6 +106,9 @@ test("no public earnings surface hardcodes who a document is about", () => {
   assert.ok(page.includes("joinNames(event.subjects)"));
   assert.ok((page.match(/mixed && <SubjectTag/g) ?? []).length >= 2, "statements and table figures both tag their subject");
   assert.ok(readFileSync("components/earnings/EventCard.tsx", "utf8").includes("mixed && <SubjectTag"));
+  // Codex review, pull request 27: a single-subject card must still say
+  // who it is about; its header is the only place that can.
+  assert.ok(/\{event\.filerName\} on \{joinNames\(event\.subjects\)\}/.test(readFileSync("components/earnings/EventCard.tsx", "utf8")), "the timeline card names its filer and subjects");
   assert.ok(readFileSync("app/api/og/[kind]/[id]/route.tsx", "utf8").includes("joinNames(event.subjects)"));
   const read = readFileSync("lib/earnings-public.ts", "utf8");
   assert.ok(!read.includes('?? "Waymo"'), "no fallback to a named company");

@@ -1040,3 +1040,8 @@ Plan: `plans/lane-3-earnings-eight-companies.md`, part A2.
 - Not checked against the database: the added `subject:companies(...)`
   join on the two mention reads. The preview build prerenders the earnings
   pages, so a failing join fails that build.
+- After Codex's review: the timeline card's header now says who is speaking
+  and who it is about ("Alphabet on Waymo") on every card. The tag alone
+  left a single-subject card about another operator unlabeled, under a
+  page that introduces the record as being about Waymo. This is the one
+  visible change today.
