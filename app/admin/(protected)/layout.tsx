@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const navItems = [
   { label: "Dashboard", href: "/admin" },
+  { label: "Review", href: "/admin/review" },
+  { label: "Health", href: "/admin/health" },
   { label: "Milestones", href: "/admin/milestones" },
   { label: "Earnings", href: "/admin/earnings" },
   { label: "Cities", href: "/admin/cities" },

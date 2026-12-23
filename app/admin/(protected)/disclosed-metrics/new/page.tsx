@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
+import { metricOptionsFor } from "@/lib/disclosed-metric-slugs";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 
-const METRICS = ["weekly_rides", "cumulative_trips", "fleet_size", "cities_count"];
 const ATTRIBUTIONS = ["company", "investor", "media", "analyst"];
 
 export default async function NewDisclosedMetricPage() {
@@ -38,6 +39,7 @@ export default async function NewDisclosedMetricPage() {
       throw new Error(`Failed to create disclosed_metrics row: ${error.message}`);
     }
     revalidatePath("/");
+    revalidateOperatorPages();
     redirect("/admin/disclosed-metrics");
   }
 
@@ -63,7 +65,7 @@ export default async function NewDisclosedMetricPage() {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Metric *</label>
           <select name="metric" required className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-            {METRICS.map((m) => (
+            {metricOptionsFor().map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
           </select>

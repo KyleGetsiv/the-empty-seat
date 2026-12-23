@@ -12,7 +12,7 @@ import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
 
 export function OperatorProfileView({ profile, today }: { profile: OperatorProfile; today: string }) {
-  const figures = profileFigures(profile.snapshot, today);
+  const figures = profileFigures(profile.snapshot, today, profile.metrics);
   const groups = groupCitiesByStatus(profile.cities);
   const milesNote =
     profile.supervision && profile.supervision !== "driverless"

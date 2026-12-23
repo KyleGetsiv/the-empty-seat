@@ -1,0 +1,298 @@
+// scripts/test-refresh-propose.ts
+// Offline tests for the data-refresh proposer (plans/lane-6-data-refresh.md).
+// No network and no database: the rules in lib/refresh/propose.ts, plus
+// checks on what scripts/propose-refresh.ts is allowed to write.
+// Run with: npx tsx scripts/test-refresh-propose.ts
+
+import { strict as assert } from "assert";
+import { readdirSync, readFileSync } from "fs";
+import { againstPublished, agentToken, buildProposal, isRedirect, nextHop, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+
+let failures = 0;
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    console.log(`ok    ${name}`);
+  } catch (err) {
+    failures++;
+    console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+const script = readFileSync("scripts/propose-refresh.ts", "utf8");
+const TODAY = "2026-12-22";
+const cand = (over: Partial<Candidate> = {}): Candidate => ({
+  program: "pony-ai",
+  measure: "fleet_size",
+  value: 2768,
+  unit: "vehicles",
+  bound: "exact_as_stated",
+  as_of: "2026-09-30",
+  tier: "company_disclosed",
+  attribution: "company",
+  url: "https://example.com/filing.htm",
+  publisher: "Example Co (Form 6-K)",
+  published: "2026-11-18",
+  quote: "Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026.",
+  notes: "",
+  ...over,
+});
+
+// --- robots.txt -------------------------------------------------------------
+
+const ROBOTS = `
+# comment
+User-agent: *
+Disallow: /private/
+Allow: /private/press/
+Disallow: /*.pdf$
+
+User-agent: BadBot
+Disallow: /
+
+User-agent: TheEmptySeat
+User-agent: OtherBot
+Disallow: /news/
+`;
+
+test("robots: no rule means allowed; an empty file allows everything", () => {
+  assert.equal(robotsAllows(ROBOTS, "/blog/post", "SomeAgent"), true);
+  assert.equal(robotsAllows("", "/anything", "TheEmptySeat"), true);
+  assert.equal(robotsAllows("User-agent: *\nDisallow:\n", "/anything", "TheEmptySeat"), true);
+});
+
+test("robots: the longest matching rule wins, so a narrower Allow beats a broader Disallow", () => {
+  assert.equal(robotsAllows(ROBOTS, "/private/x", "SomeAgent"), false);
+  assert.equal(robotsAllows(ROBOTS, "/private/press/release", "SomeAgent"), true);
+});
+
+test("robots: wildcards and end anchors are honored", () => {
+  assert.equal(robotsAllows(ROBOTS, "/files/report.pdf", "SomeAgent"), false);
+  assert.equal(robotsAllows(ROBOTS, "/files/report.pdf.html", "SomeAgent"), true);
+});
+
+test("robots: a group naming our agent replaces the * group, including one shared with another agent", () => {
+  assert.equal(robotsAllows(ROBOTS, "/news/item", "TheEmptySeat"), false);
+  // The * group's /private/ rule no longer applies to us: the named group is the whole of our rules.
+  assert.equal(robotsAllows(ROBOTS, "/private/x", "TheEmptySeat"), true);
+  assert.equal(robotsAllows(ROBOTS, "/news/item", "SomeAgent"), true);
+});
+
+test("robots: Disallow: / blocks everything for that agent only", () => {
+  assert.equal(robotsAllows(ROBOTS, "/", "BadBot"), false);
+  assert.equal(robotsAllows("User-agent: *\nDisallow: /\n", "/x", "TheEmptySeat"), false);
+});
+
+test("agentToken takes the product name from a full user agent string", () => {
+  assert.equal(agentToken("TheEmptySeat/1.0 (someone at example dot com)"), "TheEmptySeat");
+  assert.equal(agentToken("TheEmptySeat"), "TheEmptySeat");
+});
+
+// --- the quote --------------------------------------------------------------
+
+const PAGE = `<html><head><title>t</title><script>var x = "2,768 vehicles";</script></head><body>
+<p>Intro paragraph about the quarter.</p>
+<p>Our Robotaxi fleet reached <b>2,768</b> vehicles as of September&nbsp;30, 2026, advancing toward our target.</p>
+<p>Another paragraph.</p></body></html>`;
+
+test("a quote on the page is verified, across inline tags and entities", () => {
+  assert.equal(quoteInPage(PAGE, "Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026"), "verified");
+});
+
+test("a quote with one figure changed is not verified", () => {
+  assert.notEqual(quoteInPage(PAGE, "Our Robotaxi fleet reached 2,786 vehicles as of September 30, 2026"), "verified");
+});
+
+test("a paraphrase is not verified", () => {
+  assert.notEqual(quoteInPage(PAGE, "The Robotaxi fleet grew to 2,768 vehicles by the end of September 2026"), "verified");
+});
+
+test("a quote that is too short, or a page without it, is not verified", () => {
+  assert.notEqual(quoteInPage(PAGE, "2,768"), "verified");
+  assert.notEqual(quoteInPage("<html><body><p>Access denied.</p></body></html>", cand().quote), "verified");
+  assert.notEqual(quoteInPage("", cand().quote), "verified");
+});
+
+// --- the proposal -----------------------------------------------------------
+
+test("a good candidate becomes one pending insert for disclosed_metrics, bound for the inbox", () => {
+  const d = buildProposal(cand(), "refresh-2026-12", "reader", TODAY);
+  assert.ok(d.ok);
+  if (!d.ok) return;
+  assert.equal(d.proposal.target_table, "disclosed_metrics");
+  assert.equal(d.proposal.operation, "insert");
+  assert.equal(d.proposal.target_id, null);
+  assert.equal(d.proposal.gate_decision, "inbox");
+  assert.deepEqual(d.proposal.gate_reasons, ["no_second_reading"]);
+  assert.deepEqual(d.proposal.payload, {
+    metric: "fleet_size",
+    value: 2768,
+    as_of: "2026-09-30",
+    scope: "worldwide",
+    attribution: "company",
+    source_tier: "company_disclosed",
+    stated_by: "Example Co (Form 6-K)",
+    notes: null,
+  });
+  assert.equal(d.proposal.quote_text, cand().quote);
+});
+
+test("no refresh proposal can ever be marked for automatic publishing", () => {
+  for (const c of [cand(), cand({ tier: "press_reported", attribution: "media" }), cand({ tier: "regulatory" })]) {
+    const d = buildProposal(c, "o", "m", TODAY);
+    assert.ok(d.ok && d.proposal.gate_decision === "inbox" && d.proposal.gate_reasons.includes("no_second_reading"));
+  }
+});
+
+test("a press figure also carries the reason that its source is not the company", () => {
+  const d = buildProposal(cand({ tier: "press_reported", attribution: "media" }), "o", "m", TODAY);
+  assert.deepEqual(d.ok && d.proposal.gate_reasons, ["no_second_reading", "tier_requires_review"]);
+});
+
+test("each scoreboard measure maps to its disclosed_metrics slug", () => {
+  const slug = (measure: string) => {
+    const d = buildProposal(cand({ measure }), "o", "m", TODAY);
+    return d.ok ? d.proposal.payload.metric : null;
+  };
+  assert.equal(slug("fleet_size"), "fleet_size");
+  assert.equal(slug("cities_live"), "cities_count");
+  assert.equal(slug("driverless_miles"), "autonomous_miles_cumulative");
+  assert.equal(slug("paid_rides"), "weekly_rides");
+  assert.equal(slug("revenue"), null);
+});
+
+test("a candidate that fails the inbox's own validation is not proposed", () => {
+  assert.equal(buildProposal(cand({ as_of: "2027-01-01" }), "o", "m", TODAY).ok, false);
+  assert.equal(buildProposal(cand({ value: NaN }), "o", "m", TODAY).ok, false);
+  assert.equal(buildProposal(cand({ tier: "company_disclosed", attribution: "media" }), "o", "m", TODAY).ok, false);
+  assert.equal(buildProposal(cand({ quote: "short" }), "o", "m", TODAY).ok, false);
+  assert.equal(buildProposal(cand({ bound: "guess" }), "o", "m", TODAY).ok, false);
+});
+
+test("a floor, an approximation and a conversion are each spelled out in the note the owner reads", () => {
+  assert.match(notesFor(cand({ bound: "at_least" })) ?? "", /floor/);
+  assert.match(notesFor(cand({ bound: "approximate" })) ?? "", /Approximate/);
+  const converted = notesFor(cand({ stated_value: 390000000, stated_unit: "kilometers", conversion: "390,000,000 km x 0.621371 = 242,334,690 miles", notes: "Not limited to driverless running." })) ?? "";
+  assert.match(converted, /source states 390,000,000 kilometers/);
+  assert.match(converted, /Not limited to driverless running\./);
+  assert.equal(notesFor(cand()), null);
+});
+
+test("every candidate in every research file builds a valid proposal", () => {
+  const files = readdirSync("data/refresh").filter((f) => f.endsWith("-candidates.json"));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    const doc = JSON.parse(readFileSync(`data/refresh/${f}`, "utf8")) as { researched_on: string; candidates: Candidate[] };
+    for (const c of doc.candidates) {
+      const d = buildProposal(c, "o", "m", doc.researched_on);
+      assert.ok(d.ok, `${f} ${c.program}/${c.measure}: ${d.ok ? "" : d.problems.join(" ")}`);
+    }
+  }
+});
+
+test("the same company, metric and date is the same figure, whatever the time of day", () => {
+  assert.equal(figureKey("c", "fleet_size", "2026-09-30"), figureKey("c", "fleet_size", "2026-09-30T00:00:00+00:00"));
+  assert.notEqual(figureKey("c", "fleet_size", "2026-09-30"), figureKey("c", "fleet_size", "2026-10-31"));
+  assert.notEqual(figureKey("c", "fleet_size", "2026-09-30"), figureKey("d", "fleet_size", "2026-09-30"));
+});
+
+// Codex review, pull request 24.
+test("a candidate identical to the published figure is a rerun; a different value or tier is a conflict", () => {
+  assert.equal(againstPublished(cand(), null), "new");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2768, source_tier: "company_disclosed" }), "same");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2700, source_tier: "company_disclosed" }), "conflict");
+  assert.equal(againstPublished(cand(), { id: "r", value: 2768, source_tier: "press_reported" }), "conflict");
+});
+
+test("a conflict becomes a proposed change to the published row, flagged as conflicting", () => {
+  const d = buildProposal(cand(), "o", "m", TODAY, { id: "row-9", value: 2700, source_tier: "company_disclosed" });
+  assert.ok(d.ok);
+  if (!d.ok) return;
+  assert.equal(d.proposal.operation, "update");
+  assert.equal(d.proposal.target_id, "row-9");
+  assert.deepEqual(d.proposal.gate_reasons, ["no_second_reading", "conflicts_with_published"]);
+  assert.equal(d.proposal.payload.value, 2768);
+});
+
+test("the script never skips a candidate without comparing its value", () => {
+  assert.ok(script.includes("againstPublished(c, live)"));
+  assert.ok(script.indexOf('standing === "same"') < script.indexOf("tally.alreadyThere.push(what)"));
+  assert.ok(script.includes("waitingValues.includes(c.value)"));
+});
+
+// --- the run ----------------------------------------------------------------
+
+test("a run that proposed nothing and found nothing on file is a failure", () => {
+  assert.match(runFailed({ proposed: [], alreadyThere: [], dropped: [{ what: "a", why: "b" }] }, 1) ?? "", /None of 1/);
+  assert.match(runFailed({ proposed: [], alreadyThere: [], dropped: [] }, 0) ?? "", /no candidates/);
+});
+
+test("a run that proposed something, or found everything already there, is not a failure", () => {
+  assert.equal(runFailed({ proposed: ["a"], alreadyThere: [], dropped: [{ what: "b", why: "c" }] }, 2), null);
+  assert.equal(runFailed({ proposed: [], alreadyThere: ["a"], dropped: [] }, 1), null);
+});
+
+test("the summary lists every dropped candidate with its reason", () => {
+  const s = summarize({ proposed: ["p1"], alreadyThere: ["e1"], dropped: [{ what: "d1", why: "quote not confirmed" }] }, true);
+  assert.match(s, /Dry run: would propose 1; 1 already on file; 1 dropped/);
+  assert.match(s, /x d1: quote not confirmed/);
+});
+
+// --- what the script may write ---------------------------------------------
+
+
+test("the script never writes a live table: only sources, storage and proposed_changes", () => {
+  const writes = [...script.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\b/g)].map((m) => `${m[1]}.${m[2]}`);
+  assert.deepEqual([...new Set(writes)].sort(), ["proposed_changes.insert", "sources.insert", "sources.update"]);
+  assert.ok(!script.includes("approve_proposed_metric"), "the script must not approve anything");
+  assert.ok(!/status:\s*"(approved|auto_applied)"/.test(script), "the script must not settle a proposal");
+});
+
+test("the script stores and writes only after the quote is verified on the fetched page", () => {
+  const verify = script.indexOf("quoteInPage(html");
+  assert.ok(verify > 0);
+  for (const marker of [".upload(", '.from("sources")\n          .insert', '.from("proposed_changes")\n      .insert']) {
+    const at = script.indexOf(marker);
+    assert.ok(at > verify, `${marker} must come after the quote check`);
+  }
+});
+
+// Codex review, pull request 24.
+test("redirects are resolved to absolute URLs, and a missing or odd destination is refused", () => {
+  assert.equal(nextHop("https://a.example/x/y", "/z?q=1"), "https://a.example/z?q=1");
+  assert.equal(nextHop("https://a.example/x/y", "https://b.example/p"), "https://b.example/p");
+  assert.equal(nextHop("https://a.example/x/y", "z"), "https://a.example/x/z");
+  assert.equal(nextHop("https://a.example/x", null), null);
+  assert.equal(nextHop("https://a.example/x", "  "), null);
+  assert.equal(nextHop("https://a.example/x", "javascript:alert(1)"), null);
+  assert.equal(isRedirect(302), true);
+  assert.equal(isRedirect(200), false);
+  assert.equal(isRedirect(304), false);
+});
+
+test("the script never lets fetch follow a redirect on its own, and checks robots at every hop", () => {
+  assert.ok(!script.includes('redirect: "follow"'));
+  assert.ok(script.includes('redirect: "manual"'));
+  const loop = script.slice(script.indexOf("async function fetchAllowed"), script.indexOf("async function main"));
+  // Inside the hop loop the robots check precedes the request.
+  assert.ok(loop.indexOf("robotsAllows(") > 0 && loop.indexOf("robotsAllows(") < loop.indexOf("politeFetch(at"));
+  assert.ok(loop.includes("MAX_REDIRECTS"));
+  // Every request in the script goes through the throttled fetch.
+  assert.equal((script.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 1, "only politeFetch may call fetch");
+});
+
+test("the script checks robots.txt before fetching a page, and waits between requests", () => {
+  assert.ok(script.indexOf("robotsAllows(") < script.indexOf("politeFetch(at, userAgent);\n    if (isRedirect"));
+  assert.ok(/REQUEST_DELAY_MS = 2000/.test(script));
+  assert.ok(script.includes('"User-Agent": userAgent'));
+});
+
+test("a dry run builds no database client", () => {
+  assert.ok(/const client = dryRun\s*\?\s*null/.test(script));
+});
+
+if (failures > 0) {
+  console.error(`\n${failures} test(s) failed`);
+  process.exit(1);
+}
+console.log("\nall refresh proposer tests passed");

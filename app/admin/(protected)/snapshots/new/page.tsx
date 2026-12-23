@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateOperatorPages } from "@/lib/revalidate-figures";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 
@@ -35,6 +36,7 @@ export default async function NewSnapshotPage() {
       throw new Error(`Failed to create competitor_snapshots row: ${error.message}`);
     }
     revalidatePath("/landscape");
+    revalidateOperatorPages();
     redirect("/admin/snapshots");
   }
 

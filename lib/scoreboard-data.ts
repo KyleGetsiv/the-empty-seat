@@ -18,7 +18,10 @@ export const RANKED_PROGRAMS = ["waymo-one", "tesla-robotaxi", "zoox", "apollo-g
 export const EMERGING_PROGRAMS = ["uber-nuro-lucid", "motional", "avride", "may-mobility"] as const;
 
 // A cell older than this, measured from the reference date, is flagged.
-export const STALE_AFTER_DAYS = 120;
+// 100 days, from the data refresh plan: a figure must be within 100 days or
+// say visibly that nothing newer has been disclosed. (It was 120 in lane 1;
+// tightened so one rule covers both. Codex review, pull request 24.)
+export const STALE_AFTER_DAYS = 100;
 
 const TIER_FOR_QUALITY: Record<DisclosureQuality, SourceTier> = {
   regulatory: "regulatory",
@@ -48,10 +51,28 @@ export interface SnapshotForScoreboard {
   source_url: string | null;
 }
 
+// A reviewed, per-figure disclosure (disclosed_metrics): one measure, its
+// own as-of date, its own source and its own tier. This is what the review
+// inbox publishes (plans/lane-6-data-refresh.md).
+export interface MetricForScoreboard {
+  metric: string;
+  value: number;
+  as_of: string;
+  source_tier: string;
+  scope: string;
+  source_url: string | null;
+  // The reviewed caveats on this figure: a floor, an approximation, a
+  // conversion, a definition that differs from the row's.
+  notes?: string | null;
+}
+
 export interface ProgramForScoreboard {
   slug: string;
   display_name: string;
   snapshot: SnapshotForScoreboard | null;
+  // Figures for the program's lead company. Optional so older callers and
+  // fixtures without any still work.
+  metrics?: readonly MetricForScoreboard[];
 }
 
 const COLUMN_FOR_MEASURE: Record<Measure, keyof Pick<SnapshotForScoreboard, "vehicle_count" | "cities_serving_public" | "autonomous_miles_cumulative" | "weekly_rides">> = {
@@ -99,6 +120,87 @@ export function withheldMeasures(snapshot: SnapshotForScoreboard | null): Measur
   });
 }
 
+// disclosed_metrics slug for each scoreboard measure.
+export const METRIC_FOR_MEASURE: Record<Measure, string> = {
+  fleet_size: "fleet_size",
+  cities_live: "cities_count",
+  driverless_miles: "autonomous_miles_cumulative",
+  paid_rides: "weekly_rides",
+};
+
+const SOURCE_TIERS: readonly SourceTier[] = ["company_disclosed", "regulatory", "press_reported", "community_tracked"];
+
+// A figure from the company or a regulator outranks one from the press or
+// a community tracker, whatever their dates. (Reference: third-party
+// figures never drive headline surfaces; Tiger Global 450K.)
+function trustClass(tier: SourceTier | null): number {
+  return tier === "company_disclosed" || tier === "regulatory" ? 0 : 1;
+}
+
+export interface ProgramFigures {
+  cells: Record<Measure, ScoreboardCell>;
+  // Figures on file but held back for lack of a source.
+  withheld: Measure[];
+  // Cells whose date is the figure's own as-of date (a disclosed_metrics
+  // row). The rest carry a snapshot's recording date.
+  datedAsOf: Measure[];
+  // A note for a figure whose scope is narrower than worldwide.
+  scopeNotes: Partial<Record<Measure, string>>;
+  // The reviewed caveats on a per-figure row, shown with the figure. A
+  // caveat approved in the inbox must not vanish on the public page
+  // (Codex review, pull request 24).
+  caveats: Partial<Record<Measure, string>>;
+}
+
+// One operator's four cells, from its latest snapshot and its per-figure
+// rows. For each measure the better figure is shown: higher trust class
+// first, then the newer date, and on a tie the per-figure row, because its
+// date is the disclosure's own. A per-figure row with no usable source or
+// an unknown tier is never shown. Nothing is combined or carried forward.
+export function figuresForProgram(
+  snapshot: SnapshotForScoreboard | null,
+  metrics: readonly MetricForScoreboard[] = [],
+): ProgramFigures {
+  const fromSnapshot = snapshotToCells(snapshot);
+  const snapshotWithheld = withheldMeasures(snapshot);
+  const cells = {} as Record<Measure, ScoreboardCell>;
+  const withheld: Measure[] = [];
+  const datedAsOf: Measure[] = [];
+  const scopeNotes: Partial<Record<Measure, string>> = {};
+  const caveats: Partial<Record<Measure, string>> = {};
+
+  for (const measure of MEASURES) {
+    const rows = metrics.filter((m) => m.metric === METRIC_FOR_MEASURE[measure] && Number.isFinite(m.value));
+    const usable = rows
+      .filter((m) => /^https?:\/\/\S+$/i.test((m.source_url ?? "").trim()) && (SOURCE_TIERS as readonly string[]).includes(m.source_tier))
+      .sort(
+        (a, b) =>
+          trustClass(a.source_tier as SourceTier) - trustClass(b.source_tier as SourceTier) || b.as_of.localeCompare(a.as_of),
+      );
+    const best = usable[0] ?? null;
+    const snap = fromSnapshot[measure];
+    const metricWins =
+      best !== null &&
+      (snap.value === null ||
+        trustClass(best.source_tier as SourceTier) < trustClass(snap.tier) ||
+        (trustClass(best.source_tier as SourceTier) === trustClass(snap.tier) && best.as_of.slice(0, 10) >= (snap.asOf ?? "").slice(0, 10)));
+
+    if (best && metricWins) {
+      cells[measure] = { value: best.value, asOf: best.as_of.slice(0, 10), tier: best.source_tier as SourceTier, sourceUrl: best.source_url!.trim() };
+      datedAsOf.push(measure);
+      const scope = best.scope.trim();
+      if (scope !== "" && scope.toLowerCase() !== "worldwide") scopeNotes[measure] = `Scope: ${scope}`;
+      const note = (best.notes ?? "").trim();
+      if (note !== "") caveats[measure] = note;
+    } else {
+      cells[measure] = snap;
+      // Something is on file for this cell and none of it can be shown.
+      if (snap.value === null && (snapshotWithheld.includes(measure) || rows.length > 0)) withheld.push(measure);
+    }
+  }
+  return { cells, withheld, datedAsOf, scopeNotes, caveats };
+}
+
 export interface ScoreboardLiveInput {
   ranked: ScoreboardOperatorInput[];
   emerging: { slug: string; name: string }[];
@@ -110,6 +212,12 @@ export interface ScoreboardLiveInput {
   // "slug:measure" keys of figures that exist but are held back because
   // their snapshot has no source on file.
   withheld: string[];
+  // "slug:measure" keys of cells whose date is the figure's own as-of date.
+  asOfCells: string[];
+  // Scope notes by slug then measure, for figures narrower than worldwide.
+  scopeNotes: Record<string, Partial<Record<Measure, string>>>;
+  // Reviewed caveats by slug then measure.
+  caveats: Record<string, Partial<Record<Measure, string>>>;
 }
 
 export function programsToScoreboardInput(programs: readonly ProgramForScoreboard[]): ScoreboardLiveInput {
@@ -119,6 +227,9 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
   const supervision: Record<string, Supervision | null> = {};
   const missing: string[] = [];
   const withheld: string[] = [];
+  const asOfCells: string[] = [];
+  const scopeNotes: Record<string, Partial<Record<Measure, string>>> = {};
+  const caveats: Record<string, Partial<Record<Measure, string>>> = {};
 
   for (const slug of RANKED_PROGRAMS) {
     const p = bySlug.get(slug);
@@ -126,8 +237,12 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
       missing.push(slug);
       continue;
     }
-    ranked.push({ slug, name: p.display_name, cells: snapshotToCells(p.snapshot) });
-    for (const m of withheldMeasures(p.snapshot)) withheld.push(`${slug}:${m}`);
+    const figures = figuresForProgram(p.snapshot, p.metrics ?? []);
+    ranked.push({ slug, name: p.display_name, cells: figures.cells });
+    for (const m of figures.withheld) withheld.push(`${slug}:${m}`);
+    for (const m of figures.datedAsOf) asOfCells.push(`${slug}:${m}`);
+    if (Object.keys(figures.scopeNotes).length > 0) scopeNotes[slug] = figures.scopeNotes;
+    if (Object.keys(figures.caveats).length > 0) caveats[slug] = figures.caveats;
     supervision[slug] = p.snapshot?.supervision ?? null;
   }
   for (const slug of EMERGING_PROGRAMS) {
@@ -138,7 +253,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats };
 }
 
 function dayNumber(iso: string): number {
@@ -185,13 +300,44 @@ export function asOfRange(operators: readonly ScoreboardOperatorInput[]): { olde
   return { oldest: dates[0], newest: dates[dates.length - 1] };
 }
 
+// Per-figure rows for the given companies, for the four scoreboard metrics.
+// Shared with the operator profile so both pages read the same rows.
+export async function readMetricsByCompany(
+  supabase: ReturnType<typeof createSupabasePublicClient>,
+  companyIds: readonly string[],
+): Promise<Map<string, MetricForScoreboard[]>> {
+  const out = new Map<string, MetricForScoreboard[]>();
+  if (companyIds.length === 0) return out;
+  const res = await supabase
+    .from("disclosed_metrics")
+    .select("company_id, metric, value, as_of, source_tier, scope, notes, source:sources(url)")
+    .in("company_id", [...companyIds])
+    .in("metric", Object.values(METRIC_FOR_MEASURE))
+    .order("as_of", { ascending: false });
+  if (res.error) throw new Error(`scoreboard: disclosed_metrics read failed: ${res.error.message}`);
+  for (const r of res.data ?? []) {
+    const list = out.get(r.company_id) ?? [];
+    list.push({
+      metric: r.metric,
+      value: Number(r.value),
+      as_of: r.as_of,
+      source_tier: r.source_tier,
+      scope: r.scope,
+      notes: r.notes,
+      source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
+    });
+    out.set(r.company_id, list);
+  }
+  return out;
+}
+
 // Reads through the anon client (lib/supabase/public.ts): the page renders
 // the same bytes for everyone, and RLS decides what is visible.
 export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
   const supabase = createSupabasePublicClient();
   const slugs = [...RANKED_PROGRAMS, ...EMERGING_PROGRAMS];
   const [programs, snapshots] = await Promise.all([
-    supabase.from("operator_programs").select("id, slug, display_name").in("slug", slugs),
+    supabase.from("operator_programs").select("id, slug, display_name, lead_company_id").in("slug", slugs),
     supabase
       .from("competitor_snapshots")
       .select(
@@ -219,8 +365,15 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
     });
   }
 
+  const metricsByCompany = await readMetricsByCompany(supabase, [...new Set((programs.data ?? []).map((p) => p.lead_company_id))]);
+
   const input = programsToScoreboardInput(
-    (programs.data ?? []).map((p) => ({ slug: p.slug, display_name: p.display_name, snapshot: latest.get(p.id) ?? null })),
+    (programs.data ?? []).map((p) => ({
+      slug: p.slug,
+      display_name: p.display_name,
+      snapshot: latest.get(p.id) ?? null,
+      metrics: metricsByCompany.get(p.lead_company_id) ?? [],
+    })),
   );
   if (input.withheld.length > 0) {
     console.warn(`[scoreboard] figures withheld, snapshot has no source: ${input.withheld.join(", ")}`);

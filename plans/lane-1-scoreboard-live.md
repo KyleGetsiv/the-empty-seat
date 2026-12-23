@@ -29,7 +29,7 @@ Ranked operators, by program slug, in the rebuild plan's set: `waymo-one`, `tesl
 
 ## Two honesty problems this page must show, not solve
 
-1. **Staleness.** The snapshots were entered in August 2026 and the field has moved. Every cell already shows its as-of date. In addition, a cell whose as-of date is more than 120 days before the build date gets a visible "may be out of date" marker, and the page says in one sentence above the table how old the oldest and newest figures are. Both are computed, never hardcoded.
+1. **Staleness.** The snapshots were entered in August 2026 and the field has moved. Every cell already shows its as-of date. In addition, a cell whose as-of date is more than 100 days before the build date (120 when this was written; tightened to 100 on 2026-12-22 to match the data refresh plan) gets a visible "may be out of date" marker, and the page says in one sentence above the table how old the oldest and newest figures are. Both are computed, never hardcoded.
 2. **The miles row is not like for like.** The column holds cumulative autonomous miles as each operator defines them, and some programs run with safety operators. The row is labeled "Autonomous miles" with a tooltip saying definitions differ, and a program whose `supervision` is not `driverless` shows its supervision label in that cell. Renaming the locked measure "driverless miles" on screen is flagged to the owner in the pull request; the mapping does not change.
 
 ## Files
@@ -45,7 +45,7 @@ Ranked operators, by program slug, in the rebuild plan's set: `waymo-one`, `tesl
 2. A snapshot with null columns yields null cells, never zeros.
 3. Only the six ranked slugs become columns, in any input order; emerging slugs are returned separately; an unknown slug is ignored.
 4. A ranked slug with no snapshot yields four "not disclosed" cells.
-5. The stale rule: 120 days is not stale, 121 is; the reference date is a parameter, not the clock.
+5. The stale rule: 100 days is not stale, 101 is (was 120 and 121; see above); the reference date is a parameter, not the clock.
 6. `estimated` figures cannot lead a row (through `buildScoreboard`).
 7. The oldest and newest recorded dates in the summary sentence come from the data.
 8. A figure from a snapshot with no usable source URL is withheld: not shown, not ranked, and reported.

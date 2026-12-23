@@ -817,6 +817,76 @@ and lane 6 all wait on it, so Claude built it and Codex reviewed it.
   it. This is the one place an exit code changes: a failed queue read used
   to exit 0.
 
+## Lane 5B: /admin/health (2026-12-22, Claude build)
+
+Plan: `plans/lane-5-heartbeat-health-inbox.md`, part B.
+
+- One table of the scheduled jobs, unhealthy first, and a block of data
+  freshness read from the data itself: newest CPUC quarter, newest snapshot
+  per program, newest reviewed earnings event, pending mentions, pending
+  proposals. Added to the admin sidebar as "Health".
+- The page is a thin shell around `HealthView`, which takes data and a
+  clock as props, so the layout was checked on a fixture.
+- Checked locally: the fixture render, and that `/admin/health` without a
+  session answers 307 to `/admin/login`. Not checked: the signed-in page
+  on real data. That needs the owner's login.
+- Found while preparing to watch the first heartbeat: all four scheduled
+  workflows are in state `disabled_inactivity` since about 2026-12-01.
+  Recorded in the debt ledger; left for the owner to re-enable.
+
+## Lane 5C part 1: review inbox (2026-12-22, Claude build)
+
+Plan: `plans/lane-5-heartbeat-health-inbox.md`, part C.
+
+- `/admin/review` lists pending proposed changes (quote, source, the
+  gate's reasons in plain words) and earnings documents with pending
+  mentions, each linking to the existing queue. Approve, edit then approve
+  (figure, date, note), reject.
+- Narrower than the plan, flagged in the pull request: approval is built
+  for `disclosed_metrics` only. The plan says "one apply function per
+  whitelisted table"; four tables have none yet and are refused.
+- The plan says approvals use "the same validation the admin forms use".
+  The forms have none to share, so the inbox has its own, stricter: a blank
+  figure is refused instead of becoming 0, the date must be real and not in
+  the future, the tier is required and must agree with the attribution.
+- An edit cannot change the company or the source: both come from the
+  proposal's own columns.
+- Codex's review found three things, all fixed. (1) An approval could
+  publish a figure whose quote was never verified; the owner's click was
+  being treated as a waiver of the verbatim-quote rule. Now the quote is
+  checked against the stored source at approval, and a source with no
+  stored document cannot be approved at all. (2) An update could overwrite
+  another company's figure. (3) Claim, write and link were three statements
+  and could strand a proposal; they are now one database function (0016).
+- Each server action checks the session itself; a server action is
+  reachable without rendering the page that holds its form.
+- Checked: decision logic by tests; layout on a fixture; signed-out
+  redirect. Not checked: anything against a database.
+
+## Lane 6, research pass 1: candidate figures (2026-12-22, Claude)
+
+Plan: `plans/lane-6-data-refresh.md`. `data/refresh/2026-12-candidates.json`.
+
+- 11 candidate figures and 14 explained gaps across the 24 scoreboard
+  cells (six operators, four measures). Nothing is verified or published:
+  the file is input for the proposer, which must fetch each page, store it,
+  and find each quote word for word before writing a proposal.
+- The quotes were read through a web reader that can shorten or
+  paraphrase, so several are marked as excerpts and all are unverified.
+- The gaps are the finding. Only Waymo has a current figure for all four
+  measures, and only one of its four comes from Waymo's own page. No
+  operator but Waymo discloses paid rides. Tesla publishes two different
+  mileage figures (about 3.1 million "autonomous" and nearly 2 million
+  "unsupervised"). Apollo Go's city count is a "global footprint" that
+  includes test cities, and its distance is in kilometres and is not
+  limited to driverless running.
+- One search result attributed Waymo's weekly rides to Zoox; discarded.
+- `scripts/test-refresh-candidates.ts` checks shape only: every value is a
+  number its own quote states (or a declared km-to-miles conversion), no
+  cell has two candidates, every cell has a candidate or an explained gap.
+- Not built yet: the proposer script (fetch, store, verify, write
+  `proposed_changes`) and the scoreboard's switch to per-figure rows.
+
 ## Schema 0016: approve a proposal in one transaction (2026-12-22, Claude build)
 
 Plan: `plans/schema-0016-approve-proposal.md`. Came from Codex's review of
@@ -831,3 +901,86 @@ approved with nothing published.
   and the migration applies twice cleanly. Three mutations (no company
   check, no timestamp check, no pending check) each fail the matching test.
 - `lib/supabase/types.ts` extended by hand again (same open debt as 0014).
+
+
+## Lane 6: scoreboard and profiles read per-figure rows (2026-12-22, Claude build)
+
+Plan: `plans/lane-6-data-refresh.md` ("the scoreboard reads these per-figure
+rows in preference to a snapshot column").
+
+- One function, `figuresForProgram`, decides the four cells for both pages,
+  so they cannot disagree.
+- Narrower than the plan's "in preference", flagged in the pull request: a
+  per-figure row does not win outright. Waymo already has per-figure rows
+  from 2025 and early 2026; preferring them blindly would have replaced
+  its August snapshot figures with older ones. The rule is trust class
+  first, then the newer date, a tie to the per-figure row.
+- Trust class first also keeps the convention that a third-party figure
+  never displaces a company one (the Tiger Global 450K row is on file as
+  press-tier and would otherwise have been the newest weekly-rides row).
+- With no per-figure rows the output is identical to before; a test holds
+  that, so this is safe to merge ahead of any approved proposals.
+- The metric slug for miles is `autonomous_miles_cumulative`, matching the
+  snapshot column and the row's public label, "Autonomous miles".
+- Not checked against the database: the new `disclosed_metrics` read. The
+  Vercel preview build renders `/scoreboard` and all six profiles, so a
+  failing query fails that build.
+
+## Lane 6: the proposer (2026-12-22, Claude build)
+
+Plan: `plans/lane-6-data-refresh.md`. Built by Claude though it is backend:
+Codex could not be started without the owner, and it is the last piece
+between the research and the inbox. Codex reviewed it.
+
+- Per candidate: robots.txt, fetch (the project's user agent, two seconds
+  between requests to a host), find the quote word for word, and only then
+  store the page, find or create the source, and insert one pending
+  proposal. A candidate that fails any step is dropped with its reason.
+- The quote check is the inbox's own: same HTML-to-text step, same
+  normalizer. And when a source already has a stored copy, the quote is
+  checked against that copy too, because that is what approval will read.
+- It cannot publish. It writes `sources`, Storage and pending
+  `proposed_changes` only; tests read the script to hold that.
+- Every proposal is marked for the inbox with "only one reading". There is
+  no second model in this path, so nothing here can auto-publish.
+- Idempotent: a figure already published, proposed or approved for the same
+  company, measure and date is skipped.
+- A run that proposes nothing and finds nothing already on file exits 1
+  and alerts.
+- Manual workflow, dry run by default. Never run: no network route to the
+  sources and no database keys in the build session.
+
+- After Codex's review (on pull request 24, which is stacked on this):
+  a per-figure row's reviewed note is now read and shown with the figure,
+  first sentence in the cell and the whole in a tooltip, on both pages. A
+  caveat approved in the inbox ("includes test cities", "a floor") used to
+  vanish on the public page. And the stale threshold is 100 days for every
+  cell, as the refresh plan requires (it was 120 from lane 1; that plan and
+  its test are amended to match). A per-figure cell past it reads "No
+  disclosure since <date>"; a snapshot cell still reads "May be out of date".
+- Not done, and flagged for the owner: a caveated figure can still lead its
+  row in bold. Excluding it would change the ranking rule, which is on the
+  owner-yes list.
+- After Codex's review: the proposer compared only company, measure and
+  date before skipping a candidate, so a candidate that corrected a
+  published figure would have been counted as "already on file" and never
+  reviewed. It now compares the value and tier. An identical figure is a
+  rerun; a different one becomes a proposed change to the published row,
+  flagged as conflicting. A different value already waiting in the inbox
+  is reported, not doubled.
+
+- Second review round: the admin actions that change figures, snapshots,
+  cities or programs, and the earnings review action that can promote a
+  figure, now refresh `/scoreboard` and the profiles at once through
+  `lib/revalidate-figures.ts`. They refreshed only `/` or `/landscape`, so
+  a correction would have stayed public for up to an hour.
+- Second review round: page fetches no longer follow redirects on their
+  own. Each hop is resolved by hand, so every destination gets its own
+  robots.txt check and its own two-second wait, with at most five hops and
+  https only.
+
+- Third review round: the admin editor for disclosed figures had its own
+  list of metrics, without the miles slug this lane introduces. Opening a
+  miles row would have preselected weekly rides, and saving would have
+  rewritten it as rides. The forms now share `lib/disclosed-metric-slugs.ts`
+  with the scoreboard mapping, and an editor always offers the row's own slug.

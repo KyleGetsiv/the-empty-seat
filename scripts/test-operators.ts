@@ -18,7 +18,7 @@ import {
 } from "@/lib/operators";
 import { isTableReading } from "@/lib/earnings-table";
 import { toMention, type PublicMention } from "@/lib/earnings-types";
-import { EMERGING_PROGRAMS, isStale, RANKED_PROGRAMS } from "@/lib/scoreboard-data";
+import { EMERGING_PROGRAMS, figuresForProgram, isStale, RANKED_PROGRAMS } from "@/lib/scoreboard-data";
 
 let failures = 0;
 async function test(name: string, fn: () => void | Promise<void>) {
@@ -265,8 +265,8 @@ async function main() {
     assert.equal(f.disclosedCount, 2);
     assert.deepEqual(f.stale, ["fleet_size", "paid_rides"]);
     // Exactly at the threshold is not stale; one day past it is.
-    assert.equal(isStale("2026-08-24", "2026-12-22"), false);
-    assert.equal(isStale("2026-08-23", "2026-12-22"), true);
+    assert.equal(isStale("2026-09-13", "2026-12-22"), false);
+    assert.equal(isStale("2026-09-12", "2026-12-22"), true);
   });
 
   await test("an unsourced snapshot's figures are withheld on the profile as on the scoreboard", () => {
@@ -285,6 +285,20 @@ async function main() {
     );
     assert.equal(f.disclosedCount, 0);
     assert.deepEqual(f.withheld, ["fleet_size", "cities_live"]);
+  });
+
+  await test("the profile's figures are the scoreboard's: same cells, same dates, from the same rows", () => {
+    const snapshot = { snapshot_date: "2026-08-15", vehicle_count: 100, cities_serving_public: 3, autonomous_miles_cumulative: null, weekly_rides: null, supervision: null, disclosure_quality: "company_disclosed", source_url: "https://example.com/a" };
+    const metrics = [{ metric: "fleet_size", value: 2768, as_of: "2026-09-30", source_tier: "company_disclosed", scope: "US", source_url: "https://example.com/filing" }];
+    const f = profileFigures(snapshot, "2026-12-22", metrics);
+    const board = figuresForProgram(snapshot, metrics);
+    assert.deepEqual(f.cells, board.cells);
+    assert.equal(f.cells.fleet_size.value, 2768);
+    assert.deepEqual(f.datedAsOf, ["fleet_size"]);
+    assert.deepEqual(f.scopeNotes, { fleet_size: "Scope: US" });
+    assert.equal(f.disclosedCount, 2);
+    // September 30 is within 100 days of December 22; August 15 is not.
+    assert.deepEqual(f.stale, ["cities_live"]);
   });
 
   if (failures > 0) {

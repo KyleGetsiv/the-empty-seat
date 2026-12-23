@@ -12,10 +12,11 @@ import { toMention, type PublicMention } from "@/lib/earnings-types";
 import type { Role, Supervision } from "@/lib/landscape-types";
 import { MEASURES, type Measure, type ScoreboardCell } from "@/lib/scoreboard";
 import {
+  figuresForProgram,
   isStale,
   RANKED_PROGRAMS,
-  snapshotToCells,
-  withheldMeasures,
+  readMetricsByCompany,
+  type MetricForScoreboard,
   type SnapshotForScoreboard,
 } from "@/lib/scoreboard-data";
 
@@ -183,18 +184,29 @@ export interface ProfileFigures {
   disclosedCount: number;
   stale: Measure[];
   withheld: Measure[];
+  // Cells dated by the figure's own as-of date, not a recording date.
+  datedAsOf: Measure[];
+  scopeNotes: Partial<Record<Measure, string>>;
+  caveats: Partial<Record<Measure, string>>;
 }
 
 // The same mapping the scoreboard uses, so a figure here always matches
 // /scoreboard. A program with no snapshot is four empty cells.
-export function profileFigures(snapshot: SnapshotForScoreboard | null, referenceDate: string): ProfileFigures {
-  const cells = snapshotToCells(snapshot);
+export function profileFigures(
+  snapshot: SnapshotForScoreboard | null,
+  referenceDate: string,
+  metrics: readonly MetricForScoreboard[] = [],
+): ProfileFigures {
+  const { cells, withheld, datedAsOf, scopeNotes, caveats } = figuresForProgram(snapshot, metrics);
   const disclosed = MEASURES.filter((m) => cells[m].value !== null);
   return {
     cells,
     disclosedCount: disclosed.length,
     stale: disclosed.filter((m) => cells[m].asOf !== null && isStale(cells[m].asOf!, referenceDate)),
-    withheld: withheldMeasures(snapshot),
+    withheld,
+    datedAsOf,
+    scopeNotes,
+    caveats,
   };
 }
 
@@ -207,6 +219,8 @@ export interface OperatorProfile {
   lead: { name: string; parent: string | null; statusSummary: string | null };
   supervision: Supervision | null;
   snapshot: SnapshotForScoreboard | null;
+  // Per-figure rows for the lead company (the same read /scoreboard makes).
+  metrics: MetricForScoreboard[];
   cities: ProfileCity[];
   mentions: ProfileMention[];
   mentionsTotal: number;
@@ -236,7 +250,8 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
   const lead = program.data.lead as unknown as CompanyJoin;
   const programId = program.data.id;
 
-  const [snapshots, cities, roles, mentions] = await Promise.all([
+  const [metricsByCompany, snapshots, cities, roles, mentions] = await Promise.all([
+    readMetricsByCompany(supabase, [lead.id]),
     supabase
       .from("competitor_snapshots")
       .select(
@@ -314,6 +329,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     lead: { name: lead.display_name, parent: lead.parent_company, statusSummary: lead.status_summary },
     supervision: snapshot?.supervision ?? null,
     snapshot,
+    metrics: metricsByCompany.get(lead.id) ?? [],
     cities: cities.data ?? [],
     mentions: selected.mentions,
     mentionsTotal: selected.total,

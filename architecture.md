@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 5A, job heartbeat
+Module: lane 5C part 1, review inbox
 Date: 2026-12-22
-Commit: lane 5A work
+Commit: lane 5C work
 
 ---
 
@@ -321,6 +321,16 @@ cascade to a child dynamic route (4.6a).
   match /scoreboard). Returns null for an unranked slug before any read.
 - **scoreboard-copy.ts (lane 2):** the "recorded" date label and the
   "Autonomous miles" row label, shared by /scoreboard and the profiles.
+- **scoreboard-data.ts, per-figure rows (lane 6, 2026-12-22):**
+  `figuresForProgram(snapshot, metrics)` is now the one place an
+  operator's four cells are decided, for `/scoreboard` and the profiles
+  alike. Per measure it shows the better of the snapshot column and the
+  newest `disclosed_metrics` row for the lead company: company or regulator
+  over press or community first, then the newer date, a tie to the
+  per-figure row. Slugs in `METRIC_FOR_MEASURE` (`fleet_size`,
+  `cities_count`, `autonomous_miles_cumulative`, `weekly_rides`). A row
+  with no source link or an unknown tier is never shown. Cells from a
+  per-figure row are labeled "as of"; snapshot cells stay "recorded".
 - **scoreboard-data.ts (lane 1, 2026-12-22):** maps the latest
   `competitor_snapshots` row per program to scoreboard cells
   (`snapshotToCells`, `programsToScoreboardInput`), with
@@ -380,6 +390,31 @@ cascade to a child dynamic route (4.6a).
   giving each job `healthy`, `late`, `empty_streak` or `failing`, plus
   unknown job names; `JOB_EXPECTATIONS` (cadence, tolerated empties,
   timeout per job, keyed by workflow file name); `unhealthySummary`.
+- **refresh/propose.ts (lane 6, 2026-12-22):** the pure rules for turning
+  a researched candidate into a proposal: `robotsAllows` (RFC 9309
+  matching), `quoteInPage` (the same page-to-text step and normalizer the
+  inbox uses at approval, so a quote that passes here passes there),
+  `buildProposal` (validated by the inbox's own `validateDisclosedMetric`,
+  always `gate_decision: inbox`), `runFailed` (proposing nothing is a
+  failure). `scripts/propose-refresh.ts` does the fetching and writing.
+- **review/apply-plan.ts (lane 5C, 2026-12-22):** pure `planApply(proposal,
+  payload, ctx)`: what approving a proposed change would do (insert,
+  update or refuse, with reasons). Holds the table whitelist
+  (`APPLY_TABLES`, today only `disclosed_metrics`), the figure validation,
+  the stale-target and duplicate checks, and plain words for the publish
+  gate's reasons. Everything that can refuse an approval is here and tested.
+- **review/inbox.ts (lane 5C):** service-role reads and writes behind
+  `/admin/review`. `approveProposal` reads the proposal, checks its quote
+  word for word against the stored source document (`sources.storage_key`,
+  same normalizer as extraction), asks `planApply`, then makes one call to
+  the database function `approve_proposed_metric` (0016, 0017), which
+  publishes the figure and settles the proposal together. A source with no
+  stored document cannot be approved. `rejectProposal`.
+- **admin-health.ts (lane 5B, 2026-12-22):** `getAdminHealth(now)`, the
+  service-role reads behind `/admin/health` (job assessment plus data
+  freshness). Every read throws on error; a failed count is never a zero.
+  `admin-health-view.ts` holds the pure display rules (a job with no rows
+  is "Never run" whatever else is true; unhealthy rows first).
 - **job-health-read.ts (lane 5A):** `readJobRuns(client, expectations)`,
   per job because Supabase caps a response at 1000 rows. Service role only.
 - **publish-gate.ts (Bake-off B):** `decidePublish()` checks two model
@@ -672,11 +707,33 @@ cascade to a child dynamic route (4.6a).
   `/admin/snapshots/new` accepts an empty source. The scoreboard withholds
   such rows, but `/landscape` still shows them. Either require a source in
   the form and backfill, or apply the same rule on `/landscape`.
+- OPEN (lane 6): `disclosed_metrics` is keyed by company and the
+  scoreboard by program, joined on the program's lead company. A company
+  leading two ranked programs would show the same figures under both; none
+  does today.
+- OPEN (lane 6): comparing a snapshot's recording date with a per-figure
+  row's as-of date is not like for like. It errs toward keeping a snapshot
+  figure that may be older than it looks; it goes away as snapshots are
+  replaced by per-figure rows.
+- OPEN (lane 6, owner decision): `disclosed_metrics` has no column for
+  "at least" or "approximately", and a figure that does not match its
+  row's definition (a "footprint" that includes test cities) is stored as
+  a plain number. The reviewed note is shown with the figure, but the
+  number still ranks and can lead its row in bold. Excluding caveated
+  figures from leading would change the ranking rule (owner-yes list).
 - OPEN (lane 1): the scoreboard's dates are snapshot dates, when a figure
   was recorded, not when it was disclosed, and are labeled "recorded". A
   snapshot can carry forward an older disclosure, so staleness is
   understated. Lane 6 moves the scoreboard to per-figure rows in
   `disclosed_metrics` with true as-of dates.
+- OPEN (lane 6): `data/refresh/2026-12-candidates.json` holds researched,
+  UNVERIFIED candidate figures and explained gaps. The proposer
+  (`scripts/propose-refresh.ts`, run by hand from the "Propose data
+  refresh" workflow) turns them into pending `proposed_changes` rows. It
+  has never run: the build session has no network route to the source
+  sites and no database keys. Run it as a dry run first; expect some
+  candidates to be dropped (a site's robots.txt, a block on automated
+  fetches, or a quote the reader paraphrased).
 - OPEN (lane 1): the scoreboard's figures are the August 2026 snapshots
   (Apollo Go and Pony later). `/scoreboard` marks every figure over 120
   days old and states the date range, but it must not become the homepage
@@ -700,6 +757,32 @@ cascade to a child dynamic route (4.6a).
   tests use a fake store. The first scheduled run after merge proves it: a
   failed write does not stop the job and sends a Slack WARN. Check that
   `job_runs` has rows within an hour of merge (extraction is hourly).
+- OPEN (lane 5C): `/admin/review` approves proposals for
+  `disclosed_metrics` only. Proposals for the other four tables
+  `proposed_changes` accepts (cities, milestones, competitor_snapshots,
+  waymo_mentions) are shown and can be rejected, not approved: each needs
+  its own apply function and validation. The plan asked for all of them;
+  this is part 1, scoped to what the data refresh (lane 6) needs.
+- OPEN (lane 5C): the approval's database function is tested on staging
+  (`scripts/test-0016.sql`), and the decision logic by unit tests. The app
+  code between them (the reads, the Storage download, the call) has not run
+  against a database. Nothing writes `proposed_changes` yet, so the first
+  real proposal is the test: approve one and check the public page before
+  approving the rest.
+- OPEN (lane 5C, binds lane 6): whatever writes a proposal must also store
+  the source page in Storage and set `sources.storage_key`, or the
+  proposal can never be approved.
+- OPEN (lane 5C): the hand-entry forms under `/admin/disclosed-metrics`
+  still write with no validation beyond the browser's. The inbox validates
+  more strictly than they do; the forms were not changed.
+- OPEN (lane 5B): `/admin/health` (admin nav: Health) was checked on
+  fixture data and for the unauthenticated redirect only. The signed-in
+  page against the database has not been seen by anyone; the build session
+  cannot sign in. The owner's first visit is that check.
+- OPEN (found 2026-12-22): GitHub disabled all four scheduled workflows
+  for repository inactivity around 2026-12-01 (state `disabled_inactivity`).
+  Nothing has scraped or extracted since. Re-enabling them is the owner's
+  call: Actions tab, each workflow, "Enable workflow".
 - OPEN (lane 5A): a new scheduled workflow must be added to
   `JOB_EXPECTATIONS` in `lib/job-health.ts`; a test fails until it is.
   `ingest-ir-transcript.ts` is manual and records no heartbeat.

@@ -60,6 +60,13 @@ function MeasureHeading({
   );
 }
 
+// The first sentence of a caveat, for the line shown in the cell.
+export function firstSentence(text: string): string {
+  const t = text.trim();
+  const m = t.match(/^.*?[.!?](?=\s|$)/);
+  return (m ? m[0] : t).trim();
+}
+
 function formatValue(value: number): string {
   return value.toLocaleString("en-US");
 }
@@ -78,6 +85,8 @@ export function CellBody({
   note,
   withheld,
   dateLabel,
+  caveat = null,
+  staleSince = false,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
@@ -85,6 +94,12 @@ export function CellBody({
   note: string | null;
   withheld: boolean;
   dateLabel: DateLabel;
+  // A reviewed qualification on the figure. Its first sentence is shown;
+  // the whole of it is in the tooltip.
+  caveat?: string | null;
+  // True when the date is the figure's own: an old figure then reads "no
+  // disclosure since", which is a finding, not a guess that it is stale.
+  staleSince?: boolean;
 }) {
   if (cell.value === null) {
     // "Not disclosed" would be untrue for a figure we hold but cannot source.
@@ -134,11 +149,24 @@ export function CellBody({
           </a>
         )}
       </span>
-      {stale && (
+      {caveat && (
         <span className="text-xs text-foreground">
-          <Tooltip content="This figure was recorded more than four months ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
-            <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
+          <Tooltip content={caveat}>
+            <span className="cursor-help border-b border-dotted border-foreground">{firstSentence(caveat)}</span>
           </Tooltip>
+        </span>
+      )}
+      {stale && cell.asOf && (
+        <span className="text-xs text-foreground">
+          {staleSince ? (
+            <Tooltip content="No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than 100 days old.">
+              <span className="cursor-help border-b border-dotted border-foreground">No disclosure since {formatDate(cell.asOf)}</span>
+            </Tooltip>
+          ) : (
+            <Tooltip content="This figure was recorded more than 100 days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
+              <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
+            </Tooltip>
+          )}
         </span>
       )}
       {note && <span className="text-xs text-muted">{note}</span>}
@@ -167,8 +195,15 @@ export interface ScoreboardProps {
   // Defaults to "as of". Pass a different label when the date is not the
   // figure's own disclosure date.
   dateLabel?: DateLabel;
+  // "slug:measure" keys of cells that use asOfLabel instead of dateLabel:
+  // on a page mixing recording dates and true as-of dates, these are the
+  // cells whose date is the figure's own.
+  asOfCells?: readonly string[];
+  asOfLabel?: DateLabel;
   // When set, each operator name links to `${operatorHrefBase}/${slug}`.
   operatorHrefBase?: string;
+  // Reviewed caveats, by operator slug then measure. Shown with the figure.
+  cellCaveats?: Record<string, Partial<Record<Measure, string>>>;
   // A short note under a cell's figure, by operator slug then measure.
   cellNotes?: Record<string, Partial<Record<Measure, string>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
@@ -181,12 +216,16 @@ export function Scoreboard({
   staleCells = [],
   withheldCells = [],
   dateLabel = AS_OF,
+  asOfCells = [],
+  asOfLabel = AS_OF,
   operatorHrefBase,
+  cellCaveats = {},
   cellNotes = {},
   measureLabels = {},
 }: ScoreboardProps) {
   const stale = new Set(staleCells);
   const withheld = new Set(withheldCells);
+  const datedAsOf = new Set(asOfCells);
   const lastRow = data.rows.length - 1;
   // The overall leader's column gets a thick accent border on all four sides,
   // built from per-cell borders so it survives the sideways scroll.
@@ -261,7 +300,9 @@ export function Scoreboard({
                     isLeader={c.isLeader}
                     stale={stale.has(`${c.slug}:${row.measure}`)}
                     withheld={withheld.has(`${c.slug}:${row.measure}`)}
-                    dateLabel={dateLabel}
+                    dateLabel={datedAsOf.has(`${c.slug}:${row.measure}`) ? asOfLabel : dateLabel}
+                    staleSince={datedAsOf.has(`${c.slug}:${row.measure}`)}
+                    caveat={cellCaveats[c.slug]?.[row.measure] ?? null}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                   />
                 </td>
