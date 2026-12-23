@@ -95,7 +95,7 @@ export async function gateMentions(input: {
   const now = input.now ?? new Date().toISOString();
 
   for (const m of input.mentions) {
-    const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null }) | null;
+    const em = m.extracted_metric as (Record<string, unknown> & { metric?: string; value?: number; unit?: string | null; period?: string | null; scope?: string; coverage?: string | null; achieved?: boolean | null }) | null;
     if (!em || typeof em.metric !== "string" || typeof em.value !== "number") continue;
     const subjectSlug = m.subject_company_id ? input.slugByCompanyId.get(m.subject_company_id) : undefined;
     if (!m.subject_company_id || !subjectSlug) continue;
@@ -108,6 +108,8 @@ export async function gateMentions(input: {
       period: em.period ?? null,
       scope: em.scope ?? "",
       coverage: em.coverage ?? null,
+      achieved: em.achieved ?? null,
+      mention_type: m.mention_type,
       confidence: m.confidence as PrimaryFigure["confidence"],
       quote: m.quote_text,
     };
@@ -149,8 +151,13 @@ export async function gateMentions(input: {
       // figure's own, so the comparison is on value and date.
       published: (rows ?? []).map((r) => ({ value: Number(r.value), unit: primary.unit ?? "", asOf: String(r.as_of).slice(0, 10) })),
     });
-    const reasons: GateReason[] = readError ? [...gate.reasons, "published_check_failed"] : gate.reasons;
-    let decision: GateResult["decision"] = readError ? "inbox" : gate.decision;
+    // No published number without a source record (AGENTS.md). An event can
+    // lack one; its figures then wait for a person.
+    const blockers: GateReason[] = [];
+    if (readError) blockers.push("published_check_failed");
+    if (!event.source_id) blockers.push("no_source");
+    const reasons: GateReason[] = [...gate.reasons, ...blockers];
+    let decision: GateResult["decision"] = blockers.length > 0 ? "inbox" : gate.decision;
 
     const matched = second?.find((f) => f.subject_company_slug === subjectSlug && f.metric === em.metric) ?? null;
     const record: GateRecord = { decision, reasons, second_model: SECOND_READER_MODEL, second: matched, checked_at: now, applied: false };

@@ -794,7 +794,10 @@ cascade to a child dynamic route (4.6a).
   that say "paid", or cumulative trips; a company's own figure or its
   owner's (`statementTier`); a figure both models read as covering the
   operator's whole service (`coverage`), never one city or one partner's
-  app; both models agreeing; high confidence. Every
+  app; a figure both models read as already achieved, never a target;
+  an event with a source record; both models agreeing; high confidence.
+  The wide reading is extraction version 3 from this change (20 events
+  were read at version 2, without coverage or achieved). Every
   failure leaves the mention pending. Auto-published figures are named in
   the Slack line. Kill switch: remove `AUTO_PUBLISH: on` from
   `extract-earnings.yml`.

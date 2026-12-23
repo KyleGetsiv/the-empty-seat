@@ -23,6 +23,11 @@ export interface PrimaryFigure {
   // 'whole_service' or 'part'. Absent (a mention read before this field
   // existed) is treated as a part.
   coverage?: string | null;
+  // True only if the model said the number has already happened. Absent is
+  // treated as not achieved.
+  achieved?: boolean | null;
+  // The mention's classification, when known.
+  mention_type?: string | null;
   confidence: "high" | "medium" | "low";
   quote: string;
 }
@@ -36,6 +41,9 @@ export type GateReason =
   | "scope_mismatch"
   | "covers_part_of_service"
   | "coverage_mismatch"
+  | "not_an_achieved_figure"
+  | "achieved_mismatch"
+  | "no_source"
   | "metric_mismatch"
   | "value_mismatch"
   | "unit_mismatch"
@@ -58,6 +66,9 @@ export interface GateResult {
 }
 
 const CUMULATIVE = new Set(["cumulative_trips", "autonomous_miles_cumulative"]);
+
+// A backstop behind the models' own 'achieved' reading.
+const SOUNDS_FUTURE = /\b(expects?|expected|expecting|targets?|targeting|plans?|planned|planning|aims?|aiming|goals?|forecasts?|anticipates?|on track to|will (?:reach|exceed|hit|be|have|grow)|by (?:year[- ]end|the end of|20\d\d)|next (?:year|quarter))\b/i;
 
 // The only quantities that may publish without the owner's click (owner,
 // 2026-12-23). Cities and fleet counts can be promoted, but always by hand:
@@ -157,6 +168,11 @@ export function gateFigure(input: {
   // models have to have read it as the whole service.
   if (primary.coverage !== "whole_service") extra.push("covers_part_of_service");
   if (match && match.coverage !== (primary.coverage === "whole_service" ? "whole_service" : "part")) extra.push("coverage_mismatch");
+  // A published figure is something that happened. A target both models
+  // read identically ("we expect 100,000 paid rides per week next year") is
+  // still a target (Codex review, pull request 44).
+  if (primary.achieved !== true || primary.mention_type === "forward_guidance" || SOUNDS_FUTURE.test(primary.quote)) extra.push("not_an_achieved_figure");
+  if (match && match.achieved !== (primary.achieved === true)) extra.push("achieved_mismatch");
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.

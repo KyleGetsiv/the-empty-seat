@@ -1274,3 +1274,12 @@ cities and fleet counts always to the inbox.
   both can publish; unclear means part. Second: the rollback after a failed
   approval could have deleted a figure that was already published and only
   being linked to. It now withdraws only a figure this run created.
+- Second review round, two more, both fixed before merge. A target ("we
+  expect 100,000 paid rides per week next year") could have published as
+  an achieved figure: both models now say whether a number has happened,
+  the mention type and the quote's own wording are checked as backstops,
+  and the wide reading becomes version 3. And an event with no source
+  record could have published a figure with no source: now refused.
+- Four review findings on this one pull request, each a real way to put a
+  wrong number on the site. This is the change the cross-family review
+  rule exists for.

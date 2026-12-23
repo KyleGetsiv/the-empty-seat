@@ -19,7 +19,9 @@ export const EXTRACTION_VERSION = 1;
 // The eight-speaker extraction (lane 3 part A): a different prompt and a
 // schema with a subject on every mention, so a different version. Events
 // record the version they were read with; the two never mix silently.
-export const EXTRACTION_VERSION_ALL = 2;
+// 3 (2026-12-23): each figure also states its coverage and whether it has
+// already happened.
+export const EXTRACTION_VERSION_ALL = 3;
 
 export function extractionVersionFor(scope: ExtractionScope): number {
   return scope === "all" ? EXTRACTION_VERSION_ALL : EXTRACTION_VERSION;
@@ -145,6 +147,11 @@ export const WIDE_METRIC_SLUGS = [
 export const METRIC_COVERAGE = ["whole_service", "part"] as const;
 
 export const WideExtractedMetricSchema = ExtractedMetricSchema.extend({
+  achieved: z
+    .boolean()
+    .describe(
+      "true only if the number describes something that has already happened or is true now. false for a target, plan, expectation, forecast, capacity or anything conditional or in the future ('we expect 100,000 rides per week next year')."
+    ),
   coverage: z
     .enum(METRIC_COVERAGE)
     .describe(
@@ -295,6 +302,8 @@ export function coerceExtractionOutput(raw: unknown, scope: ExtractionScope = "w
         // Missing or unknown coverage is read as a part, the reading that
         // cannot publish a city's figure as the operator's total.
         if (em.coverage !== "whole_service") em.coverage = "part";
+        // Likewise a figure not positively marked as achieved is not.
+        if (em.achieved !== true) em.achieved = false;
       } else if (em.scope !== "waymo" && em.scope !== "other_bets") em.scope = "waymo";
       if (em.unit === undefined) em.unit = null;
       if (em.period === undefined) em.period = null;

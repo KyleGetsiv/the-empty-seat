@@ -79,15 +79,16 @@ function fakeDb(over: Partial<Db> = {}) {
 
 const EVENT = { id: "e1", event_date: "2026-10-29", event_type: "8-K", fiscal_period: "Q3 2026", source_id: "s1" };
 const QUOTE = "Across its service, Zoox is now completing 100,000 paid rides per week.";
-const metric = (over: Record<string, unknown> = {}) => ({ metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", ...over });
+const metric = (over: Record<string, unknown> = {}) => ({ metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", achieved: true, ...over });
 const mention = (over: Partial<GatedMention> = {}): GatedMention => ({ id: "m1", subject_company_id: "c-zoox", mention_type: "ride_count", quote_text: QUOTE, confidence: "high", page_or_timestamp: "p3", extracted_metric: metric(), ...over });
-const second = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", ...over });
+const second = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "zoox", metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator", coverage: "whole_service", achieved: true, ...over });
 const readerOf = (figures: SecondFigure[], calls: { passage: string; filerName: string }[] = []): SecondReader => async (input) => {
   calls.push(input);
   return { figures, invalid: 0, usage: { input_tokens: 7, output_tokens: 3 } };
 };
 
 async function run(over: {
+  event?: typeof EVENT | (Omit<typeof EVENT, "source_id"> & { source_id: null });
   db?: Partial<Db>;
   mentions?: GatedMention[];
   reader?: SecondReader;
@@ -98,7 +99,7 @@ async function run(over: {
   const { client, db } = fakeDb(over.db);
   const result = await gateMentions({
     client,
-    event: EVENT,
+    event: over.event ?? EVENT,
     filerSlug: over.filerSlug ?? "amazon",
     filerName: "Amazon",
     slugByCompanyId: new Map([["c-zoox", "zoox"], ["c-waymo", "waymo"]]),
@@ -193,6 +194,11 @@ test("every way of not agreeing leaves the mention pending, with the reason stor
     // A true figure for one city must never be published as the operator's total.
     ["one city", { mentions: [mention({ quote_text: "Zoox is now completing 100,000 paid rides per week in Las Vegas.", extracted_metric: metric({ coverage: "part" }) })], reader: readerOf([second({ coverage: "part" })]) }, "covers_part_of_service"],
     ["models differ on coverage", { reader: readerOf([second({ coverage: "part" })]) }, "coverage_mismatch"],
+    // A target that both models read identically is still a target.
+    ["a target", { mentions: [mention({ mention_type: "forward_guidance", quote_text: "Across our service, we expect 100,000 paid rides per week next year.", extracted_metric: metric({ achieved: false, period: "next year" }) })], reader: readerOf([second({ achieved: false, period: "next year" })]) }, "not_an_achieved_figure"],
+    ["a target the first model called achieved", { mentions: [mention({ quote_text: "Across our service, we expect 100,000 paid rides per week next year." })] }, "not_an_achieved_figure"],
+    ["typed as guidance", { mentions: [mention({ mention_type: "forward_guidance" })] }, "not_an_achieved_figure"],
+    ["models differ on achieved", { reader: readerOf([second({ achieved: false })]) }, "achieved_mismatch"],
     ["read before coverage existed", { mentions: [mention({ extracted_metric: { metric: "weekly_rides", value: 100000, unit: "paid rides per week", period: null, scope: "operator" } })] }, "covers_part_of_service"],
   ];
   for (const [name, over, reason] of cases) {
@@ -234,6 +240,14 @@ test("if the mention cannot be marked approved, the publication is taken back", 
   assert.equal(last.patch.review_status, undefined);
   assert.ok((last.patch.extracted_metric as { gate: GateRecord }).gate.reasons.includes("publish_failed"));
   assert.equal(gateOf(db.mentionUpdates.length - 1).applied, false);
+});
+
+test("an event with no source record publishes nothing", async () => {
+  const { result, db, gateOf } = await run({ event: { ...EVENT, source_id: null } });
+  assert.equal(result.published.length, 0);
+  assert.equal(db.upserts.length, 0);
+  assert.equal(gateOf().decision, "inbox");
+  assert.deepEqual(gateOf().reasons, ["no_source"]);
 });
 
 test("a failed approval never deletes a figure that was already published", async () => {
