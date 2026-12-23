@@ -121,7 +121,29 @@ export const SUBJECT_SLUGS = SUBJECTS.map((s) => s.slug) as [string, ...string[]
 // 'other_bets'; those names would be wrong on a Baidu figure.
 export const WIDE_METRIC_SCOPES = ["operator", "parent_segment"] as const;
 
+// The wide reading can also name cumulative miles without a human driving,
+// a scoreboard measure the Waymo-only list never had. Added after the first
+// real evaluation (Tesla, 2026-12-23) filed "nearly two million cumulative
+// unsupervised miles" under 'other'. Not promotable yet: lib/earnings-mentions
+// decides that, and a valid slug it does not list promotes nothing.
+export const WIDE_METRIC_SLUGS = [
+  "weekly_rides",
+  "cumulative_trips",
+  "fleet_size",
+  "cities_count",
+  "revenue_usd",
+  "operating_loss_usd",
+  "capex_usd",
+  "autonomous_miles_cumulative",
+  "other",
+] as const;
+
 export const WideExtractedMetricSchema = ExtractedMetricSchema.extend({
+  metric: z
+    .enum(WIDE_METRIC_SLUGS)
+    .describe(
+      "Which quantity the number measures. 'autonomous_miles_cumulative' is cumulative miles driven with no human driving (driverless, unsupervised, rider-only). 'fleet_size' is vehicles in the robotaxi service, never factory capacity, production or deliveries."
+    ),
   scope: z
     .enum(WIDE_METRIC_SCOPES)
     .describe(
@@ -194,7 +216,8 @@ export function coerceExtractionOutput(raw: unknown, scope: ExtractionScope = "w
     }
     if (mm.extracted_metric && typeof mm.extracted_metric === "object") {
       const em = { ...(mm.extracted_metric as Record<string, unknown>) };
-      if (typeof em.metric === "string" && !(METRIC_SLUGS as readonly string[]).includes(em.metric)) em.metric = "other";
+      const known: readonly string[] = scope === "all" ? WIDE_METRIC_SLUGS : METRIC_SLUGS;
+      if (typeof em.metric === "string" && !known.includes(em.metric)) em.metric = "other";
       if (typeof em.value === "string") { const n = Number(String(em.value).replace(/[,$]/g, "")); em.value = Number.isFinite(n) ? n : em.value; }
       if (scope === "all") {
         if (em.scope !== "operator" && em.scope !== "parent_segment") em.scope = "operator";

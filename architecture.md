@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 3 part A, second half
+Module: lane 3, wide reading corrections
 Date: 2026-12-22
-Commit: lane 3 part A second half work
+Commit: lane 3 wide reading corrections work
 
 ---
 
@@ -733,9 +733,12 @@ cascade to a child dynamic route (4.6a).
   `lib/extraction/subjects.ts`; metric scope is `operator` or
   `parent_segment`), `subject_company_id` stored on each new mention,
   `extraction_version` 2. Unset (today, everywhere): prompt, schema and
-  version 1 are unchanged, pinned by a hash test. Never tested on a real
-  non-Alphabet document. Do not set the variable in production until it has
-  been, and the owner says so.
+  version 1 are unchanged, pinned by a hash test. Evaluated once on a real
+  document (Tesla 8-K exhibit, 2026-12-23, write-nothing run): quotes all
+  verified, four readings wrong, prompt and schema corrected the same day.
+  The corrected prompt has not been re-run yet, and no Uber, Amazon, Lyft or
+  foreign filer document has been read. Do not set the variable in
+  production until those runs are clean and the owner says so.
 - (2026-12-23) GitHub does not honor the hourly extraction schedule: its
   scheduled runs historically start 5 to 14 hours apart. The health check
   now expects one within 24 hours (was 4). The "missed" runs after
@@ -745,11 +748,13 @@ cascade to a child dynamic route (4.6a).
   with the eight-speaker reading and print the result. The job holds no
   database credentials and stores nothing. It is how the prompt and filter
   get tuned before `EXTRACTION_SCOPE=all` is set.
-- OPEN (lane 3): the wide schema's metric list has no driverless-miles
-  slug, so a miles figure on a call is recorded as `other` and cannot be
-  promoted. The metric scope vocabulary differs by version (`waymo` /
-  `other_bets` in v1, `operator` / `parent_segment` in v2); nothing reads
-  it today.
+- OPEN (lane 3): the wide schema can now record cumulative driverless
+  miles (`autonomous_miles_cumulative`, company's qualifier verbatim in
+  `unit`), but the promotion path cannot publish it: the slug is not in
+  `PROMOTABLE_METRICS`, so approving such a mention writes no
+  `disclosed_metrics` row. The metric scope vocabulary differs by version
+  (`waymo` / `other_bets` in v1, `operator` / `parent_segment` in v2);
+  nothing reads it today.
 - DONE 2026-12-23 (lane 3): `scripts/seed-earnings-companies.ts` (workflow "Seed
   earnings companies", manual, dry run by default) adds Amazon, Lyft and
   Baidu the filer to `companies`. Run with write 2026-12-23: 3 inserted.
