@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: earnings page for five filers, dated 8-K permalinks
+Module: review queue shows the gate; approve-by-hand guards
 Date: 2026-12-22
-Commit: earnings page and permalink work
+Commit: review queue gate work
 
 ---
 
@@ -812,18 +812,19 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 3 part C): the gate runs when a document is read. The 20
   events read before it existed were not gated; their mentions wait for
   review as usual.
-- OPEN (pre-existing, found in review 2026-12-23): `promoteMetric` writes
-  `scope: "worldwide"` for every promoted figure. The automatic path now
-  refuses a figure that covers part of the service; approving one by hand
-  ("100,000 rides per week in Las Vegas") still publishes it as worldwide.
-  The review queue should show `coverage` and warn. Fix before launch.
-- OPEN (pre-existing, found 2026-12-23): `promoteMetric` writes
-  `attribution: "company"` for every approved mention, so approving by hand
-  a partner's statement (Uber about Waymo) publishes it labeled as company
-  disclosed. The automatic path refuses such statements; the manual path
-  does not yet label them. Fix before launch.
-- OPEN (lane 3 part C): the review queue does not yet show the stored gate
-  decision and reasons. Front-end work.
+- RESOLVED 2026-12-23: approving by hand no longer publishes a partner's
+  statement as the operator's own, a figure for part of the service as a
+  worldwide total, or a target as achieved. The quote is approved; the
+  figure is not promoted, and the card says why
+  (`lib/review/mention-flags.ts` `promotionBlock`, used by both approve
+  paths). Mentions without those fields (Alphabet's) behave as before.
+- RESOLVED 2026-12-23: the review queue shows which operator a mention is
+  about, the gate's reasons in plain words, and the second model's
+  reading (`reviewerNotes`).
+- OPEN: a partner's figure the owner does want published has to be entered
+  by hand under Disclosed metrics, because `attribution` has no value for
+  "another company said it" (allowed: company, investor, media, analyst).
+  A schema question for later.
 - OPEN (lane 3): the wide schema can now record cumulative driverless
   miles (`autonomous_miles_cumulative`, company's qualifier verbatim in
   `unit`), but the promotion path cannot publish it: the slug is not in

@@ -15,6 +15,7 @@ import {
   type PromotionContext,
 } from "@/lib/earnings-promote";
 import { MentionCard, type MentionCardData } from "@/components/admin/MentionCard";
+import { promotionBlock, reviewerNotes, type StoredReading } from "@/lib/review/mention-flags";
 
 type ExtractedMetric = { metric?: string; value?: number; unit?: string; period?: string } | null;
 type MentionRow = Database["public"]["Tables"]["waymo_mentions"]["Row"];
@@ -32,6 +33,14 @@ const DROP_REASON_LABEL: Record<string, string> = {
 // worse: promoteMetric would become a public "write any disclosed_metrics row"
 // call. Imported from lib/earnings-promote since fix(4.5), which is the same
 // thing as far as the closure is concerned: the actions capture only strings.
+
+// The slug of a company, for deciding whose statement a mention is. Read
+// inside the actions so their closures carry only strings.
+async function companySlug(companyId: string | null | undefined): Promise<string | null> {
+  if (!companyId) return null;
+  const { data } = await supabaseAdmin.from("companies").select("slug").eq("id", companyId).maybeSingle();
+  return data?.slug ?? null;
+}
 
 // Flips the event to 'reviewed' once nothing is pending on it.
 async function settleEventStatus(eventId: string) {
@@ -72,7 +81,7 @@ export default async function ReviewEventPage({
   const [{ data: event }, { data: mentions }] = await Promise.all([
     supabaseAdmin
       .from("earnings_events")
-      .select("*, source:sources(url, title), subject:companies!earnings_events_subject_company_id_fkey(id, display_name)")
+      .select("*, source:sources(url, title), subject:companies!earnings_events_subject_company_id_fkey(id, display_name), filer:companies!earnings_events_company_id_fkey(slug, display_name)")
       .eq("id", id)
       .single(),
     supabaseAdmin
@@ -85,6 +94,12 @@ export default async function ReviewEventPage({
 
   const subject = event.subject as unknown as { id: string; display_name: string } | null;
   const src = event.source as unknown as { url: string; title: string } | null;
+  const filer = event.filer as unknown as { slug: string; display_name: string } | null;
+  const filerSlug = filer?.slug ?? null;
+  const eventSubjectId = subject?.id ?? null;
+  // Names and slugs of the operators this event's mentions are about.
+  const { data: companyRows } = await supabaseAdmin.from("companies").select("id, slug, display_name");
+  const companyById = new Map((companyRows ?? []).map((c) => [c.id, c]));
 
   const [dropLog, nextUnreviewedId] = await Promise.all([
     readDropLog(supabaseAdmin, id, event.extraction_version),
@@ -134,7 +149,12 @@ export default async function ReviewEventPage({
     const slug = resolvePromotionSlug(currentMetric?.metric, mentionType);
     const promotes = Boolean(slug);
 
-    if (action === "approve" && promotes && metricValueRaw) {
+    // A partner's statement, a figure for part of the service, or a target
+    // is approved as a quote and never published as the operator's figure
+    // (lib/review/mention-flags.ts).
+    const blocked = promotionBlock(currentMetric as StoredReading | null, filerSlug, await companySlug(current?.subject_company_id ?? eventSubjectId));
+
+    if (action === "approve" && promotes && metricValueRaw && !blocked) {
       const value = Number(metricValueRaw);
       // Under the mention's own subject, not the event's.
       const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, current?.subject_company_id), slug, value);
@@ -185,7 +205,8 @@ export default async function ReviewEventPage({
       if (slug && !(typeof value === "number" && value > 0)) continue;
 
       const patch: Database["public"]["Tables"]["waymo_mentions"]["Update"] = { review_status: "approved" };
-      if (slug && typeof value === "number") {
+      const blocked = promotionBlock(em as StoredReading | null, filerSlug, await companySlug(m.subject_company_id ?? eventSubjectId));
+      if (slug && typeof value === "number" && !blocked) {
         const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, m.subject_company_id), slug, value);
         if (dmId) patch.disclosed_metric_id = dmId;
       }
@@ -246,7 +267,12 @@ export default async function ReviewEventPage({
 
   const toCardData = (m: MentionRow): MentionCardData => {
     const em = m.extracted_metric as ExtractedMetric;
+    const about = companyById.get(m.subject_company_id ?? eventSubjectId ?? "") ?? null;
+    const reading = em as StoredReading | null;
     return {
+      subject_name: about?.display_name ?? null,
+      notes: reviewerNotes(reading, { filerName: filer?.display_name ?? null, subjectName: about?.display_name ?? null, filerSlug, subjectSlug: about?.slug ?? null }),
+      promotion_block: promotionBlock(reading, filerSlug, about?.slug ?? null),
       id: m.id,
       quote_text: m.quote_text,
       speaker: m.speaker,
@@ -268,7 +294,7 @@ export default async function ReviewEventPage({
       <div className="flex items-center gap-3 mb-2">
         <Link href="/admin/earnings" className="text-sm text-gray-500 hover:text-gray-700">Earnings Events</Link>
         <span className="text-gray-300">/</span>
-        <h1 className="text-2xl font-semibold text-gray-900">{event.fiscal_period} {event.event_type}</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{filer?.display_name ? `${filer.display_name} ` : ""}{event.fiscal_period} {event.event_type}</h1>
       </div>
       <p className="text-sm text-gray-500 mb-2">
         {event.event_date} | {event.processing_status}
@@ -286,7 +312,7 @@ export default async function ReviewEventPage({
           Extraction read {event.extraction_chunks} chunk(s), {(event.extraction_input_tokens ?? 0).toLocaleString()} in / {(event.extraction_output_tokens ?? 0).toLocaleString()} out tokens
           {" "}(~${(((event.extraction_input_tokens ?? 0) * PRICE_USD_PER_MTOK_IN + (event.extraction_output_tokens ?? 0) * PRICE_USD_PER_MTOK_OUT) / 1_000_000).toFixed(2)} est.)
           {hasDropCount ? `; ${event.mentions_dropped} model quote(s) dropped` : ""}
-          {event.extraction_chunks === 0 ? "; document contains no Waymo or Other Bets passages" : ""}
+          {event.extraction_chunks === 0 ? "; document contains no passages about robotaxi operators" : ""}
         </p>
       )}
 

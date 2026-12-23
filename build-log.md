@@ -1305,6 +1305,24 @@ actual companies, and this finishes that for the index page.
 - Not seen rendered: Vercel's daily deploy limit was reached, and the page
   needs the database. Checked by typecheck, lint and tests only.
 
+## The review queue shows the gate, and approving by hand gets the same guards (2026-12-23, Claude build)
+
+The owner came back to about sixty pending mentions with nothing on the
+card saying what the second model had found. And two ways of publishing a
+wrong figure by hand were still open after the automatic path closed them.
+
+- Each card now says which operator the statement is about, whether it is
+  that operator's own statement, whether it covers the whole service,
+  whether it is a target, why the gate sent it to the inbox, and what the
+  second model read.
+- Approving a partner's statement, a partial figure or a target approves
+  the quote and does not publish the figure. The rule is one function used
+  by the single approve and the bulk approve.
+- Only readings that positively say "part" or "not achieved" block.
+  Alphabet's approved mentions carry neither field and publish as before.
+- Checked by rendering three sample cards locally (a partner statement, a
+  footprint, a target). Not seen on the live admin: Vercel was rate
+  limited.
 ## Migration 0019: 6-K and 20-F as event types (2026-12-23, Claude build)
 
 Lane 3 part B's prerequisite. Replaces the event-type check with one that
