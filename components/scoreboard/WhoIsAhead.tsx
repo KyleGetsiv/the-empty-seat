@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Scoreboard } from "@/components/scoreboard/Scoreboard";
 import { buildScoreboard, type Measure } from "@/lib/scoreboard";
-import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS, testingNote } from "@/lib/scoreboard-data";
+import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 
@@ -45,16 +45,6 @@ export async function WhoIsAhead() {
       const existing = cellNotes[slug]?.[measure];
       cellNotes[slug] = { ...cellNotes[slug], [measure]: existing ? `${existing} · ${note}` : note };
     }
-  }
-  // Under each cities figure: how many more cities the operator is testing
-  // in, from the cities on file (owner decision, 2026-12-22). The count in
-  // the cell is cities it is live in; a footprint that includes test cities
-  // is not shown as a count at all.
-  for (const op of input.ranked) {
-    const note = testingNote(input.testing[op.slug] ?? 0, op.cells.cities_live?.value != null);
-    if (!note) continue;
-    const existing = cellNotes[op.slug]?.cities_live;
-    cellNotes[op.slug] = { ...cellNotes[op.slug], cities_live: existing ? `${existing} · ${note}` : note };
   }
   const allAsOf = input.ranked.every((op) =>
     (Object.keys(op.cells) as Measure[]).every((m) => op.cells[m]?.value == null || input.asOfCells.includes(`${op.slug}:${m}`)),

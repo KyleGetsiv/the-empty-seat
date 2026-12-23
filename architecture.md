@@ -735,9 +735,11 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
-- OPEN (lane 7): "Testing in N more" counts `cities` rows with status
-  `employee`. It is only as complete as the cities on file, which are
-  thorough for Waymo and thin for the other operators.
+- OPEN (owner decision 2026-12-22, not built): "Testing in N more" under a
+  cities figure. `cities` carries no source and no as-of date for a city's
+  status, so a count of test cities cannot meet the published-number rule.
+  Needs a migration (source and status date on `cities`) and sourced rows
+  first. Helper code parked on branch `wip/testing-cities`.
 - OPEN (owner decision 2026-12-22, not yet enforced in code): a cities
   figure that includes test cities must not be shown as a cities count.
   Today that is kept by not approving such a figure (Apollo Go's 30).

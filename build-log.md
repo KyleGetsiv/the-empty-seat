@@ -1084,9 +1084,10 @@ the refreshed figures were approved in the review inbox.
 - `/scoreboard` redirects with a 307, not a 308, so it can be taken back.
 - Navigation lost its four links to sections of the old homepage and
   gained Scoreboard and Waymo.
-- "Testing in N more" under a cities figure, from the cities on file with
-  status `employee`. The owner's rule the same day: count only cities an
-  operator is live in; say separately how many more it is testing in.
+- "Testing in N more" was built, then taken out in review. The count came
+  from `cities` rows with status `employee`, and `cities` has no source or
+  as-of date for a status. Codex's point stands: the line would have put an
+  unsourced number under a sourced one. It waits for a schema lane.
 - Owner's other answers that day, none needing code: the rides row stays
   "paid rides"; Tesla's miles show the 3.1 million "autonomous" figure with
   its supervision note, since Tesla gives no exact unsupervised number.

@@ -218,43 +218,6 @@ export interface ScoreboardLiveInput {
   scopeNotes: Record<string, Partial<Record<Measure, string>>>;
   // Reviewed caveats by slug then measure.
   caveats: Record<string, Partial<Record<Measure, string>>>;
-  // Cities on file where the operator runs with employees only, by slug.
-  // Filled by the database read; empty from the pure function.
-  testing: Record<string, number>;
-}
-
-// The status a city has while the operator is testing there: running, with
-// its own employees as the only riders.
-export const TESTING_STATUS = "employee";
-
-export interface CityForTesting {
-  program_id: string | null;
-  company_id: string | null;
-  status: string;
-}
-
-// How many cities each program is testing in. A city belongs to the program
-// it names; a row with no program belongs to its company's program (Waymo's
-// rows predate the program column), the same rule the profiles use.
-export function testingCityCounts(
-  cities: readonly CityForTesting[],
-  programs: readonly { id: string; slug: string; lead_company_id: string }[],
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const p of programs) {
-    const n = cities.filter(
-      (c) => c.status === TESTING_STATUS && (c.program_id === p.id || (c.program_id === null && c.company_id === p.lead_company_id)),
-    ).length;
-    if (n > 0) out[p.slug] = n;
-  }
-  return out;
-}
-
-// The small line under a cities figure. "more" only when there is a count
-// of live cities above it to be more than.
-export function testingNote(testing: number, hasLiveCount: boolean): string | null {
-  if (!Number.isInteger(testing) || testing <= 0) return null;
-  return hasLiveCount ? `Testing in ${testing} more` : `Testing in ${testing}`;
 }
 
 export function programsToScoreboardInput(programs: readonly ProgramForScoreboard[]): ScoreboardLiveInput {
@@ -290,7 +253,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, testing: {} };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats };
 }
 
 function dayNumber(iso: string): number {
@@ -402,9 +365,6 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
     });
   }
 
-  const testingCities = await supabase.from("cities").select("program_id, company_id, status").eq("status", TESTING_STATUS);
-  if (testingCities.error) throw new Error(`scoreboard: cities read failed: ${testingCities.error.message}`);
-
   const metricsByCompany = await readMetricsByCompany(supabase, [...new Set((programs.data ?? []).map((p) => p.lead_company_id))]);
 
   const input = programsToScoreboardInput(
@@ -421,5 +381,5 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
   if (input.missing.length > 0) {
     console.warn(`[scoreboard] no operator_programs row for: ${input.missing.join(", ")}`);
   }
-  return { ...input, testing: testingCityCounts(testingCities.data ?? [], programs.data ?? []) };
+  return input;
 }

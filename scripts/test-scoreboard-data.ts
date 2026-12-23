@@ -6,8 +6,6 @@
 import { strict as assert } from "assert";
 import {
   asOfRange,
-  testingCityCounts,
-  testingNote,
   STALE_AFTER_DAYS,
   figuresForProgram,
   METRIC_FOR_MEASURE,
@@ -341,42 +339,7 @@ test("every slug the scoreboard reads is one the admin editor offers, and an edi
   assert.ok(!/const METRICS = \[/.test(edit + fs.readFileSync("app/admin/(protected)/disclosed-metrics/new/page.tsx", "utf8")), "no private metric list in the forms");
 });
 
-// --- lane 7: homepage, and "testing in N more" ----------------------------
-
-const PROGRAMS = [
-  { id: "p-waymo", slug: "waymo-one", lead_company_id: "c-waymo" },
-  { id: "p-zoox", slug: "zoox", lead_company_id: "c-zoox" },
-];
-
-test("testing counts: only employee-only cities, by program, with Waymo's program-less rows by company", () => {
-  const counts = testingCityCounts(
-    [
-      { program_id: null, company_id: "c-waymo", status: "employee" },
-      { program_id: null, company_id: "c-waymo", status: "employee" },
-      { program_id: null, company_id: "c-waymo", status: "public" },
-      { program_id: null, company_id: "c-waymo", status: "waitlist" },
-      { program_id: null, company_id: "c-waymo", status: "announced" },
-      { program_id: "p-zoox", company_id: "c-amazon", status: "employee" },
-      // Names another program: not Waymo's, though the company matches.
-      { program_id: "p-other", company_id: "c-waymo", status: "employee" },
-    ],
-    PROGRAMS,
-  );
-  assert.deepEqual(counts, { "waymo-one": 2, zoox: 1 });
-});
-
-test("testing counts: a program with none is absent, not zero", () => {
-  assert.deepEqual(testingCityCounts([{ program_id: "p-zoox", company_id: "c-zoox", status: "public" }], PROGRAMS), {});
-  assert.deepEqual(testingCityCounts([], PROGRAMS), {});
-});
-
-test("the testing line says 'more' only under a live count, and nothing for zero", () => {
-  assert.equal(testingNote(3, true), "Testing in 3 more");
-  assert.equal(testingNote(3, false), "Testing in 3");
-  assert.equal(testingNote(0, true), null);
-  assert.equal(testingNote(-1, true), null);
-  assert.equal(testingNote(1.5, true), null);
-});
+// --- lane 7: the scoreboard is the homepage ----------------------------------
 
 test("the homepage is the scoreboard, and the old homepage is whole at /waymo", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -1,6 +1,6 @@
 # Lane 7: the scoreboard becomes the homepage
 
-Written 2026-12-22. Front-end lane. Owner decision of 2026-12-22: "Yes, make it the homepage", after the refreshed figures were approved in the review inbox. Carries a second owner decision from the same day: a cities figure counts only cities an operator is live in, with "testing in X more" in small type under it.
+Written 2026-12-22. Front-end lane. Owner decision of 2026-12-22: "Yes, make it the homepage", after the refreshed figures were approved in the review inbox.
 
 ## Goal
 
@@ -12,11 +12,10 @@ A reader who arrives at the site sees who is ahead in robotaxis, on reviewed fig
 - `/waymo` is the old homepage, unchanged: thesis, key figures, trajectory, operations, milestones, with the same anchors.
 - `/scoreboard` sends the reader to `/`.
 - The navigation reads: Scoreboard, Waymo, Landscape, Earnings, Methodology. The four links that pointed at sections of the old homepage are gone; those sections are one click away under Waymo.
-- Under a cities figure, where the cities on file show the operator running with employees only in other cities: "Testing in N more". With no live count in the cell: "Testing in N".
 
 ## Data
 
-No table changes. One added read: `cities` rows with status `employee`.
+No table changes and no new reads.
 
 ## Must not change
 
@@ -28,18 +27,18 @@ No table changes. One added read: `cities` rows with status `employee`.
 ## Decisions
 
 - A redirect that can be taken back (307), not a permanent one: browsers cache a permanent redirect.
-- "Testing" means city status `employee`: running, with the operator's own staff as the only riders. `waitlist` cities carry public riders and `announced` cities carry none, so neither is testing.
-- The testing line comes from the site's own `cities` table, not from an operator's "footprint" figure. A footprint that mixes live and test cities is not shown as a cities count.
 - Admin changes refresh `/` and `/waymo` at once, as they did `/scoreboard`.
 
 ## Acceptance tests
 
-1. `testingCityCounts` counts only `employee` cities, attributes a city to the program it names, and attributes a city with no program to its company's program.
-2. `testingNote` returns nothing for zero, "Testing in N more" with a live count, "Testing in N" without one.
-3. The homepage renders the scoreboard section and none of the old sections; `/waymo` renders all six old sections in their old order.
-4. `/scoreboard` redirects to `/` with a temporary redirect.
-5. The navigation has no link to a homepage anchor and links only to routes that exist.
-6. The refresh helper names `/` and `/waymo`.
+1. The homepage renders the scoreboard section and none of the old sections; `/waymo` renders all six old sections in their old order.
+2. `/scoreboard` redirects to `/` with a temporary redirect.
+3. The navigation has no link to a homepage anchor and links only to routes that exist.
+4. The refresh helper names `/` and `/waymo`.
+
+## Not in this lane
+
+"Testing in N more" under a cities figure (owner decision, 2026-12-22). A first build counted `cities` rows with status `employee`. Review stopped it: `cities` has no source and no as-of date for a city's status, so the count would have been an unsourced number on the homepage, sitting under another figure's source. It needs a schema change first (a source and a status date on each city) and sourced rows, in its own lane. The helper code is parked on branch `wip/testing-cities`.
 
 ## What to click
 
