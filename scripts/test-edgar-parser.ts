@@ -15,8 +15,6 @@ import {
   EDGAR_FILERS,
   laterDate,
   effectiveSince,
-  eventTypeFor,
-  fiscalPeriodFor,
   waitBeforeRequest,
   filingDocUrl,
   type SubmissionsRecent,
