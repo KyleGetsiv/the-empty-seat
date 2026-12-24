@@ -138,11 +138,19 @@ const RUNNING_TOTAL = /\b(cumulative(?:ly)?|to date|in total|total|lifetime|all[
 
 const CARRIES_PUBLIC = /\b(riders?|passengers?|the public|public(?:ly)? (?:available|service|riders)|paid|commercial(?:ly)?|customers?|serv(?:es|ing))\b/i;
 
+// The fleet row is robotaxis. Several operators also report a wider count
+// (WeRide's "L4 fleet" of about 2,800 in Q1 2026 included robobuses and
+// robovans, beside a robotaxi fleet of about 1,300). The quote must name
+// robotaxis, and a quote that also names the wider count waits for a
+// person, since either number could have been read.
+const ROBOTAXI_FLEET = /\b(robotaxis?|robo-taxis?|cybercabs?|ride-?hail(?:ing)? (?:fleet|vehicles))\b/i;
+const WIDER_FLEET = /\b(L4|level[- ]4|robobus(?:es)?|robovans?|robosweepers?|minibus(?:es)?|trucks?|shuttles?)\b/i;
+
 export function definitionUnclear(metric: string, quote: string): boolean {
   // Cities live means cities where the public can ride. The quote must say
   // so, and must not use the wider words.
   if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote) || !CARRIES_PUBLIC.test(quote);
-  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote) || !IN_SERVICE.test(quote);
+  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote) || !IN_SERVICE.test(quote) || !ROBOTAXI_FLEET.test(quote) || WIDER_FLEET.test(quote);
   // The scoreboard row is driverless miles, a running total. The quote must
   // say the miles were driverless (or autonomous), must not say they were
   // supervised, and must not be one period's distance.

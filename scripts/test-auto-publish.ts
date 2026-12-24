@@ -183,7 +183,9 @@ test("every scoreboard row may publish without a click, and each stretched count
     second: [second({ metric: metric as never, value, unit })],
   });
   // Clean wording publishes.
-  assert.equal(gateFigure({ ...base, ...fig("fleet_size", 50, "vehicles", "Zoox now has 50 vehicles carrying riders across its service.") }).decision, "publish");
+  assert.equal(gateFigure({ ...base, ...fig("fleet_size", 50, "vehicles", "Zoox now has 50 robotaxis carrying riders across its service.") }).decision, "publish");
+  // The sentence from WeRide's Q1 2026 release.
+  assert.equal(gateFigure({ ...base, ...fig("fleet_size", 1300, "vehicles", "As of April 30, 2026, our global robotaxi fleet had reached a new milestone of approximately 1,300 vehicles.") }).decision, "publish");
   assert.equal(gateFigure({ ...base, ...fig("cities_count", 3, "cities", "Zoox now serves public riders in 3 cities.") }).decision, "publish");
   assert.equal(gateFigure({ ...base, ...fig("autonomous_miles_cumulative", 2000000, "driverless miles", "Zoox has driven 2 million driverless miles to date.") }).decision, "publish");
   // The counts companies stretch are stopped by their own words.
@@ -196,6 +198,9 @@ test("every scoreboard row may publish without a click, and each stretched count
     "Zoox has built 500 robotaxis.",
     "Zoox has purchased 500 vehicles for its fleet.",
     "Zoox has 500 vehicles.",
+    "Our fleet has reached 500 vehicles in service.",
+    "Our L4 fleet reached 500 vehicles in service, including robotaxis and robobuses.",
+    "Our global L4 fleet comprised 500 vehicles, including more than 200 Robotaxis in service.",
   ]) {
     const r = gateFigure({ ...base, ...fig("fleet_size", 500, "vehicles", quote) });
     assert.equal(r.decision, "inbox", quote);
