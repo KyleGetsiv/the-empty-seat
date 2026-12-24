@@ -130,18 +130,28 @@ const IN_SERVICE = /\b(fleet|in service|in operation|in commercial (?:service|op
 const DRIVERLESS_WORDS = /\b(driverless|unsupervised|rider[- ]only|fully autonomous|autonomous|without (?:a |any )?(?:safety )?(?:driver|operator|monitor)s?)\b/i;
 // \bsupervised does not match inside "unsupervised".
 const SUPERVISED_WORDS = /\b(supervised|FSD|safety (?:driver|operator|monitor)s? (?:on board|in the|behind))\b/i;
-const ONE_PERIOD = /\b(?:(?:this|last|per|each|every|during the|in the) (?:quarter|week|month|year|period)|quarterly|weekly|monthly|in (?:the )?(?:first|second|third|fourth) quarter|in Q[1-4])\b/i;
+const ONE_PERIOD = /\b(?:(?:this|last|per|each|every|during the|in the|over the|for the) (?:past |last |full |fiscal )?(?:quarter|week|month|year|period|(?:three|six|nine|twelve) months)|quarterly|weekly|monthly|annual(?:ly)?|(?:in|during|for|throughout) (?:(?:fiscal|calendar|full[- ]year) )?(?:19|20)\d{2}|in (?:the )?(?:first|second|third|fourth) (?:quarter|half)|in Q[1-4]|(?:year|quarter|months|period) ended)\b/i;
+// As with fleet, excluding words is not enough (Codex review, pull request
+// 55: "2 million driverless miles in 2025"). The quote must itself say the
+// miles are a running total.
+const RUNNING_TOTAL = /\b(cumulative(?:ly)?|to date|in total|total|lifetime|all[- ]time|so far|since (?:launch|inception|its launch|we launched|the launch)|(?:has|have) (?:now |already )?(?:driven|completed|logged|surpassed|passed|reached|crossed|exceeded))\b/i;
+
+const CARRIES_PUBLIC = /\b(riders?|passengers?|the public|public(?:ly)? (?:available|service|riders)|paid|commercial(?:ly)?|customers?|serv(?:es|ing))\b/i;
 
 export function definitionUnclear(metric: string, quote: string): boolean {
-  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
+  // Cities live means cities where the public can ride. The quote must say
+  // so, and must not use the wider words.
+  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote) || !CARRIES_PUBLIC.test(quote);
   if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote) || !IN_SERVICE.test(quote);
   // The scoreboard row is driverless miles, a running total. The quote must
   // say the miles were driverless (or autonomous), must not say they were
   // supervised, and must not be one period's distance.
   if (metric === "autonomous_miles_cumulative") {
-    return !DRIVERLESS_WORDS.test(quote) || SUPERVISED_WORDS.test(quote) || ONE_PERIOD.test(quote);
+    return !DRIVERLESS_WORDS.test(quote) || SUPERVISED_WORDS.test(quote) || ONE_PERIOD.test(quote) || !RUNNING_TOTAL.test(quote);
   }
   if (metric === "weekly_rides") return !SAYS_PAID.test(quote);
+  // A running total of trips, not one period's.
+  if (metric === "cumulative_trips") return ONE_PERIOD.test(quote);
   return false;
 }
 

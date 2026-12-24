@@ -202,15 +202,25 @@ test("every scoreboard row may publish without a click, and each stretched count
     assert.ok(r.reasons.includes("definition_unclear"), quote);
   }
   assert.deepEqual(gateFigure({ ...base, ...fig("cities_count", 12, "cities", "Zoox is now operating in 12 U.S. cities.") }).reasons, ["definition_unclear"]);
+  assert.deepEqual(gateFigure({ ...base, ...fig("cities_count", 12, "cities", "Zoox is now in 12 cities.") }).reasons, ["definition_unclear"], "nothing says the public can ride");
+  // Trips: a running total, not one year's.
+  assert.equal(gateFigure({ ...base, ...fig("cumulative_trips", 20000000, "trips", "Zoox has completed 20 million trips to date.") }).decision, "publish");
+  assert.deepEqual(gateFigure({ ...base, ...fig("cumulative_trips", 20000000, "trips", "Zoox completed 20 million trips in 2026.") }).reasons, ["definition_unclear"]);
   assert.ok(gateFigure({ ...base, ...fig("autonomous_miles_cumulative", 34000000, "autonomous kilometers", "Apollo Go has driven 34 million autonomous kilometers.") }).reasons.includes("unit_needs_conversion"));
   // Miles: the row is driverless miles, a running total.
   assert.equal(gateFigure({ ...base, ...fig("autonomous_miles_cumulative", 2000000, "miles", "Customers have now driven 2 million unsupervised miles.") }).decision, "publish");
+  // The sentence from Tesla's Q3 2026 release.
+  assert.equal(gateFigure({ ...base, ...fig("autonomous_miles_cumulative", 2000000, "miles", "We reached nearly two million cumulative unsupervised miles for our Robotaxi service as of the end of the quarter.") }).decision, "publish");
   for (const quote of [
     "Customers have driven 8 billion miles on FSD Supervised.",
     "Vehicles have driven 8 billion supervised miles.",
     "Zoox drove 2 million driverless miles this quarter.",
     "Zoox drove 2 million driverless miles in the third quarter.",
     "Zoox vehicles have driven 2 million miles.",
+    "Zoox drove 2 million driverless miles in 2025.",
+    "Zoox has driven 2 million driverless miles for the year ended December 31, 2025.",
+    "Zoox has driven 2 million driverless miles over the past twelve months.",
+    "Zoox drove 2 million driverless miles.",
   ]) {
     assert.deepEqual(gateFigure({ ...base, ...fig("autonomous_miles_cumulative", 2000000, "miles", quote) }).reasons, ["definition_unclear"], quote);
   }
