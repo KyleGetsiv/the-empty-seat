@@ -203,6 +203,9 @@ test("a 6-K becomes an event only if its exhibit is a results release, and its c
   assert.equal((sixK.match(/result\.skipped_not_results\+\+;\s+continue;/g) ?? []).length, 2, "no exhibit, or not results: skipped, no event");
   assert.ok(src.includes("mainDocKey = `${storagePrefix}/${resultsExhibit.name}`;"));
   assert.ok(src.includes("that are not results releases"), "the count is reported");
+  // A failed upload stops before the event is created, so a later run retries.
+  const upload = src.indexOf("storing the results exhibit failed");
+  assert.ok(upload > 0 && upload < src.indexOf("const eventType = eventTypeFor(f.form);"));
 });
 
 test("the hourly extraction runs the eight-company reading", () => {

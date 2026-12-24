@@ -389,12 +389,17 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
           }
 
           if (resultsExhibit) {
-            await client.storage
+            // The upload reports failure in its result, it does not throw.
+            // An event whose document was never stored would be skipped as
+            // "already known" on every later run and never read; failing
+            // here leaves no event, so the next run tries again.
+            const { error: upErr } = await client.storage
               .from(STORAGE_BUCKET)
               .upload(`${storagePrefix}/${resultsExhibit.name}`, resultsExhibit.bytes.slice().buffer as ArrayBuffer, {
                 contentType: "text/html",
                 upsert: true,
               });
+            if (upErr) throw new Error(`storing the results exhibit failed: ${upErr.message}`);
             mainDocKey = `${storagePrefix}/${resultsExhibit.name}`;
           }
 
