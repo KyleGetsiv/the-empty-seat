@@ -17,6 +17,16 @@ export type ExtractionScope = "waymo" | "all";
 
 // EXTRACTION_SCOPE=all turns the wider filter on. Anything else, including
 // unset or a typo, is today's behaviour: the safe direction to fail in.
+// Filers whose whole business is robotaxis. Nearly every paragraph of their
+// releases is about a robotaxi operator, so one filing gave 40 to 60
+// mentions. For these, only a mention that states a figure or is forward
+// guidance is kept (owner, 2026-12-24).
+export const PURE_PLAY_FILERS: ReadonlySet<string> = new Set(["pony-ai", "weride"]);
+
+export function keptForPurePlay(mention: { mention_type: string; extracted_metric: unknown }): boolean {
+  return mention.extracted_metric != null || mention.mention_type === "forward_guidance";
+}
+
 export function extractionScope(env: Record<string, string | undefined> = process.env): ExtractionScope {
   return env.EXTRACTION_SCOPE === "all" ? "all" : "waymo";
 }

@@ -106,10 +106,17 @@ export interface PromptContext {
   // The company that published the document. Absent means Alphabet, the
   // only filer before lane 3.
   filer_name?: string;
+  // True for a filer whose whole business is robotaxis: the model is told
+  // only figures and plans are wanted. The rule itself is applied in code.
+  pure_play?: boolean;
 }
 
 export function userPrompt(chunk: Chunk, context: PromptContext): string {
-  return `Document: ${context.filer_name ?? "Alphabet"} ${context.event_type}, fiscal period ${context.fiscal_period}, dated ${context.event_date}. Chunk ${chunk.index + 1}.
+  return `Document: ${context.filer_name ?? "Alphabet"} ${context.event_type}, fiscal period ${context.fiscal_period}, dated ${context.event_date}. Chunk ${chunk.index + 1}.${
+    context.pure_play
+      ? "\n\nThis company's whole business is robotaxis, so almost every passage is about one. Record only statements that state a specific number about the service, or a concrete plan (forward_guidance). Skip general commentary."
+      : ""
+  }
 
 Passages:
 

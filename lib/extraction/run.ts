@@ -28,9 +28,9 @@ import {
   selectRelevantPassages,
   type Passage,
 } from "./text";
-import { extractionScope, relevancePatternFor } from "./subjects";
+import { extractionScope, keptForPurePlay, PURE_PLAY_FILERS, relevancePatternFor } from "./subjects";
 import { extractionVersionFor } from "./schema";
-import { autoPublishOn, gateMentions, type GateRunResult, type GatedMention } from "./auto-publish";
+import { autoApproveQuotesOn, autoPublishOn, gateMentions, type GateRunResult, type GatedMention } from "./auto-publish";
 import { makeOpenAIReader, type SecondReader } from "./second-reader";
 
 type Client = SupabaseClient<Database>;
@@ -46,6 +46,8 @@ export interface EventResult {
   mentions: number;
   dropped: number;
   deduped: number;
+  // Verified quotes left out by the figures-and-guidance rule.
+  commentary_not_kept: number;
   usage: Usage;
   // False when the run produced a drop log but Storage refused it, so the
   // review queue's "no log yet" state stays honest about why.
@@ -110,6 +112,8 @@ export interface GateOptions {
   secondReader?: SecondReader | null;
   // True: a "publish" decision publishes. False: it is only recorded.
   autoPublish?: boolean;
+  // True: verified quotes are approved by rule (lane 10).
+  approveQuotes?: boolean;
 }
 
 export async function processEvent(
@@ -129,6 +133,7 @@ export async function processEvent(
     mentions: 0,
     dropped: 0,
     deduped: 0,
+    commentary_not_kept: 0,
     usage: { input_tokens: 0, output_tokens: 0 },
   };
 
@@ -145,6 +150,7 @@ export async function processEvent(
     // be unresolvable and the event would look like it had nothing to say.
     let companyIdBySlug = new Map<string, string>();
     let filerName: string | undefined;
+    let filerSlug = "";
     if (scope === "all") {
       const { data: companies, error: cErr } = await client.from("companies").select("id, slug, display_name");
       if (cErr || !companies || companies.length === 0) {
@@ -153,7 +159,9 @@ export async function processEvent(
       companyIdBySlug = new Map(companies.map((c) => [c.slug, c.id]));
       filerName = companies.find((c) => c.id === event.company_id)?.display_name;
       if (!filerName) throw new Error("event's filer has no companies row");
+      filerSlug = companies.find((c) => c.id === event.company_id)?.slug ?? "";
     }
+    const purePlay = scope === "all" && PURE_PLAY_FILERS.has(filerSlug);
     const passages = await loadPassages(client, event.storage_key);
     base.passages_total = passages.length;
     // Today's filter unless EXTRACTION_SCOPE=all (lib/extraction/subjects.ts).
@@ -162,7 +170,7 @@ export async function processEvent(
     const chunks = chunkPassages(relevant);
     base.chunks = chunks.length;
 
-    const context = { fiscal_period: event.fiscal_period, event_type: event.event_type, event_date: event.event_date, filer_name: filerName };
+    const context = { fiscal_period: event.fiscal_period, event_type: event.event_type, event_date: event.event_date, filer_name: filerName, pure_play: purePlay };
     const rows: Database["public"]["Tables"]["waymo_mentions"]["Insert"][] = [];
     const dropped: DroppedQuote[] = [];
     for (const chunk of chunks) {
@@ -191,6 +199,21 @@ export async function processEvent(
             console.warn(`[extract] dropped mention: no companies row for subject '${m.subject_company_slug ?? ""}'`);
             continue;
           }
+        }
+        // A filer whose whole business is robotaxis: keep figures and
+        // guidance only (owner, 2026-12-24). Logged, so the count of what
+        // was left out is on the event's page.
+        if (purePlay && !keptForPurePlay(m)) {
+          dropped.push({
+            reason: "commentary_not_kept",
+            chunk: chunk.index + 1,
+            locator: m.verified_locator,
+            quote_text: m.quote_text,
+            mention_type: m.mention_type,
+            detail: "no figure and not forward guidance",
+          });
+          base.commentary_not_kept += 1;
+          continue;
         }
         rows.push({
           ...(subjectId ? { subject_company_id: subjectId } : {}),
@@ -269,10 +292,9 @@ export async function processEvent(
     // The second reading and the gate (lane 3 part C). After the event is
     // safely recorded as extracted, and never able to fail it: a gate that
     // breaks leaves every mention pending, which is the state before it ran.
-    if (scope === "all" && gateOptions.secondReader && inserted.length > 0 && filerName) {
+    if (scope === "all" && (gateOptions.secondReader || gateOptions.approveQuotes) && inserted.length > 0 && filerName) {
       try {
         const textById = new Map(relevant.map((p) => [p.id, p.text]));
-        const filerSlug = [...companyIdBySlug.entries()].find(([, id]) => id === event.company_id)?.[0] ?? "";
         const g = await gateMentions({
           client,
           event,
@@ -281,8 +303,9 @@ export async function processEvent(
           slugByCompanyId: new Map([...companyIdBySlug.entries()].map(([slug, id]) => [id, slug])),
           mentions: inserted,
           passageText: (locator) => (locator ? textById.get(locator) ?? null : null),
-          reader: gateOptions.secondReader,
+          reader: gateOptions.secondReader ?? null,
           publish: gateOptions.autoPublish === true,
+          approveQuotes: gateOptions.approveQuotes === true,
         });
         base.gate = g;
       } catch (err) {
@@ -318,6 +341,7 @@ export interface RunOptions {
   // Tests inject these; in production they come from the environment.
   secondReader?: SecondReader | null;
   autoPublish?: boolean;
+  approveQuotes?: boolean;
 }
 
 export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
@@ -349,6 +373,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
     const gateOptions: GateOptions = {
       secondReader: opts.secondReader !== undefined ? opts.secondReader : process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null,
       autoPublish: opts.autoPublish !== undefined ? opts.autoPublish : autoPublishOn(),
+      approveQuotes: opts.approveQuotes !== undefined ? opts.approveQuotes : autoApproveQuotesOn(),
     };
     const autoPublished: string[] = [];
 
@@ -403,7 +428,8 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       if (r.gate) {
         console.log(
           `[gate] ${r.label}: ${r.gate.gated} figure(s) checked by the second model, ${r.gate.published.length} published, ` +
-            `${r.gate.secondFailed} second reading(s) failed, ${r.gate.usage.input_tokens} in / ${r.gate.usage.output_tokens} out`
+            `${r.gate.secondFailed} second reading(s) failed, ${r.gate.quotesApproved} quote(s) approved by rule, ${r.gate.duplicates} copy(ies) of approved quotes removed, ${r.gate.held} left for review, ` +
+            `${r.gate.usage.input_tokens} in / ${r.gate.usage.output_tokens} out`
         );
         for (const p of r.gate.published) autoPublished.push(`${p.subject} ${p.metric} ${p.value} (${r.label})`);
       }
@@ -411,7 +437,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       const cost = estimateCostUsd(r.usage);
       console.log(
         `[extract] ${r.label}: ${r.status}; ${r.passages_relevant}/${r.passages_total} passages, ${r.chunks} chunks, ` +
-          `${r.mentions} mentions (${r.dropped} dropped, ${r.deduped} duplicate), ${r.usage.input_tokens} in / ${r.usage.output_tokens} out (~$${cost.toFixed(3)} est.)` +
+          `${r.mentions} mentions (${r.dropped} dropped, ${r.deduped} duplicate, ${r.commentary_not_kept} commentary not kept), ${r.usage.input_tokens} in / ${r.usage.output_tokens} out (~$${cost.toFixed(3)} est.)` +
           (r.error ? ` ERROR ${r.error}` : "")
       );
     }
@@ -428,7 +454,8 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         const cost = estimateCostUsd(r.usage);
         return r.status === "extracted"
           ? `${r.label}: ${r.mentions} mentions from ${r.chunks} chunk(s), ${r.usage.input_tokens.toLocaleString()} in / ${r.usage.output_tokens.toLocaleString()} out tokens (~$${cost.toFixed(2)} est.)` +
-              (r.dropped > 0 ? `, ${r.dropped} quote(s) dropped (see the drop log in the review queue)` : "")
+              (r.dropped > 0 ? `, ${r.dropped} quote(s) dropped (see the drop log in the review queue)` : "") +
+              (r.gate ? `; ${r.gate.quotesApproved} quote(s) approved by rule, ${r.gate.published.length} figure(s) published, ${r.gate.held} waiting for you` : "")
           : `${r.label}: FAILED (${r.error})`;
       });
       const failed = result.processed.filter((r) => r.status === "failed").length;

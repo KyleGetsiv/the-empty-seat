@@ -36,11 +36,15 @@ export const METRIC_PROMOTION: Record<string, string> = {
 // revenue_usd, operating_loss_usd and capex_usd are valid extraction slugs
 // but have no disclosed_metrics home until the Other Bets walk (4.8), so a
 // mention carrying one promotes NOTHING rather than falling through.
+// autonomous_miles_cumulative joined on 2026-12-24 (lane 10): the owner
+// chose to let all four scoreboard rows publish from filings, and miles is
+// one of them. Only the eight-company reading can name it.
 export const PROMOTABLE_METRICS = [
   "weekly_rides",
   "cumulative_trips",
   "fleet_size",
   "cities_count",
+  "autonomous_miles_cumulative",
 ] as const;
 
 export function isPromotableMetric(slug: string): boolean {

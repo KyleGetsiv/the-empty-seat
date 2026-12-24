@@ -1390,3 +1390,41 @@ Lane 10, part 1. One nullable timestamp on `waymo_mentions`. Without it
 nothing distinguished a quote the owner approved from one approved by
 rule: both are written by the service role. Local Postgres 16: the test
 fails before, passes after, the migration applies twice, no rows left.
+
+## Lane 10 part 2: quotes approved by rule, all four rows through the gate (2026-12-24, Claude build)
+
+The review queue held about 475 earnings mentions and the owner had been
+approving nearly all of them. His four answers: every verified quote
+publishes; Pony AI and WeRide keep figures and guidance only; all four
+scoreboard rows may publish automatically; a weekly admin page with undo.
+
+- A quote is the company's words, verified verbatim before it is stored,
+  so approving it by rule adds no new kind of risk. A figure is different:
+  it lands on the scoreboard. So the split is by what a mention could
+  become (`mentionRoute`), not by its type. A mention with a publishable
+  figure is never approved as a bare quote, because an approved mention
+  with an unpublished scoreboard figure would look settled when it is not.
+- Widening the gate to cities, fleet and miles removed the blanket hold
+  that protected those rows, so each got a wording guard, tested with the
+  phrasings seen in the Dec 23 and 24 readings (capacity, orders,
+  "operating in", FSD Supervised, one quarter's miles).
+- Period comparison was exact text, which is why 14 gated figures
+  published nothing on Dec 23. Now only named, differing periods conflict.
+- Found while checking: the scoreboard does read `disclosed_metrics` for
+  all four measures, so a figure published here reaches the homepage.
+- The accuracy pass this module: the "Known gaps" entry on period
+  comparison, now resolved and rewritten.
+
+## Lane 10 part 4: the weekly page and undo (2026-12-24, Claude build)
+
+- The page lists by the mark, not by guessing: only the rule writes
+  `auto_approved_at`.
+- Undo had one trap. `withdrawPromotion` deletes a figure once no approved
+  mention cites it, which is right for a figure the rule created and wrong
+  for one that was already on file (entered by hand, cited by nothing)
+  when the rule linked a quote to it. The gate now records which case it
+  was, and undo deletes only in the first.
+- Undo rejects rather than returning the mention to pending, so a later
+  re-read cannot approve the same quote or figure again.
+- An event whose mentions were all handled by rule is marked reviewed, or
+  its public page would keep saying others are in the queue.
