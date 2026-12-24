@@ -23,7 +23,7 @@ import {
 } from "@/lib/extraction/schema";
 import { SUBJECTS } from "@/lib/extraction/subjects";
 import { isPromotableMetric } from "@/lib/earnings-mentions";
-import { filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
+import { documentOpening, filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
 let failures = 0;
@@ -410,6 +410,22 @@ test("a CIK whose EDGAR name is another company is refused", () => {
   assert.equal(padCik("1318605"), "0001318605");
   assert.equal(padCik("13186x5"), null);
   assert.equal(padCik(""), null);
+});
+
+test("a notice that results are coming is not the results (from the first 6-K backfill)", () => {
+  const HK = "EX-99.1 2 x.htm EXHIBIT 99.1 Exhibit 99.1 Hong Kong Exchanges and Clearing Limited and The Stock Exchange of Hong Kong Limited take no responsibility for the contents of this announcement, make no representation as to its accuracy or completeness and expressly disclaim any liability whatsoever for any loss howsoever arising from or in reliance upon the whole or any part of the contents of this announcement. ";
+  // Real openings seen in the audit.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu to Report Second Quarter 2026 Financial Results on August 18, 2026 BEIJING, July 31, 2026"), false);
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. DATE OF BOARD MEETING The board of directors will hold a meeting on November 18, 2026 for the purpose of, among other things, considering and approving the unaudited third quarter 2026 financial results."), false);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. NOTICE OF BOARD MEETING The Board will consider and approve the unaudited financial results for the three months ended June 30, 2026."), false);
+  // And the real things, in both the US and the Hong Kong form.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu Announces Third Quarter 2026 Results BEIJING, China, November 16, 2026"), true);
+  assert.equal(looksLikeResultsRelease("Exhibit 99.1 PONY AI Inc. Reports Second Quarter 2026 Financial Results: Total Revenues Up 68.8% YoY"), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. ANNOUNCEMENT OF THE UNAUDITED FINANCIAL RESULTS FOR THE THREE MONTHS ENDED JUNE 30, 2026"), true);
+  // A real release that says, far down, when the next results are due.
+  assert.equal(looksLikeResultsRelease("Baidu Announces Third Quarter 2026 Results. " + "Revenue grew. ".repeat(80) + "Baidu will report fourth quarter results on February 20."), true);
+  assert.equal(documentOpening(HK + "WeRide Inc. DATE OF BOARD MEETING").startsWith("WeRide Inc. DATE OF BOARD MEETING"), true);
+  assert.equal(documentOpening("  Plain   release  ", 5), "Plain");
 });
 
 test("a 6-K exhibit is read only if it says it is a results release", () => {

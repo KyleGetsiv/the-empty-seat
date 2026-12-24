@@ -11,7 +11,7 @@
 // Run from the "Audit 6-K events" workflow.
 
 import { createClient } from "@supabase/supabase-js";
-import { looksLikeResultsRelease } from "@/lib/extraction/eval";
+import { documentOpening, looksLikeResultsRelease } from "@/lib/extraction/eval";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { passagesFromHtml } from "@/lib/extraction/text";
 
@@ -37,7 +37,8 @@ async function main() {
       const { data: blob, error: dlErr } = await client.storage.from(STORAGE_BUCKET).download(e.storage_key);
       if (!dlErr && blob) {
         const text = passagesFromHtml(await blob.text()).map((p) => p.text).join(" ").replace(/\s+/g, " ");
-        opening = text.slice(0, 260);
+        // After the exchange's standard disclaimer, where the title is.
+        opening = documentOpening(text, 330);
         verdict = looksLikeResultsRelease(text) ? "results" : "not results";
       }
     }
