@@ -92,6 +92,7 @@ export type Database = {
           status: string
           status_as_of: string | null
           status_source_id: string | null
+          status_source_tier: string | null
           updated_at: string
         }
         Insert: {
@@ -113,6 +114,7 @@ export type Database = {
           status: string
           status_as_of?: string | null
           status_source_id?: string | null
+          status_source_tier?: string | null
           updated_at?: string
         }
         Update: {
@@ -134,6 +136,7 @@ export type Database = {
           status?: string
           status_as_of?: string | null
           status_source_id?: string | null
+          status_source_tier?: string | null
           updated_at?: string
         }
         Relationships: [

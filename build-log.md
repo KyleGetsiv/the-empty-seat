@@ -1373,3 +1373,13 @@ and one Hong Kong profit alert giving a preliminary range.
   information: unaudited financial results"). Those are kept.
 - The wrong events are removed by a script that checks, per event, that
   the document was read, fails the rule, and has no reviewed mention.
+
+## Migration 0020: a tier on a city's status (2026-12-24, Claude build)
+
+Both the "Testing in N more" line (lane 8) and the city pages (lane 9)
+stopped in review on the same point: a count made from city statuses is a
+published number, and a published number needs a source tier. `sources`
+has none. One nullable column on `cities`, the same four values as
+`disclosed_metrics.source_tier`, no backfill. The city forms gain a third
+field. On a local Postgres 16 copy: the test fails before, passes after,
+the migration applies twice, no rows left.

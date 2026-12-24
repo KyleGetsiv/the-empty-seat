@@ -382,6 +382,8 @@ test("both city forms save the status source and date, and an old source is neve
     assert.ok(src.includes('status_source_id: (formData.get("status_source_id") as string) || null'), f);
     assert.ok(src.includes('status_as_of: (formData.get("status_as_of") as string) || null'), f);
     assert.ok(src.includes('name="status_source_id"') && src.includes('name="status_as_of"'), f);
+    assert.ok(src.includes('status_source_tier: (formData.get("status_source_tier") as string) || null'), f);
+    for (const tier of ["company_disclosed", "regulatory", "press_reported", "community_tracked"]) assert.ok(src.includes(`<option value="${tier}">`), `${f}: ${tier}`);
   }
   const edit = fs.readFileSync("app/admin/(protected)/cities/[id]/page.tsx", "utf8");
   assert.ok(edit.includes("!sources.some((s) => s.id === city.status_source_id)"), "a source outside the newest 100 is fetched and listed");

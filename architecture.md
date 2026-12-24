@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: review queue shows the gate; approve-by-hand guards
+Module: migration 0020, a tier on a city's status
 Date: 2026-12-22
-Commit: review queue gate work
+Commit: migration 0020 work
 
 ---
 
@@ -65,7 +65,8 @@ because they are conventions, not reference.
   role only; no table changes. 0017 replaces it to refuse a proposal
   with no quote or one flagged `quote_unverified`. 0018 adds
   `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill). 0019 lets
-  `earnings_events.event_type` also be `6-K` or `20-F` (widening only).
+  `earnings_events.event_type` also be `6-K` or `20-F` (widening only). 0020 adds
+  `cities.status_source_tier` (nullable, the four tier values).
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
