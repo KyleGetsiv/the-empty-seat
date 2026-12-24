@@ -21,7 +21,7 @@ import {
   METRIC_SLUGS,
   WIDE_METRIC_SLUGS,
 } from "@/lib/extraction/schema";
-import { SUBJECTS } from "@/lib/extraction/subjects";
+import { keptForPurePlay, PURE_PLAY_FILERS, SUBJECTS } from "@/lib/extraction/subjects";
 import { isPromotableMetric } from "@/lib/earnings-mentions";
 import { documentOpening, filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
@@ -110,14 +110,14 @@ const rides = (slug: string) =>
     extracted_metric: { metric: "weekly_rides", value: 100000, unit: "rides per week", period: null, scope: "operator" },
   });
 
-async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown } = {}) {
+async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown; event?: unknown } = {}) {
   const old = process.env.EXTRACTION_SCOPE;
   if (scope === undefined) delete process.env.EXTRACTION_SCOPE;
   else process.env.EXTRACTION_SCOPE = scope;
   const calls: { system: string; user: string }[] = [];
   const { client, rec } = fakeClient(opts.html ?? UBER_DOC, opts.companies);
   try {
-    const result = await processEvent(client, EVENT, async (system, user) => {
+    const result = await processEvent(client, (opts.event ?? EVENT) as never, async (system, user) => {
       calls.push({ system, user });
       return { toolInput: { mentions }, usage: { input_tokens: 1, output_tokens: 1 } };
     });
@@ -204,8 +204,10 @@ test("the wide metric list is today's list plus miles, nothing dropped", () => {
   assert.deepEqual([...WIDE_METRIC_SLUGS].filter((m) => m !== "autonomous_miles_cumulative"), [...METRIC_SLUGS]);
 });
 
-test("a miles figure read from a call cannot be promoted yet", () => {
-  assert.equal(isPromotableMetric("autonomous_miles_cumulative"), false);
+test("a miles figure can be promoted since 2026-12-24 (lane 10, owner's decision); revenue still cannot", () => {
+  assert.equal(isPromotableMetric("autonomous_miles_cumulative"), true);
+  assert.equal(isPromotableMetric("revenue_usd"), false);
+  assert.equal(isPromotableMetric("other"), false);
 });
 
 test("the wide prompt carries the four corrections from the Tesla evaluation", () => {
@@ -250,6 +252,45 @@ test("a listed subject with no companies row is dropped, never filed under the e
   assert.equal(rec.inserts.length, 0);
   assert.equal(result.dropped, 1);
   assert.equal(result.mentions, 0);
+});
+
+// --- lane 10: figures and guidance only, for pure robotaxi companies -------
+
+const WERIDE_DOC = `<html><body>
+<p>WeRide continued to strengthen its robotaxi leadership this quarter.</p>
+<p>WeRide robotaxi fleet reached 1,000 vehicles in service.</p>
+<p>WeRide plans to launch robotaxi service in Singapore next year.</p>
+</body></html>`;
+const WERIDE_EVENT = { id: "e2", company_id: "c-weride", subject_company_id: "c-weride", event_type: "6-K", fiscal_period: "Q3 2026", event_date: "2026-11-20", storage_key: "x/w.html" };
+const W = (locator: string, quote_text: string, over: Record<string, unknown> = {}) => mention({ locator, quote_text, subject_company_slug: "weride", ...over });
+const W_MENTIONS = [
+  W("p0", "WeRide continued to strengthen its robotaxi leadership this quarter."),
+  W("p1", "WeRide robotaxi fleet reached 1,000 vehicles in service.", { mention_type: "fleet_size", extracted_metric: { metric: "fleet_size", value: 1000, unit: "vehicles", period: null, scope: "operator" } }),
+  W("p2", "WeRide plans to launch robotaxi service in Singapore next year.", { mention_type: "forward_guidance" }),
+];
+
+test("the figures-and-guidance rule covers exactly Pony AI and WeRide", () => {
+  assert.deepEqual([...PURE_PLAY_FILERS].sort(), ["pony-ai", "weride"]);
+  assert.equal(keptForPurePlay({ mention_type: "strategic_commentary", extracted_metric: null }), false);
+  assert.equal(keptForPurePlay({ mention_type: "forward_guidance", extracted_metric: null }), true);
+  assert.equal(keptForPurePlay({ mention_type: "strategic_commentary", extracted_metric: { metric: "other", value: 3 } }), true);
+});
+
+test("for a pure robotaxi filer, commentary is left out and counted; figures and guidance are kept", async () => {
+  const { result, rec, calls } = await run("all", W_MENTIONS, { html: WERIDE_DOC, event: WERIDE_EVENT });
+  assert.equal(result.status, "extracted", result.error);
+  assert.deepEqual(rec.inserts.map((r) => r.mention_type).sort(), ["fleet_size", "forward_guidance"]);
+  assert.equal(result.commentary_not_kept, 1);
+  assert.equal(result.dropped, 0, "left out by rule is not counted as a lost quote");
+  assert.ok(calls[0].user.includes("whole business is robotaxis"), "the model is told what is wanted");
+});
+
+test("the same commentary from any other filer is kept", async () => {
+  const { result, rec, calls } = await run("all", W_MENTIONS, { html: WERIDE_DOC });
+  assert.equal(result.status, "extracted", result.error);
+  assert.equal(rec.inserts.length, 3);
+  assert.equal(result.commentary_not_kept, 0);
+  assert.ok(!calls[0].user.includes("whole business is robotaxis"));
 });
 
 test("a quote that is not in the document is still dropped under the wide scope", async () => {

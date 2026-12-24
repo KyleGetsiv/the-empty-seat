@@ -72,10 +72,18 @@ const CUMULATIVE = new Set(["cumulative_trips", "autonomous_miles_cumulative"]);
 // A backstop behind the models' own 'achieved' reading.
 const SOUNDS_FUTURE = /\b(expects?|expected|expecting|targets?|targeting|plans?|planned|planning|aims?|aiming|goals?|forecasts?|anticipates?|on track to|will (?:reach|exceed|hit|be|have|grow)|by (?:year[- ]end|the end of|20\d\d)|next (?:year|quarter))\b/i;
 
-// The only quantities that may publish without the owner's click (owner,
-// 2026-12-23). Cities and fleet counts can be promoted, but always by hand:
-// they are the counts companies stretch (a footprint, a fleet on order).
-export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set(["weekly_rides", "cumulative_trips"]);
+// The quantities that may publish without the owner's click. On 2026-12-23
+// the owner limited this to rides and trips; on 2026-12-24 he widened it to
+// every scoreboard row (plans/lane-10-auto-review.md), having approved
+// nearly everything by hand. Cities and fleet are the counts companies
+// stretch, so their wording guards below carry more weight now.
+export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set([
+  "weekly_rides",
+  "cumulative_trips",
+  "fleet_size",
+  "cities_count",
+  "autonomous_miles_cumulative",
+]);
 
 // Free text compared as text: case, surrounding space and runs of space do
 // not matter, words do. "unsupervised miles" and "miles" are different
@@ -111,8 +119,24 @@ const WIDER_THAN_LIVE = /\b(footprint|presence|operating in|operates in|testing|
 // 2026-12-22. A weekly rides figure must say so itself.
 const SAYS_PAID = /\b(paid|paying|fared?|revenue[- ]generating)\b/i;
 
+// A fleet is vehicles in service. Vehicles built, ordered, deliverable or
+// planned are not, however both models tagged the number.
+const NOT_IN_SERVICE = /\b(capacity|production|produc(?:e|ed|ing)|manufactur\w+|deliver(?:y|ies|ed|ing)|orders?|ordered|backlog|planned|plans? to|will (?:deploy|add|reach|have)|targets?|targeting|expects?|expected)\b/i;
+
+const DRIVERLESS_WORDS = /\b(driverless|unsupervised|rider[- ]only|fully autonomous|autonomous|without (?:a |any )?(?:safety )?(?:driver|operator|monitor)s?)\b/i;
+// \bsupervised does not match inside "unsupervised".
+const SUPERVISED_WORDS = /\b(supervised|FSD|safety (?:driver|operator|monitor)s? (?:on board|in the|behind))\b/i;
+const ONE_PERIOD = /\b(?:(?:this|last|per|each|every|during the|in the) (?:quarter|week|month|year|period)|quarterly|weekly|monthly|in (?:the )?(?:first|second|third|fourth) quarter|in Q[1-4])\b/i;
+
 export function definitionUnclear(metric: string, quote: string): boolean {
   if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
+  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote);
+  // The scoreboard row is driverless miles, a running total. The quote must
+  // say the miles were driverless (or autonomous), must not say they were
+  // supervised, and must not be one period's distance.
+  if (metric === "autonomous_miles_cumulative") {
+    return !DRIVERLESS_WORDS.test(quote) || SUPERVISED_WORDS.test(quote) || ONE_PERIOD.test(quote);
+  }
   if (metric === "weekly_rides") return !SAYS_PAID.test(quote);
   return false;
 }
@@ -121,6 +145,36 @@ export function definitionUnclear(metric: string, quote: string): boolean {
 // a conversion a person has checked before it is published as miles.
 export function unitNeedsConversion(unit: string | null): boolean {
   return /\b(km|kilomet(?:er|re)s?)\b/i.test(unit ?? "");
+}
+
+// Do two stated periods name different times? The models rarely word a
+// period identically ("now" against nothing, "Q3 2026" against "third
+// quarter of 2026"), and a figure is dated by its document, not by this
+// wording, so exact text comparison sent almost every agreed figure to the
+// inbox. They conflict only when both name a year, a quarter, a half or a
+// month and the names differ. One stating a period and the other none is
+// not a conflict.
+const QUARTER_WORDS: Record<string, string> = { first: "q1", second: "q2", third: "q3", fourth: "q4", "1st": "q1", "2nd": "q2", "3rd": "q3", "4th": "q4" };
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+export function periodMarkers(period: string | null): { years: Set<string>; quarters: Set<string>; halves: Set<string>; months: Set<string> } {
+  const t = normalizeText(period);
+  const years = new Set(t.match(/\b(?:19|20)\d{2}\b/g) ?? []);
+  const quarters = new Set<string>();
+  for (const m of t.matchAll(/\bq([1-4])\b/g)) quarters.add(`q${m[1]}`);
+  for (const m of t.matchAll(/\b(first|second|third|fourth|1st|2nd|3rd|4th)[- ]quarter\b/g)) quarters.add(QUARTER_WORDS[m[1]]);
+  const halves = new Set<string>();
+  for (const m of t.matchAll(/\b(first|second|1st|2nd)[- ]half\b/g)) halves.add(m[1].startsWith("f") || m[1] === "1st" ? "h1" : "h2");
+  for (const m of t.matchAll(/\bh([12])\b/g)) halves.add(`h${m[1]}`);
+  const months = new Set(MONTHS.filter((mo) => new RegExp(`\\b${mo}\\b`).test(t)));
+  return { years, quarters, halves, months };
+}
+
+export function periodsConflict(a: string | null, b: string | null): boolean {
+  const pa = periodMarkers(a);
+  const pb = periodMarkers(b);
+  const differ = (x: Set<string>, y: Set<string>) => x.size > 0 && y.size > 0 && ![...x].some((v) => y.has(v));
+  return differ(pa.years, pb.years) || differ(pa.quarters, pb.quarters) || differ(pa.halves, pb.halves) || differ(pa.months, pb.months);
 }
 
 // Which of the second model's figures answers the first model's figure.
@@ -178,7 +232,7 @@ export function gateFigure(input: {
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.
-  if (match && normalizeText(match.period) !== normalizeText(primary.period)) extra.push("as_of_mismatch");
+  if (match && periodsConflict(primary.period, match.period)) extra.push("as_of_mismatch");
   const reading = (f: { metric: string; value: number; unit: string | null }) => ({
     metric: f.metric,
     value: f.value,

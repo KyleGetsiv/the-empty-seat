@@ -48,7 +48,7 @@ test("a mention read before these fields existed publishes exactly as it always 
 test("the card says why a figure is waiting, in plain words", () => {
   const notes = reviewerNotes({ ...whole, coverage: "part", gate: { decision: "inbox", reasons: ["covers_part_of_service", "metric_requires_review"], applied: false, second: { value: 100000, unit: "paid rides per week", period: null } } }, own);
   assert.ok(notes.includes("Covers part of the service, not the operator's total."));
-  assert.ok(notes.some((n) => n.startsWith("Waiting for you because it covers part of the service, not the operator's total; city and fleet counts always need your decision.")));
+  assert.ok(notes.some((n) => n.startsWith("Waiting for you because it covers part of the service, not the operator's total; this kind of figure always needs your decision.")));
   assert.ok(notes.includes("Second model read 100,000 paid rides per week."));
 });
 

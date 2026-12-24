@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: migration 0020, a tier on a city's status
-Date: 2026-12-22
-Commit: migration 0020 work
+Module: lane 10 part 2, quotes approved by rule
+Date: 2026-12-24
+Commit: lane 10 part 2 work
 
 ---
 
@@ -803,10 +803,35 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 3): filings that break sentences across lines (Baidu's 6-K)
   yield fragment quotes. They verify but read badly. Fix belongs in
   `lib/extraction/text.ts`, which the source viewer shares.
-- OPEN (lane 3 part C): periods are compared as free text, so "now"
-  against an empty period is a mismatch. Conservative (it sends the figure
-  to the inbox) but it will keep agreement rare until periods are resolved
-  to dates.
+- RESOLVED 2026-12-24 (lane 10): periods were compared as free text, so
+  "now" against an empty period was a mismatch and agreement was rare.
+  `periodsConflict` now reports a conflict only when both models name a
+  year, quarter, half or month and the names differ.
+- ON (lane 10 part 2, 2026-12-24, owner's card answers): with
+  `AUTO_APPROVE_QUOTES=on`, `gateMentions` approves every verified quote
+  that cannot become a scoreboard number (`mentionRoute` returns "quote":
+  no figure, a quantity not published from filings, a partner's statement,
+  part of a service, a target) and sets `auto_approved_at`. No second
+  model is asked for these and no figure is published. A mention whose
+  figure could be published goes through the gate: it publishes and is
+  marked, or it stays pending with reasons. It is never approved as a bare
+  quote. Never approved by rule: a quote the owner rejected in the same
+  document, a mention a person decided in the meantime, a figure with no
+  operator. The gate now covers all four scoreboard rows
+  (`AUTO_PUBLISH_METRICS`: weekly rides, cumulative trips, fleet size,
+  cities, cumulative driverless miles; miles became promotable). The
+  wording guards in `definitionUnclear` replace the blanket hold: fleet
+  quotes about production, capacity, deliveries, orders or plans; cities
+  quotes about a footprint; miles quotes that do not say driverless or
+  autonomous, say supervised, or give one period's distance. Pony AI and
+  WeRide (`PURE_PLAY_FILERS`) keep only mentions with a figure or forward
+  guidance; the rest are in the drop log as `commentary_not_kept`. Wide
+  reading is extraction version 4. Kill switch: remove
+  `AUTO_APPROVE_QUOTES: on` from `extract-earnings.yml`.
+- OPEN (lane 10): the interpreted figure shown beside an approved quote
+  on `/earnings` (`TableReading`) comes from one model's reading when the
+  quote was approved by rule. The quote itself is verbatim. Parts 3 and 4
+  (proposer auto-apply, `/admin/auto-published` with undo) are not built.
 - ON (lane 3 part C step 2, 2026-12-23, owner's "build and turn on"):
   after an event is read under the wide scope, `gateMentions`
   (`lib/extraction/auto-publish.ts`) has the second model read each
