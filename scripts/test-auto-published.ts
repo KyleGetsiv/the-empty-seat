@@ -22,17 +22,24 @@ function test(name: string, fn: () => void | Promise<void>) {
 
 interface Mention { id: string; review_status: string; auto_approved_at: string | null; disclosed_metric_id: string | null; extracted_metric: unknown }
 
-function fakeDb(mention: Mention | null, opts: { otherCitations?: number } = {}) {
-  const log = { mentionUpdates: [] as Record<string, unknown>[], metricDeletes: [] as string[] };
+function fakeDb(mention: Mention | null, opts: { otherCitations?: number; heirs?: { id: string; extracted_metric: unknown }[] } = {}) {
+  const log = { mentionUpdates: [] as Record<string, unknown>[], metricDeletes: [] as string[], heirUpdates: [] as { id: string; patch: Record<string, unknown> }[] };
   const from = (table: string) => {
     let op = "select";
     let patch: Record<string, unknown> = {};
     let head = false;
+    let cols = "";
     const eqs: [string, unknown][] = [];
     const answer = () => {
       if (table === "waymo_mentions") {
-        if (op === "update") { log.mentionUpdates.push(patch); return { error: null }; }
+        if (op === "update") {
+          const id = String(eqs.find(([c]) => c === "id")?.[1]);
+          if (id !== (mention?.id ?? "m1")) log.heirUpdates.push({ id, patch });
+          else log.mentionUpdates.push(patch);
+          return { error: null };
+        }
         if (head) return { count: opts.otherCitations ?? 0, error: null };
+        if (cols === "id, extracted_metric") return { data: opts.heirs ?? [], error: null };
         return { data: mention, error: null };
       }
       if (table === "disclosed_metrics" && op === "delete") {
@@ -44,7 +51,7 @@ function fakeDb(mention: Mention | null, opts: { otherCitations?: number } = {})
     const chain: unknown = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === "then") return (resolve: (v: unknown) => void) => resolve(answer());
-        if (prop === "select") return (_c: string, o?: { head?: boolean }) => { if (o?.head) head = true; return chain; };
+        if (prop === "select") return (c: string, o?: { head?: boolean }) => { if (o?.head) head = true; cols = c; return chain; };
         if (prop === "update") return (row: Record<string, unknown>) => { op = "update"; patch = row; return chain; };
         if (prop === "delete") return () => { op = "delete"; return chain; };
         if (prop === "eq") return (c: string, v: unknown) => { eqs.push([c, v]); return chain; };
@@ -111,6 +118,22 @@ test("a figure another approved mention still cites survives the undo", async ()
   assert.equal(await undoAutoApproval(client, "m1"), "undone");
   assert.deepEqual(log.metricDeletes, []);
   assert.deepEqual(log.mentionUpdates.at(-1), REJECT);
+});
+
+test("when the creator is undone first, a later rule-approved citation inherits the figure, so undoing it removes the figure", async () => {
+  // Step 1: undo the creator while a reaffirmation still cites the figure.
+  const heir = { id: "m2", extracted_metric: { metric: "weekly_rides", value: 1, gate: { applied: true, created_figure: false } } };
+  const first = fakeDb(auto({ disclosed_metric_id: "dm1", extracted_metric: { gate: { applied: true, created_figure: true } } }), { otherCitations: 1, heirs: [heir] });
+  assert.equal(await undoAutoApproval(first.client, "m1"), "undone");
+  assert.deepEqual(first.log.metricDeletes, [], "still cited, so still published");
+  assert.equal(first.log.heirUpdates.length, 1);
+  assert.equal(first.log.heirUpdates[0].id, "m2");
+  const carried = first.log.heirUpdates[0].patch.extracted_metric as { metric: string; gate: { applied: boolean; created_figure: boolean } };
+  assert.deepEqual(carried, { metric: "weekly_rides", value: 1, gate: { applied: true, created_figure: true } } as never);
+  // Step 2: undo the reaffirmation, as it now stands. The figure goes.
+  const second = fakeDb({ id: "m2", review_status: "approved", auto_approved_at: "2026-12-24T11:00:00Z", disclosed_metric_id: "dm1", extracted_metric: carried });
+  assert.equal(await undoAutoApproval(second.client, "m2"), "undone");
+  assert.deepEqual(second.log.metricDeletes, ["dm1"]);
 });
 
 test("a figure that was already on file when the rule linked to it is never deleted by undo", async () => {

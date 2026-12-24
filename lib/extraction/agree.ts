@@ -157,24 +157,36 @@ export function unitNeedsConversion(unit: string | null): boolean {
 const QUARTER_WORDS: Record<string, string> = { first: "q1", second: "q2", third: "q3", fourth: "q4", "1st": "q1", "2nd": "q2", "3rd": "q3", "4th": "q4" };
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
-export function periodMarkers(period: string | null): { years: Set<string>; quarters: Set<string>; halves: Set<string>; months: Set<string> } {
+// A period as calendar facts: the years it names, and the months it covers
+// (a quarter is three months, a half six, a named month or a written date
+// one). Compared as months so that "Q2 2026" against "September 2026", or
+// two different dates in one year, is a disagreement (Codex review, pull
+// request 55), while "Q3 2026" against "three months ended September 30,
+// 2026" is not.
+export function periodMarkers(period: string | null): { years: Set<string>; spans: [number, number][] } {
   const t = normalizeText(period);
-  const years = new Set(t.match(/\b(?:19|20)\d{2}\b/g) ?? []);
-  const quarters = new Set<string>();
-  for (const m of t.matchAll(/\bq([1-4])\b/g)) quarters.add(`q${m[1]}`);
-  for (const m of t.matchAll(/\b(first|second|third|fourth|1st|2nd|3rd|4th)[- ]quarter\b/g)) quarters.add(QUARTER_WORDS[m[1]]);
-  const halves = new Set<string>();
-  for (const m of t.matchAll(/\b(first|second|1st|2nd)[- ]half\b/g)) halves.add(m[1].startsWith("f") || m[1] === "1st" ? "h1" : "h2");
-  for (const m of t.matchAll(/\bh([12])\b/g)) halves.add(`h${m[1]}`);
-  const months = new Set(MONTHS.filter((mo) => new RegExp(`\\b${mo}\\b`).test(t)));
-  return { years, quarters, halves, months };
+  const years = new Set<string>(t.match(/\b(?:19|20)\d{2}\b/g) ?? []);
+  const spans: [number, number][] = [];
+  const quarter = (n: number) => spans.push([(n - 1) * 3 + 1, n * 3]);
+  for (const m of t.matchAll(/\bq([1-4])\b/g)) quarter(Number(m[1]));
+  for (const m of t.matchAll(/\b(first|second|third|fourth|1st|2nd|3rd|4th)[- ]quarter\b/g)) quarter(Number(QUARTER_WORDS[m[1]].slice(1)));
+  for (const m of t.matchAll(/\b(first|second|1st|2nd)[- ]half\b/g)) spans.push(m[1].startsWith("f") || m[1] === "1st" ? [1, 6] : [7, 12]);
+  for (const m of t.matchAll(/\bh([12])\b/g)) spans.push(m[1] === "1" ? [1, 6] : [7, 12]);
+  MONTHS.forEach((mo, i) => {
+    if (new RegExp(`\\b${mo}\\b`).test(t)) spans.push([i + 1, i + 1]);
+  });
+  // Written dates: 2026-09-30 or 2026/09/30.
+  for (const m of t.matchAll(/\b(?:19|20)\d{2}[-/](0[1-9]|1[0-2])[-/]\d{2}\b/g)) spans.push([Number(m[1]), Number(m[1])]);
+  return { years, spans };
 }
 
 export function periodsConflict(a: string | null, b: string | null): boolean {
   const pa = periodMarkers(a);
   const pb = periodMarkers(b);
-  const differ = (x: Set<string>, y: Set<string>) => x.size > 0 && y.size > 0 && ![...x].some((v) => y.has(v));
-  return differ(pa.years, pb.years) || differ(pa.quarters, pb.quarters) || differ(pa.halves, pb.halves) || differ(pa.months, pb.months);
+  if (pa.years.size > 0 && pb.years.size > 0 && ![...pa.years].some((y) => pb.years.has(y))) return true;
+  if (pa.spans.length === 0 || pb.spans.length === 0) return false;
+  // Some stretch of months both sides could mean.
+  return !pa.spans.some(([s1, e1]) => pb.spans.some(([s2, e2]) => s1 <= e2 && s2 <= e1));
 }
 
 // Which of the second model's figures answers the first model's figure.

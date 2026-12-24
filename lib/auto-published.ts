@@ -117,6 +117,9 @@ export type UndoResult = "undone" | "not_auto_approved";
 // no other approved mention cites it (withdrawPromotion's own check). A
 // figure that was already on file when the rule linked to it was entered or
 // approved by someone else; it is unlinked from this mention and left alone.
+// When the creator is undone first and a later rule-approved mention still
+// cites the figure, that mention inherits created_figure, so undoing the
+// last citation removes the figure.
 export async function undoAutoApproval(db: Client, mentionId: string): Promise<UndoResult> {
   const { data: m, error } = await db
     .from("waymo_mentions")
@@ -132,6 +135,27 @@ export async function undoAutoApproval(db: Client, mentionId: string): Promise<U
     const gate = (m.extracted_metric as { gate?: { created_figure?: boolean } } | null)?.gate;
     if (gate?.created_figure === true) {
       await withdrawPromotion(db, mentionId, m.disclosed_metric_id);
+      // The figure survives if another approved mention cites it. Where
+      // that citation was also made by rule, it inherits the fact that the
+      // rule created this figure. Otherwise undoing it later would leave a
+      // figure on the scoreboard that no approved mention supports and
+      // that this page no longer lists (Codex review, pull request 55).
+      const { data: heirs, error: heirsError } = await db
+        .from("waymo_mentions")
+        .select("id, extracted_metric")
+        .eq("disclosed_metric_id", m.disclosed_metric_id)
+        .eq("review_status", "approved")
+        .not("auto_approved_at", "is", null)
+        .neq("id", mentionId);
+      if (heirsError) throw new Error(`undo: could not read the figure's other citations: ${heirsError.message}`);
+      for (const h of heirs ?? []) {
+        const em = (h.extracted_metric ?? {}) as Record<string, unknown> & { gate?: Record<string, unknown> };
+        const { error: heirError } = await db
+          .from("waymo_mentions")
+          .update({ extracted_metric: { ...em, gate: { ...(em.gate ?? {}), created_figure: true } } as never })
+          .eq("id", h.id);
+        if (heirError) throw new Error(`undo: could not carry the figure's origin to its other citation: ${heirError.message}`);
+      }
     }
   }
   const { error: updError } = await db

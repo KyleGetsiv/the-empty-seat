@@ -152,6 +152,14 @@ test("periods disagree only when both name a time and the times differ (lane 10)
   assert.equal(periodsConflict("2025", "fiscal year 2026"), true);
   assert.equal(periodsConflict("first half", "second half"), true);
   assert.equal(periodsConflict("as of September 30", "as of October 31"), true);
+  // Different ways of writing a period are compared as calendar months
+  // (Codex review, pull request 55).
+  assert.equal(periodsConflict("Q2 2026", "September 2026"), true);
+  assert.equal(periodsConflict("as of 2026-06-30", "as of 2026-09-30"), true);
+  assert.equal(periodsConflict("first half of 2026", "Q3 2026"), true);
+  assert.equal(periodsConflict("second half of 2026", "as of 2026-09-30"), false);
+  assert.equal(periodsConflict("Q3 2026", "as of 2026-09-30"), false);
+  assert.equal(periodsConflict("June 30, 2026", "2026-06-30"), false);
   assert.deepEqual(gate({ primary: { ...primary, period: "2025" }, second: [fig({ period: "2026" })] }).reasons, ["as_of_mismatch"]);
 });
 
