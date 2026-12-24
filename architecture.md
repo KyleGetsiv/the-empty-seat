@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 10 parts 2 and 4, quotes approved by rule and the weekly page
+Module: lane 9, city pages
 Date: 2026-12-24
-Commit: lane 10 parts 2 and 4 work
+Commit: lane 9 work
 
 ---
 
@@ -828,6 +828,15 @@ cascade to a child dynamic route (4.6a).
   guidance; the rest are in the drop log as `commentary_not_kept`. Wide
   reading is extraction version 4. Kill switch: remove
   `AUTO_APPROVE_QUOTES: on` from `extract-earnings.yml`.
+- ON (lane 9, 2026-12-24): `/cities` and `/cities/[slug]`
+  (`lib/city-pages.ts`, `components/cities/CityViews.tsx`). The top five
+  cities by operators carrying public riders get pages, derived on every
+  build. A status counts only with a source, a date and a tier
+  (`cities.status_source_id`, `status_as_of`, `status_source_tier`), and
+  only company or regulator evidence is counted and ranked; press and
+  community statuses are labeled and said separately. Existing city rows
+  have none of the three, so every page says "no count is given" until
+  statuses are sourced in the admin.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3

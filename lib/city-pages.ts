@@ -20,6 +20,7 @@ export interface CityRow {
   public_access_date: string | null;
   service_area_sq_mi: number | null;
   status_as_of: string | null;
+  status_source_tier: string | null;
   company: { slug: string; display_name: string };
   program: { slug: string; display_name: string } | null;
   status_source: { url: string; publisher: string; title: string } | null;
@@ -36,8 +37,47 @@ export interface CityOperator {
   statusExplain: string | null;
   launch_date: string | null;
   public_access_date: string | null;
-  // A source counts only with a date: both, or the status is unsourced.
-  source: { url: string; publisher: string; asOf: string } | null;
+  // A status is sourced only with a source, a date and a tier (migration
+  // 0020): all three, or it is the site's own record.
+  source: { url: string; publisher: string; asOf: string; tier: CityTier } | null;
+}
+
+// The four kinds of evidence, as everywhere else on the site.
+export const CITY_TIERS = ["company_disclosed", "regulatory", "press_reported", "community_tracked"] as const;
+export type CityTier = (typeof CITY_TIERS)[number];
+export const CITY_TIER_LABEL: Record<CityTier, string> = {
+  company_disclosed: "company disclosed",
+  regulatory: "regulator filing",
+  press_reported: "press report",
+  community_tracked: "community tracked",
+};
+// A company's own statement or a regulator's record. Only these are counted
+// and ranked; a press report or a community tracker is shown beside them,
+// labeled, and said separately, so no count mixes kinds of evidence.
+const CONFIRMED: ReadonlySet<string> = new Set(["company_disclosed", "regulatory"]);
+
+function evidence(r: CityRow): CityOperator["source"] {
+  if (!r.status_source || !r.status_as_of || !r.status_source_tier) return null;
+  if (!(CITY_TIERS as readonly string[]).includes(r.status_source_tier)) return null;
+  return { url: r.status_source.url, publisher: r.status_source.publisher, asOf: r.status_as_of, tier: r.status_source_tier as CityTier };
+}
+
+// Which of an operator's rows in one metro speaks for it. Evidence first:
+// a sourced status is never displaced by an unsourced one, however far
+// along the unsourced one claims to be. Then confirmed evidence over
+// reported, then the most advanced status, then the newest date, then the
+// place name, so the choice never depends on the order rows came back in
+// (Codex review, pull request 48).
+function speaksBefore(a: CityRow, b: CityRow): boolean {
+  const ea = evidence(a);
+  const eb = evidence(b);
+  const grade = (e: CityOperator["source"]) => (e === null ? 2 : CONFIRMED.has(e.tier) ? 0 : 1);
+  if (grade(ea) !== grade(eb)) return grade(ea) < grade(eb);
+  if (statusRank(a.status) !== statusRank(b.status)) return statusRank(a.status) < statusRank(b.status);
+  const da = a.status_as_of ?? "";
+  const db = b.status_as_of ?? "";
+  if (da !== db) return da > db;
+  return a.name.localeCompare(b.name) < 0;
 }
 
 export interface CityPage {
@@ -45,11 +85,15 @@ export interface CityPage {
   name: string;
   country: string;
   operators: CityOperator[];
-  // Operators carrying public riders here, counting only statuses that
-  // have a source and a date. This is the only count the pages publish.
+  // Operators carrying public riders here, counting only statuses whose
+  // evidence is the company's own statement or a regulator's record. This
+  // is the only count the pages rank by.
   carrying: number;
-  // Operators the site's own record lists here whose status has no source
-  // or no date. Shown, marked, and never added into `carrying`.
+  // Operators carrying public riders here on a press report or a community
+  // tracker. Said separately, labeled, never added into `carrying`.
+  reported: number;
+  // Operators the site's own record lists here whose status has no source,
+  // no date or no tier. Shown, marked, and never counted.
   unsourced: number;
 }
 
@@ -97,12 +141,12 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
   }
   return [...byKey.values()].map((g) => {
     // One line per operator: if it has several rows in the metro (two
-    // suburbs), the most advanced status speaks for it.
+    // suburbs), one speaks for it (speaksBefore).
     const byOperator = new Map<string, CityRow>();
     for (const r of g.rows) {
       const op = r.program?.slug ?? r.company.slug;
       const held = byOperator.get(op);
-      if (!held || statusRank(r.status) < statusRank(held.status)) byOperator.set(op, r);
+      if (!held || speaksBefore(r, held)) byOperator.set(op, r);
     }
     const operators: CityOperator[] = [...byOperator.values()]
       .sort(
@@ -123,17 +167,15 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
         // Service area is not carried: the table has a figure for some
         // cities but no source or date for it, so it is not shown (Codex
         // review, pull request 48).
-        source:
-          r.status_source && r.status_as_of
-            ? { url: r.status_source.url, publisher: r.status_source.publisher, asOf: r.status_as_of }
-            : null,
+        source: evidence(r),
       }));
     return {
       slug: citySlug(g.name, g.country),
       name: g.name,
       country: g.country,
       operators,
-      carrying: operators.filter((o) => o.source && CARRYING.has(o.status)).length,
+      carrying: operators.filter((o) => o.source && CONFIRMED.has(o.source.tier) && CARRYING.has(o.status)).length,
+      reported: operators.filter((o) => o.source && !CONFIRMED.has(o.source.tier) && CARRYING.has(o.status)).length,
       unsourced: operators.filter((o) => !o.source).length,
     };
   });
@@ -163,20 +205,21 @@ const NUMBER_WORD: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four", 5
 export function citySummary(page: CityPage): string {
   if (page.operators.length === 0) return `No operator is on record in ${page.name}.`;
   const sourced = page.operators.length - page.unsourced;
-  const earlier = sourced - page.carrying;
+  const earlier = sourced - page.carrying - page.reported;
   let lead: string;
   if (sourced === 0) lead = `No status in ${page.name} has a source on file yet, so no count is given.`;
-  else if (page.carrying === 0) lead = `No sourced status shows an operator carrying public riders in ${page.name} yet. ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
+  else if (page.carrying === 0) lead = `No company or regulator source shows an operator carrying public riders in ${page.name} yet. ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
   else {
     lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
     if (earlier > 0) lead += ` ${plural(earlier, "more is", "more are")} at an earlier stage.`;
   }
+  if (page.reported > 0) lead += ` ${plural(page.reported, "more is", "more are")} reported by the press or a community tracker, not confirmed by the company or a regulator.`;
   if (page.unsourced === 0) return lead;
   return `${lead} The site's own record lists ${page.unsourced === page.operators.length ? "" : "a further "}${plural(page.unsourced, "operator", "operators").toLowerCase()} here without a source.`;
 }
 
 export function sourceLine(op: Pick<CityOperator, "source">): string {
-  return op.source ? `${op.source.publisher}, as of ${op.source.asOf}` : "source not on file";
+  return op.source ? `${op.source.publisher}, as of ${op.source.asOf} (${CITY_TIER_LABEL[op.source.tier]})` : "source not on file";
 }
 
 // How many of a page's statuses have no source. Caught by looking at a
@@ -194,7 +237,7 @@ export async function getCityPages(): Promise<CityPage[]> {
   const { data, error } = await supabase
     .from("cities")
     .select(
-      "name, metro_area, country, status, launch_date, public_access_date, service_area_sq_mi, status_as_of, company:companies!inner(slug, display_name), program:operator_programs(slug, display_name), status_source:sources(url, publisher, title)",
+      "name, metro_area, country, status, launch_date, public_access_date, service_area_sq_mi, status_as_of, status_source_tier, company:companies!inner(slug, display_name), program:operator_programs(slug, display_name), status_source:sources(url, publisher, title)",
     );
   // A failed read must not render as "no cities".
   if (error) throw new Error(`city pages: cities read failed: ${error.message}`);

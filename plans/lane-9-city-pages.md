@@ -14,12 +14,14 @@ A reader can see, for the cities where the most robotaxi operators run, who is t
 
 ## Data
 
-No table changes. Reads `cities` with its company, its program, and the status source added in migration 0018.
+No table changes. Reads `cities` with its company, its program, the status source and date added in migration 0018, and the tier added in migration 0020.
 
 ## Rules
 
 - Which five: derived on every build from the data, never a hardcoded list. Rank: operators carrying public riders on a sourced, dated status (public or waitlist), then operators on record at any stage, then name.
 - Counts are published only from statuses with a source and a date (amended after review, 2026-12-23). An operator the site has on record without a source is listed and marked, said separately in the summary as the site's own record, and never added into a count. "None sourced yet" must never read as "no service".
+- Tiers (amended after review, 2026-12-24, with migration 0020): a status is sourced only with a source, a date and a tier. Only statuses whose evidence is the company's own statement or a regulator's record are counted and ranked. A press report or a community tracker is shown with its tier named, said separately in the summary, and never added into the count, so no count or ranking mixes kinds of evidence. Every source line names its tier.
+- When an operator has several rows in one metro, the row that speaks for it is chosen by evidence first (confirmed, then reported, then none), then the most advanced status, then the newest date, then place name. Never by the order rows come back in.
 - Service area is not shown: `cities.service_area_sq_mi` has no source or date of its own.
 - A city is grouped by its metro area where one is recorded, otherwise by its name, within a country.
 - Nothing is invented. A missing date reads "date not on record"; a missing source reads "source not on file".
@@ -43,7 +45,10 @@ Robotaxi Tracker service-area maps are not used. On 2026-12-23 its terms, method
 3. Within a city, operators are ordered by status (public first), then by launch date.
 4. A city page for a slug outside the top five is a 404.
 5. The summary sentence is derived from the rows and matches them for zero, one and several operators.
-6. An unsourced status renders "source not on file"; a sourced one renders the publisher, the date and a link.
+6. An unsourced status renders "source not on file"; a sourced one renders the publisher, the date, the tier and a link.
+7. A status with no tier, or an unknown one, is not counted.
+8. Press and community statuses are labeled, said separately, and never counted or ranked; two press reports never outrank one regulator record.
+9. In one metro a sourced row speaks for the operator over an unsourced one, in either row order.
 
 ## What to click
 

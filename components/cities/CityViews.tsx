@@ -19,9 +19,10 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
       <Heading level={1}>Where robotaxis run</Heading>
       {/* TODO: user to replace with final copy */}
       <p className="mt-4 max-w-2xl text-base text-muted">
-        Cities ranked by how many operators carry public riders there, counting only statuses with a source on file.
-        The record is fuller for some operators than others, and most statuses are not sourced yet, so a city can show
-        fewer operators than are really present.
+        Cities ranked by how many operators carry public riders there, counting only statuses confirmed by the company
+        or a regulator. Press reports and community trackers are shown and labeled, not counted. The record is fuller
+        for some operators than others, and most statuses are not sourced yet, so a city can show fewer operators than
+        are really present.
       </p>
       {all.length === 0 ? (
         <p className="mt-10 font-serif text-2xl text-foreground">No cities are on record yet.</p>

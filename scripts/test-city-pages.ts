@@ -20,12 +20,12 @@ function test(name: string, fn: () => void) {
 
 const co = (slug: string, name: string) => ({ slug, display_name: name });
 const SRC = { url: "https://example.com/s", publisher: "Example", title: "t" };
-// Sourced and dated by default; `unsourced` rows override both to null.
+// Sourced, dated and tiered by default; `unsourced` rows override all three to null.
 const row = (over: Partial<CityRow> & Pick<CityRow, "name" | "company">): CityRow => ({
   metro_area: null, country: "US", status: "public", launch_date: null, public_access_date: null, service_area_sq_mi: null,
-  status_as_of: "2026-12-01", program: null, status_source: SRC, ...over,
+  status_as_of: "2026-12-01", status_source_tier: "company_disclosed", program: null, status_source: SRC, ...over,
 });
-const NO_SOURCE = { status_as_of: null, status_source: null };
+const NO_SOURCE = { status_as_of: null, status_source: null, status_source_tier: null };
 const WAYMO = co("waymo", "Waymo");
 const TESLA = co("tesla", "Tesla");
 const ZOOX = co("zoox", "Zoox");
@@ -97,8 +97,8 @@ test("the summary sentence is derived from the rows", () => {
   const by = (n: string) => pages.find((c) => c.name === n)!;
   assert.equal(citySummary(by("Austin")), "Two operators carry public riders in Austin. One more is at an earlier stage.");
   assert.equal(citySummary(by("Phoenix")), "One operator carries public riders in Phoenix.");
-  assert.equal(citySummary(by("Denver")), "No sourced status shows an operator carrying public riders in Denver yet. One operator is at an earlier stage.");
-  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0, unsourced: 0 }), "No operator is on record in Nowhere.");
+  assert.equal(citySummary(by("Denver")), "No company or regulator source shows an operator carrying public riders in Denver yet. One operator is at an earlier stage.");
+  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0, reported: 0, unsourced: 0 }), "No operator is on record in Nowhere.");
 });
 
 test("only sourced, dated statuses are counted; the rest are listed and said separately", () => {
@@ -140,9 +140,59 @@ test("an unsourced city never outranks a sourced one", () => {
 test("a status with no source says so; a sourced one names its publisher and date", () => {
   const pages = buildCityPages([...ROWS, row({ name: "Tucson", company: WAYMO, ...NO_SOURCE })]);
   const vegas = pages.find((c) => c.name === "Las Vegas")!.operators[0];
-  assert.equal(sourceLine(vegas), "Zoox, as of 2025-09-10");
+  assert.equal(sourceLine(vegas), "Zoox, as of 2025-09-10 (company disclosed)");
   assert.equal(vegas.source?.url, "https://zoox.com/x");
   assert.equal(sourceLine(pages.find((c) => c.name === "Tucson")!.operators[0]), "source not on file");
+});
+
+// --- tiers (migration 0020) and the row that speaks for an operator ---------
+
+test("a status with a source and a date but no tier, or an unknown tier, is not counted", () => {
+  for (const tier of [null, "", "rumour"]) {
+    const page = buildCityPages([row({ name: "Phoenix", company: WAYMO, status_source_tier: tier })])[0];
+    assert.equal(page.carrying, 0, String(tier));
+    assert.equal(page.unsourced, 1, String(tier));
+    assert.equal(page.operators[0].source, null);
+  }
+});
+
+test("only a company's or a regulator's evidence is counted and ranked; press and community are labeled and said separately", () => {
+  const pages = buildCityPages([
+    row({ name: "Aaa", company: WAYMO, status_source_tier: "press_reported" }),
+    row({ name: "Aaa", company: TESLA, status_source_tier: "community_tracked" }),
+    row({ name: "Aaa", company: ZOOX, status: "testing", status_source_tier: "press_reported" }),
+    row({ name: "Zzz", company: WAYMO, status_source_tier: "regulatory" }),
+  ]);
+  const aaa = pages.find((c) => c.name === "Aaa")!;
+  assert.deepEqual([aaa.carrying, aaa.reported, aaa.unsourced], [0, 2, 0]);
+  assert.deepEqual(rankCities(pages).map((c) => c.name), ["Zzz", "Aaa"], "two press reports never outrank one regulator record");
+  assert.equal(
+    citySummary(aaa),
+    "No company or regulator source shows an operator carrying public riders in Aaa yet. One operator is at an earlier stage. Two more are reported by the press or a community tracker, not confirmed by the company or a regulator.",
+  );
+  assert.equal(sourceLine(aaa.operators.find((o) => o.name === "Waymo")!), "Example, as of 2026-12-01 (press report)");
+  assert.equal(sourceLine(aaa.operators.find((o) => o.name === "Tesla")!), "Example, as of 2026-12-01 (community tracked)");
+  assert.equal(sourceLine(pages.find((c) => c.name === "Zzz")!.operators[0]), "Example, as of 2026-12-01 (regulator filing)");
+});
+
+test("in one metro, a sourced row speaks for the operator over an unsourced one, in either order", () => {
+  const sourced = row({ name: "Tempe", metro_area: "Phoenix", company: WAYMO, status: "waitlist" });
+  const unsourced = row({ name: "Scottsdale", metro_area: "Phoenix", company: WAYMO, status: "public", ...NO_SOURCE });
+  for (const rows of [[sourced, unsourced], [unsourced, sourced]]) {
+    const page = buildCityPages(rows)[0];
+    assert.equal(page.operators.length, 1);
+    assert.equal(page.operators[0].status, "waitlist");
+    assert.equal(page.carrying, 1, "the sourced waitlist status establishes public riders");
+    assert.equal(page.unsourced, 0);
+  }
+  // Confirmed evidence over a press report, whatever the statuses.
+  const press = row({ name: "Mesa", metro_area: "Phoenix", company: WAYMO, status: "public", status_source_tier: "press_reported" });
+  for (const rows of [[sourced, press], [press, sourced]]) assert.equal(buildCityPages(rows)[0].operators[0].recordedAs, "Tempe");
+  // Equal evidence and status: newest date, then place name, never row order.
+  const a = row({ name: "Chandler", metro_area: "Phoenix", company: WAYMO, status_as_of: "2026-11-01" });
+  const b = row({ name: "Gilbert", metro_area: "Phoenix", company: WAYMO, status_as_of: "2026-12-01" });
+  const c = row({ name: "Avondale", metro_area: "Phoenix", company: WAYMO, status_as_of: "2026-12-01" });
+  for (const rows of [[a, b, c], [c, b, a], [b, a, c]]) assert.equal(buildCityPages(rows)[0].operators[0].recordedAs, "Avondale");
 });
 
 test("service area is not shown: it has no source of its own", () => {
