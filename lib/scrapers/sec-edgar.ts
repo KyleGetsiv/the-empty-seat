@@ -14,7 +14,8 @@
 // and an earnings_events row is created with a sources row pointing at
 // the SEC filing index. Dedupe key: accession_number (unique in the DB).
 
-import { filerMatches } from "@/lib/extraction/eval";
+import { filerMatches, looksLikeResultsRelease } from "@/lib/extraction/eval";
+import { passagesFromHtml } from "@/lib/extraction/text";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { notifySlack } from "@/lib/notify";
 
@@ -40,6 +41,13 @@ export interface EdgarFiler {
   // error, not an event built from the cover page. A cover page says
   // nothing, so the event would read as "said nothing about robotaxis".
   requireExhibit?: boolean;
+  // For filers whose results form carries no item code (6-K): on an
+  // ordinary run, only look at filings from the last this-many days. Every
+  // 6-K has to be opened to learn whether it is a results release, and a
+  // foreign filer posts several a month; without a window each daily run
+  // would reopen the whole year's. A run given an explicit --since (a
+  // backfill) ignores the window.
+  recentDays?: number;
 }
 
 // The speakers of the eight-company earnings tracker that file with the SEC
@@ -50,13 +58,35 @@ export interface EdgarFiler {
 // not allow yet (plan, part B); they are added with that migration.
 const US_SPEAKER = { forms: ["8-K"], since: "2026-01-01", requireExhibit: true } as const;
 
+// Foreign private issuers (lane 3 part B, after migration 0019): results on
+// Form 6-K, with no item code to say which 6-K is the results release, so
+// each candidate's exhibit is read and only a results release is kept. All
+// three report on calendar quarters. Their annual 20-F is not ingested yet.
+// CIKs confirmed against EDGAR's own names by evaluation runs on
+// 2026-12-23 (Baidu 51274115024, Pony AI 51294129835, WeRide 51294777082).
+const FOREIGN_SPEAKER = { forms: ["6-K"], since: "2026-01-01", requireExhibit: true, recentDays: 30 } as const;
+
 export const EDGAR_FILERS: EdgarFiler[] = [
   { cik: "0001652044", cikInt: "1652044", filerSlug: "alphabet", subjectSlug: "waymo", label: "Alphabet" },
   { cik: "0001318605", cikInt: "1318605", filerSlug: "tesla", subjectSlug: "tesla", label: "Tesla", ...US_SPEAKER },
   { cik: "0001018724", cikInt: "1018724", filerSlug: "amazon", subjectSlug: "zoox", label: "Amazon", ...US_SPEAKER },
   { cik: "0001543151", cikInt: "1543151", filerSlug: "uber", subjectSlug: "uber", label: "Uber", ...US_SPEAKER },
   { cik: "0001759509", cikInt: "1759509", filerSlug: "lyft", subjectSlug: "lyft", label: "Lyft", ...US_SPEAKER },
+  { cik: "0001329099", cikInt: "1329099", filerSlug: "baidu", subjectSlug: "baidu-apollo", label: "Baidu", ...FOREIGN_SPEAKER },
+  { cik: "0001969302", cikInt: "1969302", filerSlug: "pony-ai", subjectSlug: "pony-ai", label: "Pony AI", ...FOREIGN_SPEAKER },
+  { cik: "0001867729", cikInt: "1867729", filerSlug: "weride", subjectSlug: "weride", label: "WeRide", ...FOREIGN_SPEAKER },
 ];
+
+// The earliest filing date a run looks at for one filer. The filer's own
+// floor always holds. A run's explicit --since (a backfill) is honored as
+// given; an ordinary run of a filer with a window looks back only that far.
+export function effectiveSince(filer: Pick<EdgarFiler, "since" | "recentDays">, runSince: string | undefined, today: string): string | undefined {
+  if (runSince) return laterDate(runSince, filer.since);
+  if (!filer.recentDays) return filer.since;
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - filer.recentDays);
+  return laterDate(d.toISOString().slice(0, 10), filer.since);
+}
 
 // The later of two optional YYYY-MM-DD dates.
 export function laterDate(a?: string, b?: string): string | undefined {
@@ -65,7 +95,7 @@ export function laterDate(a?: string, b?: string): string | undefined {
   return a > b ? a : b;
 }
 
-export const TRACKED_FORMS = new Set(["10-K", "10-Q", "8-K"]);
+export const TRACKED_FORMS = new Set(["10-K", "10-Q", "8-K", "6-K"]);
 
 // ---------------------------------------------------------------------------
 // Submissions JSON parsing (pure)
@@ -98,6 +128,9 @@ export function selectFilings(recent: SubmissionsRecent, opts: { since?: string;
   for (let i = 0; i < recent.form.length; i++) {
     const form = recent.form[i];
     if (!TRACKED_FORMS.has(form)) continue;
+    // A 6-K is taken only for a filer that asks for it by name: with no
+    // form list (Alphabet) the tracked set is the US forms, as before.
+    if (form === "6-K" && !opts.forms?.includes("6-K")) continue;
     if (opts.forms && !opts.forms.includes(form)) continue;
     const filingDate = recent.filingDate[i];
     if (opts.since && filingDate < opts.since) continue;
@@ -118,8 +151,8 @@ export function selectFilings(recent: SubmissionsRecent, opts: { since?: string;
 }
 
 // Maps a filing to the earnings_events row shape.
-export function eventTypeFor(form: string): "10-K" | "10-Q" | "8-K" {
-  if (form === "10-K" || form === "10-Q" || form === "8-K") return form;
+export function eventTypeFor(form: string): "10-K" | "10-Q" | "8-K" | "6-K" {
+  if (form === "10-K" || form === "10-Q" || form === "8-K" || form === "6-K") return form;
   throw new Error(`untracked form ${form}`);
 }
 
@@ -132,7 +165,10 @@ export function fiscalPeriodFor(form: string, reportDate: string): string {
   let y = d.getUTCFullYear();
   let q = Math.floor(d.getUTCMonth() / 3) + 1;
   if (form === "10-K") return `FY ${y}`;
-  if (form === "8-K") {
+  // A results 6-K is dated like a results 8-K: by its release (or by the
+  // month it is filed for), after the quarter it reports. Left unshifted, a
+  // Q3 release filed in November would be labeled Q4.
+  if (form === "8-K" || form === "6-K") {
     q -= 1;
     if (q === 0) {
       q = 4;
@@ -179,6 +215,8 @@ export interface EdgarScrapeResult {
   checked: number;
   created: number;
   skipped_existing: number;
+  // 6-Ks opened and found not to be results releases.
+  skipped_not_results: number;
   errors: number;
 }
 
@@ -245,7 +283,7 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
   }
 
   const client = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const result: EdgarScrapeResult = { checked: 0, created: 0, skipped_existing: 0, errors: 0 };
+  const result: EdgarScrapeResult = { checked: 0, created: 0, skipped_existing: 0, skipped_not_results: 0, errors: 0 };
 
   try {
     const { data: companies } = await client.from("companies").select("id, slug");
@@ -273,7 +311,7 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
       if (!filerMatches(submissions.name ?? "", filer.label)) {
         throw new Error(`CIK ${filer.cik} is "${submissions.name ?? ""}" on EDGAR, which does not match ${filer.label}`);
       }
-      const filings = selectFilings(submissions.filings.recent, { since: laterDate(opts.since, filer.since), forms: filer.forms });
+      const filings = selectFilings(submissions.filings.recent, { since: effectiveSince(filer, opts.since, new Date().toISOString().slice(0, 10)), forms: filer.forms });
       result.checked += filings.length;
 
       for (const f of filings) {
@@ -284,6 +322,31 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
         try {
           await sleep(REQUEST_DELAY_MS);
           const storagePrefix = `edgar/${filer.cikInt}/${f.accessionNoDash}`;
+
+          // A 6-K has no item code: it is a results release only if its
+          // press-release exhibit says so. Anything else is skipped, without
+          // an event and without an error. A 6-K's cover page is never the
+          // document.
+          let resultsExhibit: { name: string; bytes: Uint8Array } | null = null;
+          if (f.form === "6-K") {
+            const idxRes = await secFetch(`${filingIndexUrl(filer.cikInt, f.accessionNoDash)}index.json`, userAgent);
+            if (!idxRes.ok) throw new Error(`filing index HTTP ${idxRes.status}`);
+            const idx = (await idxRes.json()) as { directory: { item: { name: string }[] } };
+            const exhibit = pickPressReleaseExhibit(idx.directory.item.map((i) => i.name));
+            if (!exhibit) {
+              result.skipped_not_results++;
+              continue;
+            }
+            const eRes = await secFetch(filingDocUrl(filer.cikInt, f.accessionNoDash, exhibit), userAgent);
+            if (!eRes.ok) throw new Error(`exhibit HTTP ${eRes.status}`);
+            const bytes = new Uint8Array(await eRes.arrayBuffer());
+            const text = passagesFromHtml(new TextDecoder().decode(bytes)).map((p) => p.text).join(" ");
+            if (!looksLikeResultsRelease(text)) {
+              result.skipped_not_results++;
+              continue;
+            }
+            resultsExhibit = { name: exhibit, bytes };
+          }
 
           // Primary document
           const primaryUrl = filingDocUrl(filer.cikInt, f.accessionNoDash, f.primaryDocument);
@@ -325,8 +388,24 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
             }
           }
 
+          if (resultsExhibit) {
+            // The upload reports failure in its result, it does not throw.
+            // An event whose document was never stored would be skipped as
+            // "already known" on every later run and never read; failing
+            // here leaves no event, so the next run tries again.
+            const { error: upErr } = await client.storage
+              .from(STORAGE_BUCKET)
+              .upload(`${storagePrefix}/${resultsExhibit.name}`, resultsExhibit.bytes.slice().buffer as ArrayBuffer, {
+                contentType: "text/html",
+                upsert: true,
+              });
+            if (upErr) throw new Error(`storing the results exhibit failed: ${upErr.message}`);
+            mainDocKey = `${storagePrefix}/${resultsExhibit.name}`;
+          }
+
           const eventType = eventTypeFor(f.form);
-          const fiscalPeriod = fiscalPeriodFor(f.form, f.reportDate);
+          // A 6-K's report date can be empty; its filing date dates it.
+          const fiscalPeriod = fiscalPeriodFor(f.form, f.reportDate || f.filingDate);
           const sourceId = await findOrCreateSource(
             client,
             filingIndexUrl(filer.cikInt, f.accessionNoDash),
@@ -359,7 +438,7 @@ export async function runEdgarScrape(opts: { since?: string } = {}): Promise<Edg
 
     const msg =
       `EDGAR scrape: ${result.checked} tracked filings checked, ${result.created} new events created, ` +
-      `${result.skipped_existing} already known, ${result.errors} errors.`;
+      `${result.skipped_existing} already known, ${result.skipped_not_results} 6-K(s) that are not results releases, ${result.errors} errors.`;
     console.log(`[edgar] ${msg}`);
     await notifySlack(msg, result.errors > 0 ? "warn" : "info");
   } catch (fatal) {

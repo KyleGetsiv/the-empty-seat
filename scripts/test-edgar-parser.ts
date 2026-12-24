@@ -14,6 +14,7 @@ import {
   pickPressReleaseExhibit,
   EDGAR_FILERS,
   laterDate,
+  effectiveSince,
   waitBeforeRequest,
   filingDocUrl,
   type SubmissionsRecent,
@@ -112,10 +113,14 @@ test("the later of two dates, either of which may be absent", () => {
 test("Alphabet is ingested as before; each new US speaker is results-only, floored and must have its exhibit", () => {
   const alphabet = EDGAR_FILERS.find((f) => f.filerSlug === "alphabet")!;
   assert.deepEqual(alphabet, { cik: "0001652044", cikInt: "1652044", filerSlug: "alphabet", subjectSlug: "waymo", label: "Alphabet" });
+  const foreign = ["baidu", "pony-ai", "weride"];
   const added = EDGAR_FILERS.filter((f) => f.filerSlug !== "alphabet");
-  assert.deepEqual(added.map((f) => f.filerSlug).sort(), ["amazon", "lyft", "tesla", "uber"]);
+  assert.deepEqual(added.map((f) => f.filerSlug).sort(), ["amazon", "baidu", "lyft", "pony-ai", "tesla", "uber", "weride"]);
   for (const f of added) {
-    assert.deepEqual(f.forms, ["8-K"], f.label);
+    // US speakers report results on an 8-K; foreign filers on a 6-K, and
+    // those are looked at through a window (tested below).
+    assert.deepEqual(f.forms, foreign.includes(f.filerSlug) ? ["6-K"] : ["8-K"], f.label);
+    assert.equal(f.recentDays, foreign.includes(f.filerSlug) ? 30 : undefined, f.label);
     assert.ok(f.since && /^\d{4}-\d{2}-\d{2}$/.test(f.since), `${f.label} needs a floor date`);
     assert.equal(f.requireExhibit, true, f.label);
     assert.match(f.cik, /^\d{10}$/);
@@ -128,7 +133,9 @@ test("the scraper checks EDGAR's name for the CIK, floors each filer, and refuse
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const src = (require("fs") as typeof import("fs")).readFileSync("lib/scrapers/sec-edgar.ts", "utf8");
   assert.ok(src.includes("filerMatches(submissions.name ?? \"\", filer.label)"));
-  assert.ok(src.includes("since: laterDate(opts.since, filer.since), forms: filer.forms"));
+  // The floor is now applied by effectiveSince, which also knows about a
+  // filer's look-back window; its own test checks the floor always holds.
+  assert.ok(src.includes("since: effectiveSince(filer, opts.since, new Date().toISOString().slice(0, 10)), forms: filer.forms"));
   assert.ok(src.includes("no press-release exhibit could be stored"));
 });
 
@@ -144,6 +151,61 @@ test("requests to the SEC are spaced at least two seconds apart on every path", 
   // nothing in the file calls fetch for the SEC any other way.
   assert.equal((src.match(/\bfetch\(/g) ?? []).length, 1, "one fetch call, inside secFetch");
   assert.ok(src.indexOf("waitBeforeRequest(lastSecRequestAt, Date.now())") < src.indexOf("return fetch(url"));
+});
+
+test("a 6-K is taken only for a filer that asks for it, and never for Alphabet", () => {
+  const withSixK = {
+    ...recent,
+    accessionNumber: [...recent.accessionNumber, "0001-26-000900"],
+    filingDate: [...recent.filingDate, "2026-11-16"],
+    reportDate: [...recent.reportDate, ""],
+    form: [...recent.form, "6-K"],
+    items: [...recent.items, ""],
+    primaryDocument: [...recent.primaryDocument, "d6k.htm"],
+    primaryDocDescription: [...recent.primaryDocDescription, ""],
+    size: [...recent.size, 1],
+  };
+  assert.deepEqual(selectFilings(withSixK).map((f) => f.accession), selectFilings(recent).map((f) => f.accession), "no form list: exactly as before");
+  assert.ok(!selectFilings(withSixK, { forms: ["8-K"] }).some((f) => f.form === "6-K"));
+  assert.deepEqual(selectFilings(withSixK, { forms: ["6-K"] }).map((f) => f.accession), ["0001-26-000900"]);
+});
+
+test("a results 6-K is labeled with the quarter it reports, like a results 8-K", () => {
+  assert.equal(eventTypeFor("6-K"), "6-K");
+  assert.throws(() => eventTypeFor("20-F"), /untracked form/);
+  // Q3 results, released in November.
+  assert.equal(fiscalPeriodFor("6-K", "2026-11-16"), "Q3 2026");
+  assert.equal(fiscalPeriodFor("6-K", "2026-11-30"), "Q3 2026", "dated by the month it is filed for");
+  // Q4 results, released in March of the next year.
+  assert.equal(fiscalPeriodFor("6-K", "2027-03-18"), "Q4 2026");
+  // Q1 results, released in May.
+  assert.equal(fiscalPeriodFor("6-K", "2026-05-20"), "Q1 2026");
+  assert.equal(fiscalPeriodFor("6-K", "2026-11-16"), fiscalPeriodFor("8-K", "2026-11-16"));
+});
+
+test("an ordinary run looks at a foreign filer's last 30 days; a backfill looks as far as it is told", () => {
+  const foreign = { since: "2026-01-01", recentDays: 30 };
+  assert.equal(effectiveSince(foreign, undefined, "2026-12-23"), "2026-11-23");
+  assert.equal(effectiveSince(foreign, "2026-01-01", "2026-12-23"), "2026-01-01", "an explicit date is honored");
+  assert.equal(effectiveSince(foreign, "2025-06-01", "2026-12-23"), "2026-01-01", "but never before the filer's floor");
+  assert.equal(effectiveSince(foreign, undefined, "2026-01-10"), "2026-01-01", "the window never reaches before the floor");
+  // Filers without a window are unchanged.
+  assert.equal(effectiveSince({ since: "2026-01-01" }, undefined, "2026-12-23"), "2026-01-01");
+  assert.equal(effectiveSince({}, undefined, "2026-12-23"), undefined);
+  assert.equal(effectiveSince({}, "2026-07-01", "2026-12-23"), "2026-07-01");
+});
+
+test("a 6-K becomes an event only if its exhibit is a results release, and its cover page is never the document", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("lib/scrapers/sec-edgar.ts", "utf8");
+  const sixK = src.slice(src.indexOf('if (f.form === "6-K") {', src.indexOf("resultsExhibit")), src.indexOf("// Primary document"));
+  assert.ok(sixK.includes("if (!looksLikeResultsRelease(text)) {"));
+  assert.equal((sixK.match(/result\.skipped_not_results\+\+;\s+continue;/g) ?? []).length, 2, "no exhibit, or not results: skipped, no event");
+  assert.ok(src.includes("mainDocKey = `${storagePrefix}/${resultsExhibit.name}`;"));
+  assert.ok(src.includes("that are not results releases"), "the count is reported");
+  // A failed upload stops before the event is created, so a later run retries.
+  const upload = src.indexOf("storing the results exhibit failed");
+  assert.ok(upload > 0 && upload < src.indexOf("const eventType = eventTypeFor(f.form);"));
 });
 
 test("the hourly extraction runs the eight-company reading", () => {

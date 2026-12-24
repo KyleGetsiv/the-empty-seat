@@ -732,8 +732,15 @@ cascade to a child dynamic route (4.6a).
   `EXTRACTION_SCOPE=all` (set in `extract-earnings.yml`). The EDGAR scraper
   ingests results 8-Ks from 2026-01-01 for Tesla, Amazon, Uber and Lyft
   beside Alphabet's full set (`EDGAR_FILERS`). Every mention is pending
-  review. Baidu, Pony.ai and WeRide wait for the 6-K migration. The
-  transcript scraper still covers Alphabet only.
+  review. Baidu, Pony AI and WeRide are in `EDGAR_FILERS` too (results
+  6-Ks; needs migration 0019): each 6-K's exhibit is opened and kept only
+  if it is a results release, ordinary runs look back 30 days, and their
+  20-F annual reports are not ingested. The transcript scraper still covers
+  Alphabet only.
+- OPEN (pre-existing, found in review 2026-12-24): the 8-K and primary
+  document uploads in the EDGAR scraper do not check the upload result, so
+  a failed upload can leave an event whose document is missing; later runs
+  skip it as already known. The new 6-K path checks. To fix for the rest.
 - RESOLVED 2026-12-23: `/earnings` is headed "What the companies say" and
   lists every filer; the Alphabet introduction and `DisclosurePosture` are
   a section fed Alphabet's events only. 8-K permalinks carry the document

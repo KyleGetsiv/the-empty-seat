@@ -300,9 +300,9 @@ async function main() {
   });
 
   await test("EDGAR: an index that lists nothing is empty, never expected", () => {
-    assert.equal(statusForOutcome(edgarOutcome({ checked: 0, created: 0, skipped_existing: 0, errors: 0 })), "empty");
-    assert.equal(statusForOutcome(edgarOutcome({ checked: 12, created: 0, skipped_existing: 12, errors: 0 })), "ok");
-    assert.equal(statusForOutcome(edgarOutcome({ checked: 12, created: 0, skipped_existing: 12, errors: 2 })), "failed");
+    assert.equal(statusForOutcome(edgarOutcome({ checked: 0, created: 0, skipped_existing: 0, skipped_not_results: 0, errors: 0 })), "empty");
+    assert.equal(statusForOutcome(edgarOutcome({ checked: 12, created: 0, skipped_existing: 12, skipped_not_results: 0, errors: 0 })), "ok");
+    assert.equal(statusForOutcome(edgarOutcome({ checked: 12, created: 0, skipped_existing: 12, skipped_not_results: 0, errors: 2 })), "failed");
   });
 
   await test("transcripts: zero is expected only when nothing was asked for", () => {

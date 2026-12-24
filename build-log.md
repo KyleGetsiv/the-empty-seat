@@ -1331,3 +1331,23 @@ fails before, passes after, the migration applies twice, no rows left.
 Held as a branch, not opened as a pull request, while the owner was in the
 air: once a migration reaches staging every other branch fails the
 database check until it merges, and only the owner can merge a migration.
+
+## Lane 3 part B: Baidu, Pony AI and WeRide (2026-12-23, Claude build, held with migration 0019)
+
+- A 6-K carries no item code, so nothing in EDGAR's listing says which one
+  is the results release. Each candidate's press-release exhibit is opened
+  and kept only if its opening says it is one. A 6-K that is not is
+  skipped with no event and no error, and counted in the run's summary.
+- Ordinary runs look back 30 days for these filers. They post several
+  6-Ks a month and each must be opened to be judged; without a window the
+  daily run would reopen the whole year's. A backfill with an explicit date
+  ignores the window.
+- A results 6-K is labeled with the quarter before its date, as an 8-K is.
+- CIKs were confirmed by running the write-nothing evaluation against each,
+  which checks EDGAR's own name for the number.
+- Seen in those runs and not fixed: Pony AI's and WeRide's releases break
+  sentences across lines, so quotes can be fragments; WeRide's RMB revenue
+  was recorded under the `revenue_usd` slug with unit RMB (never published
+  from a call, but the slug name is wrong for it); and because "Pony.ai"
+  is a filter term, most of Pony AI's release passes the filter.
+- Held unmerged: it needs migration 0019, which only the owner can merge.
