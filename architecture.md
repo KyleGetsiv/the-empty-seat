@@ -737,6 +737,12 @@ cascade to a child dynamic route (4.6a).
   if it is a results release, ordinary runs look back 30 days, and their
   20-F annual reports are not ingested. The transcript scraper still covers
   Alphabet only.
+- (2026-12-24) The first 6-K backfill created 26 events; 13 were not
+  results releases (Hong Kong board-meeting notices, a profit alert, a
+  reporting-date notice). `looksLikeResultsRelease` now skips the Hong Kong
+  disclaimer, and rejects those by title. `scripts/audit-6k-events.ts`
+  (workflow "Audit 6-K events") lists every 6-K event and, with "remove"
+  ticked, removes the ones that are not results and were never reviewed.
 - OPEN (pre-existing, found in review 2026-12-24): the 8-K and primary
   document uploads in the EDGAR scraper do not check the upload result, so
   a failed upload can leave an event whose document is missing; later runs

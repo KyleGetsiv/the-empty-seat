@@ -418,6 +418,15 @@ test("a notice that results are coming is not the results (from the first 6-K ba
   assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu to Report Second Quarter 2026 Financial Results on August 18, 2026 BEIJING, July 31, 2026"), false);
   assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. DATE OF BOARD MEETING The board of directors will hold a meeting on November 18, 2026 for the purpose of, among other things, considering and approving the unaudited third quarter 2026 financial results."), false);
   assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. NOTICE OF BOARD MEETING The Board will consider and approve the unaudited financial results for the three months ended June 30, 2026."), false);
+  // Baidu's notice: the title comes after a long share-structure preamble.
+  const preamble = "Under our weighted voting rights structure, our share capital comprises Class A ordinary shares and Class B ordinary shares. " + "Shareholders should be aware of the potential risks. ".repeat(14);
+  assert.ok(preamble.length > 700);
+  assert.equal(looksLikeResultsRelease(HK + preamble + "Baidu, Inc. DATE OF BOARD MEETING Our board of directors will hold a board meeting on Monday, November 16, 2026 for the purposes of, among other matters, approving our unaudited results and announcement for the three months ended September 30, 2026."), false);
+  // Pony AI's profit alert: a preliminary range, not the results.
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. (Stock code: 2026) POSITIVE PROFIT ALERT REDUCTION IN LOSS based on a preliminary assessment of the unaudited consolidated management accounts of the Group for the year ended December 31, 2025, the annual results are expected to record a net loss"), false);
+  // WeRide's Hong Kong forms of the real thing, as filed.
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INSIDE INFORMATION UNAUDITED FINANCIAL RESULTS FOR THE THIRD QUARTER ENDED SEPTEMBER 30, 2026 This announcement is issued by WeRide Inc."), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INTERIM RESULTS ANNOUNCEMENT FOR THE SIX MONTHS ENDED JUNE 30, 2026 The board is pleased to announce the unaudited consolidated financial results"), true);
   // And the real things, in both the US and the Hong Kong form.
   assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu Announces Third Quarter 2026 Results BEIJING, China, November 16, 2026"), true);
   assert.equal(looksLikeResultsRelease("Exhibit 99.1 PONY AI Inc. Reports Second Quarter 2026 Financial Results: Total Revenues Up 68.8% YoY"), true);
@@ -426,6 +435,20 @@ test("a notice that results are coming is not the results (from the first 6-K ba
   assert.equal(looksLikeResultsRelease("Baidu Announces Third Quarter 2026 Results. " + "Revenue grew. ".repeat(80) + "Baidu will report fourth quarter results on February 20."), true);
   assert.equal(documentOpening(HK + "WeRide Inc. DATE OF BOARD MEETING").startsWith("WeRide Inc. DATE OF BOARD MEETING"), true);
   assert.equal(documentOpening("  Plain   release  ", 5), "Plain");
+});
+
+test("the 6-K audit removes only what it read, found not to be results, and nobody reviewed", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("scripts/audit-6k-events.ts", "utf8");
+  const guard = src.indexOf('if (verdict !== "not results") { kept++; continue; }');
+  const reviewed = src.indexOf('.in("review_status", ["approved", "rejected"])');
+  const dry = src.indexOf("if (!remove) {");
+  const del = src.indexOf(".delete()");
+  assert.ok(guard > 0 && guard < reviewed && reviewed < dry && dry < del, "every check comes before any delete");
+  assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 2);
+  assert.ok(src.includes('.delete().eq("earnings_event_id", e.id).eq("review_status", "pending")'), "only unreviewed mentions");
+  assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'), "only a 6-K event, by id");
+  assert.ok(src.includes('process.argv.includes("--remove")'));
 });
 
 test("a 6-K exhibit is read only if it says it is a results release", () => {
