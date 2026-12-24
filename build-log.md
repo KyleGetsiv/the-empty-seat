@@ -1323,30 +1323,108 @@ wrong figure by hand were still open after the automatic path closed them.
 - Checked by rendering three sample cards locally (a partner statement, a
   footprint, a target). Not seen on the live admin: Vercel was rate
   limited.
+## Migration 0019: 6-K and 20-F as event types (2026-12-23, Claude build)
 
-## Lane 9: city pages (2026-12-23, Claude build)
+Lane 3 part B's prerequisite. Replaces the event-type check with one that
+also allows the two foreign forms. On a local Postgres 16 copy: the test
+fails before, passes after, the migration applies twice, no rows left.
+Held as a branch, not opened as a pull request, while the owner was in the
+air: once a migration reaches staging every other branch fails the
+database check until it merges, and only the owner can merge a migration.
 
-Plan: `plans/lane-9-city-pages.md`.
+## Lane 3 part B: Baidu, Pony AI and WeRide (2026-12-23, Claude build, held with migration 0019)
 
-- Which five cities get a page is computed from the data on every render.
-  The page for a slug outside the five is a 404, so the set follows the
-  record without a list to maintain.
-- An operator with several rows in one metro gets one line, with its most
-  advanced status.
-- A status with no source is shown and marked, and a line under the table
-  says how many are unsourced. Nearly all are today.
-- Rendered locally from a fixture (index and one city). That caught a
-  sentence that said the opposite of what it meant; it is now a tested
-  function. Not seen on real data: Vercel was rate limited.
-- Robotaxi Tracker service areas were approved by the owner for this
-  session and not done. Reading its terms, methodology and llms.txt found
-  no license statement and no boundary files, only a request for credit
-  and a link. Showing its maps on the strength of an unconfirmed license
-  would be the wrong call; it needs a word from its owner.
-- Two review findings, both fixed before merge. Counts were being made
-  from statuses with no source, which is most of them today: a count is
-  now made only from sourced, dated statuses, an unsourced operator is
-  listed and said separately as the site's own record, and a city with
-  nothing sourced says no count is given, so it cannot read as "no
-  service". And the service-area column showed a figure with no source of
-  its own: removed.
+- A 6-K carries no item code, so nothing in EDGAR's listing says which one
+  is the results release. Each candidate's press-release exhibit is opened
+  and kept only if its opening says it is one. A 6-K that is not is
+  skipped with no event and no error, and counted in the run's summary.
+- Ordinary runs look back 30 days for these filers. They post several
+  6-Ks a month and each must be opened to be judged; without a window the
+  daily run would reopen the whole year's. A backfill with an explicit date
+  ignores the window.
+- A results 6-K is labeled with the quarter before its date, as an 8-K is.
+- CIKs were confirmed by running the write-nothing evaluation against each,
+  which checks EDGAR's own name for the number.
+- Seen in those runs and not fixed: Pony AI's and WeRide's releases break
+  sentences across lines, so quotes can be fragments; WeRide's RMB revenue
+  was recorded under the `revenue_usd` slug with unit RMB (never published
+  from a call, but the slug name is wrong for it); and because "Pony.ai"
+  is a filter term, most of Pony AI's release passes the filter.
+- Held unmerged: it needs migration 0019, which only the owner can merge.
+
+## The 6-K backfill made twice the events it should have (2026-12-24)
+
+Run 51548697530 created 26 events for Baidu, Pony AI and WeRide. A
+read-only audit of their documents (runs 51551373425, 51552163114) showed
+13 were not results releases: twelve notices that results were coming (the
+Hong Kong "date of board meeting" notice, one US "to report on" notice)
+and one Hong Kong profit alert giving a preliminary range.
+
+- The rule had only been tried on the three most recent releases, which
+  were all real ones. It matched "unaudited ... results" anywhere in the
+  opening, and a notice that the board will meet to approve the unaudited
+  results says exactly that.
+- Dual-listed filers open every exhibit with the Hong Kong exchange's
+  disclaimer, and Baidu follows it with several hundred words on its share
+  structure, so the title was past where a headline test would look. The
+  rule now strips the disclaimer and looks for a disqualifying title
+  through the whole opening.
+- WeRide's results sometimes exist only in Hong Kong form ("Inside
+  information: unaudited financial results"). Those are kept.
+- The wrong events are removed by a script that checks, per event, that
+  the document was read, fails the rule, and has no reviewed mention.
+
+## Migration 0020: a tier on a city's status (2026-12-24, Claude build)
+
+Both the "Testing in N more" line (lane 8) and the city pages (lane 9)
+stopped in review on the same point: a count made from city statuses is a
+published number, and a published number needs a source tier. `sources`
+has none. One nullable column on `cities`, the same four values as
+`disclosed_metrics.source_tier`, no backfill. The city forms gain a third
+field. On a local Postgres 16 copy: the test fails before, passes after,
+the migration applies twice, no rows left.
+
+## Migration 0021: a mark on mentions approved by rule (2026-12-24, Claude build)
+
+Lane 10, part 1. One nullable timestamp on `waymo_mentions`. Without it
+nothing distinguished a quote the owner approved from one approved by
+rule: both are written by the service role. Local Postgres 16: the test
+fails before, passes after, the migration applies twice, no rows left.
+
+## Lane 10 part 2: quotes approved by rule, all four rows through the gate (2026-12-24, Claude build)
+
+The review queue held about 475 earnings mentions and the owner had been
+approving nearly all of them. His four answers: every verified quote
+publishes; Pony AI and WeRide keep figures and guidance only; all four
+scoreboard rows may publish automatically; a weekly admin page with undo.
+
+- A quote is the company's words, verified verbatim before it is stored,
+  so approving it by rule adds no new kind of risk. A figure is different:
+  it lands on the scoreboard. So the split is by what a mention could
+  become (`mentionRoute`), not by its type. A mention with a publishable
+  figure is never approved as a bare quote, because an approved mention
+  with an unpublished scoreboard figure would look settled when it is not.
+- Widening the gate to cities, fleet and miles removed the blanket hold
+  that protected those rows, so each got a wording guard, tested with the
+  phrasings seen in the Dec 23 and 24 readings (capacity, orders,
+  "operating in", FSD Supervised, one quarter's miles).
+- Period comparison was exact text, which is why 14 gated figures
+  published nothing on Dec 23. Now only named, differing periods conflict.
+- Found while checking: the scoreboard does read `disclosed_metrics` for
+  all four measures, so a figure published here reaches the homepage.
+- The accuracy pass this module: the "Known gaps" entry on period
+  comparison, now resolved and rewritten.
+
+## Lane 10 part 4: the weekly page and undo (2026-12-24, Claude build)
+
+- The page lists by the mark, not by guessing: only the rule writes
+  `auto_approved_at`.
+- Undo had one trap. `withdrawPromotion` deletes a figure once no approved
+  mention cites it, which is right for a figure the rule created and wrong
+  for one that was already on file (entered by hand, cited by nothing)
+  when the rule linked a quote to it. The gate now records which case it
+  was, and undo deletes only in the first.
+- Undo rejects rather than returning the mention to pending, so a later
+  re-read cannot approve the same quote or figure again.
+- An event whose mentions were all handled by rule is marked reviewed, or
+  its public page would keep saying others are in the queue.

@@ -20,7 +20,10 @@ import type { Database } from "@/lib/supabase/types";
 
 export const STORAGE_BUCKET = "scraped-raw";
 
-export type DropReason = "invalid_schema" | "unverified";
+// commentary_not_kept (lane 10): a verified quote from a filer whose whole
+// business is robotaxis, with no figure and no plan in it. Dropped by rule,
+// not by error.
+export type DropReason = "invalid_schema" | "unverified" | "commentary_not_kept";
 
 export interface DroppedQuote {
   reason: DropReason;

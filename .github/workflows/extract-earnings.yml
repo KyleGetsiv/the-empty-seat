@@ -69,11 +69,16 @@ jobs:
           # The second model and the publish gate (lane 3 part C). With the
           # key present every figure is read a second time and the gate's
           # decision is stored with the mention. AUTO_PUBLISH: on lets a
-          # "publish" decision act: rides and trips only, a company's own
+          # "publish" decision act: a scoreboard figure, a company's own
           # figure, both models agreeing, quote verified (owner, 2026-12-23).
           # Remove the AUTO_PUBLISH line and every figure waits for review.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SECOND_READER_MODEL: ${{ vars.SECOND_READER_MODEL }}
           AUTO_PUBLISH: on
+          # Lane 10 (owner, 2026-12-24): every verified quote is approved by
+          # rule and marked, and listed with an undo on /admin/auto-published.
+          # All four scoreboard rows may publish through the gate. Remove
+          # this line and quotes wait for review again.
+          AUTO_APPROVE_QUOTES: on
           EXTRACTION_MODEL: ${{ vars.EXTRACTION_MODEL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

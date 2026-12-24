@@ -92,6 +92,7 @@ export type Database = {
           status: string
           status_as_of: string | null
           status_source_id: string | null
+          status_source_tier: string | null
           updated_at: string
         }
         Insert: {
@@ -113,6 +114,7 @@ export type Database = {
           status: string
           status_as_of?: string | null
           status_source_id?: string | null
+          status_source_tier?: string | null
           updated_at?: string
         }
         Update: {
@@ -134,6 +136,7 @@ export type Database = {
           status?: string
           status_as_of?: string | null
           status_source_id?: string | null
+          status_source_tier?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -927,6 +930,7 @@ export type Database = {
       }
       waymo_mentions: {
         Row: {
+          auto_approved_at: string | null
           confidence: string
           created_at: string
           disclosed_metric_id: string | null
@@ -943,6 +947,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          auto_approved_at?: string | null
           confidence: string
           created_at?: string
           disclosed_metric_id?: string | null
@@ -959,6 +964,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          auto_approved_at?: string | null
           confidence?: string
           created_at?: string
           disclosed_metric_id?: string | null

@@ -72,10 +72,18 @@ const CUMULATIVE = new Set(["cumulative_trips", "autonomous_miles_cumulative"]);
 // A backstop behind the models' own 'achieved' reading.
 const SOUNDS_FUTURE = /\b(expects?|expected|expecting|targets?|targeting|plans?|planned|planning|aims?|aiming|goals?|forecasts?|anticipates?|on track to|will (?:reach|exceed|hit|be|have|grow)|by (?:year[- ]end|the end of|20\d\d)|next (?:year|quarter))\b/i;
 
-// The only quantities that may publish without the owner's click (owner,
-// 2026-12-23). Cities and fleet counts can be promoted, but always by hand:
-// they are the counts companies stretch (a footprint, a fleet on order).
-export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set(["weekly_rides", "cumulative_trips"]);
+// The quantities that may publish without the owner's click. On 2026-12-23
+// the owner limited this to rides and trips; on 2026-12-24 he widened it to
+// every scoreboard row (plans/lane-10-auto-review.md), having approved
+// nearly everything by hand. Cities and fleet are the counts companies
+// stretch, so their wording guards below carry more weight now.
+export const AUTO_PUBLISH_METRICS: ReadonlySet<string> = new Set([
+  "weekly_rides",
+  "cumulative_trips",
+  "fleet_size",
+  "cities_count",
+  "autonomous_miles_cumulative",
+]);
 
 // Free text compared as text: case, surrounding space and runs of space do
 // not matter, words do. "unsupervised miles" and "miles" are different
@@ -111,9 +119,39 @@ const WIDER_THAN_LIVE = /\b(footprint|presence|operating in|operates in|testing|
 // 2026-12-22. A weekly rides figure must say so itself.
 const SAYS_PAID = /\b(paid|paying|fared?|revenue[- ]generating)\b/i;
 
+// A fleet is vehicles in service. Vehicles built, ordered, deliverable or
+// planned are not, however both models tagged the number.
+const NOT_IN_SERVICE = /\b(capacity|production|produc(?:e|ed|ing)|manufactur\w+|buil[dt]|building|assembl\w+|rolled off|deliver(?:y|ies|ed|ing)|orders?|ordered|purchas\w+|acquir\w+|commit\w+|agreement|backlog|planned|plans? to|will (?:deploy|add|reach|have)|targets?|targeting|expects?|expected)\b/i;
+// A list of words that disqualify can never be complete (Codex review, pull
+// request 55: "has built 1,000 robotaxis"). So the quote must also say, in
+// its own words, that the vehicles are a fleet or are in service.
+const IN_SERVICE = /\b(fleet|in service|in operation|in commercial (?:service|operation)|operat(?:es|ed|ing)|deployed|on the road|carrying (?:riders|passengers)|serving (?:riders|passengers|customers))\b/i;
+
+const DRIVERLESS_WORDS = /\b(driverless|unsupervised|rider[- ]only|fully autonomous|autonomous|without (?:a |any )?(?:safety )?(?:driver|operator|monitor)s?)\b/i;
+// \bsupervised does not match inside "unsupervised".
+const SUPERVISED_WORDS = /\b(supervised|FSD|safety (?:driver|operator|monitor)s? (?:on board|in the|behind))\b/i;
+const ONE_PERIOD = /\b(?:(?:this|last|per|each|every|during the|in the|over the|for the) (?:past |last |full |fiscal )?(?:quarter|week|month|year|period|(?:three|six|nine|twelve) months)|quarterly|weekly|monthly|annual(?:ly)?|(?:in|during|for|throughout) (?:(?:fiscal|calendar|full[- ]year) )?(?:19|20)\d{2}|in (?:the )?(?:first|second|third|fourth) (?:quarter|half)|in Q[1-4]|(?:year|quarter|months|period) ended)\b/i;
+// As with fleet, excluding words is not enough (Codex review, pull request
+// 55: "2 million driverless miles in 2025"). The quote must itself say the
+// miles are a running total.
+const RUNNING_TOTAL = /\b(cumulative(?:ly)?|to date|in total|total|lifetime|all[- ]time|so far|since (?:launch|inception|its launch|we launched|the launch)|(?:has|have) (?:now |already )?(?:driven|completed|logged|surpassed|passed|reached|crossed|exceeded))\b/i;
+
+const CARRIES_PUBLIC = /\b(riders?|passengers?|the public|public(?:ly)? (?:available|service|riders)|paid|commercial(?:ly)?|customers?|serv(?:es|ing))\b/i;
+
 export function definitionUnclear(metric: string, quote: string): boolean {
-  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
+  // Cities live means cities where the public can ride. The quote must say
+  // so, and must not use the wider words.
+  if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote) || !CARRIES_PUBLIC.test(quote);
+  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote) || !IN_SERVICE.test(quote);
+  // The scoreboard row is driverless miles, a running total. The quote must
+  // say the miles were driverless (or autonomous), must not say they were
+  // supervised, and must not be one period's distance.
+  if (metric === "autonomous_miles_cumulative") {
+    return !DRIVERLESS_WORDS.test(quote) || SUPERVISED_WORDS.test(quote) || ONE_PERIOD.test(quote) || !RUNNING_TOTAL.test(quote);
+  }
   if (metric === "weekly_rides") return !SAYS_PAID.test(quote);
+  // A running total of trips, not one period's.
+  if (metric === "cumulative_trips") return ONE_PERIOD.test(quote);
   return false;
 }
 
@@ -121,6 +159,48 @@ export function definitionUnclear(metric: string, quote: string): boolean {
 // a conversion a person has checked before it is published as miles.
 export function unitNeedsConversion(unit: string | null): boolean {
   return /\b(km|kilomet(?:er|re)s?)\b/i.test(unit ?? "");
+}
+
+// Do two stated periods name different times? The models rarely word a
+// period identically ("now" against nothing, "Q3 2026" against "third
+// quarter of 2026"), and a figure is dated by its document, not by this
+// wording, so exact text comparison sent almost every agreed figure to the
+// inbox. They conflict only when both name a year, a quarter, a half or a
+// month and the names differ. One stating a period and the other none is
+// not a conflict.
+const QUARTER_WORDS: Record<string, string> = { first: "q1", second: "q2", third: "q3", fourth: "q4", "1st": "q1", "2nd": "q2", "3rd": "q3", "4th": "q4" };
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+// A period as calendar facts: the years it names, and the months it covers
+// (a quarter is three months, a half six, a named month or a written date
+// one). Compared as months so that "Q2 2026" against "September 2026", or
+// two different dates in one year, is a disagreement (Codex review, pull
+// request 55), while "Q3 2026" against "three months ended September 30,
+// 2026" is not.
+export function periodMarkers(period: string | null): { years: Set<string>; spans: [number, number][] } {
+  const t = normalizeText(period);
+  const years = new Set<string>(t.match(/\b(?:19|20)\d{2}\b/g) ?? []);
+  const spans: [number, number][] = [];
+  const quarter = (n: number) => spans.push([(n - 1) * 3 + 1, n * 3]);
+  for (const m of t.matchAll(/\bq([1-4])\b/g)) quarter(Number(m[1]));
+  for (const m of t.matchAll(/\b(first|second|third|fourth|1st|2nd|3rd|4th)[- ]quarter\b/g)) quarter(Number(QUARTER_WORDS[m[1]].slice(1)));
+  for (const m of t.matchAll(/\b(first|second|1st|2nd)[- ]half\b/g)) spans.push(m[1].startsWith("f") || m[1] === "1st" ? [1, 6] : [7, 12]);
+  for (const m of t.matchAll(/\bh([12])\b/g)) spans.push(m[1] === "1" ? [1, 6] : [7, 12]);
+  MONTHS.forEach((mo, i) => {
+    if (new RegExp(`\\b${mo}\\b`).test(t)) spans.push([i + 1, i + 1]);
+  });
+  // Written dates: 2026-09-30 or 2026/09/30.
+  for (const m of t.matchAll(/\b(?:19|20)\d{2}[-/](0[1-9]|1[0-2])[-/]\d{2}\b/g)) spans.push([Number(m[1]), Number(m[1])]);
+  return { years, spans };
+}
+
+export function periodsConflict(a: string | null, b: string | null): boolean {
+  const pa = periodMarkers(a);
+  const pb = periodMarkers(b);
+  if (pa.years.size > 0 && pb.years.size > 0 && ![...pa.years].some((y) => pb.years.has(y))) return true;
+  if (pa.spans.length === 0 || pb.spans.length === 0) return false;
+  // Some stretch of months both sides could mean.
+  return !pa.spans.some(([s1, e1]) => pb.spans.some(([s2, e2]) => s1 <= e2 && s2 <= e1));
 }
 
 // Which of the second model's figures answers the first model's figure.
@@ -178,7 +258,7 @@ export function gateFigure(input: {
   // The two models must read the same period out of the passage. The gate
   // itself is given the date the figure would be published under for both
   // readings, so its comparison with published figures is date against date.
-  if (match && normalizeText(match.period) !== normalizeText(primary.period)) extra.push("as_of_mismatch");
+  if (match && periodsConflict(primary.period, match.period)) extra.push("as_of_mismatch");
   const reading = (f: { metric: string; value: number; unit: string | null }) => ({
     metric: f.metric,
     value: f.value,

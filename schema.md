@@ -41,6 +41,10 @@ insert. `content_hash` dedupes scrapes, `storage_key` locates the raw
 document in Storage.
 
 #### cities
+`status_source_tier` (0020, nullable): what kind of evidence the status
+source is, one of the four tier values `disclosed_metrics.source_tier`
+uses. A status is counted in a published figure only with a source, a date
+and a tier.
 `status_source_id` -> sources and `status_as_of` (0018, both nullable, no
 backfill): where the current status comes from and when it held. A city
 without both is not counted in any published figure. Deleting a source a
@@ -109,6 +113,8 @@ a press figure as a company disclosure whenever a writer forgot the
 column.
 
 #### earnings_events, waymo_mentions (0012, module 4.1)
+`event_type` (0019) also accepts `6-K` and `20-F`, the forms foreign filers
+(Baidu, Pony.ai, WeRide) use for results and annual reports.
 `earnings_events` is one row per source document: `company_id` is the
 filer (Alphabet), `subject_company_id` the subject (Waymo).
 `accession_number` unique for SEC dedupe; `processing_status` 'pending' |

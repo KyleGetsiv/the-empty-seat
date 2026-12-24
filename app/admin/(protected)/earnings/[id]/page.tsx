@@ -23,6 +23,7 @@ type MentionRow = Database["public"]["Tables"]["waymo_mentions"]["Row"];
 const DROP_REASON_LABEL: Record<string, string> = {
   invalid_schema: "failed schema validation",
   unverified: "not found verbatim in the source",
+  commentary_not_kept: "commentary with no figure or plan, not kept for this company (by rule)",
 };
 
 // The helpers below live at module scope on purpose. A server action's

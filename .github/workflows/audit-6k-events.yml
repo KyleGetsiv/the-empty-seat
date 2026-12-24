@@ -1,0 +1,37 @@
+name: Audit 6-K events
+
+# Manual only. Lists each 6-K earnings event with the opening of its stored
+# document. Read-only unless "remove" is ticked, which removes the events
+# whose document is not a results release and that nobody has reviewed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      remove:
+        description: 'Remove 6-K events that are not results releases (unticked: list only)'
+        type: boolean
+        default: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Audit
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_REMOVE: ${{ inputs.remove }}
+        run: |
+          if [ "$INPUT_REMOVE" = "true" ]; then
+            npx tsx scripts/audit-6k-events.ts --remove
+          else
+            npx tsx scripts/audit-6k-events.ts
+          fi

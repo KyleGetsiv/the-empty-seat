@@ -21,9 +21,9 @@ import {
   METRIC_SLUGS,
   WIDE_METRIC_SLUGS,
 } from "@/lib/extraction/schema";
-import { SUBJECTS } from "@/lib/extraction/subjects";
+import { keptForPurePlay, PURE_PLAY_FILERS, SUBJECTS } from "@/lib/extraction/subjects";
 import { isPromotableMetric } from "@/lib/earnings-mentions";
-import { filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
+import { documentOpening, filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
 let failures = 0;
@@ -110,14 +110,14 @@ const rides = (slug: string) =>
     extracted_metric: { metric: "weekly_rides", value: 100000, unit: "rides per week", period: null, scope: "operator" },
   });
 
-async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown } = {}) {
+async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown; event?: unknown } = {}) {
   const old = process.env.EXTRACTION_SCOPE;
   if (scope === undefined) delete process.env.EXTRACTION_SCOPE;
   else process.env.EXTRACTION_SCOPE = scope;
   const calls: { system: string; user: string }[] = [];
   const { client, rec } = fakeClient(opts.html ?? UBER_DOC, opts.companies);
   try {
-    const result = await processEvent(client, EVENT, async (system, user) => {
+    const result = await processEvent(client, (opts.event ?? EVENT) as never, async (system, user) => {
       calls.push({ system, user });
       return { toolInput: { mentions }, usage: { input_tokens: 1, output_tokens: 1 } };
     });
@@ -204,8 +204,10 @@ test("the wide metric list is today's list plus miles, nothing dropped", () => {
   assert.deepEqual([...WIDE_METRIC_SLUGS].filter((m) => m !== "autonomous_miles_cumulative"), [...METRIC_SLUGS]);
 });
 
-test("a miles figure read from a call cannot be promoted yet", () => {
-  assert.equal(isPromotableMetric("autonomous_miles_cumulative"), false);
+test("a miles figure can be promoted since 2026-12-24 (lane 10, owner's decision); revenue still cannot", () => {
+  assert.equal(isPromotableMetric("autonomous_miles_cumulative"), true);
+  assert.equal(isPromotableMetric("revenue_usd"), false);
+  assert.equal(isPromotableMetric("other"), false);
 });
 
 test("the wide prompt carries the four corrections from the Tesla evaluation", () => {
@@ -250,6 +252,45 @@ test("a listed subject with no companies row is dropped, never filed under the e
   assert.equal(rec.inserts.length, 0);
   assert.equal(result.dropped, 1);
   assert.equal(result.mentions, 0);
+});
+
+// --- lane 10: figures and guidance only, for pure robotaxi companies -------
+
+const WERIDE_DOC = `<html><body>
+<p>WeRide continued to strengthen its robotaxi leadership this quarter.</p>
+<p>WeRide robotaxi fleet reached 1,000 vehicles in service.</p>
+<p>WeRide plans to launch robotaxi service in Singapore next year.</p>
+</body></html>`;
+const WERIDE_EVENT = { id: "e2", company_id: "c-weride", subject_company_id: "c-weride", event_type: "6-K", fiscal_period: "Q3 2026", event_date: "2026-11-20", storage_key: "x/w.html" };
+const W = (locator: string, quote_text: string, over: Record<string, unknown> = {}) => mention({ locator, quote_text, subject_company_slug: "weride", ...over });
+const W_MENTIONS = [
+  W("p0", "WeRide continued to strengthen its robotaxi leadership this quarter."),
+  W("p1", "WeRide robotaxi fleet reached 1,000 vehicles in service.", { mention_type: "fleet_size", extracted_metric: { metric: "fleet_size", value: 1000, unit: "vehicles", period: null, scope: "operator" } }),
+  W("p2", "WeRide plans to launch robotaxi service in Singapore next year.", { mention_type: "forward_guidance" }),
+];
+
+test("the figures-and-guidance rule covers exactly Pony AI and WeRide", () => {
+  assert.deepEqual([...PURE_PLAY_FILERS].sort(), ["pony-ai", "weride"]);
+  assert.equal(keptForPurePlay({ mention_type: "strategic_commentary", extracted_metric: null }), false);
+  assert.equal(keptForPurePlay({ mention_type: "forward_guidance", extracted_metric: null }), true);
+  assert.equal(keptForPurePlay({ mention_type: "strategic_commentary", extracted_metric: { metric: "other", value: 3 } }), true);
+});
+
+test("for a pure robotaxi filer, commentary is left out and counted; figures and guidance are kept", async () => {
+  const { result, rec, calls } = await run("all", W_MENTIONS, { html: WERIDE_DOC, event: WERIDE_EVENT });
+  assert.equal(result.status, "extracted", result.error);
+  assert.deepEqual(rec.inserts.map((r) => r.mention_type).sort(), ["fleet_size", "forward_guidance"]);
+  assert.equal(result.commentary_not_kept, 1);
+  assert.equal(result.dropped, 0, "left out by rule is not counted as a lost quote");
+  assert.ok(calls[0].user.includes("whole business is robotaxis"), "the model is told what is wanted");
+});
+
+test("the same commentary from any other filer is kept", async () => {
+  const { result, rec, calls } = await run("all", W_MENTIONS, { html: WERIDE_DOC });
+  assert.equal(result.status, "extracted", result.error);
+  assert.equal(rec.inserts.length, 3);
+  assert.equal(result.commentary_not_kept, 0);
+  assert.ok(!calls[0].user.includes("whole business is robotaxis"));
 });
 
 test("a quote that is not in the document is still dropped under the wide scope", async () => {
@@ -410,6 +451,48 @@ test("a CIK whose EDGAR name is another company is refused", () => {
   assert.equal(padCik("1318605"), "0001318605");
   assert.equal(padCik("13186x5"), null);
   assert.equal(padCik(""), null);
+});
+
+test("a notice that results are coming is not the results (from the first 6-K backfill)", () => {
+  const HK = "EX-99.1 2 x.htm EXHIBIT 99.1 Exhibit 99.1 Hong Kong Exchanges and Clearing Limited and The Stock Exchange of Hong Kong Limited take no responsibility for the contents of this announcement, make no representation as to its accuracy or completeness and expressly disclaim any liability whatsoever for any loss howsoever arising from or in reliance upon the whole or any part of the contents of this announcement. ";
+  // Real openings seen in the audit.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu to Report Second Quarter 2026 Financial Results on August 18, 2026 BEIJING, July 31, 2026"), false);
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. DATE OF BOARD MEETING The board of directors will hold a meeting on November 18, 2026 for the purpose of, among other things, considering and approving the unaudited third quarter 2026 financial results."), false);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. NOTICE OF BOARD MEETING The Board will consider and approve the unaudited financial results for the three months ended June 30, 2026."), false);
+  // Baidu's notice: the title comes after a long share-structure preamble.
+  const preamble = "Under our weighted voting rights structure, our share capital comprises Class A ordinary shares and Class B ordinary shares. " + "Shareholders should be aware of the potential risks. ".repeat(14);
+  assert.ok(preamble.length > 700);
+  assert.equal(looksLikeResultsRelease(HK + preamble + "Baidu, Inc. DATE OF BOARD MEETING Our board of directors will hold a board meeting on Monday, November 16, 2026 for the purposes of, among other matters, approving our unaudited results and announcement for the three months ended September 30, 2026."), false);
+  // Pony AI's profit alert: a preliminary range, not the results.
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. (Stock code: 2026) POSITIVE PROFIT ALERT REDUCTION IN LOSS based on a preliminary assessment of the unaudited consolidated management accounts of the Group for the year ended December 31, 2025, the annual results are expected to record a net loss"), false);
+  // WeRide's Hong Kong forms of the real thing, as filed.
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INSIDE INFORMATION UNAUDITED FINANCIAL RESULTS FOR THE THIRD QUARTER ENDED SEPTEMBER 30, 2026 This announcement is issued by WeRide Inc."), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INTERIM RESULTS ANNOUNCEMENT FOR THE SIX MONTHS ENDED JUNE 30, 2026 The board is pleased to announce the unaudited consolidated financial results"), true);
+  // And the real things, in both the US and the Hong Kong form.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu Announces Third Quarter 2026 Results BEIJING, China, November 16, 2026"), true);
+  assert.equal(looksLikeResultsRelease("Exhibit 99.1 PONY AI Inc. Reports Second Quarter 2026 Financial Results: Total Revenues Up 68.8% YoY"), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. ANNOUNCEMENT OF THE UNAUDITED FINANCIAL RESULTS FOR THE THREE MONTHS ENDED JUNE 30, 2026"), true);
+  // A real release that says, far down, when the next results are due.
+  assert.equal(looksLikeResultsRelease("Baidu Announces Third Quarter 2026 Results. " + "Revenue grew. ".repeat(80) + "Baidu will report fourth quarter results on February 20."), true);
+  assert.equal(documentOpening(HK + "WeRide Inc. DATE OF BOARD MEETING").startsWith("WeRide Inc. DATE OF BOARD MEETING"), true);
+  assert.equal(documentOpening("  Plain   release  ", 5), "Plain");
+});
+
+test("the 6-K audit removes only an event it read, found not to be results, and that has no mention at all", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("scripts/audit-6k-events.ts", "utf8");
+  const guard = src.indexOf('if (verdict !== "not results") { kept++; continue; }');
+  const hasMentions = src.indexOf("if (count > 0) {");
+  const dry = src.indexOf("if (!remove) {");
+  const recount = src.indexOf("if (now > 0) {");
+  const del = src.indexOf(".delete()");
+  assert.ok(guard > 0 && guard < hasMentions && hasMentions < dry && dry < recount && recount < del, "every check comes before the delete");
+  // One delete, of one 6-K event by id. Mentions are never deleted, so no
+  // approval in progress can lose the mention it is approving.
+  assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 1);
+  assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'));
+  assert.ok(!/from\("waymo_mentions"\)\s*\.delete/.test(src));
+  assert.ok(src.includes('process.argv.includes("--remove")'));
 });
 
 test("a 6-K exhibit is read only if it says it is a results release", () => {

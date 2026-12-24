@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 9, city pages
-Date: 2026-12-22
-Commit: lane 9 work
+Module: lane 10 parts 2 and 4, quotes approved by rule and the weekly page
+Date: 2026-12-24
+Commit: lane 10 parts 2 and 4 work
 
 ---
 
@@ -64,7 +64,10 @@ because they are conventions, not reference.
   a proposed figure and settles its proposal in one transaction; service
   role only; no table changes. 0017 replaces it to refuse a proposal
   with no quote or one flagged `quote_unverified`. 0018 adds
-  `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill).
+  `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill). 0019 lets
+  `earnings_events.event_type` also be `6-K` or `20-F` (widening only). 0020 adds
+  `cities.status_source_tier` (nullable, the four tier values). 0021 adds
+  `waymo_mentions.auto_approved_at` (nullable; set when approved by rule).
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
@@ -731,8 +734,21 @@ cascade to a child dynamic route (4.6a).
   `EXTRACTION_SCOPE=all` (set in `extract-earnings.yml`). The EDGAR scraper
   ingests results 8-Ks from 2026-01-01 for Tesla, Amazon, Uber and Lyft
   beside Alphabet's full set (`EDGAR_FILERS`). Every mention is pending
-  review. Baidu, Pony.ai and WeRide wait for the 6-K migration. The
-  transcript scraper still covers Alphabet only.
+  review. Baidu, Pony AI and WeRide are in `EDGAR_FILERS` too (results
+  6-Ks; needs migration 0019): each 6-K's exhibit is opened and kept only
+  if it is a results release, ordinary runs look back 30 days, and their
+  20-F annual reports are not ingested. The transcript scraper still covers
+  Alphabet only.
+- (2026-12-24) The first 6-K backfill created 26 events; 13 were not
+  results releases (Hong Kong board-meeting notices, a profit alert, a
+  reporting-date notice). `looksLikeResultsRelease` now skips the Hong Kong
+  disclaimer, and rejects those by title. `scripts/audit-6k-events.ts`
+  (workflow "Audit 6-K events") lists every 6-K event and, with "remove"
+  ticked, removes the ones that are not results and were never reviewed.
+- OPEN (pre-existing, found in review 2026-12-24): the 8-K and primary
+  document uploads in the EDGAR scraper do not check the upload result, so
+  a failed upload can leave an event whose document is missing; later runs
+  skip it as already known. The new 6-K path checks. To fix for the rest.
 - RESOLVED 2026-12-23: `/earnings` is headed "What the companies say" and
   lists every filer; the Alphabet introduction and `DisclosurePosture` are
   a section fed Alphabet's events only. 8-K permalinks carry the document
@@ -787,10 +803,44 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 3): filings that break sentences across lines (Baidu's 6-K)
   yield fragment quotes. They verify but read badly. Fix belongs in
   `lib/extraction/text.ts`, which the source viewer shares.
-- OPEN (lane 3 part C): periods are compared as free text, so "now"
-  against an empty period is a mismatch. Conservative (it sends the figure
-  to the inbox) but it will keep agreement rare until periods are resolved
-  to dates.
+- RESOLVED 2026-12-24 (lane 10): periods were compared as free text, so
+  "now" against an empty period was a mismatch and agreement was rare.
+  `periodsConflict` now reports a conflict only when both models name a
+  year, quarter, half or month and the names differ.
+- ON (lane 10 part 2, 2026-12-24, owner's card answers): with
+  `AUTO_APPROVE_QUOTES=on`, `gateMentions` approves every verified quote
+  that cannot become a scoreboard number (`mentionRoute` returns "quote":
+  no figure, a quantity not published from filings, a partner's statement,
+  part of a service, a target) and sets `auto_approved_at`. No second
+  model is asked for these and no figure is published. A mention whose
+  figure could be published goes through the gate: it publishes and is
+  marked, or it stays pending with reasons. It is never approved as a bare
+  quote. Never approved by rule: a quote the owner rejected in the same
+  document, a mention a person decided in the meantime, a figure with no
+  operator. The gate now covers all four scoreboard rows
+  (`AUTO_PUBLISH_METRICS`: weekly rides, cumulative trips, fleet size,
+  cities, cumulative driverless miles; miles became promotable). The
+  wording guards in `definitionUnclear` replace the blanket hold: fleet
+  quotes about production, capacity, deliveries, orders or plans; cities
+  quotes about a footprint; miles quotes that do not say driverless or
+  autonomous, say supervised, or give one period's distance. Pony AI and
+  WeRide (`PURE_PLAY_FILERS`) keep only mentions with a figure or forward
+  guidance; the rest are in the drop log as `commentary_not_kept`. Wide
+  reading is extraction version 4. Kill switch: remove
+  `AUTO_APPROVE_QUOTES: on` from `extract-earnings.yml`.
+- OPEN (lane 10): the interpreted figure shown beside an approved quote
+  on `/earnings` (`TableReading`) comes from one model's reading when the
+  quote was approved by rule. The quote itself is verbatim. Part 3
+  (proposer auto-apply) is not built.
+- ON (lane 10 part 4, 2026-12-24): `/admin/auto-published`
+  (`lib/auto-published.ts`) lists every mention with `auto_approved_at`
+  set and still approved, for 7, 30 or 90 days: figures first, then quotes
+  grouped by document. Undo (`undoAutoApproval`) rejects the mention and
+  clears the mark; it deletes a figure only when the rule created it
+  (`gate.created_figure`) and no other approved mention cites it. When a
+  document ends with nothing pending, `gateMentions` marks the event
+  reviewed, as the review page does. Not yet seen rendered against real
+  data.
 - ON (lane 3 part C step 2, 2026-12-23, owner's "build and turn on"):
   after an event is read under the wide scope, `gateMentions`
   (`lib/extraction/auto-publish.ts`) has the second model read each
@@ -811,24 +861,6 @@ cascade to a child dynamic route (4.6a).
 - OPEN (lane 3 part C): the gate runs when a document is read. The 20
   events read before it existed were not gated; their mentions wait for
   review as usual.
-- (lane 9, 2026-12-23) City pages. `/cities` ranks every city on file by
-  operators carrying public riders; the top five (derived on each render,
-  `splitTopCities`) have a page at `/cities/[slug]`, any other slug is a
-  404. `lib/city-pages.ts`, `components/cities/CityViews.tsx`. "Cities" is
-  in the navigation. Admin edits to cities refresh both.
-- OPEN (lane 9): city pages count an operator as carrying riders only
-  when its status has a source and a date. Almost none has yet, so until
-  the owner sources statuses in the admin most pages say "no count is
-  given" and list operators as the site's own unsourced record. The
-  `cities` table is also thorough for Waymo and thin for the others, and
-  metro grouping relies on `metro_area` being entered consistently.
-  `service_area_sq_mi` is not shown anywhere on these pages: it has no
-  source or date of its own.
-- OPEN (owner): Robotaxi Tracker service areas are NOT shown. On
-  2026-12-23 its terms, methodology and machine-readable index were read
-  and none states a license or offers boundary files. The CC BY 4.0 line
-  in AGENTS.md could not be confirmed and should be treated as unverified
-  until the owner hears from the site's owner.
 - RESOLVED 2026-12-23: approving by hand no longer publishes a partner's
   statement as the operator's own, a figure for part of the service as a
   worldwide total, or a target as achieved. The quote is approved; the

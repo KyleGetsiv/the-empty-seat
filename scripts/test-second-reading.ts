@@ -5,7 +5,7 @@
 // Run with: npx tsx scripts/test-second-reading.ts
 
 import { strict as assert } from "assert";
-import { definitionUnclear, gateFigure, matchingSecond, normalizeText, unitKey, unitNeedsConversion, type PrimaryFigure } from "@/lib/extraction/agree";
+import { definitionUnclear, gateFigure, matchingSecond, normalizeText, periodsConflict, unitKey, unitNeedsConversion, type PrimaryFigure } from "@/lib/extraction/agree";
 import {
   SECOND_READER_PROMPT,
   makeOpenAIReader,
@@ -57,7 +57,7 @@ test("a second reading that failed is said to have failed, and never publishes",
 test("each disagreement goes to the inbox with its own reason", () => {
   assert.deepEqual(gate({ second: [fig({ value: 110000 })] }).reasons, ["value_mismatch"]);
   assert.deepEqual(gate({ second: [fig({ unit: "rides per week" })] }).reasons, ["unit_mismatch"], "'paid' is part of the claim");
-  assert.deepEqual(gate({ second: [fig({ period: "September 2026" })] }).reasons, ["as_of_mismatch"]);
+  assert.deepEqual(gate({ second: [fig({ period: "Q2 2026" })] }).reasons, ["as_of_mismatch"]);
   assert.deepEqual(gate({ second: [fig({ metric: "cumulative_trips" })] }).reasons, ["no_second_reading"], "a different quantity does not answer this one");
 });
 
@@ -76,11 +76,13 @@ test("an unverified quote, a press tier, low confidence and a segment figure eac
   assert.ok(gate({ primary: { ...primary, scope: "parent_segment" }, second: [fig({ scope: "parent_segment" })] }).reasons.includes("segment_figure"));
 });
 
-test("a metric the site cannot publish from a call never auto-publishes, even in full agreement", () => {
-  const miles = { ...primary, metric: "autonomous_miles_cumulative", value: 2000000, unit: "unsupervised miles" };
+test("a quantity with no home on the site never auto-publishes, even in full agreement; miles now has one", () => {
+  const miles = { ...primary, metric: "autonomous_miles_cumulative", value: 2000000, unit: "unsupervised miles", quote: "Tesla vehicles have now driven 2 million unsupervised miles." };
   const r = gate({ primary: miles, second: [fig({ metric: "autonomous_miles_cumulative", value: 2000000, unit: "unsupervised miles" })] });
-  assert.deepEqual(r, { decision: "inbox", reasons: ["metric_not_publishable"] });
+  // Miles became publishable on 2026-12-24 (lane 10, owner's decision).
+  assert.deepEqual(r, { decision: "publish", reasons: [] });
   assert.ok(gate({ primary: { ...primary, metric: "revenue_usd" }, second: [fig({ metric: "revenue_usd" })] }).reasons.includes("metric_not_publishable"));
+  assert.ok(gate({ primary: { ...primary, metric: "other" }, second: [fig({ metric: "other" })] }).reasons.includes("metric_not_publishable"));
 });
 
 test("a conflict with a published figure goes to the inbox; the same figure again is a no-op", () => {
@@ -134,9 +136,31 @@ test("the two models must agree on whether the figure is the operator's own", ()
   assert.ok(seg.reasons.includes("scope_mismatch") && seg.reasons.includes("segment_figure"));
 });
 
-test("both models leaving the period empty is agreement; one stating it is not", () => {
+test("periods disagree only when both name a time and the times differ (lane 10)", () => {
   assert.deepEqual(gate({ primary: { ...primary, period: null }, second: [fig({ period: null })] }).reasons, []);
-  assert.deepEqual(gate({ primary: { ...primary, period: "as of 2026-10-29" }, second: [fig({ period: null })] }).reasons, ["as_of_mismatch"]);
+  // One model stating a period and the other none is not a disagreement:
+  // the figure is dated by its document.
+  assert.deepEqual(gate({ primary: { ...primary, period: "as of 2026-10-29" }, second: [fig({ period: null })] }).reasons, []);
+  assert.deepEqual(gate({ primary: { ...primary, period: null }, second: [fig({ period: "now" })] }).reasons, []);
+  assert.equal(periodsConflict("Q3 2026", "third quarter of 2026"), false);
+  assert.equal(periodsConflict("Q3 2026", "three months ended September 30, 2026"), false);
+  assert.equal(periodsConflict("as of October 2026", "October 31, 2026"), false);
+  assert.equal(periodsConflict("first half of 2026", "H1 2026"), false);
+  // Different quarter, year, half or month is a disagreement.
+  assert.equal(periodsConflict("Q2 2026", "Q3 2026"), true);
+  assert.equal(periodsConflict("fourth quarter 2025", "Q4 2026"), true);
+  assert.equal(periodsConflict("2025", "fiscal year 2026"), true);
+  assert.equal(periodsConflict("first half", "second half"), true);
+  assert.equal(periodsConflict("as of September 30", "as of October 31"), true);
+  // Different ways of writing a period are compared as calendar months
+  // (Codex review, pull request 55).
+  assert.equal(periodsConflict("Q2 2026", "September 2026"), true);
+  assert.equal(periodsConflict("as of 2026-06-30", "as of 2026-09-30"), true);
+  assert.equal(periodsConflict("first half of 2026", "Q3 2026"), true);
+  assert.equal(periodsConflict("second half of 2026", "as of 2026-09-30"), false);
+  assert.equal(periodsConflict("Q3 2026", "as of 2026-09-30"), false);
+  assert.equal(periodsConflict("June 30, 2026", "2026-06-30"), false);
+  assert.deepEqual(gate({ primary: { ...primary, period: "2025" }, second: [fig({ period: "2026" })] }).reasons, ["as_of_mismatch"]);
 });
 
 test("both prompts forbid filling the period from the document's date", () => {
@@ -150,15 +174,16 @@ test("two models agreeing on a footprint does not publish it as a cities count",
   const quote = "As of October 2026, Apollo Go\u2019s global footprint has reached 30 cities.";
   const cities = { ...primary, subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "as of october 2026", quote };
   const r = gate({ primary: cities, second: [fig({ subject_company_slug: "baidu-apollo", metric: "cities_count", value: 30, unit: "cities", period: "As of October 2026" })] });
-  // Since 2026-12-23 a cities count also never publishes without a click
-  // (metric_requires_review); the footprint reason is still given.
-  assert.equal(r.decision, "inbox");
-  assert.ok(r.reasons.includes("definition_unclear"));
-  assert.ok(r.reasons.includes("metric_requires_review"));
+  // Cities may publish without a click since 2026-12-24, which makes this
+  // guard the thing that stops a footprint.
+  assert.deepEqual(r, { decision: "inbox", reasons: ["definition_unclear"] });
   assert.ok(definitionUnclear("cities_count", "Zoox is now operating in 12 U.S. cities."));
   assert.ok(definitionUnclear("cities_count", "a presence in 20 cities, including testing"));
   assert.ok(!definitionUnclear("cities_count", "Waymo now serves public riders in 15 cities."));
-  assert.ok(!definitionUnclear("fleet_size", "our footprint includes 2,000 vehicles"), "the rule is about the cities row");
+  // The footprint wording is the cities row's rule. Fleet has its own
+  // (lane 10): the quote must say the vehicles are a fleet or in service.
+  assert.ok(!definitionUnclear("fleet_size", "our footprint includes a fleet of 2,000 vehicles"), "the footprint rule is about the cities row");
+  assert.ok(definitionUnclear("fleet_size", "our footprint includes 2,000 vehicles"), "nothing says these vehicles are in service");
 });
 
 test("a figure stated in kilometers never publishes without a checked conversion", () => {

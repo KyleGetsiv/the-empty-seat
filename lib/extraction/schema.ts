@@ -21,7 +21,9 @@ export const EXTRACTION_VERSION = 1;
 // record the version they were read with; the two never mix silently.
 // 3 (2026-12-23): each figure also states its coverage and whether it has
 // already happened.
-export const EXTRACTION_VERSION_ALL = 3;
+// 4 (2026-12-24, lane 10): verified quotes are approved by rule, and for a
+// filer whose whole business is robotaxis only figures and guidance are kept.
+export const EXTRACTION_VERSION_ALL = 4;
 
 export function extractionVersionFor(scope: ExtractionScope): number {
   return scope === "all" ? EXTRACTION_VERSION_ALL : EXTRACTION_VERSION;
