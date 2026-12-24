@@ -38,7 +38,7 @@ async function main() {
       if (!dlErr && blob) {
         const text = passagesFromHtml(await blob.text()).map((p) => p.text).join(" ").replace(/\s+/g, " ");
         // After the exchange's standard disclaimer, where the title is.
-        opening = documentOpening(text, 330);
+        opening = documentOpening(text, 1500);
         verdict = looksLikeResultsRelease(text) ? "results" : "not results";
       }
     }
