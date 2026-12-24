@@ -109,6 +109,8 @@ a press figure as a company disclosure whenever a writer forgot the
 column.
 
 #### earnings_events, waymo_mentions (0012, module 4.1)
+`event_type` (0019) also accepts `6-K` and `20-F`, the forms foreign filers
+(Baidu, Pony.ai, WeRide) use for results and annual reports.
 `earnings_events` is one row per source document: `company_id` is the
 filer (Alphabet), `subject_company_id` the subject (Waymo).
 `accession_number` unique for SEC dedupe; `processing_status` 'pending' |
