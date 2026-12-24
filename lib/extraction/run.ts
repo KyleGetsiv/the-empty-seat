@@ -428,7 +428,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
       if (r.gate) {
         console.log(
           `[gate] ${r.label}: ${r.gate.gated} figure(s) checked by the second model, ${r.gate.published.length} published, ` +
-            `${r.gate.secondFailed} second reading(s) failed, ${r.gate.quotesApproved} quote(s) approved by rule, ${r.gate.held} left for review, ` +
+            `${r.gate.secondFailed} second reading(s) failed, ${r.gate.quotesApproved} quote(s) approved by rule, ${r.gate.duplicates} copy(ies) of approved quotes removed, ${r.gate.held} left for review, ` +
             `${r.gate.usage.input_tokens} in / ${r.gate.usage.output_tokens} out`
         );
         for (const p of r.gate.published) autoPublished.push(`${p.subject} ${p.metric} ${p.value} (${r.label})`);

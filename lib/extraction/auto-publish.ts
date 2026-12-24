@@ -113,6 +113,14 @@ export interface GatedMention {
   extracted_metric: unknown;
 }
 
+// What makes a pending mention a copy of an approved one: the same words,
+// about the same operator, reading the same figure. One sentence can state
+// figures for two operators; those are two mentions, not copies.
+export function copyKey(m: { quote_text: string; subject_company_id: string | null; extracted_metric: unknown }): string {
+  const em = m.extracted_metric as { metric?: unknown; value?: unknown } | null;
+  return [normalizeText(m.quote_text), m.subject_company_id ?? "", typeof em?.metric === "string" ? em.metric : "", typeof em?.value === "number" ? em.value : ""].join("|");
+}
+
 export interface GateRunResult {
   gated: number;
   published: { mentionId: string; subject: string; metric: string; value: number }[];
@@ -121,6 +129,8 @@ export interface GateRunResult {
   // Quotes approved by rule, and mentions left for the owner.
   quotesApproved: number;
   held: number;
+  // Pending copies of quotes already approved in this document, removed.
+  duplicates: number;
   // True when nothing from the document was left for the owner and the
   // event was marked reviewed, so the public page stops saying other
   // mentions are still in the queue.
@@ -153,22 +163,35 @@ export async function gateMentions(input: {
   now?: string;
 }): Promise<GateRunResult> {
   const { client, event } = input;
-  const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 }, quotesApproved: 0, held: 0, settled: false };
+  const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 }, quotesApproved: 0, held: 0, duplicates: 0, settled: false };
   const now = input.now ?? new Date().toISOString();
 
   // Quotes the owner has already rejected in this document. Reading a
   // document again makes fresh pending copies of its mentions; a copy of a
   // quote he turned down must not approve itself. If the list cannot be
   // read, no quote is approved in this run.
+  //
+  // Quotes already approved in this document, for the same reason turned
+  // around: reading it again keeps the approved rows and adds pending
+  // copies. Approving a copy would show the quote twice on the public page,
+  // and undoing the copy would leave the first one up (Codex review, pull
+  // request 55). A pending copy of an approved quote is removed instead.
   let rejectedQuotes: Set<string> | null = null;
+  const approvedQuotes = new Set<string>();
   if (input.approveQuotes) {
-    const { data: rej, error: rejErr } = await client
+    const { data: decidedRows, error: decidedErr } = await client
       .from("waymo_mentions")
-      .select("quote_text")
+      .select("quote_text, review_status, subject_company_id, extracted_metric")
       .eq("earnings_event_id", event.id)
-      .eq("review_status", "rejected");
-    if (rejErr) console.warn(`[gate] could not read rejected quotes for event ${event.id}; no quote is approved in this run: ${rejErr.message}`);
-    else rejectedQuotes = new Set((rej ?? []).map((r) => normalizeText(r.quote_text)));
+      .in("review_status", ["approved", "rejected"]);
+    if (decidedErr) console.warn(`[gate] could not read decided quotes for event ${event.id}; no quote is approved in this run: ${decidedErr.message}`);
+    else {
+      rejectedQuotes = new Set();
+      for (const r of decidedRows ?? []) {
+        if (r.review_status === "approved") approvedQuotes.add(copyKey(r));
+        else rejectedQuotes.add(normalizeText(r.quote_text));
+      }
+    }
   }
 
   for (const m of input.mentions) {
@@ -176,6 +199,16 @@ export async function gateMentions(input: {
     const subjectSlug = m.subject_company_id ? input.slugByCompanyId.get(m.subject_company_id) : undefined;
 
     if (input.approveQuotes) {
+      if (rejectedQuotes !== null && approvedQuotes.has(copyKey(m))) {
+        const { error: dupError } = await client.from("waymo_mentions").delete().eq("id", m.id).eq("review_status", "pending");
+        if (dupError) {
+          console.warn(`[gate] could not remove the pending copy ${m.id} of an approved quote; left pending: ${dupError.message}`);
+          result.held++;
+        } else {
+          result.duplicates++;
+        }
+        continue;
+      }
       const route = mentionRoute(em, input.filerSlug, subjectSlug);
       if (route === "hold") {
         result.held++;
@@ -339,7 +372,7 @@ export async function gateMentions(input: {
   // for the owner. The review page marks an event reviewed when its last
   // pending mention is decided; do the same here, on the database's own
   // count, not this run's arithmetic.
-  if (input.approveQuotes && result.held === 0 && result.quotesApproved + result.published.length > 0) {
+  if (input.approveQuotes && result.held === 0 && result.quotesApproved + result.published.length + result.duplicates > 0) {
     const { count, error: countError } = await client
       .from("waymo_mentions")
       .select("id", { count: "exact", head: true })

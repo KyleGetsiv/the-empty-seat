@@ -38,6 +38,9 @@ interface Db {
   // Lane 10: quotes the owner rejected in this document, and mentions a
   // person decided between the insert and the rule running.
   rejectedQuotes?: string[];
+  approvedQuotes?: { quote_text: string; subject_company_id: string | null; extracted_metric: unknown }[];
+  mentionDeletes: string[];
+  mentionDeleteError?: boolean;
   rejectedQuotesReadError?: boolean;
   noLongerPending?: string[];
   pendingLeft?: number;
@@ -45,7 +48,7 @@ interface Db {
 }
 
 function fakeDb(over: Partial<Db> = {}) {
-  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], rejectedFilters: [], eventUpdates: [], ...over };
+  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], rejectedFilters: [], eventUpdates: [], mentionDeletes: [], ...over };
   const from = (table: string) => {
     let op = "select";
     let cols = "";
@@ -68,9 +71,20 @@ function fakeDb(over: Partial<Db> = {}) {
           db.mentionUpdates.push({ id, patch });
           return { data: [{ id }], error: null };
         }
-        if (cols === "quote_text") {
+        if (op === "delete") {
+          if (db.mentionDeleteError) return { error: { message: "delete refused" } };
+          db.mentionDeletes.push(eqs.map(([c, v]) => `${c}=${v}`).join(","));
+          return { error: null };
+        }
+        if (cols.startsWith("quote_text, review_status")) {
           if (db.rejectedQuotesReadError) return { data: null, error: { message: "boom" } };
-          return { data: (db.rejectedQuotes ?? []).map((q) => ({ quote_text: q })), error: null };
+          return {
+            data: [
+              ...(db.rejectedQuotes ?? []).map((q) => ({ quote_text: q, review_status: "rejected", subject_company_id: null, extracted_metric: null })),
+              ...(db.approvedQuotes ?? []).map((q) => ({ ...q, review_status: "approved" })),
+            ],
+            error: null,
+          };
         }
         if (cols.startsWith("subject_company_id")) {
           db.rejectedFilters.push(eqs.map(([c, v]) => `${c}=${v}`));
@@ -435,10 +449,11 @@ test("with the switch off nothing is approved by rule", async () => {
 
 test("a partner's figure, a one-city figure, a target and a revenue line are approved as quotes and publish no figure", async () => {
   const cases: GatedMention[] = [
-    mention({ id: "a", subject_company_id: "c-waymo" }),
-    mention({ id: "b", extracted_metric: metric({ coverage: "part" }) }),
-    mention({ id: "c", extracted_metric: metric({ achieved: false }) }),
-    mention({ id: "d", extracted_metric: metric({ metric: "revenue_usd", unit: "USD" }) }),
+    // Each its own quote: identical quotes in one document are copies.
+    mention({ id: "a", quote_text: `${QUOTE} (a)`, subject_company_id: "c-waymo" }),
+    mention({ id: "b", quote_text: `${QUOTE} (b)`, extracted_metric: metric({ coverage: "part" }) }),
+    mention({ id: "c", quote_text: `${QUOTE} (c)`, extracted_metric: metric({ achieved: false }) }),
+    mention({ id: "d", quote_text: `${QUOTE} (d)`, extracted_metric: metric({ metric: "revenue_usd", unit: "USD" }) }),
   ];
   const calls: { passage: string; filerName: string }[] = [];
   const { result, db } = await run({ approveQuotes: true, mentions: cases, reader: readerOf([second()], calls) });
@@ -478,6 +493,28 @@ test("a quote the owner rejected in this document is not approved when the docum
   const { result, db } = await run({ approveQuotes: true, mentions: [comment()], db: { rejectedQuotes: [`  ${COMMENT.toUpperCase()} `] } });
   assert.equal(db.mentionUpdates.length, 0);
   assert.deepEqual([result.quotesApproved, result.held], [0, 1]);
+});
+
+test("a pending copy of a mention already approved in the document is removed, never approved a second time", async () => {
+  const was = (m: GatedMention, over: Record<string, unknown> = {}) => ({ quote_text: m.quote_text.toUpperCase(), subject_company_id: m.subject_company_id, extracted_metric: m.extracted_metric, ...over });
+  // A quote, and a figure, both approved before: both copies go.
+  const { result, db } = await run({ approveQuotes: true, mentions: [comment(), mention()], db: { approvedQuotes: [was(comment()), was(mention())] } });
+  assert.deepEqual(db.mentionDeletes, ["id=q1,review_status=pending", "id=m1,review_status=pending"], "only a row that is still pending");
+  assert.equal(db.mentionUpdates.length, 0);
+  assert.equal(db.upserts.length, 0);
+  assert.deepEqual([result.duplicates, result.quotesApproved, result.published.length, result.held], [2, 0, 0, 0]);
+  assert.equal(result.settled, true);
+  // The same sentence about another operator, or reading another figure, is
+  // its own mention and is not removed.
+  const other = await run({ approveQuotes: true, db: { approvedQuotes: [was(mention(), { subject_company_id: "c-waymo" }), was(mention(), { extracted_metric: metric({ value: 5 }) })] } });
+  assert.equal(other.db.mentionDeletes.length, 0);
+  assert.equal(other.result.published.length, 1);
+  // If the copy cannot be removed it waits; it is not approved.
+  const stuck = await run({ approveQuotes: true, mentions: [comment()], db: { approvedQuotes: [was(comment())], mentionDeleteError: true } });
+  assert.deepEqual([stuck.result.duplicates, stuck.result.quotesApproved, stuck.result.held], [0, 0, 1]);
+  // With the switch off nothing is removed.
+  const off = await run({ mentions: [comment()], db: { approvedQuotes: [was(comment())] } });
+  assert.equal(off.db.mentionDeletes.length, 0);
 });
 
 test("if rejected quotes cannot be read, or a person already decided, no quote is approved", async () => {
