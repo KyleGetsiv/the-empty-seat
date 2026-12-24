@@ -7,6 +7,7 @@
 
 import { strict as assert } from "assert";
 import { createHash } from "crypto";
+import { readFileSync } from "fs";
 import { dedupeById, processEvent } from "@/lib/extraction/run";
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_ALL, systemPromptFor } from "@/lib/extraction/extract";
 import {
@@ -54,18 +55,23 @@ const COMPANIES = [
 interface Recorded {
   inserts: Record<string, unknown>[];
   eventUpdates: Record<string, unknown>[];
+  // Each delete on waymo_mentions, as the filters it was given.
+  mentionDeletes: string[][];
 }
 
 function fakeClient(html: string, companies: unknown = { data: COMPANIES, error: null }) {
-  const rec: Recorded = { inserts: [], eventUpdates: [] };
+  const rec: Recorded = { inserts: [], eventUpdates: [], mentionDeletes: [] };
   const from = (table: string) => {
     let answer: unknown = { data: null, error: null };
+    let filters: string[] | null = null;
     const chain: unknown = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === "then") return (resolve: (v: unknown) => void) => resolve(answer);
         if (prop === "select" && table === "companies") return () => { answer = companies; return chain; };
-        if (prop === "insert" && table === "waymo_mentions") return (rows: Record<string, unknown>[]) => { rec.inserts.push(...rows); return chain; };
+        if (prop === "insert" && table === "waymo_mentions") return (rows: Record<string, unknown>[]) => { rec.inserts.push(...rows); answer = { data: rows.map((r, i) => ({ id: `n${i}`, ...r })), error: null }; return chain; };
         if (prop === "update" && table === "earnings_events") return (row: Record<string, unknown>) => { rec.eventUpdates.push(row); return chain; };
+        if (prop === "delete" && table === "waymo_mentions") return () => { filters = []; rec.mentionDeletes.push(filters); return chain; };
+        if (filters && (prop === "eq" || prop === "not" || prop === "is")) return (...args: unknown[]) => { filters!.push(`${String(prop)}(${args.join(",")})`); return chain; };
         return () => chain;
       },
     });
@@ -110,7 +116,7 @@ const rides = (slug: string) =>
     extracted_metric: { metric: "weekly_rides", value: 100000, unit: "rides per week", period: null, scope: "operator" },
   });
 
-async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown; event?: unknown } = {}) {
+async function run(scope: string | undefined, mentions: unknown[], opts: { html?: string; companies?: unknown; event?: unknown; gate?: { approveQuotes?: boolean } } = {}) {
   const old = process.env.EXTRACTION_SCOPE;
   if (scope === undefined) delete process.env.EXTRACTION_SCOPE;
   else process.env.EXTRACTION_SCOPE = scope;
@@ -120,7 +126,7 @@ async function run(scope: string | undefined, mentions: unknown[], opts: { html?
     const result = await processEvent(client, (opts.event ?? EVENT) as never, async (system, user) => {
       calls.push({ system, user });
       return { toolInput: { mentions }, usage: { input_tokens: 1, output_tokens: 1 } };
-    });
+    }, opts.gate ?? {});
     return { result, rec, calls };
   } finally {
     if (old === undefined) delete process.env.EXTRACTION_SCOPE;
@@ -291,6 +297,23 @@ test("the same commentary from any other filer is kept", async () => {
   assert.equal(rec.inserts.length, 3);
   assert.equal(result.commentary_not_kept, 0);
   assert.ok(!calls[0].user.includes("whole business is robotaxis"));
+});
+
+test("a new reading replaces pending mentions and quotes the rule approved, and nothing a person decided or a figure cites", async () => {
+  const pendingOnly = ["eq(earnings_event_id,e1)", "eq(review_status,pending)"];
+  const ruleQuotes = ["eq(earnings_event_id,e1)", "eq(review_status,approved)", "not(auto_approved_at,is,)", "is(disclosed_metric_id,)"];
+  // Rule switched off, or the Waymo-only reading: only pending is replaced, as before.
+  assert.deepEqual((await run("all", [rides("zoox")])).rec.mentionDeletes, [pendingOnly]);
+  assert.deepEqual((await run(undefined, [], { gate: { approveQuotes: true } })).rec.mentionDeletes, [pendingOnly]);
+  // Rule on: also the rule's own quotes, and only those with no published figure.
+  const on = await run("all", [rides("zoox")], { gate: { approveQuotes: true } });
+  assert.deepEqual(on.rec.mentionDeletes.slice(0, 2), [pendingOnly, ruleQuotes]);
+  // Only after the new mentions are stored: the order in the source, and an
+  // empty reading or a failed insert leaves published quotes alone.
+  const src = readFileSync("lib/extraction/run.ts", "utf8");
+  assert.ok(src.indexOf("inserted = (insData ?? []) as GatedMention[];") < src.indexOf("clearing rule-approved quotes"));
+  assert.ok(src.indexOf('if (insErr) throw new Error(`inserting mentions') < src.indexOf("clearing rule-approved quotes"));
+  assert.deepEqual((await run("all", [], { gate: { approveQuotes: true } })).rec.mentionDeletes, [pendingOnly], "an empty reading replaces nothing published");
 });
 
 test("a quote that is not in the document is still dropped under the wide scope", async () => {
