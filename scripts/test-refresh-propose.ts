@@ -340,21 +340,28 @@ test("redirects are resolved to absolute URLs, and a missing or odd destination 
   assert.equal(isRedirect(304), false);
 });
 
-test("the script never lets fetch follow a redirect on its own, and checks robots at every hop", () => {
-  assert.ok(!script.includes('redirect: "follow"'));
-  assert.ok(script.includes('redirect: "manual"'));
-  const loop = script.slice(script.indexOf("async function fetchAllowed"), script.indexOf("async function main"));
+// The fetch code moved from the script to lib/refresh/polite-fetch.ts in
+// lane 12, unchanged, so a second script could share it. These checks moved
+// with it and also hold the scripts to using it.
+const fetcher = readFileSync("lib/refresh/polite-fetch.ts", "utf8");
+
+test("fetch never follows a redirect on its own, and robots is checked at every hop", () => {
+  assert.ok(!fetcher.includes('redirect: "follow"'));
+  assert.ok(fetcher.includes('redirect: "manual"'));
+  const loop = fetcher.slice(fetcher.indexOf("export async function fetchAllowed"));
   // Inside the hop loop the robots check precedes the request.
   assert.ok(loop.indexOf("robotsAllows(") > 0 && loop.indexOf("robotsAllows(") < loop.indexOf("politeFetch(at"));
   assert.ok(loop.includes("MAX_REDIRECTS"));
-  // Every request in the script goes through the throttled fetch.
-  assert.equal((script.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 1, "only politeFetch may call fetch");
+  // Every request goes through the throttled fetch, and no script fetches on its own.
+  assert.equal((fetcher.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 1, "only politeFetch may call fetch");
+  assert.equal((script.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "the script fetches only through fetchAllowed");
+  assert.ok(script.includes("(u) => fetchAllowed(u, userAgent)"));
 });
 
-test("the script checks robots.txt before fetching a page, and waits between requests", () => {
-  assert.ok(script.indexOf("robotsAllows(") < script.indexOf("politeFetch(at, userAgent);\n    if (isRedirect"));
-  assert.ok(/REQUEST_DELAY_MS = 2000/.test(script));
-  assert.ok(script.includes('"User-Agent": userAgent'));
+test("robots.txt is checked before a page is fetched, with a wait between requests", () => {
+  assert.ok(fetcher.indexOf("robotsAllows(") < fetcher.indexOf("politeFetch(at, userAgent);\n    if (isRedirect"));
+  assert.ok(/REQUEST_DELAY_MS = 2000/.test(fetcher));
+  assert.ok(fetcher.includes('"User-Agent": userAgent'));
 });
 
 test("a dry run builds no database client", () => {

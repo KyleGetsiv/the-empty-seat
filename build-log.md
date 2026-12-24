@@ -1457,3 +1457,23 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
   verify a quote the document never contains in one run.
 - The accuracy pass this module: the lane 3 entry on fragment quotes in
   "Known gaps", now resolved.
+
+## Lane 12: evidence for city statuses (2026-12-24, Claude build)
+
+- City pages count nothing until statuses carry a source, a date and a
+  tier. Entering 48 rows by hand in the admin was never going to happen,
+  so the path is a researched file and a script, like the roster updates
+  of August and September, with one difference: the script now confirms
+  the quoted sentence on the live page itself, and stores the page.
+- While researching, the roster turned out to be current through
+  2026-09-30 for Waymo (the August and September update scripts had
+  already moved Dallas and Houston to public). What it lacks is evidence
+  in a form the pages can count, and the changes since: San Antonio, San
+  Diego and Tampa opened to everyone on 2026-10-14.
+- A status change needs an explicit mark in the file. A file that merely
+  disagrees with the database is far more likely to be stale research
+  than news.
+- The fetch code moved out of `scripts/propose-refresh.ts` so there is
+  one copy of the robots and rate-limit logic, not two.
+- The accuracy pass this module: the lane 9 entry in "Known gaps", which
+  said statuses are sourced in the admin; it now points here.
