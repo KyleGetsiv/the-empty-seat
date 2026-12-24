@@ -431,7 +431,12 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
             `${r.gate.secondFailed} second reading(s) failed, ${r.gate.quotesApproved} quote(s) approved by rule, ${r.gate.duplicates} copy(ies) of approved quotes removed, ${r.gate.held} left for review, ` +
             `${r.gate.usage.input_tokens} in / ${r.gate.usage.output_tokens} out`
         );
-        for (const p of r.gate.published) autoPublished.push(`${p.subject} ${p.metric} ${p.value} (${r.label})`);
+        for (const p of r.gate.published) {
+          autoPublished.push(`${p.subject} ${p.metric} ${p.value} (${r.label})`);
+          // Also in the job log: Slack was the only place a figure published
+          // by rule was named, and a session cannot read Slack.
+          console.log(`[gate] PUBLISHED ${p.subject} ${p.metric} ${p.value} (${r.label})`);
+        }
       }
       result.processed.push(r);
       const cost = estimateCostUsd(r.usage);
