@@ -77,6 +77,18 @@ async function main() {
     }
     const delMentions = await client.from("waymo_mentions").delete().eq("earnings_event_id", e.id).eq("review_status", "pending");
     if (delMentions.error) throw new Error(`removing pending mentions of ${e.id} failed: ${delMentions.error.message}`);
+    // Deleting the event cascades to every mention on it, reviewed or not.
+    // So count again after the pending ones are gone: if anything is left,
+    // someone reviewed a mention between the first count and now, and the
+    // event stays. With no mention left there is nothing a reviewer could
+    // approve in the instant before the delete.
+    const { count: left, error: leftErr } = await client.from("waymo_mentions").select("id", { count: "exact", head: true }).eq("earnings_event_id", e.id);
+    if (leftErr || left === null) throw new Error(`could not recount mentions for ${e.id}: ${leftErr?.message ?? "no count"}`);
+    if (left > 0) {
+      console.log(`[audit]   KEEP: ${left} mention(s) were reviewed while this ran`);
+      kept++;
+      continue;
+    }
     const delEvent = await client.from("earnings_events").delete().eq("id", e.id).eq("event_type", "6-K");
     if (delEvent.error) throw new Error(`removing event ${e.id} failed: ${delEvent.error.message}`);
     removed++;

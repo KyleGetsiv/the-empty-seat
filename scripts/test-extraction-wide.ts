@@ -446,6 +446,11 @@ test("the 6-K audit removes only what it read, found not to be results, and nobo
   const del = src.indexOf(".delete()");
   assert.ok(guard > 0 && guard < reviewed && reviewed < dry && dry < del, "every check comes before any delete");
   assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 2);
+  // The event is deleted only after a recount finds no mention left on it,
+  // because that delete cascades to reviewed mentions too.
+  const recount = src.indexOf("could not recount mentions");
+  assert.ok(recount > src.indexOf('.eq("review_status", "pending")') && recount < src.indexOf('.delete().eq("id", e.id)'));
+  assert.ok(src.includes("if (left > 0) {"));
   assert.ok(src.includes('.delete().eq("earnings_event_id", e.id).eq("review_status", "pending")'), "only unreviewed mentions");
   assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'), "only a 6-K event, by id");
   assert.ok(src.includes('process.argv.includes("--remove")'));
