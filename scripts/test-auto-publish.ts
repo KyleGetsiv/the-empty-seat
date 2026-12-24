@@ -193,6 +193,9 @@ test("every scoreboard row may publish without a click, and each stretched count
     "Zoox took delivery of 500 vehicles this quarter.",
     "Zoox plans to operate 500 vehicles.",
     "Zoox will have 500 vehicles on the road.",
+    "Zoox has built 500 robotaxis.",
+    "Zoox has purchased 500 vehicles for its fleet.",
+    "Zoox has 500 vehicles.",
   ]) {
     const r = gateFigure({ ...base, ...fig("fleet_size", 500, "vehicles", quote) });
     assert.equal(r.decision, "inbox", quote);

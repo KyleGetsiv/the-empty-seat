@@ -121,7 +121,11 @@ const SAYS_PAID = /\b(paid|paying|fared?|revenue[- ]generating)\b/i;
 
 // A fleet is vehicles in service. Vehicles built, ordered, deliverable or
 // planned are not, however both models tagged the number.
-const NOT_IN_SERVICE = /\b(capacity|production|produc(?:e|ed|ing)|manufactur\w+|deliver(?:y|ies|ed|ing)|orders?|ordered|backlog|planned|plans? to|will (?:deploy|add|reach|have)|targets?|targeting|expects?|expected)\b/i;
+const NOT_IN_SERVICE = /\b(capacity|production|produc(?:e|ed|ing)|manufactur\w+|buil[dt]|building|assembl\w+|rolled off|deliver(?:y|ies|ed|ing)|orders?|ordered|purchas\w+|acquir\w+|commit\w+|agreement|backlog|planned|plans? to|will (?:deploy|add|reach|have)|targets?|targeting|expects?|expected)\b/i;
+// A list of words that disqualify can never be complete (Codex review, pull
+// request 55: "has built 1,000 robotaxis"). So the quote must also say, in
+// its own words, that the vehicles are a fleet or are in service.
+const IN_SERVICE = /\b(fleet|in service|in operation|in commercial (?:service|operation)|operat(?:es|ed|ing)|deployed|on the road|carrying (?:riders|passengers)|serving (?:riders|passengers|customers))\b/i;
 
 const DRIVERLESS_WORDS = /\b(driverless|unsupervised|rider[- ]only|fully autonomous|autonomous|without (?:a |any )?(?:safety )?(?:driver|operator|monitor)s?)\b/i;
 // \bsupervised does not match inside "unsupervised".
@@ -130,7 +134,7 @@ const ONE_PERIOD = /\b(?:(?:this|last|per|each|every|during the|in the) (?:quart
 
 export function definitionUnclear(metric: string, quote: string): boolean {
   if (metric === "cities_count") return WIDER_THAN_LIVE.test(quote);
-  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote);
+  if (metric === "fleet_size") return NOT_IN_SERVICE.test(quote) || !IN_SERVICE.test(quote);
   // The scoreboard row is driverless miles, a running total. The quote must
   // say the miles were driverless (or autonomous), must not say they were
   // supervised, and must not be one period's distance.

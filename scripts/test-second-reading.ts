@@ -180,7 +180,10 @@ test("two models agreeing on a footprint does not publish it as a cities count",
   assert.ok(definitionUnclear("cities_count", "Zoox is now operating in 12 U.S. cities."));
   assert.ok(definitionUnclear("cities_count", "a presence in 20 cities, including testing"));
   assert.ok(!definitionUnclear("cities_count", "Waymo now serves public riders in 15 cities."));
-  assert.ok(!definitionUnclear("fleet_size", "our footprint includes 2,000 vehicles"), "the rule is about the cities row");
+  // The footprint wording is the cities row's rule. Fleet has its own
+  // (lane 10): the quote must say the vehicles are a fleet or in service.
+  assert.ok(!definitionUnclear("fleet_size", "our footprint includes a fleet of 2,000 vehicles"), "the footprint rule is about the cities row");
+  assert.ok(definitionUnclear("fleet_size", "our footprint includes 2,000 vehicles"), "nothing says these vehicles are in service");
 });
 
 test("a figure stated in kilometers never publishes without a checked conversion", () => {
