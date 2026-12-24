@@ -1414,3 +1414,17 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
   all four measures, so a figure published here reaches the homepage.
 - The accuracy pass this module: the "Known gaps" entry on period
   comparison, now resolved and rewritten.
+
+## Lane 10 part 4: the weekly page and undo (2026-12-24, Claude build)
+
+- The page lists by the mark, not by guessing: only the rule writes
+  `auto_approved_at`.
+- Undo had one trap. `withdrawPromotion` deletes a figure once no approved
+  mention cites it, which is right for a figure the rule created and wrong
+  for one that was already on file (entered by hand, cited by nothing)
+  when the rule linked a quote to it. The gate now records which case it
+  was, and undo deletes only in the first.
+- Undo rejects rather than returning the mention to pending, so a later
+  re-read cannot approve the same quote or figure again.
+- An event whose mentions were all handled by rule is marked reviewed, or
+  its public page would keep saying others are in the queue.

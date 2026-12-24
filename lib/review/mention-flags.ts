@@ -19,6 +19,7 @@ export interface StoredGate {
   second?: { value?: number; unit?: string | null; period?: string | null } | null;
   checked_at?: string;
   applied?: boolean;
+  created_figure?: boolean;
 }
 
 export interface StoredReading {

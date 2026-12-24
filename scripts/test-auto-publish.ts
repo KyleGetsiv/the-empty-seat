@@ -40,10 +40,12 @@ interface Db {
   rejectedQuotes?: string[];
   rejectedQuotesReadError?: boolean;
   noLongerPending?: string[];
+  pendingLeft?: number;
+  eventUpdates: Record<string, unknown>[];
 }
 
 function fakeDb(over: Partial<Db> = {}) {
-  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], rejectedFilters: [], ...over };
+  const db: Db = { published: [], upserts: [], mentionUpdates: [], metricDeletes: [], rejectedFilters: [], eventUpdates: [], ...over };
   const from = (table: string) => {
     let op = "select";
     let cols = "";
@@ -77,7 +79,11 @@ function fakeDb(over: Partial<Db> = {}) {
           const want = Object.fromEntries(eqs);
           return { data: (db.rejected ?? []).filter((r) => { const em = r.extracted_metric as Record<string, unknown> | null; return em && String(em.metric) === want["extracted_metric->>metric"] && String(em.value) === want["extracted_metric->>value"]; }), error: null };
         }
-        return { count: 0, data: [], error: null };
+        return { count: db.pendingLeft ?? 0, data: [], error: null };
+      }
+      if (table === "earnings_events" && op === "update") {
+        db.eventUpdates.push(patch);
+        return { error: null };
       }
       return { data: null, error: null };
     };
@@ -483,6 +489,22 @@ test("if rejected quotes cannot be read, or a person already decided, no quote i
   assert.equal(b.result.held, 1);
   const c = await run({ approveQuotes: true, mentions: [comment()], db: { mentionUpdateError: () => true } });
   assert.equal(c.result.quotesApproved, 0);
+});
+
+test("a document with nothing left for the owner is marked reviewed; one with anything left is not", async () => {
+  const done = await run({ approveQuotes: true, mentions: [comment(), mention()] });
+  assert.equal(done.result.settled, true);
+  assert.deepEqual(done.db.eventUpdates, [{ processing_status: "reviewed" }]);
+  // A figure the models disagree on is still waiting.
+  const waiting = await run({ approveQuotes: true, mentions: [comment(), mention()], reader: readerOf([second({ value: 1 })]) });
+  assert.equal(waiting.result.settled, false);
+  assert.equal(waiting.db.eventUpdates.length, 0);
+  // The database's own count decides: an older pending mention keeps it open.
+  const older = await run({ approveQuotes: true, mentions: [comment()], db: { pendingLeft: 2 } });
+  assert.equal(older.result.settled, false);
+  // With the switch off the event is never touched.
+  const off = await run({ mentions: [mention()] });
+  assert.equal(off.db.eventUpdates.length, 0);
 });
 
 test("a figure with no operator attached waits for a person", async () => {

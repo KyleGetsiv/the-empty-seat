@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 10 part 2, quotes approved by rule
+Module: lane 10 parts 2 and 4, quotes approved by rule and the weekly page
 Date: 2026-12-24
-Commit: lane 10 part 2 work
+Commit: lane 10 parts 2 and 4 work
 
 ---
 
@@ -830,8 +830,17 @@ cascade to a child dynamic route (4.6a).
   `AUTO_APPROVE_QUOTES: on` from `extract-earnings.yml`.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
-  quote was approved by rule. The quote itself is verbatim. Parts 3 and 4
-  (proposer auto-apply, `/admin/auto-published` with undo) are not built.
+  quote was approved by rule. The quote itself is verbatim. Part 3
+  (proposer auto-apply) is not built.
+- ON (lane 10 part 4, 2026-12-24): `/admin/auto-published`
+  (`lib/auto-published.ts`) lists every mention with `auto_approved_at`
+  set and still approved, for 7, 30 or 90 days: figures first, then quotes
+  grouped by document. Undo (`undoAutoApproval`) rejects the mention and
+  clears the mark; it deletes a figure only when the rule created it
+  (`gate.created_figure`) and no other approved mention cites it. When a
+  document ends with nothing pending, `gateMentions` marks the event
+  reviewed, as the review page does. Not yet seen rendered against real
+  data.
 - ON (lane 3 part C step 2, 2026-12-23, owner's "build and turn on"):
   after an event is read under the wide scope, `gateMentions`
   (`lib/extraction/auto-publish.ts`) has the second model read each

@@ -97,6 +97,10 @@ export interface GateRecord {
   checked_at: string;
   // True only when this decision published the figure.
   applied: boolean;
+  // True when publishing created the figure's row; false when the figure
+  // was already on file and the mention was linked to it. Undo deletes a
+  // figure only in the first case.
+  created_figure?: boolean;
 }
 
 export interface GatedMention {
@@ -117,6 +121,10 @@ export interface GateRunResult {
   // Quotes approved by rule, and mentions left for the owner.
   quotesApproved: number;
   held: number;
+  // True when nothing from the document was left for the owner and the
+  // event was marked reviewed, so the public page stops saying other
+  // mentions are still in the queue.
+  settled: boolean;
 }
 
 interface EventForGate {
@@ -145,7 +153,7 @@ export async function gateMentions(input: {
   now?: string;
 }): Promise<GateRunResult> {
   const { client, event } = input;
-  const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 }, quotesApproved: 0, held: 0 };
+  const result: GateRunResult = { gated: 0, published: [], secondFailed: 0, usage: { input_tokens: 0, output_tokens: 0 }, quotesApproved: 0, held: 0, settled: false };
   const now = input.now ?? new Date().toISOString();
 
   // Quotes the owner has already rejected in this document. Reading a
@@ -290,7 +298,7 @@ export async function gateMentions(input: {
             .update({
               review_status: "approved",
               disclosed_metric_id: promoted.id,
-              extracted_metric: { ...em, gate: { ...record, applied: true } } as never,
+              extracted_metric: { ...em, gate: { ...record, applied: true, created_figure: !promoted.linked } } as never,
               // Marked only when quotes are approved by rule, so this code
               // does not depend on the column where that is switched off.
               ...(input.approveQuotes ? { auto_approved_at: now } : {}),
@@ -325,6 +333,23 @@ export async function gateMentions(input: {
       .eq("id", m.id);
     result.held++;
     if (recError) console.warn(`[gate] could not store the gate decision for mention ${m.id}: ${recError.message}`);
+  }
+
+  // With quotes approved by rule a document can finish with nothing left
+  // for the owner. The review page marks an event reviewed when its last
+  // pending mention is decided; do the same here, on the database's own
+  // count, not this run's arithmetic.
+  if (input.approveQuotes && result.held === 0 && result.quotesApproved + result.published.length > 0) {
+    const { count, error: countError } = await client
+      .from("waymo_mentions")
+      .select("id", { count: "exact", head: true })
+      .eq("earnings_event_id", event.id)
+      .eq("review_status", "pending");
+    if (!countError && count === 0) {
+      const { error: settleError } = await client.from("earnings_events").update({ processing_status: "reviewed" }).eq("id", event.id);
+      if (settleError) console.warn(`[gate] could not mark event ${event.id} reviewed: ${settleError.message}`);
+      else result.settled = true;
+    }
   }
   return result;
 }

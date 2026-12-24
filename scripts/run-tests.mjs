@@ -11,7 +11,7 @@ import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const NEEDS_DATABASE = new Set(["test-rls.ts"]);
-const MIN_TEST_FILES = 28;
+const MIN_TEST_FILES = 29;
 
 const files = readdirSync("scripts")
   .filter((f) => /^test-.*\.ts$/.test(f) && !NEEDS_DATABASE.has(f))
