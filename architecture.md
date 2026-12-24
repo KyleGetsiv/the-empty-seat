@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 9, city pages
+Module: lane 11, quotes across line-broken paragraphs
 Date: 2026-12-24
-Commit: lane 9 work
+Commit: lane 11 work
 
 ---
 
@@ -837,6 +837,12 @@ cascade to a child dynamic route (4.6a).
   community statuses are labeled and said separately. Existing city rows
   have none of the three, so every page says "no count is given" until
   statuses are sourced in the admin.
+- RESOLVED 2026-12-24 (lane 11): quotes from line-broken filings (Baidu,
+  Pony AI, WeRide) failed verification because a sentence spanned several
+  one-line "paragraphs". `findQuote` (`lib/extraction/text.ts`) also
+  accepts a quote that runs word for word across up to six consecutive
+  filing paragraphs. Consecutive ids only, never transcript turns. The
+  second model is given the joined text.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3

@@ -209,12 +209,62 @@ export function normalizeForMatch(s: string): string {
 // occasionally cite the neighbouring locator). Returns the passage id the
 // quote was actually found in, or null.
 export function verifyQuote(quote: string, locator: string, chunk: Chunk): string | null {
+  return findQuote(quote, locator, chunk.passages)?.id ?? null;
+}
+
+// The most filing paragraphs one quote may run across.
+export const MAX_QUOTE_SPAN = 6;
+
+// The number in a filing paragraph's id ('p118' -> 118), or null for a
+// transcript turn or anything else.
+function paragraphNumber(p: Passage): number | null {
+  if (p.speaker !== null) return null;
+  const m = /^p(\d+)$/.exec(p.id);
+  return m ? Number(m[1]) : null;
+}
+
+// Where a quote is, word for word: in one passage, or running across
+// neighbouring paragraphs of a filing.
+//
+// Some filings (the Hong Kong format Baidu, Pony AI and WeRide use) put a
+// line of a sentence in each block, so a sentence is three or four
+// "paragraphs" and a quote of the whole sentence was in none of them. On
+// 2026-12-24 that lost 34 quotes across 13 releases, WeRide's fleet figure
+// among them. The quote is still required to be the document's own words in
+// the document's own order: the paragraphs must be next to each other in
+// the source (consecutive numbers, so nothing between them was skipped),
+// are joined by a single space, and the quote must start in the first and
+// end in the last. Transcript turns are never joined: a quote cannot run
+// from one speaker into the next.
+//
+// Returns the id of the passage the quote starts in and the text it was
+// found in, or null.
+export function findQuote(quote: string, locator: string, passages: readonly Passage[]): { id: string; text: string } | null {
   const q = normalizeForMatch(quote);
   if (q.length < 10) return null;
-  const cited = chunk.passages.find((p) => p.id === locator);
-  if (cited && normalizeForMatch(cited.text).includes(q)) return cited.id;
-  for (const p of chunk.passages) {
-    if (p.id !== locator && normalizeForMatch(p.text).includes(q)) return p.id;
+  const cited = passages.find((p) => p.id === locator);
+  if (cited && normalizeForMatch(cited.text).includes(q)) return { id: cited.id, text: cited.text };
+  for (const p of passages) {
+    if (p.id !== locator && normalizeForMatch(p.text).includes(q)) return { id: p.id, text: p.text };
+  }
+  for (let i = 0; i < passages.length; i++) {
+    const first = paragraphNumber(passages[i]);
+    if (first === null) continue;
+    let joined = normalizeForMatch(passages[i].text);
+    const firstLength = joined.length;
+    const texts = [passages[i].text];
+    for (let j = i + 1; j < passages.length && j - i < MAX_QUOTE_SPAN; j++) {
+      if (paragraphNumber(passages[j]) !== first + (j - i)) break;
+      const before = joined.length;
+      joined = `${joined} ${normalizeForMatch(passages[j].text)}`;
+      texts.push(passages[j].text);
+      const at = joined.indexOf(q);
+      if (at === -1) continue;
+      // Starts in the first paragraph and reaches into the last one added;
+      // otherwise a shorter run starting later is the real location.
+      if (at < firstLength && at + q.length > before) return { id: passages[i].id, text: texts.join(" ") };
+      break;
+    }
   }
   return null;
 }

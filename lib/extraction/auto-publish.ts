@@ -153,7 +153,7 @@ export async function gateMentions(input: {
   slugByCompanyId: Map<string, string>;
   mentions: readonly GatedMention[];
   // The text of the passage a mention's quote came from.
-  passageText: (locator: string | null) => string | null;
+  passageText: (locator: string | null, quote: string) => string | null;
   // Null when no second model is configured: figures then wait, quotes can
   // still be approved.
   reader: SecondReader | null;
@@ -257,7 +257,7 @@ export async function gateMentions(input: {
     // The second reading. An error is recorded, never swallowed.
     let second: SecondFigure[] | null = null;
     let secondFailed = false;
-    const passage = input.passageText(m.page_or_timestamp);
+    const passage = input.passageText(m.page_or_timestamp, m.quote_text);
     if (passage === null || input.reader === null) {
       secondFailed = true;
     } else {

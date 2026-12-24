@@ -13,6 +13,8 @@ import {
   chunkPassages,
   renderChunk,
   verifyQuote,
+  findQuote,
+  MAX_QUOTE_SPAN,
   normalizeForMatch,
 } from "@/lib/extraction/text";
 import { extractChunk, userPrompt, type ModelCaller } from "@/lib/extraction/extract";
@@ -124,6 +126,49 @@ await test("verifyQuote: verbatim passes, curly quotes tolerated, paraphrase fai
   const html = chunkPassages(selectRelevantPassages(passagesFromHtml(EXHIBIT_HTML)))[0];
   const cited = html.passages.find((p) => p.text.includes("Waymo is now serving"))!.id;
   assert.equal(verifyQuote('"Waymo is now serving more than 250,000 paid rides per week," said Sundar Pichai', cited, html), cited);
+});
+
+// The Hong Kong filing format puts each line of a sentence in its own block.
+const P = (n: number, text: string, speaker: string | null = null) => ({ id: `p${n}`, speaker, text });
+const BROKEN = [
+  P(86, "Global L4 fleet of approximately 4,100 vehicles; Robotaxi fleet up 26% quarter over quarter."),
+  P(87, "As of October 31, 2026, the Company’s global L4 fleet comprised"),
+  P(88, "approximately 4,100 vehicles, including more than"),
+  P(89, "1,500 Robotaxis in service."),
+  P(91, "Middle East fleet reached approximately 600 vehicles."),
+];
+const SENTENCE = "As of October 31, 2026, the Company's global L4 fleet comprised approximately 4,100 vehicles, including more than 1,500 Robotaxis in service.";
+
+await test("a quote running across neighbouring filing paragraphs verifies, at the paragraph it starts in", () => {
+  const chunk = { index: 0, passages: BROKEN };
+  assert.equal(verifyQuote(SENTENCE, "p88", chunk), "p87", "found from its first line, whichever line the model cited");
+  assert.equal(verifyQuote("approximately 4,100 vehicles, including more than 1,500 Robotaxis in service.", "p88", chunk), "p88");
+  const found = findQuote(SENTENCE, "p87", BROKEN)!;
+  assert.equal(found.text, "As of October 31, 2026, the Company’s global L4 fleet comprised approximately 4,100 vehicles, including more than 1,500 Robotaxis in service.", "the text a second reader is given is the whole sentence");
+  // A quote inside one paragraph is found there, as before.
+  assert.deepEqual(findQuote("Middle East fleet reached approximately 600 vehicles.", "p91", BROKEN), { id: "p91", text: BROKEN[4].text });
+});
+
+await test("joining never forgives a paraphrase, a skipped paragraph, reordering, or a change of speaker", () => {
+  const chunk = { index: 0, passages: BROKEN };
+  // Words changed.
+  assert.equal(verifyQuote("As of October 31, 2026, the Company's global L4 fleet comprised about 4,100 vehicles, including more than 1,500 Robotaxis in service.", "p87", chunk), null);
+  // A line left out of the middle.
+  assert.equal(verifyQuote("As of October 31, 2026, the Company's global L4 fleet comprised 1,500 Robotaxis in service.", "p87", chunk), null);
+  // p89 and p91 are not neighbours in the document: p90 was not kept.
+  assert.equal(verifyQuote("1,500 Robotaxis in service. Middle East fleet reached approximately 600 vehicles.", "p89", chunk), null);
+  // Lines in the wrong order.
+  assert.equal(verifyQuote("approximately 4,100 vehicles, including more than As of October 31, 2026, the Company's global L4 fleet comprised", "p87", chunk), null);
+  // Transcript turns are never joined, and neither is a filing paragraph that carries a speaker.
+  const turns = [{ id: "t1", speaker: "A", text: "We now operate 1,500 Robotaxis" }, { id: "t2", speaker: "B", text: "in service across ten cities." }];
+  assert.equal(verifyQuote("We now operate 1,500 Robotaxis in service across ten cities.", "t1", { index: 0, passages: turns }), null);
+  assert.equal(verifyQuote("We now operate 1,500 Robotaxis in service across ten cities.", "p1", { index: 0, passages: [P(1, turns[0].text, "A"), P(2, turns[1].text, "A")] }), null);
+  // No more than MAX_QUOTE_SPAN paragraphs.
+  const words = ["alpha one", "bravo two", "charlie three", "delta four", "echo five", "foxtrot six", "golf seven"];
+  const many = words.map((w, i) => P(i + 1, w));
+  assert.equal(MAX_QUOTE_SPAN, 6);
+  assert.equal(verifyQuote(words.slice(0, 6).join(" "), "p1", { index: 0, passages: many }), "p1");
+  assert.equal(verifyQuote(words.join(" "), "p1", { index: 0, passages: many }), null);
 });
 
 await test("schema: valid output parses, bad enum and short quote rejected, tool schema is an object schema", () => {

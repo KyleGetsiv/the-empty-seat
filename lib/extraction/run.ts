@@ -27,6 +27,7 @@ import {
   passagesFromTurns,
   selectRelevantPassages,
   type Passage,
+  findQuote,
 } from "./text";
 import { extractionScope, keptForPurePlay, PURE_PLAY_FILERS, relevancePatternFor } from "./subjects";
 import { extractionVersionFor } from "./schema";
@@ -294,7 +295,6 @@ export async function processEvent(
     // breaks leaves every mention pending, which is the state before it ran.
     if (scope === "all" && (gateOptions.secondReader || gateOptions.approveQuotes) && inserted.length > 0 && filerName) {
       try {
-        const textById = new Map(relevant.map((p) => [p.id, p.text]));
         const g = await gateMentions({
           client,
           event,
@@ -302,7 +302,9 @@ export async function processEvent(
           filerName,
           slugByCompanyId: new Map([...companyIdBySlug.entries()].map(([slug, id]) => [id, slug])),
           mentions: inserted,
-          passageText: (locator) => (locator ? textById.get(locator) ?? null : null),
+          // The text the quote was verified in: one passage, or the run of
+          // neighbouring paragraphs a line-broken sentence spans.
+          passageText: (locator, quote) => (locator ? findQuote(quote, locator, relevant)?.text ?? null : null),
           reader: gateOptions.secondReader ?? null,
           publish: gateOptions.autoPublish === true,
           approveQuotes: gateOptions.approveQuotes === true,
