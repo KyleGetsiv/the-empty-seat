@@ -211,6 +211,32 @@ export function periodsConflict(a: string | null, b: string | null): boolean {
   return !pa.spans.some(([s1, e1]) => pb.spans.some(([s2, e2]) => s1 <= e2 && s2 <= e1));
 }
 
+// The date a figure is true as of, when the quote itself states one.
+// A release dated May 13 that says "As of April 30, 2026, our fleet had
+// reached 1,300" was published as of May 13, the filing day (found
+// 2026-12-24 on the first fleet figure published by rule). The date is taken
+// only from the verified quote, never from a model's reading of it, and
+// only when the quote states exactly one full date, on or before the
+// document's date and within 120 days of it. Anything else: null, and the
+// document's date is used as before.
+export function statedAsOf(quote: string, documentDate: string): string | null {
+  const found = new Set<string>();
+  const re = new RegExp(`\\b(${MONTHS.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d{2})\\b`, "gi");
+  for (const m of quote.matchAll(re)) {
+    const month = MONTHS.indexOf(m[1].toLowerCase()) + 1;
+    const day = Number(m[2]);
+    const iso = `${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(d.getTime()) || d.getUTCDate() !== day) continue;
+    found.add(iso);
+  }
+  if (found.size !== 1) return null;
+  const iso = [...found][0];
+  const doc = new Date(`${documentDate.slice(0, 10)}T00:00:00Z`).getTime();
+  const days = (doc - new Date(`${iso}T00:00:00Z`).getTime()) / 86_400_000;
+  return days >= 0 && days <= 120 ? iso : null;
+}
+
 // Which of the second model's figures answers the first model's figure.
 // Same operator and same quantity; if it gave several, the one with the same
 // value, so two figures in one passage are not compared crosswise.

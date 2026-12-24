@@ -6,7 +6,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { AUTO_PUBLISH_METRICS, definitionUnclear, gateFigure } from "@/lib/extraction/agree";
+import { AUTO_PUBLISH_METRICS, definitionUnclear, gateFigure, statedAsOf } from "@/lib/extraction/agree";
 import { autoApproveQuotesOn, autoPublishOn, gateMentions, mentionRoute, statementTier, wasRejected, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
 import type { SecondFigure, SecondReader } from "@/lib/extraction/second-reader";
 
@@ -561,6 +561,27 @@ test("a document with nothing left for the owner is marked reviewed; one with an
   // With the switch off the event is never touched.
   const off = await run({ mentions: [mention()] });
   assert.equal(off.db.eventUpdates.length, 0);
+});
+
+test("a figure is dated by the date its own quote states, when it states exactly one sensible date", async () => {
+  const doc = "2026-05-13";
+  assert.equal(statedAsOf("As of April 30, 2026, our global robotaxi fleet had reached a new milestone of approximately 1,300 vehicles.", doc), "2026-04-30");
+  assert.equal(statedAsOf("as of March 31st 2026 the fleet stood at 900", doc), "2026-03-31");
+  // No date, two dates, a date after the document, a stale date, an impossible date: the document's date is used.
+  assert.equal(statedAsOf("Our global robotaxi fleet has reached 1,300 vehicles.", doc), null);
+  assert.equal(statedAsOf("up from 400 as of July 31, 2025 to 1,300 as of April 30, 2026", doc), null);
+  assert.equal(statedAsOf("By June 30, 2026 the fleet will be 2,000", doc), null);
+  assert.equal(statedAsOf("As of April 30, 2025, the fleet was 500", doc), null);
+  assert.equal(statedAsOf("As of February 30, 2026, the fleet was 500", doc), null);
+  assert.equal(statedAsOf("In April 2026 the fleet reached 1,300", doc), null, "a month is not a date");
+  // End to end: the published row carries the quote's date.
+  const quote = "As of October 20, 2026, Zoox is completing 100,000 paid rides per week across its service.";
+  const { db, result } = await run({ mentions: [mention({ quote_text: quote })], passage: quote });
+  assert.equal(result.published.length, 1);
+  assert.equal(db.upserts[0].as_of, "2026-10-20");
+  // And without a stated date, the document's, as before.
+  const plain = await run();
+  assert.equal(plain.db.upserts[0].as_of, "2026-10-29");
 });
 
 test("a figure with no operator attached waits for a person", async () => {

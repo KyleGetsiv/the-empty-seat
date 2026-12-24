@@ -30,7 +30,7 @@ import { promoteMetric, withdrawPromotion } from "@/lib/earnings-promote";
 import { statementTier } from "@/lib/statement-tier";
 import { isPromotableMetric } from "@/lib/earnings-mentions";
 import { promotionBlock } from "@/lib/review/mention-flags";
-import { gateFigure, normalizeText, type GateReason, type GateResult, type PrimaryFigure } from "./agree";
+import { gateFigure, normalizeText, statedAsOf, type GateReason, type GateResult, type PrimaryFigure } from "./agree";
 import { SECOND_READER_MODEL, type SecondFigure, type SecondReader } from "./second-reader";
 
 type Client = SupabaseClient<Database>;
@@ -273,6 +273,9 @@ export async function gateMentions(input: {
     }
     if (secondFailed) result.secondFailed++;
 
+    // The date the quote itself gives for the figure, else the document's.
+    const asOf = statedAsOf(m.quote_text, event.event_date) ?? event.event_date;
+
     // What is already published for this operator and quantity. If that
     // cannot be read, the figure cannot be checked against it: inbox.
     const { data: rows, error: readError } = await client
@@ -286,7 +289,7 @@ export async function gateMentions(input: {
       secondFailed,
       quoteVerified: true, // extraction stores only quotes that verified
       tier: statementTier(input.filerSlug, subjectSlug),
-      asOf: event.event_date,
+      asOf,
       // disclosed_metrics has no unit column; the unit is taken as the
       // figure's own, so the comparison is on value and date.
       published: (rows ?? []).map((r) => ({ value: Number(r.value), unit: primary.unit ?? "", asOf: String(r.as_of).slice(0, 10) })),
@@ -321,7 +324,7 @@ export async function gateMentions(input: {
       try {
         const promoted = await promoteMetric(
           client,
-          { subjectId: m.subject_company_id, eventDate: event.event_date, eventType: event.event_type, fiscalPeriod: event.fiscal_period, sourceId: event.source_id },
+          { subjectId: m.subject_company_id, eventDate: asOf, eventType: event.event_type, fiscalPeriod: event.fiscal_period, sourceId: event.source_id },
           em.metric,
           em.value,
         );
