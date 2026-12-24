@@ -23,7 +23,7 @@ import {
 } from "@/lib/extraction/schema";
 import { SUBJECTS } from "@/lib/extraction/subjects";
 import { isPromotableMetric } from "@/lib/earnings-mentions";
-import { filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
+import { documentOpening, filerMatches, looksLikeResultsRelease, padCik, resultsFilings } from "@/lib/extraction/eval";
 import { SEEDABLE, SPEAKER_SLUGS, planCompanySeed, requiredSlugs } from "@/lib/earnings-companies";
 
 let failures = 0;
@@ -410,6 +410,48 @@ test("a CIK whose EDGAR name is another company is refused", () => {
   assert.equal(padCik("1318605"), "0001318605");
   assert.equal(padCik("13186x5"), null);
   assert.equal(padCik(""), null);
+});
+
+test("a notice that results are coming is not the results (from the first 6-K backfill)", () => {
+  const HK = "EX-99.1 2 x.htm EXHIBIT 99.1 Exhibit 99.1 Hong Kong Exchanges and Clearing Limited and The Stock Exchange of Hong Kong Limited take no responsibility for the contents of this announcement, make no representation as to its accuracy or completeness and expressly disclaim any liability whatsoever for any loss howsoever arising from or in reliance upon the whole or any part of the contents of this announcement. ";
+  // Real openings seen in the audit.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu to Report Second Quarter 2026 Financial Results on August 18, 2026 BEIJING, July 31, 2026"), false);
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. DATE OF BOARD MEETING The board of directors will hold a meeting on November 18, 2026 for the purpose of, among other things, considering and approving the unaudited third quarter 2026 financial results."), false);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. NOTICE OF BOARD MEETING The Board will consider and approve the unaudited financial results for the three months ended June 30, 2026."), false);
+  // Baidu's notice: the title comes after a long share-structure preamble.
+  const preamble = "Under our weighted voting rights structure, our share capital comprises Class A ordinary shares and Class B ordinary shares. " + "Shareholders should be aware of the potential risks. ".repeat(14);
+  assert.ok(preamble.length > 700);
+  assert.equal(looksLikeResultsRelease(HK + preamble + "Baidu, Inc. DATE OF BOARD MEETING Our board of directors will hold a board meeting on Monday, November 16, 2026 for the purposes of, among other matters, approving our unaudited results and announcement for the three months ended September 30, 2026."), false);
+  // Pony AI's profit alert: a preliminary range, not the results.
+  assert.equal(looksLikeResultsRelease(HK + "Pony AI Inc. (Stock code: 2026) POSITIVE PROFIT ALERT REDUCTION IN LOSS based on a preliminary assessment of the unaudited consolidated management accounts of the Group for the year ended December 31, 2025, the annual results are expected to record a net loss"), false);
+  // WeRide's Hong Kong forms of the real thing, as filed.
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INSIDE INFORMATION UNAUDITED FINANCIAL RESULTS FOR THE THIRD QUARTER ENDED SEPTEMBER 30, 2026 This announcement is issued by WeRide Inc."), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. (Stock Code: 0800) INTERIM RESULTS ANNOUNCEMENT FOR THE SIX MONTHS ENDED JUNE 30, 2026 The board is pleased to announce the unaudited consolidated financial results"), true);
+  // And the real things, in both the US and the Hong Kong form.
+  assert.equal(looksLikeResultsRelease("EX-99.1 Exhibit 99.1 Baidu Announces Third Quarter 2026 Results BEIJING, China, November 16, 2026"), true);
+  assert.equal(looksLikeResultsRelease("Exhibit 99.1 PONY AI Inc. Reports Second Quarter 2026 Financial Results: Total Revenues Up 68.8% YoY"), true);
+  assert.equal(looksLikeResultsRelease(HK + "WeRide Inc. ANNOUNCEMENT OF THE UNAUDITED FINANCIAL RESULTS FOR THE THREE MONTHS ENDED JUNE 30, 2026"), true);
+  // A real release that says, far down, when the next results are due.
+  assert.equal(looksLikeResultsRelease("Baidu Announces Third Quarter 2026 Results. " + "Revenue grew. ".repeat(80) + "Baidu will report fourth quarter results on February 20."), true);
+  assert.equal(documentOpening(HK + "WeRide Inc. DATE OF BOARD MEETING").startsWith("WeRide Inc. DATE OF BOARD MEETING"), true);
+  assert.equal(documentOpening("  Plain   release  ", 5), "Plain");
+});
+
+test("the 6-K audit removes only an event it read, found not to be results, and that has no mention at all", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src = (require("fs") as typeof import("fs")).readFileSync("scripts/audit-6k-events.ts", "utf8");
+  const guard = src.indexOf('if (verdict !== "not results") { kept++; continue; }');
+  const hasMentions = src.indexOf("if (count > 0) {");
+  const dry = src.indexOf("if (!remove) {");
+  const recount = src.indexOf("if (now > 0) {");
+  const del = src.indexOf(".delete()");
+  assert.ok(guard > 0 && guard < hasMentions && hasMentions < dry && dry < recount && recount < del, "every check comes before the delete");
+  // One delete, of one 6-K event by id. Mentions are never deleted, so no
+  // approval in progress can lose the mention it is approving.
+  assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 1);
+  assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'));
+  assert.ok(!/from\("waymo_mentions"\)\s*\.delete/.test(src));
+  assert.ok(src.includes('process.argv.includes("--remove")'));
 });
 
 test("a 6-K exhibit is read only if it says it is a results release", () => {

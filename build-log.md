@@ -1351,3 +1351,25 @@ database check until it merges, and only the owner can merge a migration.
   from a call, but the slug name is wrong for it); and because "Pony.ai"
   is a filter term, most of Pony AI's release passes the filter.
 - Held unmerged: it needs migration 0019, which only the owner can merge.
+
+## The 6-K backfill made twice the events it should have (2026-12-24)
+
+Run 51548697530 created 26 events for Baidu, Pony AI and WeRide. A
+read-only audit of their documents (runs 51551373425, 51552163114) showed
+13 were not results releases: twelve notices that results were coming (the
+Hong Kong "date of board meeting" notice, one US "to report on" notice)
+and one Hong Kong profit alert giving a preliminary range.
+
+- The rule had only been tried on the three most recent releases, which
+  were all real ones. It matched "unaudited ... results" anywhere in the
+  opening, and a notice that the board will meet to approve the unaudited
+  results says exactly that.
+- Dual-listed filers open every exhibit with the Hong Kong exchange's
+  disclaimer, and Baidu follows it with several hundred words on its share
+  structure, so the title was past where a headline test would look. The
+  rule now strips the disclaimer and looks for a disqualifying title
+  through the whole opening.
+- WeRide's results sometimes exist only in Hong Kong form ("Inside
+  information: unaudited financial results"). Those are kept.
+- The wrong events are removed by a script that checks, per event, that
+  the document was read, fails the rule, and has no reviewed mention.
