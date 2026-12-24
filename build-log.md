@@ -1429,6 +1429,20 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
 - An event whose mentions were all handled by rule is marked reviewed, or
   its public page would keep saying others are in the queue.
 
+## Lane 9: city pages (2026-12-23 and 24, Claude build)
+
+- Three rounds of review, each on provenance. First: counts included
+  statuses with no source. Second: a count needs a tier, which `cities`
+  did not have (migration 0020). Third, fixed here: carry the tier, count
+  only company and regulator evidence, and choose the row that speaks for
+  an operator in a metro by evidence before status.
+- Counting only confirmed tiers, instead of counting all and labeling, is
+  what keeps the ranking from mixing kinds of evidence. Press and
+  community statuses still appear, named as such.
+- Service area was removed: the column has figures and no source.
+- The pages are honest and nearly empty today. No existing city row has a
+  source, date and tier, so each city says no count is given. Sourcing the
+  statuses is the next piece of work, and it is data entry, not code.
 ## Lane 11: quotes across line-broken paragraphs (2026-12-24, Claude build)
 
 - The 2026-12-24 backlog re-read lost 34 verified-looking quotes from 13
