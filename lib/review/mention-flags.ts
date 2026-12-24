@@ -55,7 +55,7 @@ export const REASON_TEXT: Record<string, string> = {
   segment_figure: "it is a figure for a wider reporting segment",
   metric_not_publishable: "this kind of figure is not published from filings yet",
   metric_requires_review: "this kind of figure always needs your decision",
-  definition_unclear: "the wording does not match the row's definition (a footprint or cities not said to carry the public, rides not said to be paid, one period's trips, vehicles not said to be in service, or miles that are supervised, for one period, or not said to be a running total)",
+  definition_unclear: "the wording does not match the row's definition (a footprint or cities not said to carry the public, rides not said to be paid, one period's trips, vehicles not said to be robotaxis in service, or miles that are supervised, for one period, or not said to be a running total)",
   unit_needs_conversion: "it is in kilometers and needs a checked conversion",
   published_check_failed: "published figures could not be read",
   no_source: "the document has no source record",
