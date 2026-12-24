@@ -247,6 +247,22 @@ export async function processEvent(
       .eq("earnings_event_id", event.id)
       .eq("review_status", "pending");
     if (delErr) throw new Error(`clearing pending mentions: ${delErr.message}`);
+    // A quote approved by rule is the rule's output, not a person's
+    // decision, so a new reading replaces it too. Otherwise the model
+    // wording the same sentence slightly differently the second time would
+    // leave both versions approved and public. Kept: anything a person
+    // approved or rejected, and a rule-approved mention that published a
+    // figure (its figure is on the scoreboard and it is the citation).
+    if (scope === "all" && gateOptions.approveQuotes) {
+      const { error: ruleErr } = await client
+        .from("waymo_mentions")
+        .delete()
+        .eq("earnings_event_id", event.id)
+        .eq("review_status", "approved")
+        .not("auto_approved_at", "is", null)
+        .is("disclosed_metric_id", null);
+      if (ruleErr) throw new Error(`clearing rule-approved quotes: ${ruleErr.message}`);
+    }
 
     let inserted: GatedMention[] = [];
     if (rows.length > 0) {
