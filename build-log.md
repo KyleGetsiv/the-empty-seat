@@ -1383,3 +1383,10 @@ has none. One nullable column on `cities`, the same four values as
 `disclosed_metrics.source_tier`, no backfill. The city forms gain a third
 field. On a local Postgres 16 copy: the test fails before, passes after,
 the migration applies twice, no rows left.
+
+## Migration 0021: a mark on mentions approved by rule (2026-12-24, Claude build)
+
+Lane 10, part 1. One nullable timestamp on `waymo_mentions`. Without it
+nothing distinguished a quote the owner approved from one approved by
+rule: both are written by the service role. Local Postgres 16: the test
+fails before, passes after, the migration applies twice, no rows left.
