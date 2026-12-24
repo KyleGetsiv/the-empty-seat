@@ -160,15 +160,26 @@ test("only a company's or a regulator's evidence is counted and ranked; press an
   const pages = buildCityPages([
     row({ name: "Aaa", company: WAYMO, status_source_tier: "press_reported" }),
     row({ name: "Aaa", company: TESLA, status_source_tier: "community_tracked" }),
-    row({ name: "Aaa", company: ZOOX, status: "testing", status_source_tier: "press_reported" }),
+    row({ name: "Aaa", company: ZOOX, status: "employee", status_source_tier: "press_reported" }),
     row({ name: "Zzz", company: WAYMO, status_source_tier: "regulatory" }),
   ]);
   const aaa = pages.find((c) => c.name === "Aaa")!;
-  assert.deepEqual([aaa.carrying, aaa.reported, aaa.unsourced], [0, 2, 0]);
+  assert.deepEqual([aaa.carrying, aaa.reported, aaa.unsourced], [0, 3, 0]);
   assert.deepEqual(rankCities(pages).map((c) => c.name), ["Zzz", "Aaa"], "two press reports never outrank one regulator record");
   assert.equal(
     citySummary(aaa),
-    "No company or regulator source shows an operator carrying public riders in Aaa yet. One operator is at an earlier stage. Two more are reported by the press or a community tracker, not confirmed by the company or a regulator.",
+    "No company or regulator source shows an operator carrying public riders in Aaa yet. Three operators are on record from a press report or a community tracker, not confirmed by the company or a regulator.",
+  );
+  // An earlier stage known only from a tracker is never counted with the
+  // confirmed ones (Codex review, pull request 48).
+  const mixed = buildCityPages([
+    row({ name: "Mmm", company: WAYMO }),
+    row({ name: "Mmm", company: ZOOX, status: "employee" }),
+    row({ name: "Mmm", company: TESLA, status: "employee", status_source_tier: "community_tracked" }),
+  ])[0];
+  assert.equal(
+    citySummary(mixed),
+    "One operator carries public riders in Mmm. One more is at an earlier stage. One operator is on record from a press report or a community tracker, not confirmed by the company or a regulator.",
   );
   assert.equal(sourceLine(aaa.operators.find((o) => o.name === "Waymo")!), "Example, as of 2026-12-01 (press report)");
   assert.equal(sourceLine(aaa.operators.find((o) => o.name === "Tesla")!), "Example, as of 2026-12-01 (community tracked)");
@@ -193,6 +204,28 @@ test("in one metro, a sourced row speaks for the operator over an unsourced one,
   const b = row({ name: "Gilbert", metro_area: "Phoenix", company: WAYMO, status_as_of: "2026-12-01" });
   const c = row({ name: "Avondale", metro_area: "Phoenix", company: WAYMO, status_as_of: "2026-12-01" });
   for (const rows of [[a, b, c], [c, b, a], [b, a, c]]) assert.equal(buildCityPages(rows)[0].operators[0].recordedAs, "Avondale");
+});
+
+test("a row made in the admin without a program is the same operator as its company's seeded row", () => {
+  const TESLA_PROG = prog("tesla-robotaxi", "Tesla Robotaxi");
+  const seeded = row({ name: "Austin", metro_area: "Austin Metro", company: TESLA, program: TESLA_PROG, ...NO_SOURCE });
+  const admin = row({ name: "Round Rock", metro_area: "Austin Metro", company: TESLA, program: null });
+  for (const rows of [[seeded, admin], [admin, seeded]]) {
+    const page = buildCityPages(rows)[0];
+    assert.equal(page.operators.length, 1, "one line for Tesla");
+    assert.equal(page.carrying, 1, "counted once");
+    assert.equal(page.operators[0].name, "Tesla Robotaxi");
+    assert.equal(page.operators[0].recordedAs, "Round Rock", "the sourced row speaks");
+  }
+  // Two sourced rows, one with and one without the program: still one.
+  assert.equal(buildCityPages([row({ name: "Austin", metro_area: "Austin Metro", company: TESLA, program: TESLA_PROG }), admin])[0].carrying, 1);
+  // A company with two programs in the metro: a program-less row cannot be assigned, and is not guessed.
+  const two = buildCityPages([
+    row({ name: "A", metro_area: "M", company: TESLA, program: TESLA_PROG }),
+    row({ name: "B", metro_area: "M", company: TESLA, program: prog("tesla-other", "Tesla Other") }),
+    row({ name: "C", metro_area: "M", company: TESLA, program: null, ...NO_SOURCE }),
+  ])[0];
+  assert.equal(two.operators.length, 3);
 });
 
 test("service area is not shown: it has no source of its own", () => {

@@ -89,8 +89,9 @@ export interface CityPage {
   // evidence is the company's own statement or a regulator's record. This
   // is the only count the pages rank by.
   carrying: number;
-  // Operators carrying public riders here on a press report or a community
-  // tracker. Said separately, labeled, never added into `carrying`.
+  // Operators whose status here, at any stage, rests on a press report or
+  // a community tracker. Said separately, labeled, and never added into
+  // `carrying` or into the count of confirmed earlier stages.
   reported: number;
   // Operators the site's own record lists here whose status has no source,
   // no date or no tier. Shown, marked, and never counted.
@@ -142,8 +143,26 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
   return [...byKey.values()].map((g) => {
     // One line per operator: if it has several rows in the metro (two
     // suburbs), one speaks for it (speaksBefore).
-    const byOperator = new Map<string, CityRow>();
+    //
+    // A row made in the admin has no program; a seeded row for the same
+    // company has one. They are the same operator. Where a company's rows
+    // in this metro name exactly one program, its program-less rows take
+    // it, so the operator is one line and is counted once (Codex review,
+    // pull request 48). Where they name several, a program-less row cannot
+    // be assigned and stays under the company.
+    const programsOf = new Map<string, Map<string, NonNullable<CityRow["program"]>>>();
     for (const r of g.rows) {
+      if (!r.program) continue;
+      const m = programsOf.get(r.company.slug) ?? new Map();
+      m.set(r.program.slug, r.program);
+      programsOf.set(r.company.slug, m);
+    }
+    const rowsHere = g.rows.map((r) => {
+      const known = programsOf.get(r.company.slug);
+      return !r.program && known && known.size === 1 ? { ...r, program: [...known.values()][0] } : r;
+    });
+    const byOperator = new Map<string, CityRow>();
+    for (const r of rowsHere) {
       const op = r.program?.slug ?? r.company.slug;
       const held = byOperator.get(op);
       if (!held || speaksBefore(r, held)) byOperator.set(op, r);
@@ -175,7 +194,7 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
       country: g.country,
       operators,
       carrying: operators.filter((o) => o.source && CONFIRMED.has(o.source.tier) && CARRYING.has(o.status)).length,
-      reported: operators.filter((o) => o.source && !CONFIRMED.has(o.source.tier) && CARRYING.has(o.status)).length,
+      reported: operators.filter((o) => o.source && !CONFIRMED.has(o.source.tier)).length,
       unsourced: operators.filter((o) => !o.source).length,
     };
   });
@@ -205,15 +224,19 @@ const NUMBER_WORD: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four", 5
 export function citySummary(page: CityPage): string {
   if (page.operators.length === 0) return `No operator is on record in ${page.name}.`;
   const sourced = page.operators.length - page.unsourced;
-  const earlier = sourced - page.carrying - page.reported;
+  // Confirmed by the company or a regulator, and not yet carrying riders.
+  const earlier = sourced - page.reported - page.carrying;
+  const confirmed = sourced - page.reported;
   let lead: string;
   if (sourced === 0) lead = `No status in ${page.name} has a source on file yet, so no count is given.`;
-  else if (page.carrying === 0) lead = `No company or regulator source shows an operator carrying public riders in ${page.name} yet. ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
-  else {
+  else if (page.carrying === 0) {
+    lead = `No company or regulator source shows an operator carrying public riders in ${page.name} yet.`;
+    if (confirmed > 0) lead += ` ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
+  } else {
     lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
     if (earlier > 0) lead += ` ${plural(earlier, "more is", "more are")} at an earlier stage.`;
   }
-  if (page.reported > 0) lead += ` ${plural(page.reported, "more is", "more are")} reported by the press or a community tracker, not confirmed by the company or a regulator.`;
+  if (page.reported > 0) lead += ` ${plural(page.reported, "operator is", "operators are")} on record from a press report or a community tracker, not confirmed by the company or a regulator.`;
   if (page.unsourced === 0) return lead;
   return `${lead} The site's own record lists ${page.unsourced === page.operators.length ? "" : "a further "}${plural(page.unsourced, "operator", "operators").toLowerCase()} here without a source.`;
 }

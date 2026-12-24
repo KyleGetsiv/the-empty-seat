@@ -51,7 +51,7 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
                   <li key={c.slug} className="flex items-baseline justify-between gap-4">
                     <span className="text-foreground">{c.name}</span>
                     <span className="text-xs text-muted">
-                      {c.operators.length} on record, {c.operators.length - c.unsourced} sourced
+                      {c.operators.length} on record, {c.operators.length - c.unsourced - c.reported} confirmed
                     </span>
                   </li>
                 ))}
