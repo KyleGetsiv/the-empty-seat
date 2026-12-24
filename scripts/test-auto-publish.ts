@@ -574,6 +574,10 @@ test("a figure is dated by the date its own quote states, when it states exactly
   assert.equal(statedAsOf("As of April 30, 2025, the fleet was 500", doc), null);
   assert.equal(statedAsOf("As of February 30, 2026, the fleet was 500", doc), null);
   assert.equal(statedAsOf("In April 2026 the fleet reached 1,300", doc), null, "a month is not a date");
+  // A date that is not the figure's as-of date is never used.
+  assert.equal(statedAsOf("Our robotaxi fleet has grown to 1,300 vehicles since April 30, 2026.", doc), null);
+  assert.equal(statedAsOf("We launched in Abu Dhabi on April 30, 2026 and the fleet is now 1,300.", doc), null);
+  assert.equal(statedAsOf("As of April 30, 2026, the fleet was 1,300, up from 900 on January 31, 2026.", doc), null);
   // End to end: the published row carries the quote's date.
   const quote = "As of October 20, 2026, Zoox is completing 100,000 paid rides per week across its service.";
   const { db, result } = await run({ mentions: [mention({ quote_text: quote })], passage: quote });

@@ -216,12 +216,20 @@ export function periodsConflict(a: string | null, b: string | null): boolean {
 // reached 1,300" was published as of May 13, the filing day (found
 // 2026-12-24 on the first fleet figure published by rule). The date is taken
 // only from the verified quote, never from a model's reading of it, and
-// only when the quote states exactly one full date, on or before the
+// only when the quote states exactly one full date, directly after "as
+// of", on or before the
 // document's date and within 120 days of it. Anything else: null, and the
 // document's date is used as before.
 export function statedAsOf(quote: string, documentDate: string): string | null {
   const found = new Set<string>();
-  const re = new RegExp(`\\b(${MONTHS.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d{2})\\b`, "gi");
+  const dateRe = `(${MONTHS.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d{2})\\b`;
+  // Any other full date in the quote (a launch date, "since April 30", a
+  // comparison date) makes it unclear which date the figure holds at, so
+  // the quote must state one date in all, and that one must directly
+  // follow "as of" (Codex review, pull request 60).
+  const allDates = [...quote.matchAll(new RegExp(`\\b${dateRe}`, "gi"))].length;
+  if (allDates !== 1) return null;
+  const re = new RegExp(`\\bas (?:of|at)\\s+${dateRe}`, "gi");
   for (const m of quote.matchAll(re)) {
     const month = MONTHS.indexOf(m[1].toLowerCase()) + 1;
     const day = Number(m[2]);
