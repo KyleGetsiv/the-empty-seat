@@ -129,7 +129,22 @@ async function main() {
       continue;
     }
     let sourceId = existing.data[0]?.id ?? null;
-    if (!existing.data[0]?.storage_key) {
+    if (existing.data[0]?.storage_key) {
+      // A copy of this source is already on file, and that copy is the
+      // evidence a reader will be shown. The quote has to be in it too,
+      // not only on today's page (Codex review, pull request 62; the same
+      // rule as scripts/propose-refresh.ts).
+      const stored = await client.storage.from(STORAGE_BUCKET).download(existing.data[0].storage_key);
+      if (stored.error || !stored.data) {
+        skip(`the stored copy of the source could not be opened: ${stored.error?.message ?? "no data"}`);
+        continue;
+      }
+      const inStored = quoteInPage(await stored.data.text(), e.quote);
+      if (inStored !== "verified") {
+        skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.notVerified}`);
+        continue;
+      }
+    } else {
       const storageKey = `cities/${batch}/${hash}.html`;
       const up = await client.storage.from(STORAGE_BUCKET).upload(storageKey, html, { contentType: "text/html", upsert: true });
       if (up.error) {

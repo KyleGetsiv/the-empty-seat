@@ -140,6 +140,11 @@ test("the script confirms the quote before it writes, never creates a city, and 
   for (const marker of ['.from("sources")', ".storage.from(STORAGE_BUCKET)", '.from("cities").update(']) {
     assert.ok(src.indexOf(marker) > verify, `${marker} must come after the quote check`);
   }
+  // A source already on file is checked in its stored copy before it is reused.
+  const reuse = src.slice(src.indexOf("if (existing.data[0]?.storage_key) {"), src.indexOf("} else {", src.indexOf("if (existing.data[0]?.storage_key) {")));
+  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(await stored.data.text(), e.quote)"));
+  assert.equal((reuse.match(/continue;/g) ?? []).length, 2, "an unreadable copy, or one without the quote, refuses the entry");
+  assert.ok(src.indexOf("quoteInPage(await stored.data.text(), e.quote)") < src.indexOf('.from("cities").update('));
   assert.ok(!/\.from\("cities"\)\s*\.insert/.test(src) && !src.includes('.from("cities").upsert'));
   assert.ok(/const client = write\s*\?/.test(src) && src.includes(": null;"));
   assert.equal((src.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "pages are fetched only through fetchAllowed");
