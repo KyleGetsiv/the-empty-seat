@@ -15,7 +15,7 @@ import { SECOND_READER_MODEL, makeOpenAIReader } from "@/lib/extraction/second-r
 import { EVAL_FORMS, filerMatches, looksLikeResultsRelease, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
 import { EXTRACTION_MODEL, PRICE_USD_PER_MTOK_IN, PRICE_USD_PER_MTOK_OUT } from "@/lib/extraction/schema";
 import { ALL_RELEVANCE_PATTERN } from "@/lib/extraction/subjects";
-import { chunkPassages, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
+import { chunkPassages, findQuote, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
 import { filingDocUrl, filingIndexUrl, pickPressReleaseExhibit, type SubmissionsRecent } from "@/lib/scrapers/sec-edgar";
 
 const DELAY_MS = 2000;
@@ -110,7 +110,9 @@ async function main() {
       if (secondReader && m.extracted_metric && m.subject_company_slug) {
         // The second model reads the whole passage the quote came from, and
         // is told nothing about the first reading.
-        const passage = chunk.passages.find((p) => p.id === m.verified_locator)!;
+        // The text the quote was verified in, which for a line-broken
+        // filing is a run of neighbouring paragraphs.
+        const passage = findQuote(m.quote_text, m.verified_locator, chunk.passages)!;
         let second = null;
         let secondFailed = false;
         try {

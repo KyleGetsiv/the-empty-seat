@@ -1428,3 +1428,18 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
   re-read cannot approve the same quote or figure again.
 - An event whose mentions were all handled by rule is marked reviewed, or
   its public page would keep saying others are in the queue.
+
+## Lane 11: quotes across line-broken paragraphs (2026-12-24, Claude build)
+
+- The 2026-12-24 backlog re-read lost 34 verified-looking quotes from 13
+  foreign releases. All were whole sentences the model quoted correctly
+  from text the page-to-text step had split one line per block.
+- Fixed at verification, not at page-to-text. Merging blocks into
+  paragraphs would mean guessing where a sentence ends in every layout;
+  checking a quote against neighbouring blocks needs no guess.
+- "Neighbouring" is by paragraph number, not by position in the chunk. The
+  relevance filter drops paragraphs, so two passages can sit side by side
+  in a chunk with text between them in the source. Joining those would
+  verify a quote the document never contains in one run.
+- The accuracy pass this module: the lane 3 entry on fragment quotes in
+  "Known gaps", now resolved.

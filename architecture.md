@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 10 parts 2 and 4, quotes approved by rule and the weekly page
+Module: lane 11, quotes across line-broken paragraphs
 Date: 2026-12-24
-Commit: lane 10 parts 2 and 4 work
+Commit: lane 11 work
 
 ---
 
@@ -828,6 +828,12 @@ cascade to a child dynamic route (4.6a).
   guidance; the rest are in the drop log as `commentary_not_kept`. Wide
   reading is extraction version 4. Kill switch: remove
   `AUTO_APPROVE_QUOTES: on` from `extract-earnings.yml`.
+- RESOLVED 2026-12-24 (lane 11): quotes from line-broken filings (Baidu,
+  Pony AI, WeRide) failed verification because a sentence spanned several
+  one-line "paragraphs". `findQuote` (`lib/extraction/text.ts`) also
+  accepts a quote that runs word for word across up to six consecutive
+  filing paragraphs. Consecutive ids only, never transcript turns. The
+  second model is given the joined text.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3
