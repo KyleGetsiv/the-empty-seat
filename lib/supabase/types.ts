@@ -930,6 +930,7 @@ export type Database = {
       }
       waymo_mentions: {
         Row: {
+          auto_approved_at: string | null
           confidence: string
           created_at: string
           disclosed_metric_id: string | null
@@ -946,6 +947,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          auto_approved_at?: string | null
           confidence: string
           created_at?: string
           disclosed_metric_id?: string | null
@@ -962,6 +964,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          auto_approved_at?: string | null
           confidence?: string
           created_at?: string
           disclosed_metric_id?: string | null
