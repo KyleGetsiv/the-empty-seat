@@ -437,22 +437,20 @@ test("a notice that results are coming is not the results (from the first 6-K ba
   assert.equal(documentOpening("  Plain   release  ", 5), "Plain");
 });
 
-test("the 6-K audit removes only what it read, found not to be results, and nobody reviewed", () => {
+test("the 6-K audit removes only an event it read, found not to be results, and that has no mention at all", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const src = (require("fs") as typeof import("fs")).readFileSync("scripts/audit-6k-events.ts", "utf8");
   const guard = src.indexOf('if (verdict !== "not results") { kept++; continue; }');
-  const reviewed = src.indexOf('.in("review_status", ["approved", "rejected"])');
+  const hasMentions = src.indexOf("if (count > 0) {");
   const dry = src.indexOf("if (!remove) {");
+  const recount = src.indexOf("if (now > 0) {");
   const del = src.indexOf(".delete()");
-  assert.ok(guard > 0 && guard < reviewed && reviewed < dry && dry < del, "every check comes before any delete");
-  assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 2);
-  // The event is deleted only after a recount finds no mention left on it,
-  // because that delete cascades to reviewed mentions too.
-  const recount = src.indexOf("could not recount mentions");
-  assert.ok(recount > src.indexOf('.eq("review_status", "pending")') && recount < src.indexOf('.delete().eq("id", e.id)'));
-  assert.ok(src.includes("if (left > 0) {"));
-  assert.ok(src.includes('.delete().eq("earnings_event_id", e.id).eq("review_status", "pending")'), "only unreviewed mentions");
-  assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'), "only a 6-K event, by id");
+  assert.ok(guard > 0 && guard < hasMentions && hasMentions < dry && dry < recount && recount < del, "every check comes before the delete");
+  // One delete, of one 6-K event by id. Mentions are never deleted, so no
+  // approval in progress can lose the mention it is approving.
+  assert.equal((src.match(/\.delete\(\)/g) ?? []).length, 1);
+  assert.ok(src.includes('.delete().eq("id", e.id).eq("event_type", "6-K")'));
+  assert.ok(!/from\("waymo_mentions"\)\s*\.delete/.test(src));
   assert.ok(src.includes('process.argv.includes("--remove")'));
 });
 

@@ -10,9 +10,9 @@
 //
 // With --remove it also removes the 6-K events whose document is not a
 // results release, and only those: an event is removed only if its document
-// was read and fails the rule, and no mention on it has been approved or
-// rejected. Its unreviewed mentions go with it. Without --remove (the
-// default) nothing is written.
+// was read, fails the rule, and has no mention of any kind on it. Mentions
+// are never deleted here. Without --remove (the default) nothing is
+// written.
 //
 // Run from the "Audit 6-K events" workflow.
 
@@ -59,14 +59,14 @@ async function main() {
     // Only a document that was read and is positively not a results release
     // is a candidate. "unknown" (unreadable) is never removed.
     if (verdict !== "not results") { kept++; continue; }
-    const { count: reviewed, error: revErr } = await client
-      .from("waymo_mentions")
-      .select("id", { count: "exact", head: true })
-      .eq("earnings_event_id", e.id)
-      .in("review_status", ["approved", "rejected"]);
-    if (revErr || reviewed === null) throw new Error(`could not count reviewed mentions for ${e.id}: ${revErr?.message ?? "no count"}`);
-    if (reviewed > 0) {
-      console.log(`[audit]   KEEP: ${reviewed} mention(s) on it have been reviewed`);
+    // Only an event with no mention at all is removed. With no mention on
+    // it there is nothing anyone could be approving while this runs, so the
+    // delete cannot race a review (Codex review, pull request 52). An event
+    // that extraction has already read is left and reported; it needs a
+    // person.
+    if (count === null) throw new Error(`could not count mentions for ${e.id}`);
+    if (count > 0) {
+      console.log(`[audit]   KEEP: it has ${count} mention(s); remove it by hand after looking at them`);
       kept++;
       continue;
     }
@@ -75,17 +75,12 @@ async function main() {
       console.log("[audit]   WOULD REMOVE");
       continue;
     }
-    const delMentions = await client.from("waymo_mentions").delete().eq("earnings_event_id", e.id).eq("review_status", "pending");
-    if (delMentions.error) throw new Error(`removing pending mentions of ${e.id} failed: ${delMentions.error.message}`);
-    // Deleting the event cascades to every mention on it, reviewed or not.
-    // So count again after the pending ones are gone: if anything is left,
-    // someone reviewed a mention between the first count and now, and the
-    // event stays. With no mention left there is nothing a reviewer could
-    // approve in the instant before the delete.
-    const { count: left, error: leftErr } = await client.from("waymo_mentions").select("id", { count: "exact", head: true }).eq("earnings_event_id", e.id);
-    if (leftErr || left === null) throw new Error(`could not recount mentions for ${e.id}: ${leftErr?.message ?? "no count"}`);
-    if (left > 0) {
-      console.log(`[audit]   KEEP: ${left} mention(s) were reviewed while this ran`);
+    // Asked again at the moment of deleting, in case extraction read the
+    // document since the listing above.
+    const { count: now, error: nowErr } = await client.from("waymo_mentions").select("id", { count: "exact", head: true }).eq("earnings_event_id", e.id);
+    if (nowErr || now === null) throw new Error(`could not recount mentions for ${e.id}: ${nowErr?.message ?? "no count"}`);
+    if (now > 0) {
+      console.log(`[audit]   KEEP: ${now} mention(s) appeared while this ran`);
       kept++;
       continue;
     }
