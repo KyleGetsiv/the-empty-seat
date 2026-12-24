@@ -41,6 +41,7 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
       longitude: formData.get("longitude") ? Number(formData.get("longitude")) : null,
       status_source_id: (formData.get("status_source_id") as string) || null,
       status_as_of: (formData.get("status_as_of") as string) || null,
+      status_source_tier: (formData.get("status_source_tier") as string) || null,
       notes: (formData.get("notes") as string) || null,
     }).eq("id", id);
     if (error) {
@@ -132,6 +133,17 @@ export default async function EditCityPage({ params }: { params: Promise<{ id: s
             ))}
           </select>
           <p className="mt-1 text-xs text-gray-500">Where the status above comes from. A city with no source and date is not counted in any published figure.</p>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">What kind of source is it</label>
+          <select name="status_source_tier" defaultValue={city.status_source_tier ?? ""} className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+            <option value="">Not classified</option>
+            <option value="company_disclosed">The company itself</option>
+            <option value="regulatory">A regulator</option>
+            <option value="press_reported">The press</option>
+            <option value="community_tracked">A community tracker</option>
+          </select>
+          <p className="mt-1 text-xs text-gray-500">A status counts toward a published figure only with a source, a date and this.</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Status as of</label>
