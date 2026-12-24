@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 11, quotes across line-broken paragraphs
+Module: lane 12, evidence for city statuses
 Date: 2026-12-24
-Commit: lane 11 work
+Commit: lane 12 work
 
 ---
 
@@ -843,6 +843,15 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 12, 2026-12-24): city statuses get their evidence from
+  researched files in `data/cities/`, applied by
+  `scripts/update-city-status-sources.ts` (workflow "Update city status
+  sources", manual, dry run by default, no database key in a dry run).
+  Rules in `lib/refresh/city-status.ts`. Each entry's quote is confirmed
+  on the live page before any write. A status changes only when the entry
+  is marked as a change. The page-fetching code both refresh scripts use
+  is `lib/refresh/polite-fetch.ts`. First batch: six Waymo rows, not yet
+  written to the live database.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3

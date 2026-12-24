@@ -1,0 +1,60 @@
+name: Update city status sources
+
+# Manual only (plans/lane-12-city-status-sources.md). Reads a researched file
+# of city statuses, confirms each entry's quote on its live page, and, when
+# "write" is ticked, attaches the source, date and tier to the city row and
+# makes the status changes the file marks.
+#
+# Starts as a dry run: fetch and check, write nothing, no database key.
+# Tick "write" only after the owner has said yes to the list.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Status file'
+        required: true
+        default: 'data/cities/2026-12-status.json'
+      write:
+        description: 'Write to the live database (leave unticked for a dry run)'
+        type: boolean
+        default: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Dry run
+        if: ${{ !inputs.write }}
+        # Inputs reach the shell through env, never string interpolation.
+        env:
+          STATUS_FILE: ${{ inputs.file }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+        run: |
+          case "$STATUS_FILE" in
+            data/cities/*.json) ;;
+            *) echo "::error::file must be data/cities/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/update-city-status-sources.ts --file "$STATUS_FILE"
+      - name: Write
+        if: ${{ inputs.write }}
+        env:
+          STATUS_FILE: ${{ inputs.file }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          case "$STATUS_FILE" in
+            data/cities/*.json) ;;
+            *) echo "::error::file must be data/cities/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/update-city-status-sources.ts --file "$STATUS_FILE" --write

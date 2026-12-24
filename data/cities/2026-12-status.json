@@ -1,0 +1,87 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "First batch: Waymo rows whose status rests on Waymo's own announcement, read on 2026-12-24. Three rows change status (San Antonio, San Diego, Tampa: invitation to open, 2026-10-14). The rest attach evidence to the status already on file.",
+  "entries": [
+    {
+      "company": "waymo",
+      "city": "Dallas",
+      "status": "public",
+      "status_as_of": "2026-08-04",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/dallas-open-to-all/",
+      "publisher": "Waymo",
+      "title": "From the road, August 4, 2026: Dallas open to all",
+      "published": "2026-08-04",
+      "quote": "Starting today, anyone in Dallas can download the Waymo app and hail a fully autonomous ride."
+    },
+    {
+      "company": "waymo",
+      "city": "Houston",
+      "status": "public",
+      "status_as_of": "2026-08-20",
+      "tier": "company_disclosed",
+      "url": "https://support.google.com/waymo/answer/17597360",
+      "publisher": "Waymo Help",
+      "title": "Waymo is now available to everyone in Houston!",
+      "published": "2026-08-20",
+      "quote": "Starting today, anyone can download the app and ride in Houston."
+    },
+    {
+      "company": "waymo",
+      "city": "San Antonio",
+      "status": "public",
+      "changes_status": true,
+      "public_access_date": "2026-10-14",
+      "status_as_of": "2026-10-14",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/sat-sd-tpa/",
+      "publisher": "Waymo",
+      "title": "From the road, October 14, 2026: San Antonio, San Diego and Tampa open to all",
+      "published": "2026-10-14",
+      "quote": "Starting today, anyone in San Antonio, San Diego, and Tampa can download the Waymo app and hail a fully autonomous ride",
+      "note": "Opened to everyone October 14, 2026, including San Antonio International Airport (waymo.com/blog/shorts/sat-sd-tpa)."
+    },
+    {
+      "company": "waymo",
+      "city": "San Diego",
+      "status": "public",
+      "changes_status": true,
+      "public_access_date": "2026-10-14",
+      "status_as_of": "2026-10-14",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/sat-sd-tpa/",
+      "publisher": "Waymo",
+      "title": "From the road, October 14, 2026: San Antonio, San Diego and Tampa open to all",
+      "published": "2026-10-14",
+      "quote": "Starting today, anyone in San Antonio, San Diego, and Tampa can download the Waymo app and hail a fully autonomous ride",
+      "note": "Opened to everyone October 14, 2026 (waymo.com/blog/shorts/sat-sd-tpa)."
+    },
+    {
+      "company": "waymo",
+      "city": "Tampa",
+      "status": "public",
+      "changes_status": true,
+      "public_access_date": "2026-10-14",
+      "status_as_of": "2026-10-14",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/sat-sd-tpa/",
+      "publisher": "Waymo",
+      "title": "From the road, October 14, 2026: San Antonio, San Diego and Tampa open to all",
+      "published": "2026-10-14",
+      "quote": "Starting today, anyone in San Antonio, San Diego, and Tampa can download the Waymo app and hail a fully autonomous ride",
+      "note": "Opened to everyone October 14, 2026 (waymo.com/blog/shorts/sat-sd-tpa)."
+    },
+    {
+      "company": "waymo",
+      "city": "Denver",
+      "status": "waitlist",
+      "status_as_of": "2026-09-01",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/2026/09/ride-in-denver-san-diego-tampa/",
+      "publisher": "Waymo",
+      "title": "Welcoming our first riders in Denver, San Diego, and Tampa",
+      "published": "2026-09-01",
+      "quote": "we’ll begin welcoming our first public riders in Denver, San Diego, and Tampa"
+    }
+  ]
+}
