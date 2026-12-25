@@ -1,0 +1,141 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "Fifth batch: rows beyond the top United States metros. Waymo's San Francisco row is named 'Bay Area' on file (scripts/update-city-roster-2026-08.ts), which is why two earlier tries missed it; the page calls it San Francisco, recorded in named_as. One row changes status: Apollo Go in Abu Dhabi, waitlist to public. The two company results releases are read from Finviz's copy of the GlobeNewswire text. Not included, for want of a page that states who can ride: Waymo in Sacramento, Detroit and Washington DC; Apollo Go in Wuhan, St. Gallen and London; Pony AI in Guangzhou; WeRide in Dubai; Avride; May Mobility; Tesla's Bay Area row (owner's decision pending).",
+  "entries": [
+    {
+      "company": "waymo",
+      "city": "Bay Area",
+      "status": "public",
+      "status_as_of": "2026-12-24",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/san-francisco/",
+      "publisher": "Waymo",
+      "title": "Get a Ride in San Francisco, CA (as read 2026-12-24)",
+      "published": "2026-12-24",
+      "quote": "Anyone in San Francisco can take a ride today.",
+      "named_as": "San Francisco"
+    },
+    {
+      "company": "motional",
+      "city": "Las Vegas",
+      "status": "public",
+      "status_as_of": "2026-12-02",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2026/12/02/uber-speeds-up-robotaxi-push-as-motional-goes-driverless-in-las-vegas/",
+      "publisher": "TechCrunch",
+      "title": "Uber speeds up robotaxi push as Motional goes driverless in Las Vegas",
+      "published": "2026-12-02",
+      "quote": "Uber riders in Las Vegas who request UberX, Uber Comfort, Uber Electric, or Uber Comfort Electric may be matched with a Motional Hyundai Ioniq 5 robotaxi"
+    },
+    {
+      "company": "weride",
+      "city": "Riyadh",
+      "status": "public",
+      "status_as_of": "2025-10-24",
+      "tier": "company_disclosed",
+      "url": "https://investor.uber.com/news-events/news/press-release-details/2025/Uber-and-WeRide-Begin-Offering-Autonomous-Robotaxi-Passenger-Rides-in-Saudi-Arabia",
+      "publisher": "Uber and WeRide",
+      "title": "Uber and WeRide Begin Offering Autonomous Robotaxi Passenger Rides in Saudi Arabia",
+      "published": "2025-10-24",
+      "quote": "have begun offering autonomous Robotaxi passenger rides in Riyadh"
+    },
+    {
+      "company": "weride",
+      "city": "Abu Dhabi",
+      "status": "public",
+      "status_as_of": "2025-11-26",
+      "tier": "company_disclosed",
+      "url": "https://www.uber.com/ae/en/newsroom/uber-weride-fullydriverless-abudhabi",
+      "publisher": "Uber and WeRide",
+      "title": "WeRide and Uber Launch Middle East's First Fully Driverless Robotaxi Commercial Operations in Abu Dhabi, UAE",
+      "published": "2025-11-26",
+      "quote": "today announced the launch of Level 4 fully driverless Robotaxi commercial operations in Abu Dhabi"
+    },
+    {
+      "company": "weride",
+      "city": "Guangzhou",
+      "status": "public",
+      "status_as_of": "2026-11-20",
+      "tier": "company_disclosed",
+      "url": "https://finviz.com/news/425691/overseas-revenue-up-1715-yoy-contributing-nearly-half-of-total-revenue-record-high-quarterly-robotaxi-revenue-of-over-rmb100-million-third-quarter-2026-revenue-of-rmb3215-million-up-880-yoy-gross-margin-reached-430",
+      "publisher": "WeRide (release of November 20, 2026, as carried by Finviz)",
+      "title": "WeRide Inc. Announces Unaudited Financial Results for the Third Quarter of 2026",
+      "published": "2026-11-20",
+      "quote": "In Guangzhou, the Company’s Robotaxi service covers Tianhe, Haizhu and the core districts of Huangpu."
+    },
+    {
+      "company": "baidu-apollo",
+      "city": "Abu Dhabi",
+      "status": "public",
+      "status_as_of": "2026-01-19",
+      "tier": "press_reported",
+      "url": "https://technode.com/2026/01/19/baidu-backed-apollo-go-starts-public-driverless-taxi-service-in-abu-dhabi/",
+      "publisher": "TechNode",
+      "title": "Baidu-backed Apollo Go starts public driverless taxi service in Abu Dhabi",
+      "published": "2026-01-19",
+      "quote": "it has launched fully driverless commercial ride-hailing services open to the public in Abu Dhabi",
+      "changes_status": true,
+      "note": "Open to the public through the AutoGo app, starting on Yas Island, per TechNode (January 19, 2026). The first public date is not recorded here."
+    },
+    {
+      "company": "baidu-apollo",
+      "city": "Dubai",
+      "status": "public",
+      "status_as_of": "2026-12-08",
+      "tier": "press_reported",
+      "url": "https://www.khaleejtimes.com/transport/driverless-taxis-available-jlt-dubai-hills-al-barsha",
+      "publisher": "Khaleej Times",
+      "title": "Driverless taxis now available in JLT, Dubai Hills and Al Barsha",
+      "published": "2026-12-08",
+      "quote": "Apollo Go has expanded its fully driverless taxi service in Dubai to Jumeirah Lakes Towers (JLT), Dubai Hills and Al Barsha"
+    },
+    {
+      "company": "pony-ai",
+      "city": "Zagreb",
+      "status": "public",
+      "status_as_of": "2026-11-18",
+      "tier": "company_disclosed",
+      "url": "https://finviz.com/news/424424/pony-ai-inc-reports-third-quarter-2026-financial-results-total-revenues-up-752-yoy-to-us446-million-with-robotaxi-services-revenues-growing-by-1654-yoy",
+      "publisher": "Pony AI (release of November 18, 2026, as carried by Finviz)",
+      "title": "Pony AI Inc. Reports Third Quarter 2026 Financial Results",
+      "published": "2026-11-18",
+      "quote": "In Zagreb, Croatia, we launched ride-hailing operations in April 2026"
+    },
+    {
+      "company": "pony-ai",
+      "city": "Shenzhen",
+      "status": "public",
+      "status_as_of": "2026-11-18",
+      "tier": "company_disclosed",
+      "url": "https://finviz.com/news/424424/pony-ai-inc-reports-third-quarter-2026-financial-results-total-revenues-up-752-yoy-to-us446-million-with-robotaxi-services-revenues-growing-by-1654-yoy",
+      "publisher": "Pony AI (release of November 18, 2026, as carried by Finviz)",
+      "title": "Pony AI Inc. Reports Third Quarter 2026 Financial Results",
+      "published": "2026-11-18",
+      "quote": "In Shenzhen, we are the only operator providing fully-driverless commercial Robotaxi services at Bao’an International Airport"
+    },
+    {
+      "company": "uber",
+      "city": "San Francisco Bay Area",
+      "status": "employee",
+      "status_as_of": "2026-11-24",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2026/11/24/uber-and-nuro-begin-driverless-testing-of-lucid-robotaxis-ahead-of-2027-launch/",
+      "publisher": "TechCrunch",
+      "title": "Uber and Nuro begin driverless testing of Lucid robotaxis ahead of 2027 launch",
+      "published": "2026-11-24",
+      "quote": "Uber and Nuro have started testing driverless Lucid Gravity SUVs on public streets in the San Francisco Bay Area"
+    },
+    {
+      "company": "uber",
+      "city": "Houston",
+      "status": "announced",
+      "status_as_of": "2026-11-24",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2026/11/24/uber-and-nuro-begin-driverless-testing-of-lucid-robotaxis-ahead-of-2027-launch/",
+      "publisher": "TechCrunch",
+      "title": "Uber and Nuro begin driverless testing of Lucid robotaxis ahead of 2027 launch",
+      "published": "2026-11-24",
+      "quote": "Uber and Nuro are also testing autonomous vehicles on public roads in Houston with human safety operators behind the wheel"
+    }
+  ]
+}
