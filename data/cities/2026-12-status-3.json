@@ -1,0 +1,19 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "One row. The second batch's San Francisco entry was skipped on 2026-12-24 because no Waymo row is named 'San Francisco' in the live database (run 51709397900); the seed named it so and it has since been renamed. This tries the metro name, which Waymo's own pages use. If no row has this name either, the run skips it and says so, and the row's name has to be read from Admin, Cities.",
+  "entries": [
+    {
+      "company": "waymo",
+      "city": "San Francisco Bay Area",
+      "status": "public",
+      "status_as_of": "2026-12-24",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/faq/",
+      "publisher": "Waymo",
+      "title": "Waymo FAQ: How do I get a ride? (as read 2026-12-24)",
+      "published": "2026-12-24",
+      "quote": "Anyone can take a fully autonomous ride in the following cities. Just download the Waymo app and ride right away:",
+      "list_item": "San Francisco"
+    }
+  ]
+}
