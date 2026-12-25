@@ -233,12 +233,15 @@ export async function undoAutoApplied(db: Client, proposalId: string): Promise<U
   if (cited.error) throw new Error(`auto-published: citation check failed: ${cited.error.message}`);
   if ((cited.data ?? []).length > 0) return "figure_in_use";
 
-  // Settle the proposal first, guarded on its status: if two clicks race,
-  // only one proceeds to the delete.
-  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", p.status).eq("gate_decision", "publish").select("id");
-  if (settled.error) throw new Error(`auto-published: proposal update failed: ${settled.error.message}`);
-  if (!settled.data?.length) return "not_auto_applied";
+  // The figure goes first, then the proposal. If the run stops between the
+  // two, or the second step fails, the proposal is still listed and Undo
+  // can be pressed again: removing a figure that is already gone does
+  // nothing, and the proposal is then settled. The other order could leave
+  // a figure on the site with no way to undo it from this page (Codex
+  // review, pull request 75).
   const gone = await db.from("disclosed_metrics").delete().eq("id", p.applied_record_id);
-  if (gone.error) throw new Error(`auto-published: the proposal was rejected but its figure could not be removed (${gone.error.message}); remove it in Admin, Disclosed Metrics.`);
+  if (gone.error) throw new Error(`auto-published: the figure could not be removed (${gone.error.message}); nothing was changed, try Undo again.`);
+  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", p.status).eq("gate_decision", "publish").select("id");
+  if (settled.error) throw new Error(`auto-published: the figure was removed but the proposal could not be settled (${settled.error.message}); press Undo again.`);
   return "undone";
 }

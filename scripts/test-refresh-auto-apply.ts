@@ -215,6 +215,18 @@ test("undo leaves a figure an approved statement also supports, and anything the
   }
 });
 
+test("undo removes the figure before it settles the proposal, so a failure in between can be retried", async () => {
+  const state = { proposal: { id: "p1", status: "auto_applied", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1"]) };
+  const { db, calls } = fakeDb(state);
+  await undoAutoApplied(db, "p1");
+  assert.ok(calls.indexOf("disclosed_metrics.delete") >= 0 && calls.indexOf("disclosed_metrics.delete") < calls.indexOf("proposed_changes.update"));
+  // The figure is already gone and the proposal was left unsettled: a second
+  // press finishes the job.
+  const half = { proposal: { id: "p1", status: "auto_applied", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set<string>() };
+  assert.equal(await undoAutoApplied(fakeDb(half).db, "p1"), "undone");
+  assert.equal(half.proposal.status, "rejected");
+});
+
 test("a figure published by rule is listed and can be undone even if the run stopped before renaming its status", async () => {
   const state = { proposal: { id: "p1", status: "approved", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1"]) };
   assert.equal(await undoAutoApplied(fakeDb(state).db, "p1"), "undone");
