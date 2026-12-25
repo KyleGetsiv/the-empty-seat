@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { autoApplyOn, decideAutoApply, passageAround, primaryFromCandidate } from "@/lib/refresh/auto-apply";
+import { autoApplyOn, datesInQuote, decideAutoApply, passageAround, primaryFromCandidate } from "@/lib/refresh/auto-apply";
 import { undoAutoApplied } from "@/lib/auto-published";
 import type { Candidate } from "@/lib/refresh/propose";
 import type { SecondFigure } from "@/lib/extraction/second-reader";
@@ -42,7 +42,8 @@ const cand = (over: Partial<Candidate> = {}): Candidate => ({
   ...over,
 });
 const fig = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "weride", metric: "fleet_size", value: 2300, unit: "vehicles", period: null, scope: "operator", coverage: "whole_service", achieved: true, ...over }) as SecondFigure;
-const decide = (over: Partial<Parameters<typeof decideAutoApply>[0]> = {}) => decideAutoApply({ candidate: cand(), companySlug: "weride", standing: "new", second: [fig()], published: [], ...over });
+const decide = (over: Partial<Parameters<typeof decideAutoApply>[0]> = {}) =>
+  decideAutoApply({ candidate: cand(), companySlug: "weride", standing: "new", second: [fig({ period: "as of October 31, 2026" })], published: [], rejectedBefore: false, ...over });
 
 test("the switch is on only when AUTO_APPLY_REFRESH is exactly 'on'", () => {
   assert.equal(autoApplyOn({ AUTO_APPLY_REFRESH: "on" }), true);
@@ -87,6 +88,29 @@ test("the wording guards of the earnings gate apply here too", () => {
   assert.equal(decide({ candidate: fleet }).apply, false);
   const cities = cand({ measure: "cities_live", value: 30, unit: "cities", quote: "Our footprint has reached 30 cities around the world as of the end of the quarter." });
   assert.equal(decide({ candidate: cities, second: [fig({ metric: "cities_count", value: 30, unit: "cities" })] }).apply, false);
+});
+
+test("the candidate's date must agree with the passage: with the quote's own date, and with the period the second model reads", () => {
+  // The quote says October 31; the candidate is dated December 22.
+  const wrongDate = decide({ candidate: cand({ as_of: "2026-12-22" }) });
+  assert.equal(wrongDate.apply, false);
+  assert.ok(wrongDate.reasons.includes("quote_states_another_date"));
+  // No date in the quote, but the second model reads another period.
+  const noDate = cand({ quote: "The Company operated a fleet of more than 2,300 Robotaxis in commercial service.", as_of: "2026-12-22" });
+  const other = decide({ candidate: noDate, second: [fig({ period: "as of October 31, 2026" })] });
+  assert.deepEqual([other.apply, other.reasons.includes("as_of_mismatch")], [false, true]);
+  assert.equal(decide({ candidate: noDate, second: [fig({ period: "December 2026" })] }).apply, true);
+  assert.equal(decide({ candidate: noDate, second: [fig({ period: null })] }).apply, true, "a second reading with no period is not a disagreement");
+  assert.deepEqual(datesInQuote("As of October 31, 2026 and since April 1st 2025; filed 2026-11-20."), ["2026-10-31", "2025-04-01", "2026-11-20"]);
+});
+
+test("a figure the owner rejected before, in either queue, waits; so does any figure when that history cannot be read", () => {
+  assert.deepEqual(decide({ rejectedBefore: true }), { apply: false, reasons: ["rejected_before"] });
+  assert.deepEqual(decide({ rejectedBefore: null }), { apply: false, reasons: ["rejection_history_unavailable"] });
+  const src = readFileSync("scripts/propose-refresh.ts", "utf8");
+  assert.match(src, /wasRejected\(rejectedMentions, companyId/);
+  assert.match(src, /rejectedMentions === null \|\| rejectedProposals === null\s*\? null/);
+  assert.ok(src.indexOf("rejectedBefore:") < src.indexOf('client.rpc("approve_proposed_metric"'));
 });
 
 test("the candidate is read as the operator's own achieved total", () => {

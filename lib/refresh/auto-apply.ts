@@ -22,7 +22,16 @@ export function autoApplyOn(env: Record<string, string | undefined> = process.en
   return env.AUTO_APPLY_REFRESH === "on";
 }
 
-export type AutoApplyReason = GateReason | "tier_requires_review" | "conflicts_with_published" | "converted_figure" | "no_second_reading" | "passage_not_found";
+export type AutoApplyReason =
+  | GateReason
+  | "tier_requires_review"
+  | "conflicts_with_published"
+  | "converted_figure"
+  | "no_second_reading"
+  | "passage_not_found"
+  | "quote_states_another_date"
+  | "rejected_before"
+  | "rejection_history_unavailable";
 
 // The candidate as the gate reads a figure. A candidate is researched as an
 // operator's own total that has already happened; the second model has to
@@ -33,7 +42,11 @@ export function primaryFromCandidate(c: Candidate, companySlug: string): Primary
     metric: METRIC_FOR_MEASURE[c.measure as Measure],
     value: c.value,
     unit: c.unit,
-    period: null,
+    // The candidate's own date, so the gate compares it with the period the
+    // second model reads from the passage: a candidate dated December 22
+    // whose passage says October 31 is a disagreement and waits (Codex
+    // review, pull request 75).
+    period: c.as_of,
     scope: "operator",
     coverage: "whole_service",
     achieved: true,
@@ -58,6 +71,20 @@ export function passageAround(html: string, quote: string): string | null {
   return around.includes(hit.text.slice(0, 40)) ? around : `${around}\n\n${hit.text}`;
 }
 
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+// Every full date the quote itself states, as ISO dates.
+export function datesInQuote(quote: string): string[] {
+  const out: string[] = [];
+  const re = new RegExp(`\\b(${MONTH_NAMES.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d{2})\\b`, "gi");
+  for (const m of quote.matchAll(re)) {
+    const month = MONTH_NAMES.indexOf(m[1].toLowerCase()) + 1;
+    out.push(`${m[3]}-${String(month).padStart(2, "0")}-${String(Number(m[2])).padStart(2, "0")}`);
+  }
+  for (const m of quote.matchAll(/\b((?:19|20)\d{2})-(0[1-9]|1[0-2])-(\d{2})\b/g)) out.push(m[0]);
+  return out;
+}
+
 export interface AutoApplyInput {
   candidate: Candidate;
   companySlug: string;
@@ -69,6 +96,10 @@ export interface AutoApplyInput {
   secondFailed?: boolean;
   // Published figures for the same company and measure, any date.
   published: readonly { value: number; asOf: string }[];
+  // Has the owner rejected this operator, quantity and value before, in the
+  // earnings queue or the proposal inbox, under any date? null: the history
+  // could not be read, which holds the figure.
+  rejectedBefore: boolean | null;
 }
 
 export function decideAutoApply(input: AutoApplyInput): { apply: boolean; reasons: AutoApplyReason[] } {
@@ -81,6 +112,13 @@ export function decideAutoApply(input: AutoApplyInput): { apply: boolean; reason
   if (input.standing !== "new") reasons.push("conflicts_with_published");
   if (c.conversion !== undefined || c.stated_value !== undefined) reasons.push("converted_figure");
   if (input.second === null && !input.secondFailed) reasons.push("no_second_reading");
+  // The owner's earlier no stands, whichever queue it was given in.
+  if (input.rejectedBefore === null) reasons.push("rejection_history_unavailable");
+  else if (input.rejectedBefore) reasons.push("rejected_before");
+  // A quote that states a date other than the candidate's: either could be
+  // the date the figure holds at, so a person decides.
+  const stated = datesInQuote(c.quote);
+  if (stated.length > 0 && !stated.includes(c.as_of.slice(0, 10))) reasons.push("quote_states_another_date");
   if (reasons.length > 0) return { apply: false, reasons };
 
   const primary = primaryFromCandidate(c, input.companySlug);

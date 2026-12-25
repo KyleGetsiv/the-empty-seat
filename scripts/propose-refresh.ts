@@ -25,6 +25,7 @@ import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { autoApplyOn, decideAutoApply, passageAround } from "@/lib/refresh/auto-apply";
 import { makeOpenAIReader, type SecondFigure } from "@/lib/extraction/second-reader";
+import { wasRejected } from "@/lib/extraction/auto-publish";
 import {
   alreadyDecided, againstPublished, buildProposal, figureKey, describePage, fetchPageOnce, quoteInPage, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
@@ -120,6 +121,24 @@ async function main() {
       if (!p?.metric || !p.as_of) continue;
       const key = figureKey(r.company_id, p.metric, p.as_of);
       decided.set(key, [...(decided.get(key) ?? []), Number(p.value)]);
+    }
+  }
+
+  // Lane 10 part 3: what the owner has already said no to, in either queue.
+  // Read once. If it cannot be read, nothing is published by rule this run.
+  let rejectedMentions: { subject_company_id: string | null; extracted_metric: unknown }[] | null = null;
+  let rejectedProposals: { company_id: string; metric: string; value: number }[] | null = null;
+  if (client && autoApply) {
+    const rm = await client.from("waymo_mentions").select("subject_company_id, extracted_metric").eq("review_status", "rejected").not("extracted_metric", "is", null).limit(5000);
+    const rp = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "rejected").limit(5000);
+    if (rm.error || !rm.data || rp.error || !rp.data || rm.data.length === 5000 || rp.data.length === 5000) {
+      console.warn(`[propose] the rejection history could not be read in full; nothing is published by rule in this run: ${rm.error?.message ?? rp.error?.message ?? "too many rows"}`);
+    } else {
+      rejectedMentions = rm.data;
+      rejectedProposals = rp.data.flatMap((r) => {
+        const p = r.payload as { metric?: string; value?: number | string } | null;
+        return p?.metric ? [{ company_id: r.company_id, metric: p.metric, value: Number(p.value) }] : [];
+      });
     }
   }
 
@@ -302,6 +321,11 @@ async function main() {
               second,
               secondFailed,
               published: publishedByMetric.get(`${companyId}:${draft.proposal.payload.metric}`) ?? [],
+              rejectedBefore:
+                rejectedMentions === null || rejectedProposals === null
+                  ? null
+                  : wasRejected(rejectedMentions, companyId, draft.proposal.payload.metric, c.value) ||
+                    rejectedProposals.some((r) => r.company_id === companyId && r.metric === draft.proposal.payload.metric && r.value === c.value),
             });
       if (decision.apply) {
         const done = await client.rpc("approve_proposed_metric", { p_id: written.data.id, p_row: draft.proposal.payload as unknown as Json });
