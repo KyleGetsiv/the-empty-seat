@@ -1509,3 +1509,5 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
   it did with six; that is the shared header's behavior and is noted for
   the front-end lane.
 - The accuracy pass this module: the Routes list, which lacked `/cities`.
+
+Review round 1 (Codex, two findings, both fixed). The headline row showed a snapshot's recording date as if it were the figure's own; rows now carry `dated`, set from the scoreboard's `asOfCells`, and read "as of" or "recorded" with the scoreboard's own labels and stale wording. The page had no tooltips; the fleet heading, scope, each date, each kind of evidence, the stale marks and the unranked mark now explain themselves, reusing the scoreboard's tier explanations (`TIER_LABEL`, now exported).

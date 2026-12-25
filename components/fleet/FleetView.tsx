@@ -4,7 +4,37 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { TIER_LABEL } from "@/components/scoreboard/Scoreboard";
 import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetSummary, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
+import { AS_OF_DATE_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
+
+const hint = "cursor-help border-b border-dotted border-muted";
+const FLEET_EXPLAIN =
+  "The number of vehicles the source gives for the operator's robotaxi fleet. Operators count differently: vehicles in service, vehicles built, or every automated vehicle they run. The scope and note beside each figure say which.";
+const UNRANKED_EXPLAIN =
+  "Press and community figures are not confirmed in a company or regulator document, so they are listed after the confirmed figures and never ordered against them.";
+const SCOPE_EXPLAIN = "The part of the operator's fleet this figure covers, when the source gives less than the worldwide total.";
+
+function Tier({ f }: { f: FleetFigure }) {
+  return (
+    <Tooltip content={TIER_LABEL[f.tier].explain}>
+      <span className={hint}>{FLEET_TIER_LABEL[f.tier]}</span>
+    </Tooltip>
+  );
+}
+
+// "as of" only when the date is the figure's own; otherwise "recorded".
+function DateOf({ f }: { f: FleetFigure }) {
+  const label = f.dated ? AS_OF_DATE_LABEL : RECORDED_DATE_LABEL;
+  return (
+    <Tooltip content={label.explain}>
+      <span className={hint}>
+        {label.prefix} {f.asOf}
+      </span>
+    </Tooltip>
+  );
+}
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
@@ -37,8 +67,12 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wider text-muted">
               <th scope="col" className="py-2 pr-4 font-medium">Operator</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Fleet</th>
-              <th scope="col" className="py-2 pr-4 font-medium">As of</th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                <Tooltip content={FLEET_EXPLAIN}>
+                  <span className={hint}>Fleet</span>
+                </Tooltip>
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">Date</th>
               <th scope="col" className="py-2 pr-4 font-medium">Evidence</th>
               <th scope="col" className="py-2 font-medium">Source</th>
             </tr>
@@ -55,15 +89,40 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
                   <>
                     <td className="py-3 pr-4 font-serif text-lg text-foreground">
                       {r.headline.value.toLocaleString("en-US")}
-                      {r.headline.scope && <span className="block text-xs text-muted">Scope: {r.headline.scope}</span>}
+                      {r.headline.scope && (
+                        <span className="block text-xs text-muted">
+                          <Tooltip content={SCOPE_EXPLAIN}>
+                            <span className={hint}>Scope</span>
+                          </Tooltip>
+                          : {r.headline.scope}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 pr-4 text-muted">
-                      {r.headline.asOf}
-                      {r.stale && <span className="block text-xs">No newer figure in over {FLEET_STALE_DAYS} days</span>}
+                      <DateOf f={r.headline} />
+                      {r.stale && (
+                        <span className="block text-xs">
+                          {r.headline.dated ? (
+                            <Tooltip content={`No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than ${FLEET_STALE_DAYS} days old.`}>
+                              <span className={hint}>No disclosure since</span>
+                            </Tooltip>
+                          ) : (
+                            <Tooltip content={`This figure was recorded more than ${FLEET_STALE_DAYS} days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.`}>
+                              <span className={hint}>May be out of date</span>
+                            </Tooltip>
+                          )}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 pr-4 text-muted">
-                      {FLEET_TIER_LABEL[r.headline.tier]}
-                      {!r.ranked && <span className="block text-xs">Not ranked against company figures</span>}
+                      <Tier f={r.headline} />
+                      {!r.ranked && (
+                        <span className="block text-xs">
+                          <Tooltip content={UNRANKED_EXPLAIN}>
+                            <span className={hint}>Not ranked against company figures</span>
+                          </Tooltip>
+                        </span>
+                      )}
                     </td>
                     <td className="py-3"><Source f={r.headline} /></td>
                   </>
@@ -96,7 +155,7 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
                     <p className="text-foreground">
                       <span className="font-serif text-base">{f.value.toLocaleString("en-US")}</span>{" "}
                       <span className="text-muted">
-                        as of {f.asOf}, {FLEET_TIER_LABEL[f.tier]}
+                        <DateOf f={f} />, <Tier f={f} />
                         {f.scope ? `, scope: ${f.scope}` : ""}. <Source f={f} />
                       </span>
                     </p>

@@ -21,7 +21,7 @@ function test(name: string, fn: () => void) {
 const TODAY = "2026-12-24";
 const cell = (value: number | null, tier: SourceTier | null = "company_disclosed", asOf: string | null = "2026-12-22", sourceUrl: string | null = "https://example.com/a"): ScoreboardCell => ({ value, asOf, tier, sourceUrl });
 const op = (slug: string, name: string, fleet?: ScoreboardCell) => ({ slug, name, cells: fleet ? { fleet_size: fleet } : {} });
-const input = (over: Partial<FleetInput> = {}): FleetInput => ({ operators: [], scopeNotes: {}, caveats: {}, historyBySlug: {}, ...over });
+const input = (over: Partial<FleetInput> = {}): FleetInput => ({ operators: [], scopeNotes: {}, caveats: {}, historyBySlug: {}, asOfCells: [], ...over });
 const hist = (over: Partial<FleetHistoryRow> = {}): FleetHistoryRow => ({ value: 1000, as_of: "2026-06-30", source_tier: "company_disclosed", scope: "worldwide", notes: null, source_url: "https://example.com/h", ...over });
 
 test("company and regulator figures are ordered by size; press and community follow, labeled; not disclosed is last", () => {
@@ -56,10 +56,11 @@ test("the headline is the scoreboard's fleet cell, with its date, tier, source, 
       operators: [op("weride", "WeRide", cell(1300, "company_disclosed", "2026-04-30T00:00:00+00:00", " https://example.com/w "))],
       scopeNotes: { weride: { fleet_size: "Scope: robotaxis only" } },
       caveats: { weride: { fleet_size: " A floor: the source says approximately. " } },
+      asOfCells: ["weride:fleet_size"],
     }),
     TODAY,
   );
-  assert.deepEqual(rows[0].headline, { value: 1300, asOf: "2026-04-30", tier: "company_disclosed", sourceUrl: "https://example.com/w", scope: "robotaxis only", note: "A floor: the source says approximately." });
+  assert.deepEqual(rows[0].headline, { value: 1300, asOf: "2026-04-30", tier: "company_disclosed", sourceUrl: "https://example.com/w", dated: true, scope: "robotaxis only", note: "A floor: the source says approximately." });
   assert.equal(figureLine(rows[0].headline!), "1,300 as of 2026-04-30 (company disclosed)");
 });
 
@@ -119,6 +120,17 @@ test("the page reads the scoreboard's own figures, is in the navigation, and is 
   const view = readFileSync("components/fleet/FleetView.tsx", "utf8");
   assert.ok(view.includes("Not disclosed") && view.includes("Regulator registrations are not shown yet"));
   assert.ok(!view.includes("\u2014") && !readFileSync("app/(public)/fleet/page.tsx", "utf8").includes("\u2014"), "no em dash in the page's copy");
+});
+
+test("a date is the figure's own only when the scoreboard says so; otherwise it reads as recorded", () => {
+  const ops = [op("tesla", "Tesla", cell(500, "company_disclosed", "2026-08-15")), op("waymo", "Waymo", cell(7000, "company_disclosed", "2026-12-22"))];
+  const rows = buildFleetRows(input({ operators: ops, asOfCells: ["waymo:fleet_size", "tesla:paid_rides"] }), TODAY);
+  const by = Object.fromEntries(rows.map((r) => [r.slug, r.headline!]));
+  assert.equal(by.waymo.dated, true);
+  assert.equal(by.tesla.dated, false, "another measure's key must not date the fleet figure");
+  assert.equal(figureLine(by.tesla), "500 recorded 2026-08-15 (company disclosed)");
+  // Figures from disclosed_metrics carry their own date.
+  assert.ok(usableHistory([{ value: 1, as_of: "2026-01-01", source_tier: "regulatory", scope: "worldwide", notes: null, source_url: "https://example.com/a" }])[0].dated);
 });
 
 if (failures > 0) {

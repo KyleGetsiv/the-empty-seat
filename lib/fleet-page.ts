@@ -25,6 +25,9 @@ export interface FleetFigure {
   asOf: string;
   tier: SourceTier;
   sourceUrl: string;
+  // True when asOf is the date the figure describes. False when it is only
+  // the date the figure was recorded here, which can be later.
+  dated: boolean;
   // Present when the figure is narrower than worldwide.
   scope: string | null;
   note: string | null;
@@ -70,6 +73,7 @@ export function usableHistory(rows: readonly FleetHistoryRow[]): FleetFigure[] {
       asOf: r.as_of.slice(0, 10),
       tier: r.source_tier as SourceTier,
       sourceUrl: r.source_url!.trim(),
+      dated: true,
       scope: scopeOf(r.scope),
       note: (r.notes ?? "").trim() || null,
     }))
@@ -81,15 +85,19 @@ export interface FleetInput {
   scopeNotes: Record<string, Partial<Record<"fleet_size", string>>>;
   caveats: Record<string, Partial<Record<"fleet_size", string>>>;
   historyBySlug: Record<string, readonly FleetHistoryRow[]>;
+  // "slug:measure" keys of scoreboard cells whose date is the figure's own.
+  // Any other cell's date is when the figure was recorded.
+  asOfCells: readonly string[];
 }
 
-function headlineOf(cell: ScoreboardCell | undefined, scope: string | undefined, caveat: string | undefined): FleetFigure | null {
+function headlineOf(cell: ScoreboardCell | undefined, scope: string | undefined, caveat: string | undefined, dated: boolean): FleetFigure | null {
   if (!cell || cell.value === null || !cell.asOf || !isTier(cell.tier) || !isLink(cell.sourceUrl)) return null;
   return {
     value: cell.value,
     asOf: cell.asOf.slice(0, 10),
     tier: cell.tier,
     sourceUrl: cell.sourceUrl.trim(),
+    dated,
     scope: scope ? scope.replace(/^Scope:\s*/i, "") : null,
     note: (caveat ?? "").trim() || null,
   };
@@ -100,7 +108,7 @@ function headlineOf(cell: ScoreboardCell | undefined, scope: string | undefined,
 // Within a group, ties keep name order.
 export function buildFleetRows(input: FleetInput, today: string): FleetRow[] {
   const rows: FleetRow[] = input.operators.map((op) => {
-    const headline = headlineOf(op.cells.fleet_size, input.scopeNotes[op.slug]?.fleet_size, input.caveats[op.slug]?.fleet_size);
+    const headline = headlineOf(op.cells.fleet_size, input.scopeNotes[op.slug]?.fleet_size, input.caveats[op.slug]?.fleet_size, input.asOfCells.includes(`${op.slug}:fleet_size`));
     return {
       slug: op.slug,
       name: op.name,
@@ -115,7 +123,7 @@ export function buildFleetRows(input: FleetInput, today: string): FleetRow[] {
 }
 
 export function figureLine(f: FleetFigure): string {
-  return `${f.value.toLocaleString("en-US")} as of ${f.asOf} (${FLEET_TIER_LABEL[f.tier]})`;
+  return `${f.value.toLocaleString("en-US")} ${f.dated ? "as of" : "recorded"} ${f.asOf} (${FLEET_TIER_LABEL[f.tier]})`;
 }
 
 // One sentence on what the table can and cannot say.
@@ -163,5 +171,5 @@ export async function getFleetRows(today = new Date().toISOString().slice(0, 10)
   }
   const historyBySlug: Record<string, FleetHistoryRow[]> = {};
   for (const [slug, companyId] of companyBySlug) historyBySlug[slug] = historyByCompany.get(companyId) ?? [];
-  return buildFleetRows({ operators: live.ranked, scopeNotes: live.scopeNotes, caveats: live.caveats, historyBySlug }, today);
+  return buildFleetRows({ operators: live.ranked, scopeNotes: live.scopeNotes, caveats: live.caveats, historyBySlug, asOfCells: live.asOfCells }, today);
 }
