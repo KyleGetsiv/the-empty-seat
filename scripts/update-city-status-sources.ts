@@ -19,7 +19,8 @@ import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
-import { cityRunFailed, entryProblems, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
+import { passagesFromHtml, normalizeForMatch } from "@/lib/extraction/text";
+import { cityRunFailed, entryProblems, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -92,6 +93,11 @@ async function main() {
       continue;
     }
 
+    if (e.list_item !== undefined && !listItemFollows(passagesFromHtml(html).map((p) => p.text), e.quote, e.list_item, normalizeForMatch)) {
+      skip(`"${e.list_item}" is not in the list that follows the quote on the page`);
+      continue;
+    }
+
     if (!client) {
       tally.updated.push(`${what}: would be given evidence (${e.status}, as of ${e.status_as_of}, ${e.tier})${e.changes_status ? ", and its status may change" : ""}`);
       console.log(`OK    ${what}: quote confirmed on the page; a write run would apply it`);
@@ -139,9 +145,14 @@ async function main() {
         skip(`the stored copy of the source could not be opened: ${stored.error?.message ?? "no data"}`);
         continue;
       }
-      const inStored = quoteInPage(await stored.data.text(), e.quote);
+      const storedHtml = await stored.data.text();
+      const inStored = quoteInPage(storedHtml, e.quote);
       if (inStored !== "verified") {
         skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.notVerified}`);
+        continue;
+      }
+      if (e.list_item !== undefined && !listItemFollows(passagesFromHtml(storedHtml).map((p) => p.text), e.quote, e.list_item, normalizeForMatch)) {
+        skip(`"${e.list_item}" is in the list on the live page but not in the stored copy of this source`);
         continue;
       }
     } else {

@@ -29,6 +29,12 @@ export interface CityStatusEntry {
   title: string;
   published: string;
   quote: string;
+  // When the quote introduces a list ("Anyone can ride in the following
+  // cities:") and the city is an item of it, the item exactly as the page
+  // writes it ("Metro Phoenix"). The script then requires that item in the
+  // list that follows the quote. Without this, a sentence that introduces
+  // a list would pass for a city that is not on it.
+  list_item?: string;
   note?: string;
 }
 
@@ -60,12 +66,42 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   } catch {
     problems.push("url is not a URL");
   }
+  if (e.list_item !== undefined && (typeof e.list_item !== "string" || e.list_item.trim() === "" || e.list_item.length > LIST_ITEM_MAX)) {
+    problems.push("list_item is empty or too long to be a list entry");
+  }
+  // The evidence must name the city: in the quote, or as the list item.
+  if (typeof e.quote === "string" && typeof e.city === "string" && e.list_item === undefined) {
+    const names = e.city.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    if (!names.some((w) => e.quote.toLowerCase().includes(w))) problems.push("the quote does not name the city, and no list_item is given");
+  }
   if (e.public_access_date !== undefined) {
     if (!isDate(e.public_access_date)) problems.push("public_access_date is not a date");
     if (e.status !== "public") problems.push("public_access_date is given but the status is not public");
     if (!e.changes_status) problems.push("public_access_date is given without changes_status");
   }
   return problems;
+}
+
+// Is `item` one of the list entries that directly follow the passage
+// holding `quote`? `passages` is the page as text blocks, in order. The
+// list is the run of short blocks after the quote; it ends at the first
+// block long enough to be a sentence. The item must match a block exactly
+// (after normalizing), so "Phoenix" does not pass for "Metro Phoenix" and a
+// city named later on the page, under another heading, does not count.
+export const LIST_ITEM_MAX = 40;
+export function listItemFollows(passages: readonly string[], quote: string, item: string, normalize: (s: string) => string): boolean {
+  const q = normalize(quote);
+  const want = normalize(item);
+  if (!want) return false;
+  for (let i = 0; i < passages.length; i++) {
+    if (!normalize(passages[i]).includes(q)) continue;
+    for (let j = i + 1; j < passages.length; j++) {
+      const text = normalize(passages[j]);
+      if (text.length > LIST_ITEM_MAX) break;
+      if (text === want) return true;
+    }
+  }
+  return false;
 }
 
 export interface CityRowOnFile {

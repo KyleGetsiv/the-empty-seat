@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, entryProblems, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { cityRunFailed, entryProblems, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -56,6 +56,47 @@ test("an entry is refused for a bad status, tier, date, link or quote", () => {
   has({ public_access_date: "2026-08-04", changes_status: true, status: "waitlist" }, "status is not public");
   // A regulator's record may report an earlier state.
   assert.deepEqual(entryProblems(entry({ tier: "regulatory", status_as_of: "2026-08-01" }), TODAY), []);
+});
+
+// --- a city named only as an item of a list ---------------------------------
+
+const FAQ = [
+  "How do I get a ride?",
+  "Anyone can take a fully autonomous ride in the following cities. Just download the Waymo app and ride right away:",
+  "Dallas",
+  "Denver",
+  "Metro Phoenix",
+  "We’re also welcoming riders in Las Vegas. Download the app to be among the first to ride.",
+  "Up next",
+  "Boston",
+];
+const INTRO = "Anyone can take a fully autonomous ride in the following cities.";
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+test("a list item counts only when it is in the list that directly follows the quote", () => {
+  assert.equal(listItemFollows(FAQ, INTRO, "Denver", norm), true);
+  assert.equal(listItemFollows(FAQ, INTRO, "metro phoenix", norm), true);
+  // Not on the list at all.
+  assert.equal(listItemFollows(FAQ, INTRO, "Chicago", norm), false);
+  // Part of an item is not the item.
+  assert.equal(listItemFollows(FAQ, INTRO, "Phoenix", norm), false);
+  // Named on the page, but under another heading, after the list ended.
+  assert.equal(listItemFollows(FAQ, INTRO, "Boston", norm), false);
+  // Named only inside the sentence that ends the list.
+  assert.equal(listItemFollows(FAQ, INTRO, "Las Vegas", norm), false);
+  // The quote is not on the page.
+  assert.equal(listItemFollows(FAQ, "Everyone can ride in these cities", "Denver", norm), false);
+  assert.equal(listItemFollows(FAQ, INTRO, " ", norm), false);
+});
+
+test("the evidence must name the city: in the quote or as a list item", () => {
+  const generic = entry({ quote: "Anyone can take a fully autonomous ride in the following cities." });
+  assert.ok(entryProblems(generic, TODAY).some((p) => p.includes("does not name the city")));
+  assert.deepEqual(entryProblems({ ...generic, list_item: "Dallas" }, TODAY), []);
+  assert.ok(entryProblems({ ...generic, list_item: " " }, TODAY).some((p) => p.includes("list_item")));
+  assert.ok(entryProblems({ ...generic, list_item: "x".repeat(60) }, TODAY).some((p) => p.includes("list_item")));
+  // A two-word city is named by either word of its name.
+  assert.deepEqual(entryProblems(entry({ city: "San Francisco Bay Area", quote: "Anyone in San Francisco can now ride with us today." }), TODAY), []);
 });
 
 test("evidence is attached to a row whose status already matches, and nothing else changes", () => {
@@ -142,9 +183,12 @@ test("the script confirms the quote before it writes, never creates a city, and 
   }
   // A source already on file is checked in its stored copy before it is reused.
   const reuse = src.slice(src.indexOf("if (existing.data[0]?.storage_key) {"), src.indexOf("} else {", src.indexOf("if (existing.data[0]?.storage_key) {")));
-  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(await stored.data.text(), e.quote)"));
-  assert.equal((reuse.match(/continue;/g) ?? []).length, 2, "an unreadable copy, or one without the quote, refuses the entry");
-  assert.ok(src.indexOf("quoteInPage(await stored.data.text(), e.quote)") < src.indexOf('.from("cities").update('));
+  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(storedHtml, e.quote)"));
+  assert.ok(reuse.includes("listItemFollows(passagesFromHtml(storedHtml)"), "and the list item, where one is claimed");
+  assert.equal((reuse.match(/continue;/g) ?? []).length, 3, "an unreadable copy, or one without the quote or the list item, refuses the entry");
+  assert.ok(src.indexOf("quoteInPage(storedHtml, e.quote)") < src.indexOf('.from("cities").update('));
+  // On the live page too, before anything else happens.
+  assert.ok(src.indexOf("listItemFollows(passagesFromHtml(html)") > verify && src.indexOf("listItemFollows(passagesFromHtml(html)") < src.indexOf("if (!client) {"));
   assert.ok(!/\.from\("cities"\)\s*\.insert/.test(src) && !src.includes('.from("cities").upsert'));
   assert.ok(/const client = write\s*\?/.test(src) && src.includes(": null;"));
   assert.equal((src.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "pages are fetched only through fetchAllowed");

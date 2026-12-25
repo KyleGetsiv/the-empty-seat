@@ -30,6 +30,19 @@ Six Waymo rows, each resting on Waymo's own announcement:
 
 Later batches: the rest of Waymo, then Tesla and Zoox. Tesla's own page listing its cities could not be read by the research tool, and a company's "serving riders in" page does not say whether a city is open to all or by invitation, so several of those rows will rest on press reports, which the city pages label and do not count.
 
+## Second batch (`data/cities/2026-12-status-2.json`), added 2026-12-24
+
+The rest of Waymo's roster, from two living pages on waymo.com read on 2026-12-24: the FAQ ("Anyone can take a fully autonomous ride in the following cities", then a list) and the Waymo on Uber page. These pages carry no date, so each status is dated to the day it was read.
+
+| City | Status | Change |
+|---|---|---|
+| Los Angeles, Phoenix, San Francisco, Miami, Orlando, Nashville | public | evidence only |
+| Austin, Atlanta (on Uber) | public | evidence only |
+| Las Vegas | waitlist | evidence only |
+| Denver | public | waitlist to public; the opening day is not established, so no public access date is set |
+
+A sentence that introduces a list does not name the cities on it. So an entry may give `list_item`, the city exactly as the page writes it, and the script requires that item in the list directly after the quote, on the live page and in the stored copy. An entry whose quote does not name its city and gives no list item is refused.
+
 ## What the owner should see
 
 After a write run: on `/cities`, the Dallas and Houston pages count Waymo as carrying public riders, with the source, date and "company disclosed" beside it. San Antonio, San Diego and Tampa show as public. Admin, Cities shows the source, date and tier filled in on those six rows.
@@ -49,4 +62,6 @@ No city is created or deleted. No field other than status, public access date, n
 7. A run that applies nothing fails.
 8. Every committed file is well-formed, has no duplicate rows, and a company-tier Waymo entry cites Waymo's own site.
 9. The script writes only after the quote check, and a dry run has no database client or key.
-10. The moved fetch code still checks robots before every request, never auto-follows redirects, and is the only place either script fetches.
+10. A list item counts only in the list directly following the quote: not a city elsewhere on the page, not part of an item, not a city named in the sentence that ends the list.
+11. The evidence must name the city, in the quote or as a list item.
+12. The moved fetch code still checks robots before every request, never auto-follows redirects, and is the only place either script fetches.
