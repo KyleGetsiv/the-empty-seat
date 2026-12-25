@@ -8,6 +8,7 @@
 // is written.
 
 import { CITY_STATUS_ORDER } from "@/lib/operators";
+import { passagesFromHtml } from "@/lib/extraction/text";
 
 export const STATUS_TIERS = ["company_disclosed", "regulatory", "press_reported", "community_tracked"] as const;
 
@@ -29,6 +30,16 @@ export interface CityStatusEntry {
   title: string;
   published: string;
   quote: string;
+  // When the quote introduces a list ("Anyone can ride in the following
+  // cities:") and the city is an item of it, the item exactly as the page
+  // writes it ("Metro Phoenix"). The script then requires that item in the
+  // list that follows the quote. Without this, a sentence that introduces
+  // a list would pass for a city that is not on it.
+  list_item?: string;
+  // What the quote calls the city, when that is not the name on file
+  // ("the Bay Area" for a row named "San Francisco Bay Area"). Stated in
+  // the file, so the owner sees the equivalence being claimed.
+  named_as?: string;
   note?: string;
 }
 
@@ -60,12 +71,115 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   } catch {
     problems.push("url is not a URL");
   }
+  if (e.list_item !== undefined && (typeof e.list_item !== "string" || e.list_item.trim() === "" || e.list_item.length > LIST_ITEM_MAX)) {
+    problems.push("list_item is empty or too long to be a list entry");
+  }
+  if (typeof e.list_item === "string" && typeof e.city === "string" && !itemNamesCity(e.list_item, e.city)) {
+    problems.push(`list_item "${e.list_item}" does not name the city "${e.city}"`);
+  }
+  // The evidence must name the city: as the list item, or in the quote by
+  // its whole name. One shared word is not enough ("San Diego" is not
+  // evidence about San Antonio; Codex review, pull request 63). Where the
+  // page calls the city something else, the entry says what in `named_as`,
+  // and that must be in the quote.
+  if (typeof e.quote === "string" && typeof e.city === "string" && e.list_item === undefined) {
+    const name = e.named_as ?? e.city;
+    if (e.named_as !== undefined && (typeof e.named_as !== "string" || e.named_as.trim().length < 3)) problems.push("named_as is empty or too short");
+    else if (!containsWholeName(e.quote, name)) problems.push(`the quote does not name ${e.named_as !== undefined ? `"${e.named_as}"` : "the city"}, and no list_item is given`);
+  }
   if (e.public_access_date !== undefined) {
     if (!isDate(e.public_access_date)) problems.push("public_access_date is not a date");
     if (e.status !== "public") problems.push("public_access_date is given but the status is not public");
     if (!e.changes_status) problems.push("public_access_date is given without changes_status");
   }
   return problems;
+}
+
+// The outermost <ul> and <ol> elements of a page, as [start, end) offsets.
+function outerLists(html: string): [number, number][] {
+  const lists: [number, number][] = [];
+  const tag = /<(\/?)(ul|ol)\b[^>]*>/gi;
+  let depth = 0;
+  let start = -1;
+  for (let m = tag.exec(html); m; m = tag.exec(html)) {
+    if (m[1] === "") {
+      if (depth === 0) start = m.index;
+      depth++;
+    } else if (depth > 0) {
+      depth--;
+      if (depth === 0) lists.push([start, m.index + m[0].length]);
+    }
+  }
+  return lists;
+}
+
+// The whole text of each top-level entry of one list. An entry with two
+// paragraphs ("Boston", "(coming soon)") is one entry, "Boston (coming
+// soon)", and so is not "Boston" (Codex review, pull request 63). Anything
+// nested inside an entry is part of that entry.
+function listEntries(listHtml: string): string[] {
+  const entries: string[] = [];
+  const tag = /<(\/?)(ul|ol|li)\b[^>]*>/gi;
+  let depth = 0;
+  let from = -1;
+  const close = (at: number) => {
+    if (from >= 0) entries.push(passagesFromHtml(listHtml.slice(from, at)).map((p) => p.text).join(" "));
+    from = -1;
+  };
+  for (let m = tag.exec(listHtml); m; m = tag.exec(listHtml)) {
+    const name = m[2].toLowerCase();
+    if (name === "li") {
+      if (depth !== 1) continue;
+      close(m.index);
+      if (m[1] === "") from = m.index;
+    } else if (m[1] === "") {
+      depth++;
+    } else {
+      if (depth === 1) close(m.index);
+      depth--;
+    }
+  }
+  return entries;
+}
+
+// Is `item` an entry of the list that directly follows `quote` on the page?
+//
+// The list is a real HTML list, and the quote must be in the last block of
+// text before it. So a short heading and another list further down ("Coming
+// soon", then "Boston") are not part of it, a city named elsewhere on the
+// page does not count, and part of an entry ("Phoenix" for "Metro Phoenix")
+// is not the entry (Codex review, pull request 63). Page text is read with
+// the same page-to-text step as every other check.
+export const LIST_ITEM_MAX = 40;
+export function listItemFollows(html: string, quote: string, item: string, normalize: (s: string) => string): boolean {
+  const q = normalize(quote);
+  const want = normalize(item);
+  if (!want || !q) return false;
+  for (const [start, end] of outerLists(html)) {
+    const before = passagesFromHtml(html.slice(0, start));
+    const last = before[before.length - 1];
+    if (!last || !normalize(last.text).includes(q)) continue;
+    if (listEntries(html.slice(start, end)).some((entry) => normalize(entry) === want)) return true;
+  }
+  return false;
+}
+
+// Is `name` in `text` as whole words, in order?
+export function containsWholeName(text: string, name: string): boolean {
+  const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const n = clean(name);
+  return n !== "" && ` ${clean(text)} `.includes(` ${n} `);
+}
+
+// Does a list entry name this city? "Metro Phoenix" names Phoenix; "Los
+// Angeles" does not name Boston. Without this an entry could borrow another
+// city's place on the list.
+export function itemNamesCity(item: string, city: string): boolean {
+  const a = item.toLowerCase().replace(/\s+/g, " ").trim();
+  const b = city.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!a || !b) return false;
+  const whole = (hay: string, needle: string) => new RegExp(`(^| )${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`).test(hay);
+  return whole(a, b) || whole(b, a);
 }
 
 export interface CityRowOnFile {

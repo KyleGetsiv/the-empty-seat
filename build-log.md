@@ -1477,3 +1477,16 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
   one copy of the robots and rate-limit logic, not two.
 - The accuracy pass this module: the lane 9 entry in "Known gaps", which
   said statuses are sourced in the admin; it now points here.
+
+## Lane 12, second batch: cities named only in a list (2026-12-24, Claude build)
+
+- Waymo's FAQ is the one page that says which cities are open to anyone,
+  and it says so as a sentence followed by a list. Checking only the
+  sentence would have "verified" any city at all. `list_item` makes the
+  check about the list: the item must be a block of its own, in the run
+  of short blocks directly after the quote.
+- An entry must now name its city somewhere in its evidence. That closes
+  the same hole for any future page.
+- Denver appears on the open list, so it moves from waitlist to public.
+  No page gives the day it opened, and the row says so instead of
+  guessing a date.

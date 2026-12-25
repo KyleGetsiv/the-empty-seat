@@ -850,8 +850,11 @@ cascade to a child dynamic route (4.6a).
   Rules in `lib/refresh/city-status.ts`. Each entry's quote is confirmed
   on the live page before any write. A status changes only when the entry
   is marked as a change. The page-fetching code both refresh scripts use
-  is `lib/refresh/polite-fetch.ts`. First batch: six Waymo rows, not yet
-  written to the live database.
+  is `lib/refresh/polite-fetch.ts`. First batch (six Waymo rows) written
+  to the live database 2026-12-24 with the owner's yes. Second batch (ten
+  Waymo rows, from Waymo's FAQ list and its Uber page) uses `list_item`:
+  a city named only as an entry of a list must be in the list directly
+  after the quoted sentence.
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3
