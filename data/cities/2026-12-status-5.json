@@ -1,6 +1,6 @@
 {
   "researched_on": "2026-12-24",
-  "note": "Fifth batch: rows beyond the top United States metros. Waymo's San Francisco row is named 'Bay Area' on file (scripts/update-city-roster-2026-08.ts), which is why two earlier tries missed it; the page calls it San Francisco, recorded in named_as. One row changes status: Apollo Go in Abu Dhabi, waitlist to public. The two company results releases are read from Finviz's copy of the GlobeNewswire text. Not included, for want of a page that states who can ride: Waymo in Sacramento, Detroit and Washington DC; Apollo Go in Wuhan, St. Gallen and London; Pony AI in Guangzhou; WeRide in Dubai; Avride; May Mobility; Tesla's Bay Area row (owner's decision pending).",
+  "note": "Fifth batch: rows beyond the top United States metros. Waymo's San Francisco row is named 'Bay Area' on file (scripts/update-city-roster-2026-08.ts), which is why two earlier tries missed it; the page calls it San Francisco, recorded in named_as. One row changes status: Apollo Go in Abu Dhabi, waitlist to public. The two company results releases are read from Finviz's copy of the GlobeNewswire text. Not included, for want of a page that states who can ride: Waymo in Sacramento, Detroit and Washington DC; Apollo Go in Wuhan, St. Gallen and London; Pony AI in Guangzhou; WeRide in Dubai; WeRide in Riyadh (the joint release on Uber's investor site refuses the fetch, HTTP 403); Avride; May Mobility; Tesla's Bay Area row (owner's decision pending). Dry run 51725961201 on 2026-12-24 confirmed all ten quotes on their live pages.",
   "entries": [
     {
       "company": "waymo",
@@ -26,18 +26,6 @@
       "title": "Uber speeds up robotaxi push as Motional goes driverless in Las Vegas",
       "published": "2026-12-02",
       "quote": "Uber riders in Las Vegas who request UberX, Uber Comfort, Uber Electric, or Uber Comfort Electric may be matched with a Motional Hyundai Ioniq 5 robotaxi"
-    },
-    {
-      "company": "weride",
-      "city": "Riyadh",
-      "status": "public",
-      "status_as_of": "2025-10-24",
-      "tier": "company_disclosed",
-      "url": "https://investor.uber.com/news-events/news/press-release-details/2025/Uber-and-WeRide-Begin-Offering-Autonomous-Robotaxi-Passenger-Rides-in-Saudi-Arabia",
-      "publisher": "Uber and WeRide",
-      "title": "Uber and WeRide Begin Offering Autonomous Robotaxi Passenger Rides in Saudi Arabia",
-      "published": "2025-10-24",
-      "quote": "have begun offering autonomous Robotaxi passenger rides in Riyadh"
     },
     {
       "company": "weride",
