@@ -95,22 +95,20 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   return problems;
 }
 
-// The outermost <ul> and <ol> elements of a page, as [start, end) offsets.
-function outerLists(html: string): [number, number][] {
+// Every <ul> and <ol> element of a page, nested ones included, as
+// [start, end) offsets. Nested ones matter: Waymo's FAQ is itself a list of
+// questions, and the list of cities sits inside one of its entries (found
+// 2026-12-24, when seven rows were skipped because only outermost lists
+// were read).
+function allLists(html: string): [number, number][] {
   const lists: [number, number][] = [];
   const tag = /<(\/?)(ul|ol)\b[^>]*>/gi;
-  let depth = 0;
-  let start = -1;
+  const open: number[] = [];
   for (let m = tag.exec(html); m; m = tag.exec(html)) {
-    if (m[1] === "") {
-      if (depth === 0) start = m.index;
-      depth++;
-    } else if (depth > 0) {
-      depth--;
-      if (depth === 0) lists.push([start, m.index + m[0].length]);
-    }
+    if (m[1] === "") open.push(m.index);
+    else if (open.length > 0) lists.push([open.pop()!, m.index + m[0].length]);
   }
-  return lists;
+  return lists.sort((x, y) => x[0] - y[0]);
 }
 
 // The whole text of each top-level entry of one list. An entry with two
@@ -155,7 +153,7 @@ export function listItemFollows(html: string, quote: string, item: string, norma
   const q = normalize(quote);
   const want = normalize(item);
   if (!want || !q) return false;
-  for (const [start, end] of outerLists(html)) {
+  for (const [start, end] of allLists(html)) {
     const before = passagesFromHtml(html.slice(0, start));
     const last = before[before.length - 1];
     if (!last || !normalize(last.text).includes(q)) continue;
@@ -179,13 +177,15 @@ export function explainList(html: string, quote: string, normalize: (s: string) 
   const at = blocks.findIndex((b) => normalize(b).includes(q));
   if (at === -1) return "the quote is not in any block of the page's text";
   const after = blocks.slice(at + 1, at + 9).map((b) => JSON.stringify(b.slice(0, 40)));
-  const lists = outerLists(html).length;
-  // The tags around the first of the following blocks, to show how the
-  // page builds what looks like a list.
-  const probe = blocks[at + 1] ?? "";
-  const where = probe ? html.indexOf(probe) : -1;
-  const tags = where === -1 ? "not found as raw text" : (html.slice(Math.max(0, where - 300), where + 200).match(/<\/?[a-z0-9-]+/gi) ?? []).join(" ");
-  return `quote found in block ${at + 1} of ${blocks.length}; next blocks: ${after.join(", ")}; the page has ${lists} ul/ol list(s); tags near the first following block: ${tags}`;
+  // Each list on the page: the text just before it and its first entry.
+  const lists = allLists(html)
+    .slice(0, 12)
+    .map(([start, end]) => {
+      const before = passagesFromHtml(html.slice(0, start));
+      const first = listEntries(html.slice(start, end))[0] ?? "";
+      return `[after ${JSON.stringify((before[before.length - 1]?.text ?? "").slice(-40))}: ${JSON.stringify(first.slice(0, 30))}]`;
+    });
+  return `quote found in block ${at + 1} of ${blocks.length}; next blocks: ${after.join(", ")}; lists on the page (${lists.length}): ${lists.join(" ")}`;
 }
 
 // Does a list entry name this city? "Metro Phoenix" names Phoenix; "Los
