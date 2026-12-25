@@ -1,6 +1,6 @@
 {
   "researched_on": "2026-12-24",
-  "note": "Seventh batch: three corrections, each downward, approved by the owner on 2026-12-24. These rows were seeded as 'employee' (driverless operations with employee riders only). The press found shows road testing with no riders, and public service planned for 2027. The site's scale has no status for testing without riders, so the rows move to 'announced', the nearest status that claims no service, and each row's note says what the testing is.",
+  "note": "Seventh batch: three corrections, each downward, approved by the owner on 2026-12-24. These rows were seeded as 'employee' (driverless operations with employee riders only). The press found shows road testing with no riders, and public service planned for 2027. The site's scale has no status for testing without riders, so the rows move to 'announced', the nearest status that claims no service, and each row's note says what the testing is. Dry run 51736149836 confirmed all three quotes on their live pages.",
   "entries": [
     {
       "company": "baidu-apollo",
@@ -25,7 +25,7 @@
       "tier": "press_reported",
       "url": "https://electrek.co/2026/06/16/baidu-apollo-go-amigo-switzerland-level-4-approval",
       "publisher": "Electrek",
-      "title": "Baidu's Apollo Go and AmiGo win Level 4 approval in Switzerland",
+      "title": "Baidu Apollo Go wins Level 4 robotaxi approval in Switzerland as AmiGo",
       "published": "2026-06-16",
       "quote": "Open-road testing began on June 1, 2026, covering roughly 80 km² across the cantons of St. Gallen, Appenzell Ausserrhoden, and Appenzell Innerrhoden",
       "note": "Open-road testing with a safety operator on board since June 1, 2026; no riders, per Electrek (June 16, 2026)."
