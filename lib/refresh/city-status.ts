@@ -36,6 +36,10 @@ export interface CityStatusEntry {
   // list that follows the quote. Without this, a sentence that introduces
   // a list would pass for a city that is not on it.
   list_item?: string;
+  // What the quote calls the city, when that is not the name on file
+  // ("the Bay Area" for a row named "San Francisco Bay Area"). Stated in
+  // the file, so the owner sees the equivalence being claimed.
+  named_as?: string;
   note?: string;
 }
 
@@ -73,10 +77,15 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   if (typeof e.list_item === "string" && typeof e.city === "string" && !itemNamesCity(e.list_item, e.city)) {
     problems.push(`list_item "${e.list_item}" does not name the city "${e.city}"`);
   }
-  // The evidence must name the city: in the quote, or as the list item.
+  // The evidence must name the city: as the list item, or in the quote by
+  // its whole name. One shared word is not enough ("San Diego" is not
+  // evidence about San Antonio; Codex review, pull request 63). Where the
+  // page calls the city something else, the entry says what in `named_as`,
+  // and that must be in the quote.
   if (typeof e.quote === "string" && typeof e.city === "string" && e.list_item === undefined) {
-    const names = e.city.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-    if (!names.some((w) => e.quote.toLowerCase().includes(w))) problems.push("the quote does not name the city, and no list_item is given");
+    const name = e.named_as ?? e.city;
+    if (e.named_as !== undefined && (typeof e.named_as !== "string" || e.named_as.trim().length < 3)) problems.push("named_as is empty or too short");
+    else if (!containsWholeName(e.quote, name)) problems.push(`the quote does not name ${e.named_as !== undefined ? `"${e.named_as}"` : "the city"}, and no list_item is given`);
   }
   if (e.public_access_date !== undefined) {
     if (!isDate(e.public_access_date)) problems.push("public_access_date is not a date");
@@ -124,6 +133,13 @@ export function listItemFollows(html: string, quote: string, item: string, norma
     if (passagesFromHtml(html.slice(start, end)).some((p) => normalize(p.text) === want)) return true;
   }
   return false;
+}
+
+// Is `name` in `text` as whole words, in order?
+export function containsWholeName(text: string, name: string): boolean {
+  const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const n = clean(name);
+  return n !== "" && ` ${clean(text)} `.includes(` ${n} `);
 }
 
 // Does a list entry name this city? "Metro Phoenix" names Phoenix; "Los

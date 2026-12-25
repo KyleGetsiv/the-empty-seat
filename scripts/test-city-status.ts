@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, entryProblems, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { cityRunFailed, containsWholeName, entryProblems, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -108,8 +108,18 @@ test("the evidence must name the city: in the quote or as a list item", () => {
   assert.deepEqual(entryProblems({ ...generic, list_item: "Dallas" }, TODAY), []);
   assert.ok(entryProblems({ ...generic, list_item: " " }, TODAY).some((p) => p.includes("list_item")));
   assert.ok(entryProblems({ ...generic, list_item: "x".repeat(60) }, TODAY).some((p) => p.includes("list_item")));
-  // A two-word city is named by either word of its name.
-  assert.deepEqual(entryProblems(entry({ city: "San Francisco Bay Area", quote: "Anyone in San Francisco can now ride with us today." }), TODAY), []);
+  // The whole name, not one shared word (Codex review, pull request 63).
+  const sd = "Anyone in San Diego can now ride with us today, no invite code.";
+  assert.ok(entryProblems(entry({ city: "San Antonio", quote: sd }), TODAY).some((p) => p.includes("does not name the city")));
+  assert.deepEqual(entryProblems(entry({ city: "San Diego", quote: sd }), TODAY), []);
+  assert.equal(containsWholeName("available from South Atlanta, to Downtown", "Atlanta"), true);
+  assert.equal(containsWholeName("riders in Phoenixville can ride", "Phoenix"), false);
+  // A different name for the same place is stated in the file and must be in the quote.
+  const bay = "Riders across the Bay Area can now hail a ride with a safety driver.";
+  assert.ok(entryProblems(entry({ city: "San Francisco Bay Area", quote: bay }), TODAY).some((p) => p.includes("does not name the city")));
+  assert.deepEqual(entryProblems(entry({ city: "San Francisco Bay Area", quote: bay, named_as: "the Bay Area" }), TODAY), []);
+  assert.ok(entryProblems(entry({ city: "San Francisco Bay Area", quote: bay, named_as: "Oakland" }), TODAY).some((p) => p.includes('does not name "Oakland"')));
+  assert.ok(entryProblems(entry({ quote: bay, named_as: "a" }), TODAY).some((p) => p.includes("named_as")));
 });
 
 test("evidence is attached to a row whose status already matches, and nothing else changes", () => {
