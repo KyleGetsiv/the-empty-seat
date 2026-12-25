@@ -1,0 +1,54 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "Sixth batch: four more rows outside the top metros, none changing status. All four sources are more than 100 days old; they are the newest pages found that state who can ride. Not included: May Mobility in Arlington (no page found); Waymo in Sacramento, Detroit and Washington DC (Waymo's updates page lists them under a two-word heading, too short for the quote check); Apollo Go in Wuhan; Pony AI in Guangzhou. Three rows are left for the owner because the press found contradicts the status on file: Apollo Go in London and in St. Gallen, and Uber, Nuro and Lucid in the San Francisco Bay Area, are on file as employee riders, and the reports show road testing with public rides due in 2027.",
+  "entries": [
+    {
+      "company": "avride",
+      "city": "Dallas",
+      "status": "public",
+      "status_as_of": "2025-12-03",
+      "tier": "company_disclosed",
+      "url": "https://www.uber.com/us/en/newsroom/avride-on-uber",
+      "publisher": "Uber",
+      "title": "Uber and Avride Launch Robotaxi Rides in Dallas",
+      "published": "2025-12-03",
+      "quote": "Starting today, Dallas riders can be matched with an Avride robotaxi"
+    },
+    {
+      "company": "may-mobility",
+      "city": "Atlanta",
+      "status": "public",
+      "status_as_of": "2025-09-10",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2025/09/10/lyfts-modest-robotaxi-launch-highlights-growing-gap-with-uber-and-waymo",
+      "publisher": "TechCrunch",
+      "title": "Lyft and May Mobility launch robotaxis in Atlanta",
+      "published": "2025-09-10",
+      "quote": "Riders in Atlanta can now hail a May Mobility robotaxi on the Lyft app"
+    },
+    {
+      "company": "weride",
+      "city": "Dubai",
+      "status": "public",
+      "status_as_of": "2026-02-06",
+      "tier": "company_disclosed",
+      "url": "https://finviz.com/news/302376/weride-and-uber-to-deploy-1200-robotaxis-in-the-middle-east",
+      "publisher": "WeRide (release of February 6, 2026, as carried by Finviz)",
+      "title": "WeRide and Uber to Deploy 1,200 Robotaxis in the Middle East",
+      "published": "2026-02-06",
+      "quote": "passenger operations in Dubai and Riyadh"
+    },
+    {
+      "company": "weride",
+      "city": "Riyadh",
+      "status": "public",
+      "status_as_of": "2026-02-06",
+      "tier": "company_disclosed",
+      "url": "https://finviz.com/news/302376/weride-and-uber-to-deploy-1200-robotaxis-in-the-middle-east",
+      "publisher": "WeRide (release of February 6, 2026, as carried by Finviz)",
+      "title": "WeRide and Uber to Deploy 1,200 Robotaxis in the Middle East",
+      "published": "2026-02-06",
+      "quote": "passenger operations in Dubai and Riyadh"
+    }
+  ]
+}
