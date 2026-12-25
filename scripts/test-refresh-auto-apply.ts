@@ -1,0 +1,178 @@
+// Lane 10 part 3: when a refresh proposal may be published by rule.
+// Plan: plans/lane-10-auto-review.md (acceptance test 8). No database.
+// Run: npx tsx scripts/test-refresh-auto-apply.ts
+
+import { strict as assert } from "assert";
+import { readFileSync } from "fs";
+import { autoApplyOn, decideAutoApply, passageAround, primaryFromCandidate } from "@/lib/refresh/auto-apply";
+import { undoAutoApplied } from "@/lib/auto-published";
+import type { Candidate } from "@/lib/refresh/propose";
+import type { SecondFigure } from "@/lib/extraction/second-reader";
+
+let failures = 0;
+const queue: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>) {
+  queue.push(
+    (async () => {
+      try {
+        await fn();
+        console.log(`ok    ${name}`);
+      } catch (err) {
+        failures++;
+        console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+      }
+    })(),
+  );
+}
+
+const QUOTE = "As of October 31, 2026, the Company operated a fleet of more than 2,300 Robotaxis in commercial service.";
+const cand = (over: Partial<Candidate> = {}): Candidate => ({
+  program: "weride",
+  measure: "fleet_size",
+  value: 2300,
+  unit: "vehicles",
+  bound: "at_least",
+  as_of: "2026-10-31",
+  tier: "company_disclosed",
+  attribution: "company",
+  url: "https://example.com/release",
+  publisher: "WeRide",
+  published: "2026-11-20",
+  quote: QUOTE,
+  ...over,
+});
+const fig = (over: Partial<SecondFigure> = {}): SecondFigure => ({ subject_company_slug: "weride", metric: "fleet_size", value: 2300, unit: "vehicles", period: null, scope: "operator", coverage: "whole_service", achieved: true, ...over }) as SecondFigure;
+const decide = (over: Partial<Parameters<typeof decideAutoApply>[0]> = {}) => decideAutoApply({ candidate: cand(), companySlug: "weride", standing: "new", second: [fig()], published: [], ...over });
+
+test("the switch is on only when AUTO_APPLY_REFRESH is exactly 'on'", () => {
+  assert.equal(autoApplyOn({ AUTO_APPLY_REFRESH: "on" }), true);
+  for (const v of [undefined, "", "true", "ON", "1"]) assert.equal(autoApplyOn({ AUTO_APPLY_REFRESH: v }), false, String(v));
+});
+
+test("a new company figure the second model reads the same way is applied", () => {
+  assert.deepEqual(decide(), { apply: true, reasons: [] });
+});
+
+test("a press, community or regulator figure always waits, even with agreement", () => {
+  for (const tier of ["press_reported", "community_tracked", "regulatory"]) {
+    const d = decide({ candidate: cand({ tier }) });
+    assert.equal(d.apply, false, tier);
+    assert.ok(d.reasons.includes("tier_requires_review"), tier);
+  }
+});
+
+test("a figure that disagrees with a published one always waits", () => {
+  const d = decide({ standing: "conflict" });
+  assert.deepEqual([d.apply, d.reasons.includes("conflicts_with_published")], [false, true]);
+});
+
+test("a converted figure always waits: the second model reads the stated unit, not the converted one", () => {
+  const d = decide({ candidate: cand({ measure: "driverless_miles", value: 242334690, unit: "miles", stated_value: 390000000, stated_unit: "km", conversion: "390,000,000 km x 0.621371" }) });
+  assert.deepEqual([d.apply, d.reasons.includes("converted_figure")], [false, true]);
+});
+
+test("no second reading, a failed one, or a different reading: it waits", () => {
+  assert.deepEqual(decide({ second: null }), { apply: false, reasons: ["no_second_reading"] });
+  assert.equal(decide({ second: null, secondFailed: true }).apply, false);
+  assert.equal(decide({ second: [] }).apply, false, "the second model found no such figure");
+  assert.equal(decide({ second: [fig({ value: 4100 })] }).apply, false, "a different value");
+  assert.equal(decide({ second: [fig({ subject_company_slug: "pony-ai" })] }).apply, false, "another operator");
+  assert.equal(decide({ second: [fig({ coverage: "part" })] }).apply, false, "part of the service");
+  assert.equal(decide({ second: [fig({ achieved: false })] }).apply, false, "a target");
+});
+
+test("the wording guards of the earnings gate apply here too", () => {
+  // A fleet that does not say robotaxis in service; a footprint of cities.
+  const fleet = cand({ quote: "The Company has more than 2,300 autonomous vehicles of all kinds across its product lines." });
+  assert.equal(decide({ candidate: fleet }).apply, false);
+  const cities = cand({ measure: "cities_live", value: 30, unit: "cities", quote: "Our footprint has reached 30 cities around the world as of the end of the quarter." });
+  assert.equal(decide({ candidate: cities, second: [fig({ metric: "cities_count", value: 30, unit: "cities" })] }).apply, false);
+});
+
+test("the candidate is read as the operator's own achieved total", () => {
+  const p = primaryFromCandidate(cand(), "weride");
+  assert.deepEqual([p.subject_company_slug, p.metric, p.value, p.scope, p.coverage, p.achieved, p.confidence], ["weride", "fleet_size", 2300, "operator", "whole_service", true, "high"]);
+});
+
+test("the passage is the quote's paragraph with its neighbors; null when the quote is not in the page", () => {
+  const html = `<html><body><p>First paragraph about revenue, long enough to stand alone as a paragraph.</p><p>${QUOTE}</p><p>Third paragraph about margins, long enough to stand alone as well.</p><p>Fourth.</p></body></html>`;
+  const passage = passageAround(html, QUOTE);
+  assert.ok(passage && passage.includes(QUOTE) && passage.includes("First paragraph") && passage.includes("Third paragraph"));
+  assert.equal(passageAround(html, "A sentence that is nowhere in this page at all, not even close."), null);
+});
+
+// A tiny stand-in for the database: enough for undoAutoApplied.
+function fakeDb(state: { proposal: Record<string, unknown> | null; cited: boolean; metrics: Set<string> }) {
+  const calls: string[] = [];
+  const db = {
+    from(table: string) {
+      const q: Record<string, unknown> = {};
+      let op = "select";
+      let patch: Record<string, unknown> = {};
+      const filters: Record<string, unknown> = {};
+      const api = {
+        select: () => api,
+        update: (p: Record<string, unknown>) => ((op = "update"), (patch = p), api),
+        delete: () => ((op = "delete"), api),
+        eq: (k: string, v: unknown) => ((filters[k] = v), api),
+        limit: () => api,
+        maybeSingle: async () => ({ data: table === "proposed_changes" ? state.proposal : null, error: null }),
+        then: (resolve: (v: unknown) => void) => {
+          calls.push(`${table}.${op}`);
+          if (table === "waymo_mentions") return resolve({ data: state.cited ? [{ id: "m" }] : [], error: null });
+          if (table === "proposed_changes" && op === "update") {
+            if (state.proposal && state.proposal.status === filters.status) {
+              Object.assign(state.proposal, patch);
+              return resolve({ data: [{ id: state.proposal.id }], error: null });
+            }
+            return resolve({ data: [], error: null });
+          }
+          if (table === "disclosed_metrics" && op === "delete") {
+            state.metrics.delete(String(filters.id));
+            return resolve({ data: null, error: null });
+          }
+          return resolve({ data: [], error: null });
+        },
+      };
+      void q;
+      return api;
+    },
+  };
+  return { db: db as never, calls };
+}
+
+test("undo removes the figure the rule created and rejects the proposal, once", async () => {
+  const state = { proposal: { id: "p1", status: "auto_applied", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1", "d2"]) };
+  const { db } = fakeDb(state);
+  assert.equal(await undoAutoApplied(db, "p1"), "undone");
+  assert.equal(state.proposal.status, "rejected");
+  assert.deepEqual([...state.metrics], ["d2"]);
+  assert.equal(await undoAutoApplied(db, "p1"), "not_auto_applied", "a second click does nothing");
+});
+
+test("undo leaves a figure an approved statement also supports, and anything the rule did not publish", async () => {
+  const cited = { proposal: { id: "p1", status: "auto_applied", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: true, metrics: new Set(["d1"]) };
+  assert.equal(await undoAutoApplied(fakeDb(cited).db, "p1"), "figure_in_use");
+  assert.deepEqual([cited.proposal.status, [...cited.metrics]], ["auto_applied", ["d1"]]);
+  for (const proposal of [null, { id: "p", status: "approved", operation: "insert", applied_record_id: "d1" }, { id: "p", status: "auto_applied", operation: "update", applied_record_id: "d1" }]) {
+    const s = { proposal: proposal as Record<string, unknown> | null, cited: false, metrics: new Set(["d1"]) };
+    assert.equal(await undoAutoApplied(fakeDb(s).db, "p"), "not_auto_applied");
+    assert.deepEqual([...s.metrics], ["d1"]);
+  }
+});
+
+test("the proposer applies only through the owner's approve function, never in a dry run, and counts rule-published figures as decided", () => {
+  const src = readFileSync("scripts/propose-refresh.ts", "utf8");
+  assert.match(src, /const autoApply = autoApplyOn\(\) && !dryRun;/);
+  assert.match(src, /client\.rpc\("approve_proposed_metric"/);
+  assert.doesNotMatch(src, /from\("disclosed_metrics"\)\s*\.(insert|upsert|update)/);
+  assert.match(src, /\["approved", "rejected", "auto_applied"\]/);
+});
+
+Promise.all(queue).then(() => {
+  if (failures > 0) {
+    console.error(`\n${failures} test(s) failed`);
+    process.exit(1);
+  }
+  console.log("\nall refresh auto-apply tests passed");
+});

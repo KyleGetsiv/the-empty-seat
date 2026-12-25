@@ -23,6 +23,8 @@ import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
+import { autoApplyOn, decideAutoApply, passageAround } from "@/lib/refresh/auto-apply";
+import { makeOpenAIReader, type SecondFigure } from "@/lib/extraction/second-reader";
 import {
   alreadyDecided, againstPublished, buildProposal, figureKey, describePage, fetchPageOnce, quoteInPage, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
@@ -60,6 +62,11 @@ async function main() {
   const origin = `refresh-${batch}`;
   const today = new Date().toISOString().slice(0, 10);
   const tally: RunTally = { proposed: [], alreadyThere: [], dropped: [] };
+  // Lane 10 part 3: proposals published by rule in this run.
+  const applied: string[] = [];
+  const autoApply = autoApplyOn() && !dryRun;
+  const reader = autoApply && process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null;
+  if (autoApply && !reader) console.warn("[propose] AUTO_APPLY_REFRESH is on but OPENAI_API_KEY is not set: every proposal goes to the inbox");
 
   const client = dryRun
     ? null
@@ -72,6 +79,10 @@ async function main() {
 
   // Program slug -> lead company, read once. A failed read stops the run.
   const companyBySlug = new Map<string, string>();
+  // Company id -> company slug, the name the second model uses for it.
+  const slugByCompany = new Map<string, string>();
+  // Published figures by company and metric, any date, for the gate.
+  const publishedByMetric = new Map<string, { value: number; asOf: string }[]>();
   // Published figures and waiting proposals, by company, metric and date,
   // with their values: a rerun is skipped, a disagreement is not.
   const published = new Map<string, PublishedFigure>();
@@ -82,20 +93,27 @@ async function main() {
     const programs = await client.from("operator_programs").select("slug, lead_company_id");
     if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
     for (const p of programs.data) companyBySlug.set(p.slug, p.lead_company_id);
+    const companies = await client.from("companies").select("id, slug");
+    if (companies.error || !companies.data) throw new Error(`companies read failed: ${companies.error?.message ?? "no data"}`);
+    for (const co of companies.data) slugByCompany.set(co.id, co.slug);
     const [live, pending] = await Promise.all([
       client.from("disclosed_metrics").select("id, company_id, metric, as_of, value, source_tier"),
       client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "pending"),
     ]);
     if (live.error || !live.data) throw new Error(`disclosed_metrics read failed: ${live.error?.message ?? "no data"}`);
     if (pending.error || !pending.data) throw new Error(`proposed_changes read failed: ${pending.error?.message ?? "no data"}`);
-    for (const r of live.data) published.set(figureKey(r.company_id, r.metric, r.as_of), { id: r.id, value: Number(r.value), source_tier: r.source_tier });
+    for (const r of live.data) {
+      published.set(figureKey(r.company_id, r.metric, r.as_of), { id: r.id, value: Number(r.value), source_tier: r.source_tier });
+      const k = `${r.company_id}:${r.metric}`;
+      publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: Number(r.value), asOf: String(r.as_of).slice(0, 10) }]);
+    }
     for (const r of pending.data) {
       const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
       if (!p?.metric || !p.as_of) continue;
       const key = figureKey(r.company_id, p.metric, p.as_of);
       waiting.set(key, [...(waiting.get(key) ?? []), Number(p.value)]);
     }
-    const settled = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").in("status", ["approved", "rejected"]);
+    const settled = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").in("status", ["approved", "rejected", "auto_applied"]);
     if (settled.error || !settled.data) throw new Error(`proposed_changes (decided) read failed: ${settled.error?.message ?? "no data"}`);
     for (const r of settled.data) {
       const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
@@ -255,13 +273,70 @@ async function main() {
       drop(`the proposal could not be written: ${written.error?.message ?? "no row"}`);
       continue;
     }
-    tally.proposed.push(label);
     waiting.set(key, [c.value]);
+
+    // Lane 10 part 3. The proposal is written and pending. If a second
+    // model reads the same figure out of the passage and every guard
+    // passes, publish it through the function the approve button calls.
+    // Any failure here leaves the proposal pending in the inbox.
+    if (autoApply) {
+      const companySlug = slugByCompany.get(companyId);
+      let second: SecondFigure[] | null = null;
+      let secondFailed = false;
+      const passage = passageAround(html, draft.proposal.quote_text);
+      if (reader && companySlug && passage) {
+        try {
+          second = (await reader({ filerName: c.publisher, passage })).figures;
+        } catch (err) {
+          secondFailed = true;
+          console.warn(`[propose] second reading failed for ${what}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      const decision =
+        !companySlug || !passage
+          ? { apply: false, reasons: ["passage_not_found"] }
+          : decideAutoApply({
+              candidate: c,
+              companySlug,
+              standing: standing === "conflict" ? "conflict" : "new",
+              second,
+              secondFailed,
+              published: publishedByMetric.get(`${companyId}:${draft.proposal.payload.metric}`) ?? [],
+            });
+      if (decision.apply) {
+        const done = await client.rpc("approve_proposed_metric", { p_id: written.data.id, p_row: draft.proposal.payload as unknown as Json });
+        if (done.error || !done.data) {
+          console.warn(`[propose] ${what} cleared the rule but could not be published; left in the inbox: ${done.error?.message ?? "no confirmation"}`);
+        } else {
+          // Marked so the weekly page lists it with an undo. If the mark
+          // fails the figure is still published and the proposal reads as
+          // approved, which is true; say so loudly.
+          const mark = await client
+            .from("proposed_changes")
+            .update({ status: "auto_applied", gate_decision: "publish", gate_reasons: [] })
+            .eq("id", written.data.id)
+            .eq("status", "approved")
+            .select("id");
+          if (mark.error || !mark.data?.length) console.warn(`[propose] ${what} was published but could not be marked as published by rule: ${mark.error?.message ?? "no row"}`);
+          console.log(`[propose] PUBLISHED by rule: ${what}`);
+          applied.push(label);
+          const k = `${companyId}:${draft.proposal.payload.metric}`;
+          publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: c.value, asOf: c.as_of }]);
+          waiting.delete(key);
+          continue;
+        }
+      } else {
+        const noted = await client.from("proposed_changes").update({ gate_reasons: decision.reasons }).eq("id", written.data.id).eq("status", "pending").select("id");
+        if (noted.error) console.warn(`[propose] could not store why ${what} waits: ${noted.error.message}`);
+        console.log(`[propose] to the inbox: ${what} (${decision.reasons.join(", ")})`);
+      }
+    }
+    tally.proposed.push(label);
   }
 
-  const summary = summarize(tally, dryRun);
+  const summary = [summarize(tally, dryRun), applied.length > 0 ? `Published by rule (${applied.length}): ${applied.join("; ")}. Listed with an undo on /admin/auto-published.` : null].filter(Boolean).join("\n");
   console.log(`\n${summary}`);
-  const failed = runFailed(tally, candidates.length);
+  const failed = runFailed({ ...tally, alreadyThere: [...tally.alreadyThere, ...applied] }, candidates.length);
   if (!dryRun || failed) {
     await notifySlack(`Data refresh ${origin}${dryRun ? " (dry run)" : ""}: ${failed ?? "done"}\n${summary}`, failed ? "error" : tally.dropped.length > 0 ? "warn" : "info");
   }

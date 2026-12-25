@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 8 part 2, testing-cities line
+Module: lane 10 part 3, refresh figures published by rule
 Date: 2026-12-24
-Commit: lane 8 part 2 work
+Commit: lane 10 part 3 work
 
 ---
 
@@ -929,6 +929,21 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
+- DONE (lane 10 part 3): a refresh proposal is published by rule when
+  `AUTO_APPLY_REFRESH` is `on` (set in `propose-refresh.yml`), the figure
+  is company-disclosed, new, not converted, and the second model
+  (`makeOpenAIReader`) reads the same figure from the quote's passage
+  with every wording guard of `gateFigure` passing
+  (`lib/refresh/auto-apply.ts`). It is written pending, published
+  through `approve_proposed_metric`, then marked `auto_applied`.
+  `/admin/auto-published` lists these under "Scoreboard figures from
+  research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
+  Public pages show the figure at their next hourly rebuild; the script
+  cannot revalidate a page.
+- OPEN (found on the live site 2026-12-24): a candidate's `notes` are
+  published as the figure's caveat. Three published figures carry notes
+  written to the reviewer (Waymo 7,000, Pony.ai 2,768, WeRide 2,300).
+  They need editing in Admin, Disclosed Metrics.
 - DONE (lane 8): "Testing in N more" under a cities figure on the
   homepage. Part 1 (migration 0018) gave `cities` a source and a date for
   its status. Part 2: `lib/testing-cities.ts` counts a program's cities

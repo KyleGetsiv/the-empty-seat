@@ -1533,3 +1533,13 @@ Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was t
 ## Lane 12, seventh batch: three statuses corrected downward (2026-12-24, Claude build)
 
 `data/cities/2026-12-status-7.json`. Apollo Go in London and in St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area, were seeded as `employee`, which the site defines as driverless operations with employee riders. The press shows road testing with no riders. The owner approved moving them to `announced`. The scale has no status for testing without riders; `announced` is the nearest one that claims no service, and the row's note carries the detail. If testing-without-riders ever needs to be shown as its own state, that is a schema change for the owner.
+
+## Lane 10 part 3: refresh figures published by rule (2026-12-24, Claude build)
+
+Plan: `plans/lane-10-auto-review.md`, part 3, with the "as built" section added. The owner said build it and turn it on.
+
+- The decision is `decideAutoApply` in `lib/refresh/auto-apply.ts`. It reuses `gateFigure`, so a researched figure has to clear the same wording guards as an earnings figure (a fleet must say robotaxis in service, cities must say riders, and so on). It adds three refusals of its own: not company-disclosed, not new, converted.
+- The plan said company or regulator tier. The publish gate refuses a regulator tier, and that is right: a regulator figure should come from a parser of the regulator's file. Built for the company tier only and said so in the plan, not loosened to match the text.
+- Order of writes: pending proposal, then `approve_proposed_metric`, then the `auto_applied` mark. Each failure leaves a true state: pending, or approved without the mark.
+- Undo removes the figure only when no approved earnings statement cites it.
+- The accuracy pass this module: Known gaps. Lane 8 was listed as in progress after part 2 merged; corrected in that module. The debt found on the live site (reviewer notes shown as caveats) is added.

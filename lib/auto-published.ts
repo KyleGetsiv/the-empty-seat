@@ -165,3 +165,73 @@ export async function undoAutoApproval(db: Client, mentionId: string): Promise<U
   if (updError) throw new Error(`undo: could not reject the mention: ${updError.message}`);
   return "undone";
 }
+
+
+// --- Refresh proposals published by rule (lane 10, part 3) ------------------
+
+export interface AutoAppliedRow {
+  id: string;
+  applied_at: string;
+  company: string | null;
+  metric: string;
+  value: number;
+  as_of: string;
+  quote_text: string;
+  source_url: string | null;
+}
+
+export async function getAutoApplied(db: Client, now: Date, days: WindowDays): Promise<AutoAppliedRow[]> {
+  const { data, error } = await db
+    .from("proposed_changes")
+    .select("id, reviewed_at, payload, quote_text, company:companies(display_name), source:sources(url)")
+    .eq("status", "auto_applied")
+    .eq("target_table", "disclosed_metrics")
+    .gte("reviewed_at", windowStart(now, days))
+    .order("reviewed_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(`auto-published: proposed_changes read failed: ${error.message}`);
+  return (data ?? []).map((r) => {
+    const p = (r.payload ?? {}) as { metric?: string; value?: number | string; as_of?: string };
+    return {
+      id: r.id,
+      applied_at: r.reviewed_at ?? "",
+      company: (r.company as unknown as { display_name: string } | null)?.display_name ?? null,
+      metric: p.metric ?? "",
+      value: Number(p.value),
+      as_of: String(p.as_of ?? "").slice(0, 10),
+      quote_text: r.quote_text ?? "",
+      source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
+    };
+  });
+}
+
+export type UndoAppliedResult = "undone" | "not_auto_applied" | "figure_in_use";
+
+// Undo one refresh figure published by rule. Only a proposal still marked
+// auto_applied, and only one that created its figure (an insert). The
+// figure is removed and the proposal becomes rejected, so a rerun of the
+// same candidates file does not publish it again. If an approved earnings
+// mention cites the figure, nothing is removed: the figure then stands on
+// that evidence too.
+export async function undoAutoApplied(db: Client, proposalId: string): Promise<UndoAppliedResult> {
+  const { data: p, error } = await db
+    .from("proposed_changes")
+    .select("id, status, operation, applied_record_id")
+    .eq("id", proposalId)
+    .maybeSingle();
+  if (error) throw new Error(`auto-published: proposal read failed: ${error.message}`);
+  if (!p || p.status !== "auto_applied" || p.operation !== "insert" || !p.applied_record_id) return "not_auto_applied";
+
+  const cited = await db.from("waymo_mentions").select("id").eq("disclosed_metric_id", p.applied_record_id).eq("review_status", "approved").limit(1);
+  if (cited.error) throw new Error(`auto-published: citation check failed: ${cited.error.message}`);
+  if ((cited.data ?? []).length > 0) return "figure_in_use";
+
+  // Settle the proposal first, guarded on its status: if two clicks race,
+  // only one proceeds to the delete.
+  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", "auto_applied").select("id");
+  if (settled.error) throw new Error(`auto-published: proposal update failed: ${settled.error.message}`);
+  if (!settled.data?.length) return "not_auto_applied";
+  const gone = await db.from("disclosed_metrics").delete().eq("id", p.applied_record_id);
+  if (gone.error) throw new Error(`auto-published: the proposal was rejected but its figure could not be removed (${gone.error.message}); remove it in Admin, Disclosed Metrics.`);
+  return "undone";
+}

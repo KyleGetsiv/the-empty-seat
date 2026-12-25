@@ -71,3 +71,15 @@ Alphabet's approved mentions. The manual approve and reject paths. The proposer'
 ## What to click
 
 `/admin/auto-published` after the re-read. `/admin/earnings` should hold only mentions with a figure waiting on a decision.
+
+## Part 3 as built (2026-12-24)
+
+Built and switched on with the owner's yes of 2026-12-24 (`AUTO_APPLY_REFRESH: on` in `propose-refresh.yml`). Narrower than the text above in three ways, each on the cautious side:
+
+- Company-disclosed only. The publish gate sends a regulator-tier figure to review, and regulator figures are meant to arrive through a parser of the regulator's own file. Acceptance test 8 holds for the company tier; a regulator-tier proposal waits.
+- Only a new figure. A proposal that would change a published figure always waits.
+- A converted figure (kilometers to miles) always waits: the second model reads the stated unit.
+
+The second model reads the quote's paragraph with one paragraph either side. The proposal is written as pending first and then published through `approve_proposed_metric`, so a failure at any step leaves it in the inbox. A published proposal is marked `auto_applied` and listed on `/admin/auto-published` with an undo that removes the figure, unless an approved earnings statement also cites it. A rule-published or undone figure counts as decided, so a rerun of the same file does not publish it again. Never applies in a dry run. Public pages pick the figure up at their next hourly rebuild.
+
+Also added: nothing about a candidate's `notes` changed, but a lesson from the first look at the live site is recorded here. A candidate's `notes` are published beside the figure as its caveat. They must be written for readers, not as remarks to the reviewer.
