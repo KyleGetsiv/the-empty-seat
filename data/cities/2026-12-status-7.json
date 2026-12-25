@@ -1,0 +1,48 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "Seventh batch: three corrections, each downward, approved by the owner on 2026-12-24. These rows were seeded as 'employee' (driverless operations with employee riders only). The press found shows road testing with no riders, and public service planned for 2027. The site's scale has no status for testing without riders, so the rows move to 'announced', the nearest status that claims no service, and each row's note says what the testing is. Dry run 51736149836 confirmed all three quotes on their live pages.",
+  "entries": [
+    {
+      "company": "baidu-apollo",
+      "city": "London",
+      "status": "announced",
+      "changes_status": true,
+      "status_as_of": "2026-07-28",
+      "tier": "press_reported",
+      "url": "https://cnevpost.com/2026/07/28/baidu-apollo-go-robotaxi-road-tests-london/",
+      "publisher": "CnEVPost",
+      "title": "Baidu Apollo Go starts robotaxi road tests in London, public rides in 2027",
+      "published": "2026-07-28",
+      "quote": "Baidu Apollo Go starts robotaxi road tests in London, public rides in 2027",
+      "note": "Road testing with safety operators on board since July 28, 2026; no riders. Public rides planned for 2027, per CnEVPost."
+    },
+    {
+      "company": "baidu-apollo",
+      "city": "St. Gallen",
+      "status": "announced",
+      "changes_status": true,
+      "status_as_of": "2026-06-16",
+      "tier": "press_reported",
+      "url": "https://electrek.co/2026/06/16/baidu-apollo-go-amigo-switzerland-level-4-approval",
+      "publisher": "Electrek",
+      "title": "Baidu Apollo Go wins Level 4 robotaxi approval in Switzerland as AmiGo",
+      "published": "2026-06-16",
+      "quote": "Open-road testing began on June 1, 2026, covering roughly 80 km² across the cantons of St. Gallen, Appenzell Ausserrhoden, and Appenzell Innerrhoden",
+      "note": "Open-road testing with a safety operator on board since June 1, 2026; no riders, per Electrek (June 16, 2026)."
+    },
+    {
+      "company": "uber",
+      "city": "San Francisco Bay Area",
+      "status": "announced",
+      "changes_status": true,
+      "status_as_of": "2026-11-24",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2026/11/24/uber-and-nuro-begin-driverless-testing-of-lucid-robotaxis-ahead-of-2027-launch/",
+      "publisher": "TechCrunch",
+      "title": "Uber and Nuro begin driverless testing of Lucid robotaxis ahead of 2027 launch",
+      "published": "2026-11-24",
+      "quote": "Uber and Nuro have started testing driverless Lucid Gravity SUVs on public streets in the San Francisco Bay Area",
+      "note": "Driverless road testing since November 2026; employee rides not yet begun and a commercial launch planned for early 2027, per TechCrunch (November 24, 2026)."
+    }
+  ]
+}
