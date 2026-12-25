@@ -88,6 +88,15 @@ test("a list item counts only when it is in the HTML list that directly follows 
   assert.equal(listItemFollows(FAQ, "How do I get a ride?", "Denver", norm), false);
   assert.equal(listItemFollows(FAQ, "Everyone can ride in these cities", "Denver", norm), false);
   assert.equal(listItemFollows(FAQ, INTRO, " ", norm), false);
+  // An entry is its whole text: a qualified entry is not the bare city
+  // (Codex review, pull request 63), and a nested list belongs to its entry.
+  const qualified = `<p>${INTRO}</p><ul><li><p>Boston</p><p>(coming soon)</p></li><li>Austin <span>(on Uber)</span></li><li>Miami<ul><li>Doral</li></ul></li><li>Tampa</li></ul>`;
+  assert.equal(listItemFollows(qualified, INTRO, "Boston", norm), false);
+  assert.equal(listItemFollows(qualified, INTRO, "Boston (coming soon)", norm), true);
+  assert.equal(listItemFollows(qualified, INTRO, "Austin", norm), false);
+  assert.equal(listItemFollows(qualified, INTRO, "Miami", norm), false, "an entry with a nested list is more than its first line");
+  assert.equal(listItemFollows(qualified, INTRO, "Doral", norm), false);
+  assert.equal(listItemFollows(qualified, INTRO, "Tampa", norm), true);
   // The second list answers to its own heading.
   assert.equal(listItemFollows(FAQ, "Coming soon", "Boston", norm), true);
 });

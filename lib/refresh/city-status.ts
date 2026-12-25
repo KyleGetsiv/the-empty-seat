@@ -113,6 +113,35 @@ function outerLists(html: string): [number, number][] {
   return lists;
 }
 
+// The whole text of each top-level entry of one list. An entry with two
+// paragraphs ("Boston", "(coming soon)") is one entry, "Boston (coming
+// soon)", and so is not "Boston" (Codex review, pull request 63). Anything
+// nested inside an entry is part of that entry.
+function listEntries(listHtml: string): string[] {
+  const entries: string[] = [];
+  const tag = /<(\/?)(ul|ol|li)\b[^>]*>/gi;
+  let depth = 0;
+  let from = -1;
+  const close = (at: number) => {
+    if (from >= 0) entries.push(passagesFromHtml(listHtml.slice(from, at)).map((p) => p.text).join(" "));
+    from = -1;
+  };
+  for (let m = tag.exec(listHtml); m; m = tag.exec(listHtml)) {
+    const name = m[2].toLowerCase();
+    if (name === "li") {
+      if (depth !== 1) continue;
+      close(m.index);
+      if (m[1] === "") from = m.index;
+    } else if (m[1] === "") {
+      depth++;
+    } else {
+      if (depth === 1) close(m.index);
+      depth--;
+    }
+  }
+  return entries;
+}
+
 // Is `item` an entry of the list that directly follows `quote` on the page?
 //
 // The list is a real HTML list, and the quote must be in the last block of
@@ -130,7 +159,7 @@ export function listItemFollows(html: string, quote: string, item: string, norma
     const before = passagesFromHtml(html.slice(0, start));
     const last = before[before.length - 1];
     if (!last || !normalize(last.text).includes(q)) continue;
-    if (passagesFromHtml(html.slice(start, end)).some((p) => normalize(p.text) === want)) return true;
+    if (listEntries(html.slice(start, end)).some((entry) => normalize(entry) === want)) return true;
   }
   return false;
 }
