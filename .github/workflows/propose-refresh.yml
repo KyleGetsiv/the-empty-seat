@@ -40,6 +40,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          # Lane 10 part 3 (owner's yes, 2026-12-24): a new figure from a
+          # company or regulator page is published without a click when the
+          # second model reads the same number from the passage and every
+          # wording guard passes. Remove the AUTO_APPLY_REFRESH line and
+          # every proposal waits in the inbox. Never applies in a dry run.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SECOND_READER_MODEL: ${{ vars.SECOND_READER_MODEL }}
+          AUTO_APPLY_REFRESH: on
         run: |
           case "$CANDIDATES_FILE" in
             data/refresh/*-candidates.json) ;;

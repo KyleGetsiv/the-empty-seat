@@ -1552,3 +1552,13 @@ An event whose quotes are all approved by rule is marked reviewed at once. The r
 ## Methodology draft for the multi-operator site (2026-12-24, Claude build)
 
 The owner asked for copy drafts straight onto the site, marked as placeholders. The methodology page read `site_content.methodology_body`, written in the spring for a Waymo-only site (CPUC filings, "Phase 1", Waymo's blog as a source). The page now shows a draft that describes what the site does today, until the owner edits that database row; any edit after the rebuild date replaces the draft at once (`ownerHasEdited`, `lib/methodology.ts`). The draft's one number, the staleness window, comes from `STALE_AFTER_DAYS`. The all-companies earnings introduction already had a marked placeholder from lane 3 and is unchanged.
+
+## Lane 10 part 3: refresh figures published by rule (2026-12-24, Claude build)
+
+Plan: `plans/lane-10-auto-review.md`, part 3, with the "as built" section added. The owner said build it and turn it on.
+
+- The decision is `decideAutoApply` in `lib/refresh/auto-apply.ts`. It reuses `gateFigure`, so a researched figure has to clear the same wording guards as an earnings figure (a fleet must say robotaxis in service, cities must say riders, and so on). It adds three refusals of its own: not company-disclosed, not new, converted.
+- The plan said company or regulator tier. The publish gate refuses a regulator tier, and that is right: a regulator figure should come from a parser of the regulator's file. Built for the company tier only and said so in the plan, not loosened to match the text.
+- Order of writes: pending proposal, then `approve_proposed_metric`, then the `auto_applied` mark. Each failure leaves a true state: pending, or approved without the mark.
+- Undo removes the figure only when no approved earnings statement cites it.
+- The accuracy pass this module: Known gaps. Lane 8 was listed as in progress after part 2 merged; corrected in that module. The debt found on the live site (reviewer notes shown as caveats) is added.

@@ -165,3 +165,83 @@ export async function undoAutoApproval(db: Client, mentionId: string): Promise<U
   if (updError) throw new Error(`undo: could not reject the mention: ${updError.message}`);
   return "undone";
 }
+
+
+// --- Refresh proposals published by rule (lane 10, part 3) ------------------
+
+const RULE_PUBLISHED_STATUSES = ["auto_applied", "approved"] as const;
+
+export interface AutoAppliedRow {
+  id: string;
+  applied_at: string;
+  company: string | null;
+  metric: string;
+  value: number;
+  as_of: string;
+  quote_text: string;
+  source_url: string | null;
+}
+
+export async function getAutoApplied(db: Client, now: Date, days: WindowDays): Promise<AutoAppliedRow[]> {
+  const { data, error } = await db
+    .from("proposed_changes")
+    .select("id, reviewed_at, payload, quote_text, company:companies(display_name), source:sources(url)")
+    // Published by rule: the gate decision is set to "publish" only by the
+    // proposer, before it publishes. The status is "auto_applied", or
+    // "approved" if the run stopped before renaming it; both are listed.
+    .eq("gate_decision", "publish")
+    .in("status", [...RULE_PUBLISHED_STATUSES])
+    .eq("target_table", "disclosed_metrics")
+    .gte("reviewed_at", windowStart(now, days))
+    .order("reviewed_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(`auto-published: proposed_changes read failed: ${error.message}`);
+  return (data ?? []).map((r) => {
+    const p = (r.payload ?? {}) as { metric?: string; value?: number | string; as_of?: string };
+    return {
+      id: r.id,
+      applied_at: r.reviewed_at ?? "",
+      company: (r.company as unknown as { display_name: string } | null)?.display_name ?? null,
+      metric: p.metric ?? "",
+      value: Number(p.value),
+      as_of: String(p.as_of ?? "").slice(0, 10),
+      quote_text: r.quote_text ?? "",
+      source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
+    };
+  });
+}
+
+export type UndoAppliedResult = "undone" | "not_auto_applied" | "figure_in_use";
+
+// Undo one refresh figure published by rule. Only a proposal still marked
+// auto_applied, and only one that created its figure (an insert). The
+// figure is removed and the proposal becomes rejected, so a rerun of the
+// same candidates file does not publish it again. If an approved earnings
+// mention cites the figure, nothing is removed: the figure then stands on
+// that evidence too.
+export async function undoAutoApplied(db: Client, proposalId: string): Promise<UndoAppliedResult> {
+  const { data: p, error } = await db
+    .from("proposed_changes")
+    .select("id, status, gate_decision, operation, applied_record_id")
+    .eq("id", proposalId)
+    .maybeSingle();
+  if (error) throw new Error(`auto-published: proposal read failed: ${error.message}`);
+  const byRule = !!p && p.gate_decision === "publish" && (RULE_PUBLISHED_STATUSES as readonly string[]).includes(p.status);
+  if (!p || !byRule || p.operation !== "insert" || !p.applied_record_id) return "not_auto_applied";
+
+  const cited = await db.from("waymo_mentions").select("id").eq("disclosed_metric_id", p.applied_record_id).eq("review_status", "approved").limit(1);
+  if (cited.error) throw new Error(`auto-published: citation check failed: ${cited.error.message}`);
+  if ((cited.data ?? []).length > 0) return "figure_in_use";
+
+  // The figure goes first, then the proposal. If the run stops between the
+  // two, or the second step fails, the proposal is still listed and Undo
+  // can be pressed again: removing a figure that is already gone does
+  // nothing, and the proposal is then settled. The other order could leave
+  // a figure on the site with no way to undo it from this page (Codex
+  // review, pull request 75).
+  const gone = await db.from("disclosed_metrics").delete().eq("id", p.applied_record_id);
+  if (gone.error) throw new Error(`auto-published: the figure could not be removed (${gone.error.message}); nothing was changed, try Undo again.`);
+  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", p.status).eq("gate_decision", "publish").select("id");
+  if (settled.error) throw new Error(`auto-published: the figure was removed but the proposal could not be settled (${settled.error.message}); press Undo again.`);
+  return "undone";
+}

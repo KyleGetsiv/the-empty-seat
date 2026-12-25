@@ -23,6 +23,9 @@ import type { Database, Json } from "@/lib/supabase/types";
 import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
+import { autoApplyOn, decideAutoApply, passageAround } from "@/lib/refresh/auto-apply";
+import { makeOpenAIReader, type SecondFigure } from "@/lib/extraction/second-reader";
+import { wasRejected } from "@/lib/extraction/auto-publish";
 import {
   alreadyDecided, againstPublished, buildProposal, figureKey, describePage, fetchPageOnce, quoteInPage, runFailed, summarize, type Candidate, type PageResult, type PublishedFigure, type RunTally } from "@/lib/refresh/propose";
 
@@ -60,6 +63,11 @@ async function main() {
   const origin = `refresh-${batch}`;
   const today = new Date().toISOString().slice(0, 10);
   const tally: RunTally = { proposed: [], alreadyThere: [], dropped: [] };
+  // Lane 10 part 3: proposals published by rule in this run.
+  const applied: string[] = [];
+  const autoApply = autoApplyOn() && !dryRun;
+  const reader = autoApply && process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null;
+  if (autoApply && !reader) console.warn("[propose] AUTO_APPLY_REFRESH is on but OPENAI_API_KEY is not set: every proposal goes to the inbox");
 
   const client = dryRun
     ? null
@@ -72,6 +80,10 @@ async function main() {
 
   // Program slug -> lead company, read once. A failed read stops the run.
   const companyBySlug = new Map<string, string>();
+  // Company id -> company slug, the name the second model uses for it.
+  const slugByCompany = new Map<string, string>();
+  // Published figures by company and metric, any date, for the gate.
+  const publishedByMetric = new Map<string, { value: number; asOf: string }[]>();
   // Published figures and waiting proposals, by company, metric and date,
   // with their values: a rerun is skipped, a disagreement is not.
   const published = new Map<string, PublishedFigure>();
@@ -82,26 +94,69 @@ async function main() {
     const programs = await client.from("operator_programs").select("slug, lead_company_id");
     if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
     for (const p of programs.data) companyBySlug.set(p.slug, p.lead_company_id);
+    const companies = await client.from("companies").select("id, slug");
+    if (companies.error || !companies.data) throw new Error(`companies read failed: ${companies.error?.message ?? "no data"}`);
+    for (const co of companies.data) slugByCompany.set(co.id, co.slug);
     const [live, pending] = await Promise.all([
       client.from("disclosed_metrics").select("id, company_id, metric, as_of, value, source_tier"),
       client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "pending"),
     ]);
     if (live.error || !live.data) throw new Error(`disclosed_metrics read failed: ${live.error?.message ?? "no data"}`);
     if (pending.error || !pending.data) throw new Error(`proposed_changes read failed: ${pending.error?.message ?? "no data"}`);
-    for (const r of live.data) published.set(figureKey(r.company_id, r.metric, r.as_of), { id: r.id, value: Number(r.value), source_tier: r.source_tier });
+    for (const r of live.data) {
+      published.set(figureKey(r.company_id, r.metric, r.as_of), { id: r.id, value: Number(r.value), source_tier: r.source_tier });
+      const k = `${r.company_id}:${r.metric}`;
+      publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: Number(r.value), asOf: String(r.as_of).slice(0, 10) }]);
+    }
     for (const r of pending.data) {
       const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
       if (!p?.metric || !p.as_of) continue;
       const key = figureKey(r.company_id, p.metric, p.as_of);
       waiting.set(key, [...(waiting.get(key) ?? []), Number(p.value)]);
     }
-    const settled = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").in("status", ["approved", "rejected"]);
+    const settled = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").in("status", ["approved", "rejected", "auto_applied"]);
     if (settled.error || !settled.data) throw new Error(`proposed_changes (decided) read failed: ${settled.error?.message ?? "no data"}`);
     for (const r of settled.data) {
       const p = r.payload as { metric?: string; as_of?: string; value?: number | string } | null;
       if (!p?.metric || !p.as_of) continue;
       const key = figureKey(r.company_id, p.metric, p.as_of);
       decided.set(key, [...(decided.get(key) ?? []), Number(p.value)]);
+    }
+  }
+
+  // Lane 10 part 3: what the owner has already said no to, in either queue.
+  // Read once. If it cannot be read, nothing is published by rule this run.
+  let rejectedMentions: { subject_company_id: string | null; extracted_metric: unknown }[] | null = null;
+  let rejectedProposals: { company_id: string; metric: string; value: number }[] | null = null;
+  if (client && autoApply) {
+    // Read to the end, a page at a time in a fixed order: the API caps a
+    // single read, and a cut-off history would hide a rejection (Codex
+    // review, pull request 75).
+    const PAGE = 1000;
+    const readAll = async <T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[] | string> => {
+      const all: T[] = [];
+      for (let from = 0; from < 200 * PAGE; from += PAGE) {
+        const { data, error } = await page(from, from + PAGE - 1);
+        if (error || !data) return error?.message ?? "no data";
+        all.push(...data);
+        if (data.length < PAGE) return all;
+      }
+      return "more rows than this script will page through";
+    };
+    const rm = await readAll((from, to) =>
+      client.from("waymo_mentions").select("id, subject_company_id, extracted_metric").eq("review_status", "rejected").not("extracted_metric", "is", null).order("id", { ascending: true }).range(from, to),
+    );
+    const rp = await readAll((from, to) =>
+      client.from("proposed_changes").select("id, company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "rejected").order("id", { ascending: true }).range(from, to),
+    );
+    if (typeof rm === "string" || typeof rp === "string") {
+      console.warn(`[propose] the rejection history could not be read in full; nothing is published by rule in this run: ${typeof rm === "string" ? rm : rp}`);
+    } else {
+      rejectedMentions = rm;
+      rejectedProposals = rp.flatMap((r) => {
+        const p = r.payload as { metric?: string; value?: number | string } | null;
+        return p?.metric ? [{ company_id: r.company_id, metric: p.metric, value: Number(p.value) }] : [];
+      });
     }
   }
 
@@ -255,13 +310,81 @@ async function main() {
       drop(`the proposal could not be written: ${written.error?.message ?? "no row"}`);
       continue;
     }
-    tally.proposed.push(label);
     waiting.set(key, [c.value]);
+
+    // Lane 10 part 3. The proposal is written and pending. If a second
+    // model reads the same figure out of the passage and every guard
+    // passes, publish it through the function the approve button calls.
+    // Any failure here leaves the proposal pending in the inbox.
+    if (autoApply) {
+      const companySlug = slugByCompany.get(companyId);
+      let second: SecondFigure[] | null = null;
+      let secondFailed = false;
+      const passage = passageAround(html, draft.proposal.quote_text);
+      if (reader && companySlug && passage) {
+        try {
+          second = (await reader({ filerName: c.publisher, passage })).figures;
+        } catch (err) {
+          secondFailed = true;
+          console.warn(`[propose] second reading failed for ${what}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      const decision =
+        !companySlug || !passage
+          ? { apply: false, reasons: ["passage_not_found"] }
+          : decideAutoApply({
+              candidate: c,
+              companySlug,
+              standing: standing === "conflict" ? "conflict" : "new",
+              second,
+              secondFailed,
+              published: publishedByMetric.get(`${companyId}:${draft.proposal.payload.metric}`) ?? [],
+              rejectedBefore:
+                rejectedMentions === null || rejectedProposals === null
+                  ? null
+                  : wasRejected(rejectedMentions, companyId, draft.proposal.payload.metric, c.value) ||
+                    rejectedProposals.some((r) => r.company_id === companyId && r.metric === draft.proposal.payload.metric && r.value === c.value),
+            });
+      if (decision.apply) {
+        // The mark is set while the proposal is still pending, before the
+        // figure exists, so there is no moment when a rule-published figure
+        // is on the site and missing from the owner's page: that page lists
+        // any settled proposal whose gate decision is "publish" (Codex
+        // review, pull request 75). If the mark cannot be set, nothing is
+        // published.
+        const mark = await client.from("proposed_changes").update({ gate_decision: "publish", gate_reasons: [] }).eq("id", written.data.id).eq("status", "pending").select("id");
+        if (mark.error || !mark.data?.length) {
+          console.warn(`[propose] ${what} cleared the rule but could not be marked; left in the inbox: ${mark.error?.message ?? "no row"}`);
+        } else {
+          const done = await client.rpc("approve_proposed_metric", { p_id: written.data.id, p_row: draft.proposal.payload as unknown as Json });
+          if (done.error || !done.data) {
+            console.warn(`[propose] ${what} cleared the rule but could not be published; left in the inbox: ${done.error?.message ?? "no confirmation"}`);
+            const back = await client.from("proposed_changes").update({ gate_decision: "inbox", gate_reasons: ["auto_apply_failed"] }).eq("id", written.data.id).eq("status", "pending").select("id");
+            if (back.error) console.warn(`[propose] could not reset the mark on ${what}: ${back.error.message}`);
+          } else {
+            // Cosmetic from here: the status that names it in the inbox history.
+            const named = await client.from("proposed_changes").update({ status: "auto_applied" }).eq("id", written.data.id).eq("status", "approved").select("id");
+            if (named.error || !named.data?.length) console.warn(`[propose] ${what} is published and listed, but its status still reads approved: ${named.error?.message ?? "no row"}`);
+            console.log(`[propose] PUBLISHED by rule: ${what}`);
+            applied.push(label);
+            const k = `${companyId}:${draft.proposal.payload.metric}`;
+            publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: c.value, asOf: c.as_of }]);
+            waiting.delete(key);
+            continue;
+          }
+        }
+      } else {
+        const noted = await client.from("proposed_changes").update({ gate_reasons: decision.reasons }).eq("id", written.data.id).eq("status", "pending").select("id");
+        if (noted.error) console.warn(`[propose] could not store why ${what} waits: ${noted.error.message}`);
+        console.log(`[propose] to the inbox: ${what} (${decision.reasons.join(", ")})`);
+      }
+    }
+    tally.proposed.push(label);
   }
 
-  const summary = summarize(tally, dryRun);
+  const summary = [summarize(tally, dryRun), applied.length > 0 ? `Published by rule (${applied.length}): ${applied.join("; ")}. Listed with an undo on /admin/auto-published.` : null].filter(Boolean).join("\n");
   console.log(`\n${summary}`);
-  const failed = runFailed(tally, candidates.length);
+  const failed = runFailed({ ...tally, alreadyThere: [...tally.alreadyThere, ...applied] }, candidates.length);
   if (!dryRun || failed) {
     await notifySlack(`Data refresh ${origin}${dryRun ? " (dry run)" : ""}: ${failed ?? "done"}\n${summary}`, failed ? "error" : tally.dropped.length > 0 ? "warn" : "info");
   }

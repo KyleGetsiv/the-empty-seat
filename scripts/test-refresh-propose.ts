@@ -311,11 +311,27 @@ test("the summary lists every dropped candidate with its reason", () => {
 // --- what the script may write ---------------------------------------------
 
 
-test("the script never writes a live table: only sources, storage and proposed_changes", () => {
+// Changed 2026-12-24 with lane 10 part 3 (owner's yes). Before: the script
+// could not approve anything. Now it may publish one way only: the owner's
+// own approve function, inside the auto-apply block, after the decision
+// function says so. It still writes no live table itself.
+test("the script never writes a live table itself; it publishes only through the approve function, inside the auto-apply block", () => {
   const writes = [...script.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\b/g)].map((m) => `${m[1]}.${m[2]}`);
-  assert.deepEqual([...new Set(writes)].sort(), ["proposed_changes.insert", "sources.insert", "sources.update"]);
-  assert.ok(!script.includes("approve_proposed_metric"), "the script must not approve anything");
-  assert.ok(!/status:\s*"(approved|auto_applied)"/.test(script), "the script must not settle a proposal");
+  assert.deepEqual([...new Set(writes)].sort(), ["proposed_changes.insert", "proposed_changes.update", "sources.insert", "sources.update"]);
+  assert.ok(!/from\("(disclosed_metrics|competitor_snapshots|cities|waymo_mentions)"\)\s*\.(insert|update|upsert|delete)/.test(script), "no live table is written directly");
+
+  const block = script.indexOf("if (autoApply) {");
+  const decided = script.indexOf("if (decision.apply) {");
+  const rpc = script.indexOf('client.rpc("approve_proposed_metric"');
+  assert.ok(block > 0 && decided > block && rpc > decided, "the approve call sits behind the switch and the decision");
+  assert.equal(script.split("approve_proposed_metric").length - 1, 1, "one approve call, no other path");
+  assert.equal(script.split("rpc(").length - 1, 1, "no other database function is called");
+  // The only status the script ever sets is the mark on a proposal the
+  // approve function has already settled.
+  const statuses = [...script.matchAll(/status:\s*"([a-z_]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(statuses, ["auto_applied"]);
+  assert.ok(script.indexOf('status: "auto_applied"') > rpc);
+  assert.match(script, /\.eq\("status", "approved"\)/, "the mark applies only to a proposal the function approved");
 });
 
 test("the script stores and writes only after the quote is verified on the fetched page", () => {
@@ -379,7 +395,7 @@ Promise.all(tests2).then(() => {
 test("the proposer reads decided proposals and checks them before proposing", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const src = (require("fs") as typeof import("fs")).readFileSync("scripts/propose-refresh.ts", "utf8");
-  assert.ok(src.includes('.in("status", ["approved", "rejected"])'));
+  assert.ok(src.includes('.in("status", ["approved", "rejected", "auto_applied"])'));
   assert.ok(src.includes("proposed_changes (decided) read failed"), "a failed read stops the run");
   assert.ok(src.indexOf("alreadyDecided(decided.get(key)") < src.indexOf("const waitingValues = waiting.get(key)"));
 });
