@@ -1525,3 +1525,7 @@ Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was t
 ## Lane 12, fifth batch: beyond the top metros (2026-12-24, Claude build)
 
 `data/cities/2026-12-status-5.json`, nine rows (a tenth, the Uber test row in the Bay Area, was dropped in review: its quote showed road testing, not the employee rides the status claims). Waymo's San Francisco row had been missed twice because it is named "Bay Area" on file; the name was in `scripts/update-city-roster-2026-08.ts` all along, and the entry now uses `named_as` for the page's wording. The rest are the first evidence for rows outside the United States top metros: Motional in Las Vegas, WeRide in Abu Dhabi and Guangzhou, Apollo Go in Abu Dhabi (waitlist to public) and Dubai, Pony AI in Zagreb and Shenzhen, and the Uber, Nuro and Lucid row in Houston. Where a row had no page that states who can ride, it was left out and named in the file's note, not filled with a weaker quote.
+
+## Lane 12, sixth batch (2026-12-24, Claude build)
+
+`data/cities/2026-12-status-6.json`, four rows, none changing status: Avride in Dallas, May Mobility in Atlanta, WeRide in Dubai and Riyadh. The research also found three rows whose status on file the press contradicts (Apollo Go in London and St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area: on file as employee riders, reported as road testing only). Those are not in the file; a status that the evidence contradicts is the owner's to change.
