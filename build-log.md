@@ -1549,6 +1549,10 @@ Found and not fixed here, because they are data or copy: reviewer notes shown as
 
 An event whose quotes are all approved by rule is marked reviewed at once. The re-read after lane 11 selected only events still marked extracted, so the settled ones kept quotes cut at a line break ("was selected as a"), which were seen on the live earnings page. `--reprocess-reviewed`, valid only with `--reprocess-version`, lets one exact version's settled events be read again. A person's approvals and rejections in those events are kept, as in any re-read; rule-approved quotes without a figure are replaced only after the new reading is stored.
 
+## Methodology draft for the multi-operator site (2026-12-24, Claude build)
+
+The owner asked for copy drafts straight onto the site, marked as placeholders. The methodology page read `site_content.methodology_body`, written in the spring for a Waymo-only site (CPUC filings, "Phase 1", Waymo's blog as a source). The page now shows a draft that describes what the site does today, until the owner edits that database row; any edit after the rebuild date replaces the draft at once (`ownerHasEdited`, `lib/methodology.ts`). The draft's one number, the staleness window, comes from `STALE_AFTER_DAYS`. The all-companies earnings introduction already had a marked placeholder from lane 3 and is unchanged.
+
 ## Lane 10 part 3: refresh figures published by rule (2026-12-24, Claude build)
 
 Plan: `plans/lane-10-auto-review.md`, part 3, with the "as built" section added. The owner said build it and turn it on.
