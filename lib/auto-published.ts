@@ -169,6 +169,8 @@ export async function undoAutoApproval(db: Client, mentionId: string): Promise<U
 
 // --- Refresh proposals published by rule (lane 10, part 3) ------------------
 
+const RULE_PUBLISHED_STATUSES = ["auto_applied", "approved"] as const;
+
 export interface AutoAppliedRow {
   id: string;
   applied_at: string;
@@ -184,7 +186,11 @@ export async function getAutoApplied(db: Client, now: Date, days: WindowDays): P
   const { data, error } = await db
     .from("proposed_changes")
     .select("id, reviewed_at, payload, quote_text, company:companies(display_name), source:sources(url)")
-    .eq("status", "auto_applied")
+    // Published by rule: the gate decision is set to "publish" only by the
+    // proposer, before it publishes. The status is "auto_applied", or
+    // "approved" if the run stopped before renaming it; both are listed.
+    .eq("gate_decision", "publish")
+    .in("status", [...RULE_PUBLISHED_STATUSES])
     .eq("target_table", "disclosed_metrics")
     .gte("reviewed_at", windowStart(now, days))
     .order("reviewed_at", { ascending: false })
@@ -216,11 +222,12 @@ export type UndoAppliedResult = "undone" | "not_auto_applied" | "figure_in_use";
 export async function undoAutoApplied(db: Client, proposalId: string): Promise<UndoAppliedResult> {
   const { data: p, error } = await db
     .from("proposed_changes")
-    .select("id, status, operation, applied_record_id")
+    .select("id, status, gate_decision, operation, applied_record_id")
     .eq("id", proposalId)
     .maybeSingle();
   if (error) throw new Error(`auto-published: proposal read failed: ${error.message}`);
-  if (!p || p.status !== "auto_applied" || p.operation !== "insert" || !p.applied_record_id) return "not_auto_applied";
+  const byRule = !!p && p.gate_decision === "publish" && (RULE_PUBLISHED_STATUSES as readonly string[]).includes(p.status);
+  if (!p || !byRule || p.operation !== "insert" || !p.applied_record_id) return "not_auto_applied";
 
   const cited = await db.from("waymo_mentions").select("id").eq("disclosed_metric_id", p.applied_record_id).eq("review_status", "approved").limit(1);
   if (cited.error) throw new Error(`auto-published: citation check failed: ${cited.error.message}`);
@@ -228,7 +235,7 @@ export async function undoAutoApplied(db: Client, proposalId: string): Promise<U
 
   // Settle the proposal first, guarded on its status: if two clicks race,
   // only one proceeds to the delete.
-  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", "auto_applied").select("id");
+  const settled = await db.from("proposed_changes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", proposalId).eq("status", p.status).eq("gate_decision", "publish").select("id");
   if (settled.error) throw new Error(`auto-published: proposal update failed: ${settled.error.message}`);
   if (!settled.data?.length) return "not_auto_applied";
   const gone = await db.from("disclosed_metrics").delete().eq("id", p.applied_record_id);

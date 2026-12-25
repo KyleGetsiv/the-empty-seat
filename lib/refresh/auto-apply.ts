@@ -31,7 +31,8 @@ export type AutoApplyReason =
   | "passage_not_found"
   | "quote_states_another_date"
   | "rejected_before"
-  | "rejection_history_unavailable";
+  | "rejection_history_unavailable"
+  | "source_not_the_operators_own";
 
 // The candidate as the gate reads a figure. A candidate is researched as an
 // operator's own total that has already happened; the second model has to
@@ -69,6 +70,41 @@ export function passageAround(html: string, quote: string): string | null {
   const to = Math.min(passages.length, at + 3);
   const around = passages.slice(from, to).map((p) => p.text).join("\n\n");
   return around.includes(hit.text.slice(0, 40)) ? around : `${around}\n\n${hit.text}`;
+}
+
+// Whose page is it? A candidate's tier is a researcher's label. Before a
+// figure is published by rule as the operator's own, the source itself has
+// to be the operator's or its owner's: their own site, or their own filing
+// on the SEC's site. A partner's release about the operator (Uber on
+// Waymo), a news site, or a third party's copy of a release (Finviz) is
+// not, and waits for a person (Codex review, pull request 75).
+const OWN_HOSTS: Record<string, readonly string[]> = {
+  waymo: ["waymo.com", "abc.xyz"],
+  tesla: ["tesla.com"],
+  zoox: ["zoox.com", "aboutamazon.com"],
+  "baidu-apollo": ["baidu.com"],
+  "pony-ai": ["pony.ai"],
+  weride: ["weride.ai"],
+};
+// SEC filer numbers of the operator or its owner.
+const OWN_CIK: Record<string, string> = { waymo: "1652044", tesla: "1318605", zoox: "1018724", "baidu-apollo": "1329099", "pony-ai": "1969302", weride: "1867729" };
+
+export function sourceIsOperatorsOwn(url: string, companySlug: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:") return false;
+  const host = u.hostname.toLowerCase();
+  if ((OWN_HOSTS[companySlug] ?? []).some((h) => host === h || host.endsWith(`.${h}`))) return true;
+  if (host === "www.sec.gov" || host === "sec.gov") {
+    const cik = OWN_CIK[companySlug];
+    const m = u.pathname.match(/^\/Archives\/edgar\/data\/0*(\d+)\//);
+    return !!cik && !!m && m[1] === cik;
+  }
+  return false;
 }
 
 const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -111,6 +147,7 @@ export function decideAutoApply(input: AutoApplyInput): { apply: boolean; reason
   if (c.tier !== "company_disclosed") reasons.push("tier_requires_review");
   if (input.standing !== "new") reasons.push("conflicts_with_published");
   if (c.conversion !== undefined || c.stated_value !== undefined) reasons.push("converted_figure");
+  if (!sourceIsOperatorsOwn(c.url, input.companySlug)) reasons.push("source_not_the_operators_own");
   if (input.second === null && !input.secondFailed) reasons.push("no_second_reading");
   // The owner's earlier no stands, whichever queue it was given in.
   if (input.rejectedBefore === null) reasons.push("rejection_history_unavailable");

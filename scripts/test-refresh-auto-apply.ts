@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { autoApplyOn, datesInQuote, decideAutoApply, passageAround, primaryFromCandidate } from "@/lib/refresh/auto-apply";
+import { autoApplyOn, datesInQuote, decideAutoApply, passageAround, primaryFromCandidate, sourceIsOperatorsOwn } from "@/lib/refresh/auto-apply";
 import { undoAutoApplied } from "@/lib/auto-published";
 import type { Candidate } from "@/lib/refresh/propose";
 import type { SecondFigure } from "@/lib/extraction/second-reader";
@@ -35,7 +35,7 @@ const cand = (over: Partial<Candidate> = {}): Candidate => ({
   as_of: "2026-10-31",
   tier: "company_disclosed",
   attribution: "company",
-  url: "https://example.com/release",
+  url: "https://ir.weride.ai/news/q3-2026-results",
   publisher: "WeRide",
   published: "2026-11-20",
   quote: QUOTE,
@@ -113,6 +113,29 @@ test("a figure the owner rejected before, in either queue, waits; so does any fi
   assert.ok(src.indexOf("rejectedBefore:") < src.indexOf('client.rpc("approve_proposed_metric"'));
 });
 
+test("the source must be the operator's own page or filing, whatever tier the candidate claims", () => {
+  for (const url of [
+    "https://finviz.com/news/425691/weride-q3", // a third party's copy of the release
+    "https://investor.uber.com/news/uber-and-weride", // a partner's release
+    "https://techcrunch.com/2026/11/20/weride", // press mislabeled as company
+    "https://weride.ai.example.com/release", // a look-alike host
+    "http://ir.weride.ai/release", // not https
+    "https://www.sec.gov/Archives/edgar/data/1969302/000110465926129308/x.htm", // Pony AI's filing, not WeRide's
+    "not a url",
+  ]) {
+    const d = decide({ candidate: cand({ url }) });
+    assert.equal(d.apply, false, url);
+    assert.ok(d.reasons.includes("source_not_the_operators_own"), url);
+  }
+  assert.equal(decide({ candidate: cand({ url: "https://www.sec.gov/Archives/edgar/data/1867729/000110465926059704/ex99-1.htm" }) }).apply, true);
+  assert.equal(decide({ candidate: cand({ url: "https://www.sec.gov/Archives/edgar/data/0001867729/000110465926059704/ex99-1.htm" }) }).apply, true, "a zero-padded filer number");
+  // An owner's page counts for the operator it owns; a stranger's does not.
+  assert.equal(sourceIsOperatorsOwn("https://abc.xyz/investor/news/2026/q3", "waymo"), true);
+  assert.equal(sourceIsOperatorsOwn("https://waymo.com/blog/2026/12/2026-year-in-review/", "waymo"), true);
+  assert.equal(sourceIsOperatorsOwn("https://waymo.com/blog/x", "zoox"), false);
+  assert.equal(sourceIsOperatorsOwn("https://example.com/x", "an-operator-not-in-the-table"), false);
+});
+
 test("the candidate is read as the operator's own achieved total", () => {
   const p = primaryFromCandidate(cand(), "weride");
   assert.deepEqual([p.subject_company_slug, p.metric, p.value, p.scope, p.coverage, p.achieved, p.confidence], ["weride", "fleet_size", 2300, "operator", "whole_service", true, "high"]);
@@ -139,13 +162,14 @@ function fakeDb(state: { proposal: Record<string, unknown> | null; cited: boolea
         update: (p: Record<string, unknown>) => ((op = "update"), (patch = p), api),
         delete: () => ((op = "delete"), api),
         eq: (k: string, v: unknown) => ((filters[k] = v), api),
+        in: () => api,
         limit: () => api,
         maybeSingle: async () => ({ data: table === "proposed_changes" ? state.proposal : null, error: null }),
         then: (resolve: (v: unknown) => void) => {
           calls.push(`${table}.${op}`);
           if (table === "waymo_mentions") return resolve({ data: state.cited ? [{ id: "m" }] : [], error: null });
           if (table === "proposed_changes" && op === "update") {
-            if (state.proposal && state.proposal.status === filters.status) {
+            if (state.proposal && state.proposal.status === filters.status && state.proposal.gate_decision === filters.gate_decision) {
               Object.assign(state.proposal, patch);
               return resolve({ data: [{ id: state.proposal.id }], error: null });
             }
@@ -166,7 +190,7 @@ function fakeDb(state: { proposal: Record<string, unknown> | null; cited: boolea
 }
 
 test("undo removes the figure the rule created and rejects the proposal, once", async () => {
-  const state = { proposal: { id: "p1", status: "auto_applied", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1", "d2"]) };
+  const state = { proposal: { id: "p1", status: "auto_applied", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1", "d2"]) };
   const { db } = fakeDb(state);
   assert.equal(await undoAutoApplied(db, "p1"), "undone");
   assert.equal(state.proposal.status, "rejected");
@@ -175,14 +199,35 @@ test("undo removes the figure the rule created and rejects the proposal, once", 
 });
 
 test("undo leaves a figure an approved statement also supports, and anything the rule did not publish", async () => {
-  const cited = { proposal: { id: "p1", status: "auto_applied", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: true, metrics: new Set(["d1"]) };
+  const cited = { proposal: { id: "p1", status: "auto_applied", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: true, metrics: new Set(["d1"]) };
   assert.equal(await undoAutoApplied(fakeDb(cited).db, "p1"), "figure_in_use");
   assert.deepEqual([cited.proposal.status, [...cited.metrics]], ["auto_applied", ["d1"]]);
-  for (const proposal of [null, { id: "p", status: "approved", operation: "insert", applied_record_id: "d1" }, { id: "p", status: "auto_applied", operation: "update", applied_record_id: "d1" }]) {
+  for (const proposal of [
+    null,
+    { id: "p", status: "approved", gate_decision: "inbox", operation: "insert", applied_record_id: "d1" }, // the owner approved it by hand
+    { id: "p", status: "pending", gate_decision: "publish", operation: "insert", applied_record_id: "d1" }, // marked, never published
+    { id: "p", status: "rejected", gate_decision: "publish", operation: "insert", applied_record_id: "d1" }, // already undone
+    { id: "p", status: "auto_applied", gate_decision: "publish", operation: "update", applied_record_id: "d1" },
+  ]) {
     const s = { proposal: proposal as Record<string, unknown> | null, cited: false, metrics: new Set(["d1"]) };
     assert.equal(await undoAutoApplied(fakeDb(s).db, "p"), "not_auto_applied");
     assert.deepEqual([...s.metrics], ["d1"]);
   }
+});
+
+test("a figure published by rule is listed and can be undone even if the run stopped before renaming its status", async () => {
+  const state = { proposal: { id: "p1", status: "approved", gate_decision: "publish", operation: "insert", applied_record_id: "d1" } as Record<string, unknown>, cited: false, metrics: new Set(["d1"]) };
+  assert.equal(await undoAutoApplied(fakeDb(state).db, "p1"), "undone");
+  assert.deepEqual([state.proposal.status, state.metrics.size], ["rejected", 0]);
+  const lib = readFileSync("lib/auto-published.ts", "utf8");
+  assert.match(lib, /\.eq\("gate_decision", "publish"\)\s*\.in\("status", \[\.\.\.RULE_PUBLISHED_STATUSES\]\)/);
+  // The mark is set on the pending row before the approve call, and the
+  // rejection history is paged to its end.
+  const src = readFileSync("scripts/propose-refresh.ts", "utf8");
+  assert.ok(src.indexOf('update({ gate_decision: "publish", gate_reasons: [] }).eq("id", written.data.id).eq("status", "pending")') < src.indexOf('client.rpc("approve_proposed_metric"'));
+  assert.ok(src.indexOf('update({ gate_decision: "publish"') > 0);
+  assert.match(src, /if \(data\.length < PAGE\) return all;/);
+  assert.equal(src.split(".range(from, to)").length - 1, 2);
 });
 
 test("the proposer applies only through the owner's approve function, never in a dry run, and counts rule-published figures as decided", () => {

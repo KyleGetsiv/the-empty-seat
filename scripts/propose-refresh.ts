@@ -129,13 +129,31 @@ async function main() {
   let rejectedMentions: { subject_company_id: string | null; extracted_metric: unknown }[] | null = null;
   let rejectedProposals: { company_id: string; metric: string; value: number }[] | null = null;
   if (client && autoApply) {
-    const rm = await client.from("waymo_mentions").select("subject_company_id, extracted_metric").eq("review_status", "rejected").not("extracted_metric", "is", null).limit(5000);
-    const rp = await client.from("proposed_changes").select("company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "rejected").limit(5000);
-    if (rm.error || !rm.data || rp.error || !rp.data || rm.data.length === 5000 || rp.data.length === 5000) {
-      console.warn(`[propose] the rejection history could not be read in full; nothing is published by rule in this run: ${rm.error?.message ?? rp.error?.message ?? "too many rows"}`);
+    // Read to the end, a page at a time in a fixed order: the API caps a
+    // single read, and a cut-off history would hide a rejection (Codex
+    // review, pull request 75).
+    const PAGE = 1000;
+    const readAll = async <T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[] | string> => {
+      const all: T[] = [];
+      for (let from = 0; from < 200 * PAGE; from += PAGE) {
+        const { data, error } = await page(from, from + PAGE - 1);
+        if (error || !data) return error?.message ?? "no data";
+        all.push(...data);
+        if (data.length < PAGE) return all;
+      }
+      return "more rows than this script will page through";
+    };
+    const rm = await readAll((from, to) =>
+      client.from("waymo_mentions").select("id, subject_company_id, extracted_metric").eq("review_status", "rejected").not("extracted_metric", "is", null).order("id", { ascending: true }).range(from, to),
+    );
+    const rp = await readAll((from, to) =>
+      client.from("proposed_changes").select("id, company_id, payload").eq("target_table", "disclosed_metrics").eq("status", "rejected").order("id", { ascending: true }).range(from, to),
+    );
+    if (typeof rm === "string" || typeof rp === "string") {
+      console.warn(`[propose] the rejection history could not be read in full; nothing is published by rule in this run: ${typeof rm === "string" ? rm : rp}`);
     } else {
-      rejectedMentions = rm.data;
-      rejectedProposals = rp.data.flatMap((r) => {
+      rejectedMentions = rm;
+      rejectedProposals = rp.flatMap((r) => {
         const p = r.payload as { metric?: string; value?: number | string } | null;
         return p?.metric ? [{ company_id: r.company_id, metric: p.metric, value: Number(p.value) }] : [];
       });
@@ -328,26 +346,32 @@ async function main() {
                     rejectedProposals.some((r) => r.company_id === companyId && r.metric === draft.proposal.payload.metric && r.value === c.value),
             });
       if (decision.apply) {
-        const done = await client.rpc("approve_proposed_metric", { p_id: written.data.id, p_row: draft.proposal.payload as unknown as Json });
-        if (done.error || !done.data) {
-          console.warn(`[propose] ${what} cleared the rule but could not be published; left in the inbox: ${done.error?.message ?? "no confirmation"}`);
+        // The mark is set while the proposal is still pending, before the
+        // figure exists, so there is no moment when a rule-published figure
+        // is on the site and missing from the owner's page: that page lists
+        // any settled proposal whose gate decision is "publish" (Codex
+        // review, pull request 75). If the mark cannot be set, nothing is
+        // published.
+        const mark = await client.from("proposed_changes").update({ gate_decision: "publish", gate_reasons: [] }).eq("id", written.data.id).eq("status", "pending").select("id");
+        if (mark.error || !mark.data?.length) {
+          console.warn(`[propose] ${what} cleared the rule but could not be marked; left in the inbox: ${mark.error?.message ?? "no row"}`);
         } else {
-          // Marked so the weekly page lists it with an undo. If the mark
-          // fails the figure is still published and the proposal reads as
-          // approved, which is true; say so loudly.
-          const mark = await client
-            .from("proposed_changes")
-            .update({ status: "auto_applied", gate_decision: "publish", gate_reasons: [] })
-            .eq("id", written.data.id)
-            .eq("status", "approved")
-            .select("id");
-          if (mark.error || !mark.data?.length) console.warn(`[propose] ${what} was published but could not be marked as published by rule: ${mark.error?.message ?? "no row"}`);
-          console.log(`[propose] PUBLISHED by rule: ${what}`);
-          applied.push(label);
-          const k = `${companyId}:${draft.proposal.payload.metric}`;
-          publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: c.value, asOf: c.as_of }]);
-          waiting.delete(key);
-          continue;
+          const done = await client.rpc("approve_proposed_metric", { p_id: written.data.id, p_row: draft.proposal.payload as unknown as Json });
+          if (done.error || !done.data) {
+            console.warn(`[propose] ${what} cleared the rule but could not be published; left in the inbox: ${done.error?.message ?? "no confirmation"}`);
+            const back = await client.from("proposed_changes").update({ gate_decision: "inbox", gate_reasons: ["auto_apply_failed"] }).eq("id", written.data.id).eq("status", "pending").select("id");
+            if (back.error) console.warn(`[propose] could not reset the mark on ${what}: ${back.error.message}`);
+          } else {
+            // Cosmetic from here: the status that names it in the inbox history.
+            const named = await client.from("proposed_changes").update({ status: "auto_applied" }).eq("id", written.data.id).eq("status", "approved").select("id");
+            if (named.error || !named.data?.length) console.warn(`[propose] ${what} is published and listed, but its status still reads approved: ${named.error?.message ?? "no row"}`);
+            console.log(`[propose] PUBLISHED by rule: ${what}`);
+            applied.push(label);
+            const k = `${companyId}:${draft.proposal.payload.metric}`;
+            publishedByMetric.set(k, [...(publishedByMetric.get(k) ?? []), { value: c.value, asOf: c.as_of }]);
+            waiting.delete(key);
+            continue;
+          }
         }
       } else {
         const noted = await client.from("proposed_changes").update({ gate_reasons: decision.reasons }).eq("id", written.data.id).eq("status", "pending").select("id");

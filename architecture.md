@@ -931,11 +931,13 @@ cascade to a child dynamic route (4.6a).
   scoreboard built from a failed read would show an empty table as fact.
 - DONE (lane 10 part 3): a refresh proposal is published by rule when
   `AUTO_APPLY_REFRESH` is `on` (set in `propose-refresh.yml`), the figure
-  is company-disclosed, new, not converted, and the second model
+  is company-disclosed, from the operator's own page or SEC filing, new,
+  not converted, not rejected before, and the second model
   (`makeOpenAIReader`) reads the same figure from the quote's passage
   with every wording guard of `gateFigure` passing
-  (`lib/refresh/auto-apply.ts`). It is written pending, published
-  through `approve_proposed_metric`, then marked `auto_applied`.
+  (`lib/refresh/auto-apply.ts`). It is written pending, marked
+  (`gate_decision = 'publish'`), published through
+  `approve_proposed_metric`, then renamed `auto_applied`.
   `/admin/auto-published` lists these under "Scoreboard figures from
   research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
   Public pages show the figure at their next hourly rebuild; the script
