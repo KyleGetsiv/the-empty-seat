@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { TIER_LABEL } from "@/components/scoreboard/Scoreboard";
+import { TIER_LABEL, formatDate } from "@/components/scoreboard/Scoreboard";
 import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetSummary, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
 import { AS_OF_DATE_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 
@@ -30,7 +30,7 @@ function DateOf({ f }: { f: FleetFigure }) {
   return (
     <Tooltip content={label.explain}>
       <span className={hint}>
-        {label.prefix} {f.asOf}
+        {label.prefix} {formatDate(f.asOf)}
       </span>
     </Tooltip>
   );
