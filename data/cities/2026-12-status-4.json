@@ -1,0 +1,130 @@
+{
+  "researched_on": "2026-12-24",
+  "note": "Fourth batch: Tesla and Zoox, from press. Neither company has a page of its own that the research tool could read and that says who can ride in each city (Tesla's support pages load their lists with scripts). So every row here is press_reported: the city pages show it with that label and do not count it. Two rows change status, both downward: Zoox in Austin (waitlist to employee) and in Miami (announced to employee). Not included: Tesla's Bay Area row (a human driver is in every car, and no status on the site's scale fits without the owner's decision), and Tesla in San Antonio and Fort Worth, which have no rows yet.",
+  "entries": [
+    {
+      "company": "tesla",
+      "city": "Austin",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "tesla",
+      "city": "Dallas",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "tesla",
+      "city": "Houston",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "tesla",
+      "city": "Miami",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "tesla",
+      "city": "Orlando",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "tesla",
+      "city": "Tampa",
+      "status": "public",
+      "status_as_of": "2026-09-04",
+      "tier": "press_reported",
+      "url": "https://engadget.com/2250874/tesla-offering-cybercab-robotaxi-rides/",
+      "publisher": "Engadget",
+      "title": "Tesla starts offering Cybercab robotaxi rides",
+      "published": "2026-09-04",
+      "quote": "Users can hail autonomous rides through the app in Austin, Dallas, Houston, Miami, Orlando and Tampa"
+    },
+    {
+      "company": "zoox",
+      "city": "Las Vegas",
+      "status": "public",
+      "status_as_of": "2026-10-13",
+      "tier": "press_reported",
+      "url": "https://builtin.com/articles/what-is-zoox",
+      "publisher": "Built In",
+      "title": "What Is Zoox?",
+      "published": "2026-10-13",
+      "quote": "Offers paid rides in Las Vegas"
+    },
+    {
+      "company": "zoox",
+      "city": "San Francisco",
+      "status": "waitlist",
+      "status_as_of": "2026-10-13",
+      "tier": "press_reported",
+      "url": "https://builtin.com/articles/what-is-zoox",
+      "publisher": "Built In",
+      "title": "What Is Zoox?",
+      "published": "2026-10-13",
+      "quote": "free rides to select passengers in San Francisco"
+    },
+    {
+      "company": "zoox",
+      "city": "Austin",
+      "status": "employee",
+      "changes_status": true,
+      "status_as_of": "2026-10-13",
+      "tier": "press_reported",
+      "url": "https://builtin.com/articles/what-is-zoox",
+      "publisher": "Built In",
+      "title": "What Is Zoox?",
+      "published": "2026-10-13",
+      "quote": "rides for Zoox employees’ friends and family members in Austin and Miami",
+      "note": "Rides for employees' friends and family only, per Built In (October 13, 2026). Zoox said in March 2026 that a public waitlist and its Explorers program would follow later in the year; no source found shows that they have."
+    },
+    {
+      "company": "zoox",
+      "city": "Miami",
+      "status": "employee",
+      "changes_status": true,
+      "status_as_of": "2026-10-13",
+      "tier": "press_reported",
+      "url": "https://builtin.com/articles/what-is-zoox",
+      "publisher": "Built In",
+      "title": "What Is Zoox?",
+      "published": "2026-10-13",
+      "quote": "rides for Zoox employees’ friends and family members in Austin and Miami",
+      "note": "Rides for employees' friends and family only, per Built In (October 13, 2026). No source found shows public riders yet."
+    }
+  ]
+}
