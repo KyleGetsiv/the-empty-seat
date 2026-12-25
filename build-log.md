@@ -1533,3 +1533,14 @@ Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was t
 ## Lane 12, seventh batch: three statuses corrected downward (2026-12-24, Claude build)
 
 `data/cities/2026-12-status-7.json`. Apollo Go in London and in St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area, were seeded as `employee`, which the site defines as driverless operations with employee riders. The press shows road testing with no riders. The owner approved moving them to `announced`. The scale has no status for testing without riders; `announced` is the nearest one that claims no service, and the row's note carries the detail. If testing-without-riders ever needs to be shown as its own state, that is a schema change for the owner.
+
+## First look at the live site: four small fixes (2026-12-24, Claude build)
+
+The production site was read for the first time in this rebuild (public pages, through a browser). Four things were wrong in code, each under 30 lines, fixed here without a plan file:
+
+- A caveat's first sentence stopped at an abbreviation: Waymo's cities cell read "'Commercial service' in 15 U.S." `firstSentence` now skips a period that closes an abbreviation.
+- A quote that is a row of table cells ("667,356 99,539 370,597") passes the verbatim check, because it is in the document, and was approved by rule. `readsAsProse` now holds such a quote for a person. It does not touch quotes already approved.
+- The fleet page showed dates as 2026-12-22 where the scoreboard shows Dec 22, 2026. It now uses the scoreboard's formatter.
+- The site description still said the site tracks Waymo.
+
+Found and not fixed here, because they are data or copy: reviewer notes shown as public caveats on three fleet figures; table fragments among the Alphabet statements approved in August; the methodology page, still Waymo-first; Zoox's profile summary, which contradicts its city rows.

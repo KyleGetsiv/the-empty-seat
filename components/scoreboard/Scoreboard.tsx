@@ -62,17 +62,26 @@ function MeasureHeading({
 }
 
 // The first sentence of a caveat, for the line shown in the cell.
+// A period ends a sentence unless it closes an abbreviation ("U.S.",
+// "Inc.", "St.") or sits inside a number. Seen live: "'Commercial service'
+// in 15 U.S." shown as a whole caveat.
+const ABBREVIATION = /(?:\b(?:[A-Za-z]\.)+[A-Za-z]|\b(?:Inc|Corp|Co|Ltd|St|No|vs|approx|est|Mr|Ms|Dr))$/;
 export function firstSentence(text: string): string {
   const t = text.trim();
-  const m = t.match(/^.*?[.!?](?=\s|$)/);
-  return (m ? m[0] : t).trim();
+  const ends = /[.!?](?=\s|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = ends.exec(t)) !== null) {
+    if (m[0] === "." && ABBREVIATION.test(t.slice(0, m.index))) continue;
+    return t.slice(0, m.index + 1).trim();
+  }
+  return t;
 }
 
 function formatValue(value: number): string {
   return value.toLocaleString("en-US");
 }
 
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

@@ -3,6 +3,7 @@
 // Pure function, no database or network.
 // Run with: npx tsx scripts/test-scoreboard.ts
 
+import { firstSentence } from "@/components/scoreboard/Scoreboard";
 import { strict as assert } from "assert";
 import {
   buildScoreboard,
@@ -190,6 +191,14 @@ test("10. the fixture contains no real operator name", () => {
   assert.ok(cells.some((cell) => cell.cell.value === null), "at least one Not disclosed cell");
   assert.ok(cells.some((cell) => cell.cell.tier === "community_tracked" && !cell.isLeader), "a labeled community cell that does not lead");
   assert.ok(sb.rows.some((r) => r.leaders.length === 2), "a tie");
+});
+
+test("the first sentence of a caveat does not stop at an abbreviation", () => {
+  assert.equal(firstSentence("'Commercial service' in 15 U.S. cities; the release does not list them. Second sentence."), "'Commercial service' in 15 U.S. cities; the release does not list them.");
+  assert.equal(firstSentence("A floor: the source says more. The rest."), "A floor: the source says more.");
+  assert.equal(firstSentence("Counted by Uber Technologies Inc. in its release. More."), "Counted by Uber Technologies Inc. in its release.");
+  assert.equal(firstSentence("No period at all"), "No period at all");
+  assert.equal(firstSentence("Ends in the U.S."), "Ends in the U.S.");
 });
 
 if (failures > 0) {
