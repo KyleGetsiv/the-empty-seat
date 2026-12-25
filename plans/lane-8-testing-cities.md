@@ -40,3 +40,7 @@ Scoreboard measures, ranking, column order, the withheld rule. The cities figure
 ## What to click
 
 Part 1: `/admin/cities`, open a city, see the two new fields. Part 2: the homepage, under the cities row.
+
+## Part 2 as built (2026-12-24)
+
+Built as specified, with three details the spec left open. A test city dated in the future is not counted (it is listed in the log line with the others). The tier is printed beside the line in one word, for example "(press)", and each city's own tier is in the tooltip. The line also renders under a withheld cities figure, worded without "more". As of this date the live database holds two such cities, both Zoox (Austin, Miami), both press-reported.

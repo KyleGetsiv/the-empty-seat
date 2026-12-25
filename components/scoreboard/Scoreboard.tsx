@@ -6,6 +6,7 @@
 // A server component. An empty cell is information, so it always reads
 // "Not disclosed", never a dash or a zero.
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { Measure, Scoreboard as ScoreboardData, ScoreboardCell, SourceTier } from "@/lib/scoreboard";
@@ -87,6 +88,7 @@ export function CellBody({
   dateLabel,
   caveat = null,
   staleSince = false,
+  below = null,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
@@ -100,7 +102,18 @@ export function CellBody({
   // True when the date is the figure's own: an old figure then reads "no
   // disclosure since", which is a finding, not a guess that it is stale.
   staleSince?: boolean;
+  // A separate, separately sourced fact shown under the cell, whether or
+  // not the cell itself has a figure.
+  below?: ReactNode;
 }) {
+  if (cell.value === null && below) {
+    return (
+      <div className="flex flex-col gap-1">
+        <CellBody cell={cell} isLeader={isLeader} stale={stale} note={note} withheld={withheld} dateLabel={dateLabel} />
+        {below}
+      </div>
+    );
+  }
   if (cell.value === null) {
     // "Not disclosed" would be untrue for a figure we hold but cannot source.
     return withheld ? (
@@ -170,6 +183,7 @@ export function CellBody({
         </span>
       )}
       {note && <span className="text-xs text-muted">{note}</span>}
+      {below}
     </div>
   );
 }
@@ -206,6 +220,9 @@ export interface ScoreboardProps {
   cellCaveats?: Record<string, Partial<Record<Measure, string>>>;
   // A short note under a cell's figure, by operator slug then measure.
   cellNotes?: Record<string, Partial<Record<Measure, string>>>;
+  // A separately sourced fact under a cell, by operator slug then measure.
+  // Given whether the cell has a figure, so it can word itself.
+  cellBelow?: Record<string, Partial<Record<Measure, (hasFigure: boolean) => ReactNode>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
   measureLabels?: Partial<Record<Measure, { label: string; note: string; explain?: string }>>;
 }
@@ -221,6 +238,7 @@ export function Scoreboard({
   operatorHrefBase,
   cellCaveats = {},
   cellNotes = {},
+  cellBelow = {},
   measureLabels = {},
 }: ScoreboardProps) {
   const stale = new Set(staleCells);
@@ -304,6 +322,7 @@ export function Scoreboard({
                     staleSince={datedAsOf.has(`${c.slug}:${row.measure}`)}
                     caveat={cellCaveats[c.slug]?.[row.measure] ?? null}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
+                    below={cellBelow[c.slug]?.[row.measure]?.(c.cell.value !== null) ?? null}
                   />
                 </td>
               ))}

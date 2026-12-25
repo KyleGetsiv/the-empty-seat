@@ -1511,3 +1511,13 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
 - The accuracy pass this module: the Routes list, which lacked `/cities`.
 
 Review round 1 (Codex, two findings, both fixed). The headline row showed a snapshot's recording date as if it were the figure's own; rows now carry `dated`, set from the scoreboard's `asOfCells`, and read "as of" or "recorded" with the scoreboard's own labels and stale wording. The page had no tooltips; the fleet heading, scope, each date, each kind of evidence, the stale marks and the unranked mark now explain themselves, reusing the scoreboard's tier explanations (`TIER_LABEL`, now exported).
+
+## Lane 8 part 2: "Testing in N more" (2026-12-24, Claude build)
+
+Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was that a cities figure counts live cities only, with the test cities in small type beneath. The first build (pull request 29) was stopped in review because the count had no source of its own. Part 1 gave each city's status a source and a date; lane 12 then filled them in, which left two `employee` rows on file (Zoox in Austin and Miami, from a press report). So the line now has something true to show.
+
+- The rule lives in `lib/testing-cities.ts`, separate from `lib/scoreboard.ts`. `buildScoreboard` takes no test-city input, so the count cannot change a figure, a leader or the column order. A test asserts that.
+- A city is counted only with a source link, a date and a known tier, and only within the same 100 days the scoreboard uses for staleness. Anything else on file is named in a log line with the reason, so a gap is visible and not silently dropped.
+- The line is passed through a new `below` slot on `CellBody`. The first build lost the line when the cell read "Not disclosed"; the slot renders in that case and under a withheld figure, and the tests render the cell to markup to prove it.
+- The helpers parked on `wip/testing-cities` counted rows by status alone. They were rewritten, not reused, because the count needed the source, date and tier rules.
+- Accuracy pass this module: every file path named in `architecture.md` was checked against the repo. All exist.
