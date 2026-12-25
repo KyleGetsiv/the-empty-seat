@@ -63,6 +63,7 @@ async function main() {
   const belowRaw = arg("--reprocess-below");
   const exactRaw = arg("--reprocess-version");
   if (exactRaw && !/^[1-9]\d*$/.test(exactRaw)) throw new Error("--reprocess-version must be a positive whole number");
+  if (process.argv.includes("--reprocess-reviewed") && !exactRaw) throw new Error("--reprocess-reviewed needs --reprocess-version: it never sweeps every settled event");
   // Heartbeat (lane 5A). Exit codes and Slack messages are unchanged. A dry
   // run above is not a run of the job and is not recorded.
   const result = await recordRun("extract-earnings", async () => {
@@ -72,6 +73,7 @@ async function main() {
       includeFailed: process.argv.includes("--include-failed"),
       reprocessBelowVersion: belowRaw ? parseInt(belowRaw, 10) : undefined,
       reprocessVersion: exactRaw ? parseInt(exactRaw, 10) : undefined,
+      reprocessReviewed: process.argv.includes("--reprocess-reviewed"),
     });
     return { ...extractionOutcome(value), value };
   });
