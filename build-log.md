@@ -1529,3 +1529,7 @@ Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was t
 ## Lane 12, sixth batch (2026-12-24, Claude build)
 
 `data/cities/2026-12-status-6.json`, four rows, none changing status: Avride in Dallas, May Mobility in Atlanta, WeRide in Dubai and Riyadh. The research also found three rows whose status on file the press contradicts (Apollo Go in London and St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area: on file as employee riders, reported as road testing only). Those are not in the file; a status that the evidence contradicts is the owner's to change.
+
+## Lane 12, seventh batch: three statuses corrected downward (2026-12-24, Claude build)
+
+`data/cities/2026-12-status-7.json`. Apollo Go in London and in St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area, were seeded as `employee`, which the site defines as driverless operations with employee riders. The press shows road testing with no riders. The owner approved moving them to `announced`. The scale has no status for testing without riders; `announced` is the nearest one that claims no service, and the row's note carries the detail. If testing-without-riders ever needs to be shown as its own state, that is a schema change for the owner.
