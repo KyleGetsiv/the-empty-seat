@@ -171,6 +171,23 @@ export function containsWholeName(text: string, name: string): boolean {
   return n !== "" && ` ${clean(text)} `.includes(` ${n} `);
 }
 
+// Why a list check failed, for the run's log: what the page has after the
+// quote, as text blocks and as tags. Read-only; changes no decision.
+export function explainList(html: string, quote: string, normalize: (s: string) => string): string {
+  const q = normalize(quote);
+  const blocks = passagesFromHtml(html).map((p) => p.text);
+  const at = blocks.findIndex((b) => normalize(b).includes(q));
+  if (at === -1) return "the quote is not in any block of the page's text";
+  const after = blocks.slice(at + 1, at + 9).map((b) => JSON.stringify(b.slice(0, 40)));
+  const lists = outerLists(html).length;
+  // The tags around the first of the following blocks, to show how the
+  // page builds what looks like a list.
+  const probe = blocks[at + 1] ?? "";
+  const where = probe ? html.indexOf(probe) : -1;
+  const tags = where === -1 ? "not found as raw text" : (html.slice(Math.max(0, where - 300), where + 200).match(/<\/?[a-z0-9-]+/gi) ?? []).join(" ");
+  return `quote found in block ${at + 1} of ${blocks.length}; next blocks: ${after.join(", ")}; the page has ${lists} ul/ol list(s); tags near the first following block: ${tags}`;
+}
+
 // Does a list entry name this city? "Metro Phoenix" names Phoenix; "Los
 // Angeles" does not name Boston. Without this an entry could borrow another
 // city's place on the list.

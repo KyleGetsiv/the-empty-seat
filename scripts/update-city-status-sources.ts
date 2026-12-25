@@ -20,7 +20,7 @@ import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
 import { normalizeForMatch } from "@/lib/extraction/text";
-import { cityRunFailed, entryProblems, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
+import { cityRunFailed, entryProblems, explainList, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -30,6 +30,7 @@ function arg(name: string): string | undefined {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRY_WAIT_MS = 10_000;
 const pages = new Map<string, PageResult>();
+const explained = new Set<string>();
 
 async function main() {
   const file = arg("--file");
@@ -94,6 +95,10 @@ async function main() {
     }
 
     if (e.list_item !== undefined && !listItemFollows(html, e.quote, e.list_item, normalizeForMatch)) {
+      if (!explained.has(e.url)) {
+        explained.add(e.url);
+        console.log(`[cities] list check on ${e.url}: ${explainList(html, e.quote, normalizeForMatch)}`);
+      }
       skip(`"${e.list_item}" is not in the list that follows the quote on the page`);
       continue;
     }

@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, containsWholeName, entryProblems, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { cityRunFailed, containsWholeName, entryProblems, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -99,6 +99,14 @@ test("a list item counts only when it is in the HTML list that directly follows 
   assert.equal(listItemFollows(qualified, INTRO, "Tampa", norm), true);
   // The second list answers to its own heading.
   assert.equal(listItemFollows(FAQ, "Coming soon", "Boston", norm), true);
+});
+
+test("a failed list check can say what the page has after the quote", () => {
+  const divs = `<p>${INTRO}</p><div class="x"><div>Dallas</div><div>Denver</div></div>`;
+  assert.equal(listItemFollows(divs, INTRO, "Denver", norm), false, "a run of divs is not a list");
+  const why = explainList(divs, INTRO, norm);
+  assert.ok(why.includes('next blocks: "Dallas", "Denver"') && why.includes("0 ul/ol list(s)") && why.includes("<div"), why);
+  assert.equal(explainList(divs, "not on the page at all", norm), "the quote is not in any block of the page's text");
 });
 
 test("a list item must name the entry's own city", () => {
