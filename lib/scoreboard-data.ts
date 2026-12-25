@@ -9,6 +9,7 @@
 
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { DisclosureQuality, Supervision } from "@/lib/landscape-types";
+import { testingCities, TESTING_STATUS, type TestingLine } from "@/lib/testing-cities";
 import { MEASURES, type Measure, type ScoreboardCell, type ScoreboardOperatorInput, type SourceTier } from "@/lib/scoreboard";
 
 // The rebuild plan's launch set, by program slug. Order here is not display
@@ -218,6 +219,9 @@ export interface ScoreboardLiveInput {
   scopeNotes: Record<string, Partial<Record<Measure, string>>>;
   // Reviewed caveats by slug then measure.
   caveats: Record<string, Partial<Record<Measure, string>>>;
+  // Sourced, dated, fresh test cities by ranked slug (lib/testing-cities.ts).
+  // Filled by the database read; empty from the pure function.
+  testing: Record<string, TestingLine>;
 }
 
 export function programsToScoreboardInput(programs: readonly ProgramForScoreboard[]): ScoreboardLiveInput {
@@ -253,7 +257,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, testing: {} };
 }
 
 function dayNumber(iso: string): number {
@@ -333,7 +337,7 @@ export async function readMetricsByCompany(
 
 // Reads through the anon client (lib/supabase/public.ts): the page renders
 // the same bytes for everyone, and RLS decides what is visible.
-export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
+export async function getScoreboardLiveInput(today = new Date().toISOString().slice(0, 10)): Promise<ScoreboardLiveInput> {
   const supabase = createSupabasePublicClient();
   const slugs = [...RANKED_PROGRAMS, ...EMERGING_PROGRAMS];
   const [programs, snapshots] = await Promise.all([
@@ -367,6 +371,28 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
 
   const metricsByCompany = await readMetricsByCompany(supabase, [...new Set((programs.data ?? []).map((p) => p.lead_company_id))]);
 
+  const testCities = await supabase
+    .from("cities")
+    .select("name, program_id, company_id, status, status_as_of, status_source_tier, status_source:sources(url)")
+    .eq("status", TESTING_STATUS);
+  if (testCities.error) throw new Error(`scoreboard: cities read failed: ${testCities.error.message}`);
+  const testing = testingCities(
+    (testCities.data ?? []).map((c) => ({
+      name: c.name,
+      program_id: c.program_id,
+      company_id: c.company_id,
+      status: c.status,
+      status_as_of: c.status_as_of,
+      status_source_tier: c.status_source_tier,
+      status_source_url: (c.status_source as unknown as { url: string } | null)?.url ?? null,
+    })),
+    (programs.data ?? []).filter((p) => (RANKED_PROGRAMS as readonly string[]).includes(p.slug)),
+    today,
+  );
+  if (testing.uncounted.length > 0) {
+    console.warn(`[scoreboard] test cities on file but not counted: ${testing.uncounted.join("; ")}`);
+  }
+
   const input = programsToScoreboardInput(
     (programs.data ?? []).map((p) => ({
       slug: p.slug,
@@ -381,5 +407,5 @@ export async function getScoreboardLiveInput(): Promise<ScoreboardLiveInput> {
   if (input.missing.length > 0) {
     console.warn(`[scoreboard] no operator_programs row for: ${input.missing.join(", ")}`);
   }
-  return input;
+  return { ...input, testing: testing.bySlug };
 }

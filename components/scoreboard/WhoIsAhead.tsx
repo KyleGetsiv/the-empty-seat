@@ -11,6 +11,8 @@ import { buildScoreboard, type Measure } from "@/lib/scoreboard";
 import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
+import { TestingLine } from "@/components/scoreboard/TestingLine";
+import type { ReactNode } from "react";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -45,6 +47,11 @@ export async function WhoIsAhead() {
       const existing = cellNotes[slug]?.[measure];
       cellNotes[slug] = { ...cellNotes[slug], [measure]: existing ? `${existing} · ${note}` : note };
     }
+  }
+  // Its own fact with its own sources, shown under the cities figure.
+  const cellBelow: Record<string, Partial<Record<Measure, (hasFigure: boolean) => ReactNode>>> = {};
+  for (const [slug, line] of Object.entries(input.testing)) {
+    cellBelow[slug] = { cities_live: (hasFigure) => <TestingLine line={line} hasLiveCount={hasFigure} /> };
   }
   const allAsOf = input.ranked.every((op) =>
     (Object.keys(op.cells) as Measure[]).every((m) => op.cells[m]?.value == null || input.asOfCells.includes(`${op.slug}:${m}`)),
@@ -82,6 +89,7 @@ export async function WhoIsAhead() {
           asOfLabel={AS_OF_DATE_LABEL}
           operatorHrefBase="/operators"
           cellNotes={cellNotes}
+          cellBelow={cellBelow}
           measureLabels={{ driverless_miles: AUTONOMOUS_MILES_LABEL }}
         />
       </div>

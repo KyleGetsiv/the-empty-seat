@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 13, fleet comparison
+Module: lane 8 part 2, testing-cities line
 Date: 2026-12-24
-Commit: lane 13 work
+Commit: lane 8 part 2 work
 
 ---
 
@@ -929,12 +929,18 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
-- IN PROGRESS (lane 8): "Testing in N more" under a cities figure. Part 1
-  (migration 0018) gives `cities` a source and a date for its status. Part
-  2, the line itself, is not built; helper code is parked on branch
-  `wip/testing-cities`. `schema.md` records zero `employee` cities for
-  Waymo as of 2026-09-30, so the line will show nothing until test cities
-  are entered with a source and date.
+- DONE (lane 8): "Testing in N more" under a cities figure on the
+  homepage. Part 1 (migration 0018) gave `cities` a source and a date for
+  its status. Part 2: `lib/testing-cities.ts` counts a program's cities
+  with status `employee` only when the row has a source link, a date and a
+  known tier, and the date is within the scoreboard's 100 days; the rest
+  are named in a server log line (`[scoreboard] test cities on file but
+  not counted`). `getScoreboardLiveInput()` returns them as `testing`;
+  `components/scoreboard/TestingLine.tsx` renders the line through
+  `CellBody`'s `below` slot, under a figure, under "Not disclosed" and
+  under a withheld figure. The count is not an input to `buildScoreboard`,
+  so it cannot move a rank. The line's tier is the weakest among its
+  cities and is printed beside it. Not on the operator profile yet.
 - OPEN (owner decision 2026-12-22, not yet enforced in code): a cities
   figure that includes test cities must not be shown as a cities count.
   Today that is kept by not approving such a figure (Apollo Go's 30).
