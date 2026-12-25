@@ -359,6 +359,12 @@ export interface RunOptions {
   // reprocessBelowVersion it cannot sweep in older readings: re-reading the
   // 2026-12-23 batch (version 2) must not touch Alphabet's version 1 events.
   reprocessVersion?: number;
+  // With reprocessVersion: also re-read events at that version that are
+  // settled ('reviewed'). An event whose quotes were all approved by rule is
+  // settled at once, so without this a fix to quote-finding never reaches
+  // it (lane 11: quotes cut at a line break stayed cut). What a person
+  // approved or rejected in such an event is kept, as in any re-read.
+  reprocessReviewed?: boolean;
   callModel?: ModelCaller;
   client?: Client;
   // Tests inject these; in production they come from the environment.
@@ -422,7 +428,7 @@ export async function runExtraction(opts: RunOptions = {}): Promise<RunResult> {
         const { data: same, error: sameError } = await client
           .from("earnings_events")
           .select("*")
-          .eq("processing_status", "extracted")
+          .in("processing_status", opts.reprocessReviewed ? ["extracted", "reviewed"] : ["extracted"])
           .eq("extraction_version", opts.reprocessVersion)
           .order("event_date", { ascending: true })
           .limit(limit - events.length);

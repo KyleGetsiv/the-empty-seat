@@ -1533,3 +1533,7 @@ Plan: `plans/lane-8-testing-cities.md`. The owner's decision of 2026-12-22 was t
 ## Lane 12, seventh batch: three statuses corrected downward (2026-12-24, Claude build)
 
 `data/cities/2026-12-status-7.json`. Apollo Go in London and in St. Gallen, and the Uber, Nuro and Lucid row in the Bay Area, were seeded as `employee`, which the site defines as driverless operations with employee riders. The press shows road testing with no riders. The owner approved moving them to `announced`. The scale has no status for testing without riders; `announced` is the nearest one that claims no service, and the row's note carries the detail. If testing-without-riders ever needs to be shown as its own state, that is a schema change for the owner.
+
+## Lane 11 follow-up: re-reading settled events (2026-12-24, Claude build)
+
+An event whose quotes are all approved by rule is marked reviewed at once. The re-read after lane 11 selected only events still marked extracted, so the settled ones kept quotes cut at a line break ("was selected as a"), which were seen on the live earnings page. `--reprocess-reviewed`, valid only with `--reprocess-version`, lets one exact version's settled events be read again. A person's approvals and rejections in those events are kept, as in any re-read; rule-approved quotes without a figure are replaced only after the new reading is stored.
