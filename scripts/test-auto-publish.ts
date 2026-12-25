@@ -7,7 +7,7 @@
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { AUTO_PUBLISH_METRICS, definitionUnclear, gateFigure, statedAsOf } from "@/lib/extraction/agree";
-import { autoApproveQuotesOn, autoPublishOn, gateMentions, mentionRoute, statementTier, wasRejected, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
+import { autoApproveQuotesOn, autoPublishOn, gateMentions, mentionRoute, readsAsProse, statementTier, wasRejected, type GateRecord, type GatedMention } from "@/lib/extraction/auto-publish";
 import type { SecondFigure, SecondReader } from "@/lib/extraction/second-reader";
 
 let failures = 0;
@@ -458,6 +458,17 @@ test("a verified quote with no figure is approved and marked, with no second mod
   assert.deepEqual(db.mentionUpdates, [{ id: "q1", patch: { review_status: "approved", auto_approved_at: "2026-12-23T00:00:00.000Z" } }]);
   assert.deepEqual([result.quotesApproved, result.held, result.gated, result.published.length], [1, 0, 0, 0]);
   assert.equal(db.upserts.length, 0, "no figure is published for a quote");
+});
+
+test("a table fragment is in the document but is not a statement: it waits for a person", async () => {
+  for (const q of ["667,356 99,539 370,597 321,499 47,953 170,982", "Other Bets 450 411", "Other Bets ( 4,051 ) ( 4,636 ) ( 4,095 )", "240 0 0 240", "Other Bets"]) {
+    assert.equal(readsAsProse(q), false, q);
+    const { result, db } = await run({ approveQuotes: true, mentions: [comment({ quote_text: q })] });
+    assert.deepEqual([result.quotesApproved, result.held, db.mentionUpdates.length], [0, 1, 0], q);
+  }
+  for (const q of ["Zoox is now operating in 12 U.S. cities.", "We began Europe’s first fully-driverless test rides with invited passengers in Zagreb, Croatia, in September 2026."]) {
+    assert.equal(readsAsProse(q), true, q);
+  }
 });
 
 test("with the switch off nothing is approved by rule", async () => {
