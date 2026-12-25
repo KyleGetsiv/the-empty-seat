@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteOrigin()),
     title: "The Empty Seat",
     description:
-      "Research-grade tracking of Waymo's operations, unit economics, and financials.",
+      "Who is ahead in robotaxis: fleets, cities, miles and rides for each operator, every figure sourced and dated.",
     ...(sitePublic
       ? {}
       : {

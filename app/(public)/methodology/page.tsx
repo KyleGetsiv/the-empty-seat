@@ -26,7 +26,7 @@ Every figure on the site carries one of four labels.
 - **Press.** A news organization reported it and no company or regulator document confirms it.
 - **Community.** A volunteer tracker estimated it.
 
-The labels are shown beside the number, and they change what the number is allowed to do. A press or community figure is displayed for context. It never decides which operator leads a row, and it is never ranked against a company figure.
+The labels are shown beside the number, and they change what the number is allowed to do. A community estimate is displayed for context and never decides which operator leads a scoreboard row. A press figure is used on the scoreboard only when no company or regulator figure exists for that cell. It carries its label there, and it can lead a row. On the fleet and city pages, press figures are listed apart from company figures and are left out of the ranking.
 
 ## The scoreboard
 
