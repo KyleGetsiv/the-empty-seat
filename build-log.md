@@ -1490,3 +1490,24 @@ scoreboard rows may publish automatically; a weekly admin page with undo.
 - Denver appears on the open list, so it moves from waitlist to public.
   No page gives the day it opened, and the row says so instead of
   guessing a date.
+
+## Lane 13: fleet comparison, company figures only (2026-12-24, Claude build)
+
+- The launch scope asked for company and regulator columns. The source
+  check found Texas counts and no California counts, and the owner chose
+  to skip regulator data for launch. The page ships without that column
+  and says so in one sentence.
+- Its headline number is the scoreboard's own fleet cell, read through the
+  same function, so the two pages cannot disagree.
+- What it adds is the history: every fleet figure on file per operator.
+  Fleet is where definitions differ most, and the notes reviewed with each
+  figure (a floor, robotaxis only, vehicles built) are the content.
+- Ordering never mixes kinds of evidence: a press figure larger than every
+  company figure sits below them, labeled.
+- Checked by looking: rendered from a fixture at desktop and phone widths.
+  On a phone the navigation, now seven links, runs past the screen edge as
+  it did with six; that is the shared header's behavior and is noted for
+  the front-end lane.
+- The accuracy pass this module: the Routes list, which lacked `/cities`.
+
+Review round 1 (Codex, two findings, both fixed). The headline row showed a snapshot's recording date as if it were the figure's own; rows now carry `dated`, set from the scoreboard's `asOfCells`, and read "as of" or "recorded" with the scoreboard's own labels and stale wording. The page had no tooltips; the fleet heading, scope, each date, each kind of evidence, the stale marks and the unranked mark now explain themselves, reusing the scoreboard's tier explanations (`TIER_LABEL`, now exported).

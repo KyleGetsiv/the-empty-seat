@@ -14,6 +14,8 @@ export function revalidateOperatorPages(): void {
   revalidatePath("/");
   revalidatePath("/waymo");
   revalidatePath("/operators/[slug]", "page");
+  // The fleet comparison reads the same figures as the scoreboard.
+  revalidatePath("/fleet");
   // City pages read the cities table the admin edits.
   revalidatePath("/cities");
   revalidatePath("/cities/[slug]", "page");

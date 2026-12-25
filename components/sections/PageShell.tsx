@@ -12,6 +12,7 @@ const navLinks = [
   { label: "Waymo", href: "/waymo" },
   { label: "Landscape", href: "/landscape" },
   { label: "Cities", href: "/cities" },
+  { label: "Fleet", href: "/fleet" },
   { label: "Earnings", href: "/earnings" },
 ];
 

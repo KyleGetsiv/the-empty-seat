@@ -1,0 +1,16 @@
+// Fleet comparison. Spec: plans/lane-13-fleet-comparison.md.
+
+import { FleetView } from "@/components/fleet/FleetView";
+import { getFleetRows } from "@/lib/fleet-page";
+
+export const revalidate = 3600;
+
+export const metadata = {
+  title: "Fleet | The Empty Seat",
+  // TODO: user to replace with final copy
+  description: "Robotaxi fleet sizes as each operator states them: every figure on file, with its date, source and kind of evidence.",
+};
+
+export default async function FleetPage() {
+  return <FleetView rows={await getFleetRows()} />;
+}

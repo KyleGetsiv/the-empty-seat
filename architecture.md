@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 12, evidence for city statuses
+Module: lane 13, fleet comparison
 Date: 2026-12-24
-Commit: lane 12 work
+Commit: lane 13 work
 
 ---
 
@@ -97,6 +97,8 @@ mutations.
 | /landscape | intro, OperatorTable, SupervisionStrip, regulatory section (CpucComparisonChart + Tesla sidebar), US OperatorMap, China/export + world map, methodology | operator_programs, roles, competitor_snapshots, ride_estimates, cities, site_content |
 | /earnings (4.6a, 4.6b) | intro, derived corpus strip, DisclosurePosture matrix, filterable timeline grouped by fiscal period, extraction methodology section | earnings_events, approved waymo_mentions, site_content |
 | /earnings/[slug] (4.6a) | permalink: statements and table figures under separate headings, provenance block (source, model, chunks, review state). generateStaticParams over every event; 404 on unknown or colliding slug | earnings_events, approved waymo_mentions |
+| /cities, /cities/[slug] (lane 9) | city index ranked by confirmed operators; pages for the top five, computed on each render | cities with status source, date and tier |
+| /fleet (lane 13) | the scoreboard's fleet figure per ranked operator and every fleet figure on file | competitor_snapshots, disclosed_metrics, operator_programs |
 | /scoreboard (lane 1, 2026-12-22) | intro with a computed "figures date from X to Y" sentence, Scoreboard for the six ranked programs with stale markers and a supervision note on the miles row, unranked list of emerging programs. NOT the homepage and NOT in the nav until the snapshots are refreshed (lane 6) | latest competitor_snapshots per program, via lib/supabase/public.ts |
 | /operators/[slug] (lane 2, 2026-12-22) | one page per ranked program (six slugs, `dynamicParams = false`, anything else 404): header, the four scoreboard figures through the same cell the scoreboard renders, cities grouped by status, up to 10 approved earnings mentions about the lead company, partner roles. NOT in the nav; reached from the operator names on /scoreboard | lib/operators.ts via lib/supabase/public.ts |
 | /preview/scoreboard (bake-off A) | Scoreboard on fixture data under a "Fixture data, not real operators" banner; `notFound()` when `VERCEL_ENV` is `production`, noindex. For judging layout on a Vercel preview; delete once the scoreboard reads real data | lib/scoreboard-fixture.ts, no database |
@@ -855,6 +857,13 @@ cascade to a child dynamic route (4.6a).
   Waymo rows, from Waymo's FAQ list and its Uber page) uses `list_item`:
   a city named only as an entry of a list must be in the list directly
   after the quoted sentence.
+- ON (lane 13, 2026-12-24): `/fleet` (`lib/fleet-page.ts`,
+  `components/fleet/FleetView.tsx`). The scoreboard's fleet figure per
+  ranked operator, then every `disclosed_metrics` fleet row on file with
+  date, source, tier, scope and note. Company and regulator figures are
+  ordered by size; press and community figures follow, labeled; "not
+  disclosed" is last. No regulator column: the owner skipped regulator
+  data for launch (plans/lane-4-source-check.md).
 - OPEN (lane 10): the interpreted figure shown beside an approved quote
   on `/earnings` (`TableReading`) comes from one model's reading when the
   quote was approved by rule. The quote itself is verbatim. Part 3

@@ -17,7 +17,7 @@ export const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
   paid_rides: { label: "Paid rides", note: "Per week" },
 };
 
-const TIER_LABEL: Record<SourceTier, { short: string; explain: string }> = {
+export const TIER_LABEL: Record<SourceTier, { short: string; explain: string }> = {
   company_disclosed: {
     short: "Company",
     explain: "Stated by the company in a filing, an earnings call or an official release.",
