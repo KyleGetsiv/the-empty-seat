@@ -97,6 +97,13 @@ test("a list item counts only when it is in the HTML list that directly follows 
   assert.equal(listItemFollows(qualified, INTRO, "Miami", norm), false, "an entry with a nested list is more than its first line");
   assert.equal(listItemFollows(qualified, INTRO, "Doral", norm), false);
   assert.equal(listItemFollows(qualified, INTRO, "Tampa", norm), true);
+  // The page is itself a list of questions, with the city list inside one
+  // entry (the shape of Waymo's FAQ).
+  const accordion = `<ul><li><h3>What is Waymo?</h3><p>A company.</p></li><li><h3>How do I get a ride?</h3><div><p>${INTRO}</p><ul><li>Dallas</li><li>Denver</li></ul><p>We are also welcoming riders in Las Vegas.</p></div></li><li><h3>Where next?</h3><ul><li>Boston</li></ul></li></ul>`;
+  assert.equal(listItemFollows(accordion, INTRO, "Denver", norm), true);
+  assert.equal(listItemFollows(accordion, INTRO, "Boston", norm), false, "another question's list");
+  assert.equal(listItemFollows(accordion, INTRO, "Las Vegas", norm), false);
+  assert.equal(listItemFollows(accordion, "Where next?", "Boston", norm), true);
   // The second list answers to its own heading.
   assert.equal(listItemFollows(FAQ, "Coming soon", "Boston", norm), true);
 });
@@ -105,7 +112,9 @@ test("a failed list check can say what the page has after the quote", () => {
   const divs = `<p>${INTRO}</p><div class="x"><div>Dallas</div><div>Denver</div></div>`;
   assert.equal(listItemFollows(divs, INTRO, "Denver", norm), false, "a run of divs is not a list");
   const why = explainList(divs, INTRO, norm);
-  assert.ok(why.includes('next blocks: "Dallas", "Denver"') && why.includes("0 ul/ol list(s)") && why.includes("<div"), why);
+  assert.ok(why.includes('next blocks: "Dallas", "Denver"') && why.includes("lists on the page (0)"), why);
+  const withList = explainList(`<p>Up next</p><ul><li>Boston</li></ul><p>${INTRO}</p><div>Dallas</div>`, INTRO, norm);
+  assert.ok(withList.includes('lists on the page (1): [after "Up next": "Boston"]'), withList);
   assert.equal(explainList(divs, "not on the page at all", norm), "the quote is not in any block of the page's text");
 });
 
