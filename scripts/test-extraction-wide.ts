@@ -399,6 +399,18 @@ test("re-reading one version asks for exactly that version, so older readings ar
   assert.ok(!wf.includes("${{ github.event.inputs.reprocess-version }}\""), "never interpolated into the command");
 });
 
+test("a settled event is re-read only when asked, and only at an exact version", () => {
+  const run = readFileSync("lib/extraction/run.ts", "utf8");
+  const script = readFileSync("scripts/run-extraction.ts", "utf8");
+  const wf = readFileSync(".github/workflows/extract-earnings.yml", "utf8");
+  assert.ok(run.includes('.in("processing_status", opts.reprocessReviewed ? ["extracted", "reviewed"] : ["extracted"])'));
+  // Only the exact-version query takes settled events; the older-than query does not.
+  assert.equal(run.split('"reviewed"]').length - 1, 1);
+  assert.ok(script.includes("--reprocess-reviewed needs --reprocess-version"));
+  assert.ok(wf.includes('if [ "$INPUT_REPROCESS_REVIEWED" = "true" ]; then set -- "$@" --reprocess-reviewed; fi'));
+  assert.ok(!wf.includes('${{ github.event.inputs.reprocess-reviewed }}"'), "never interpolated into the command");
+});
+
 test("an event selected by two reprocess options is read once", () => {
   assert.deepEqual(dedupeById([{ id: "a" }, { id: "b" }, { id: "a" }, { id: "c" }, { id: "b" }]).map((r) => r.id), ["a", "b", "c"]);
   assert.deepEqual(dedupeById([]), []);

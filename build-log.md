@@ -1544,3 +1544,7 @@ The production site was read for the first time in this rebuild (public pages, t
 - The site description still said the site tracks Waymo.
 
 Found and not fixed here, because they are data or copy: reviewer notes shown as public caveats on three fleet figures; table fragments among the Alphabet statements approved in August; the methodology page, still Waymo-first; Zoox's profile summary, which contradicts its city rows.
+
+## Lane 11 follow-up: re-reading settled events (2026-12-24, Claude build)
+
+An event whose quotes are all approved by rule is marked reviewed at once. The re-read after lane 11 selected only events still marked extracted, so the settled ones kept quotes cut at a line break ("was selected as a"), which were seen on the live earnings page. `--reprocess-reviewed`, valid only with `--reprocess-version`, lets one exact version's settled events be read again. A person's approvals and rejections in those events are kept, as in any re-read; rule-approved quotes without a figure are replaced only after the new reading is stored.
