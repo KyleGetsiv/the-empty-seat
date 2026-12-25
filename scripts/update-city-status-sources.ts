@@ -19,7 +19,7 @@ import { STORAGE_BUCKET } from "@/lib/extraction/drop-log";
 import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
-import { passagesFromHtml, normalizeForMatch } from "@/lib/extraction/text";
+import { normalizeForMatch } from "@/lib/extraction/text";
 import { cityRunFailed, entryProblems, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
@@ -93,7 +93,7 @@ async function main() {
       continue;
     }
 
-    if (e.list_item !== undefined && !listItemFollows(passagesFromHtml(html).map((p) => p.text), e.quote, e.list_item, normalizeForMatch)) {
+    if (e.list_item !== undefined && !listItemFollows(html, e.quote, e.list_item, normalizeForMatch)) {
       skip(`"${e.list_item}" is not in the list that follows the quote on the page`);
       continue;
     }
@@ -151,7 +151,7 @@ async function main() {
         skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.notVerified}`);
         continue;
       }
-      if (e.list_item !== undefined && !listItemFollows(passagesFromHtml(storedHtml).map((p) => p.text), e.quote, e.list_item, normalizeForMatch)) {
+      if (e.list_item !== undefined && !listItemFollows(storedHtml, e.quote, e.list_item, normalizeForMatch)) {
         skip(`"${e.list_item}" is in the list on the live page but not in the stored copy of this source`);
         continue;
       }

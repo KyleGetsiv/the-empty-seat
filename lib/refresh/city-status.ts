@@ -8,6 +8,7 @@
 // is written.
 
 import { CITY_STATUS_ORDER } from "@/lib/operators";
+import { passagesFromHtml } from "@/lib/extraction/text";
 
 export const STATUS_TIERS = ["company_disclosed", "regulatory", "press_reported", "community_tracked"] as const;
 
@@ -69,6 +70,9 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   if (e.list_item !== undefined && (typeof e.list_item !== "string" || e.list_item.trim() === "" || e.list_item.length > LIST_ITEM_MAX)) {
     problems.push("list_item is empty or too long to be a list entry");
   }
+  if (typeof e.list_item === "string" && typeof e.city === "string" && !itemNamesCity(e.list_item, e.city)) {
+    problems.push(`list_item "${e.list_item}" does not name the city "${e.city}"`);
+  }
   // The evidence must name the city: in the quote, or as the list item.
   if (typeof e.quote === "string" && typeof e.city === "string" && e.list_item === undefined) {
     const names = e.city.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
@@ -82,26 +86,55 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
   return problems;
 }
 
-// Is `item` one of the list entries that directly follow the passage
-// holding `quote`? `passages` is the page as text blocks, in order. The
-// list is the run of short blocks after the quote; it ends at the first
-// block long enough to be a sentence. The item must match a block exactly
-// (after normalizing), so "Phoenix" does not pass for "Metro Phoenix" and a
-// city named later on the page, under another heading, does not count.
-export const LIST_ITEM_MAX = 40;
-export function listItemFollows(passages: readonly string[], quote: string, item: string, normalize: (s: string) => string): boolean {
-  const q = normalize(quote);
-  const want = normalize(item);
-  if (!want) return false;
-  for (let i = 0; i < passages.length; i++) {
-    if (!normalize(passages[i]).includes(q)) continue;
-    for (let j = i + 1; j < passages.length; j++) {
-      const text = normalize(passages[j]);
-      if (text.length > LIST_ITEM_MAX) break;
-      if (text === want) return true;
+// The outermost <ul> and <ol> elements of a page, as [start, end) offsets.
+function outerLists(html: string): [number, number][] {
+  const lists: [number, number][] = [];
+  const tag = /<(\/?)(ul|ol)\b[^>]*>/gi;
+  let depth = 0;
+  let start = -1;
+  for (let m = tag.exec(html); m; m = tag.exec(html)) {
+    if (m[1] === "") {
+      if (depth === 0) start = m.index;
+      depth++;
+    } else if (depth > 0) {
+      depth--;
+      if (depth === 0) lists.push([start, m.index + m[0].length]);
     }
   }
+  return lists;
+}
+
+// Is `item` an entry of the list that directly follows `quote` on the page?
+//
+// The list is a real HTML list, and the quote must be in the last block of
+// text before it. So a short heading and another list further down ("Coming
+// soon", then "Boston") are not part of it, a city named elsewhere on the
+// page does not count, and part of an entry ("Phoenix" for "Metro Phoenix")
+// is not the entry (Codex review, pull request 63). Page text is read with
+// the same page-to-text step as every other check.
+export const LIST_ITEM_MAX = 40;
+export function listItemFollows(html: string, quote: string, item: string, normalize: (s: string) => string): boolean {
+  const q = normalize(quote);
+  const want = normalize(item);
+  if (!want || !q) return false;
+  for (const [start, end] of outerLists(html)) {
+    const before = passagesFromHtml(html.slice(0, start));
+    const last = before[before.length - 1];
+    if (!last || !normalize(last.text).includes(q)) continue;
+    if (passagesFromHtml(html.slice(start, end)).some((p) => normalize(p.text) === want)) return true;
+  }
   return false;
+}
+
+// Does a list entry name this city? "Metro Phoenix" names Phoenix; "Los
+// Angeles" does not name Boston. Without this an entry could borrow another
+// city's place on the list.
+export function itemNamesCity(item: string, city: string): boolean {
+  const a = item.toLowerCase().replace(/\s+/g, " ").trim();
+  const b = city.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!a || !b) return false;
+  const whole = (hay: string, needle: string) => new RegExp(`(^| )${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`).test(hay);
+  return whole(a, b) || whole(b, a);
 }
 
 export interface CityRowOnFile {

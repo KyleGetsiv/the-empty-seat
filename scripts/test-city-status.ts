@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, entryProblems, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { cityRunFailed, entryProblems, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -60,33 +60,46 @@ test("an entry is refused for a bad status, tier, date, link or quote", () => {
 
 // --- a city named only as an item of a list ---------------------------------
 
-const FAQ = [
-  "How do I get a ride?",
-  "Anyone can take a fully autonomous ride in the following cities. Just download the Waymo app and ride right away:",
-  "Dallas",
-  "Denver",
-  "Metro Phoenix",
-  "We’re also welcoming riders in Las Vegas. Download the app to be among the first to ride.",
-  "Up next",
-  "Boston",
-];
 const INTRO = "Anyone can take a fully autonomous ride in the following cities.";
+const FAQ = `<html><body>
+<h3>How do I get a ride?</h3>
+<div><p>${INTRO} Just download the Waymo app and ride right away:</p>
+<ul><li><p>Dallas</p></li><li>Denver</li><li>Metro Phoenix</li><li>Los Angeles</li></ul>
+<p>We&rsquo;re also welcoming riders in Las Vegas. Download the app to be among the first to ride.</p>
+<h4>Coming soon</h4>
+<ul><li>Boston</li></ul>
+<p>Up next</p><p>Chicago</p></div>
+</body></html>`;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
-test("a list item counts only when it is in the list that directly follows the quote", () => {
+test("a list item counts only when it is in the HTML list that directly follows the quote", () => {
   assert.equal(listItemFollows(FAQ, INTRO, "Denver", norm), true);
   assert.equal(listItemFollows(FAQ, INTRO, "metro phoenix", norm), true);
-  // Not on the list at all.
-  assert.equal(listItemFollows(FAQ, INTRO, "Chicago", norm), false);
+  assert.equal(listItemFollows(FAQ, INTRO, "Dallas", norm), true, "an item wrapped in a paragraph");
   // Part of an item is not the item.
   assert.equal(listItemFollows(FAQ, INTRO, "Phoenix", norm), false);
-  // Named on the page, but under another heading, after the list ended.
+  // A second list after a short heading is not this list (Codex review, pull request 63).
   assert.equal(listItemFollows(FAQ, INTRO, "Boston", norm), false);
-  // Named only inside the sentence that ends the list.
+  // A short block that is not in any list.
+  assert.equal(listItemFollows(FAQ, INTRO, "Chicago", norm), false);
+  // Named only inside the sentence after the list.
   assert.equal(listItemFollows(FAQ, INTRO, "Las Vegas", norm), false);
-  // The quote is not on the page.
+  // The quote is not the text directly before a list, or not on the page.
+  assert.equal(listItemFollows(FAQ, "How do I get a ride?", "Denver", norm), false);
   assert.equal(listItemFollows(FAQ, "Everyone can ride in these cities", "Denver", norm), false);
   assert.equal(listItemFollows(FAQ, INTRO, " ", norm), false);
+  // The second list answers to its own heading.
+  assert.equal(listItemFollows(FAQ, "Coming soon", "Boston", norm), true);
+});
+
+test("a list item must name the entry's own city", () => {
+  assert.equal(itemNamesCity("Metro Phoenix", "Phoenix"), true);
+  assert.equal(itemNamesCity("San Francisco", "San Francisco Bay Area"), true);
+  assert.equal(itemNamesCity("Los Angeles", "Boston"), false);
+  assert.equal(itemNamesCity("San Diego", "San Antonio"), false);
+  assert.equal(itemNamesCity("Phoenixville", "Phoenix"), false, "whole words only");
+  const borrowed = entry({ city: "Boston", quote: INTRO, list_item: "Los Angeles" });
+  assert.ok(entryProblems(borrowed, TODAY).some((p) => p.includes('does not name the city "Boston"')));
 });
 
 test("the evidence must name the city: in the quote or as a list item", () => {
@@ -184,11 +197,11 @@ test("the script confirms the quote before it writes, never creates a city, and 
   // A source already on file is checked in its stored copy before it is reused.
   const reuse = src.slice(src.indexOf("if (existing.data[0]?.storage_key) {"), src.indexOf("} else {", src.indexOf("if (existing.data[0]?.storage_key) {")));
   assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(storedHtml, e.quote)"));
-  assert.ok(reuse.includes("listItemFollows(passagesFromHtml(storedHtml)"), "and the list item, where one is claimed");
+  assert.ok(reuse.includes("listItemFollows(storedHtml, e.quote"), "and the list item, where one is claimed");
   assert.equal((reuse.match(/continue;/g) ?? []).length, 3, "an unreadable copy, or one without the quote or the list item, refuses the entry");
   assert.ok(src.indexOf("quoteInPage(storedHtml, e.quote)") < src.indexOf('.from("cities").update('));
   // On the live page too, before anything else happens.
-  assert.ok(src.indexOf("listItemFollows(passagesFromHtml(html)") > verify && src.indexOf("listItemFollows(passagesFromHtml(html)") < src.indexOf("if (!client) {"));
+  assert.ok(src.indexOf("listItemFollows(html, e.quote") > verify && src.indexOf("listItemFollows(html, e.quote") < src.indexOf("if (!client) {"));
   assert.ok(!/\.from\("cities"\)\s*\.insert/.test(src) && !src.includes('.from("cities").upsert'));
   assert.ok(/const client = write\s*\?/.test(src) && src.includes(": null;"));
   assert.equal((src.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "pages are fetched only through fetchAllowed");
