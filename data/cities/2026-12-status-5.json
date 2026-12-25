@@ -1,6 +1,6 @@
 {
   "researched_on": "2026-12-24",
-  "note": "Fifth batch: rows beyond the top United States metros. Waymo's San Francisco row is named 'Bay Area' on file (scripts/update-city-roster-2026-08.ts), which is why two earlier tries missed it; the page calls it San Francisco, recorded in named_as. One row changes status: Apollo Go in Abu Dhabi, waitlist to public. The two company results releases are read from Finviz's copy of the GlobeNewswire text. Not included, for want of a page that states who can ride: Waymo in Sacramento, Detroit and Washington DC; Apollo Go in Wuhan, St. Gallen and London; Pony AI in Guangzhou; WeRide in Dubai; WeRide in Riyadh (the joint release on Uber's investor site refuses the fetch, HTTP 403); Avride; May Mobility; Tesla's Bay Area row (owner's decision pending). Dry run 51725961201 on 2026-12-24 confirmed all ten quotes on their live pages.",
+  "note": "Fifth batch: rows beyond the top United States metros. Waymo's San Francisco row is named 'Bay Area' on file (scripts/update-city-roster-2026-08.ts), which is why two earlier tries missed it; the page calls it San Francisco, recorded in named_as. One row changes status: Apollo Go in Abu Dhabi, waitlist to public. The two company results releases are read from Finviz's copy of the GlobeNewswire text. Not included, for want of a page that states who can ride: Waymo in Sacramento, Detroit and Washington DC; Apollo Go in Wuhan, St. Gallen and London; Pony AI in Guangzhou; WeRide in Dubai; WeRide in Riyadh (the joint release on Uber's investor site refuses the fetch, HTTP 403); Avride; May Mobility; Tesla's Bay Area row (owner's decision pending). Also left out after review: Uber, Nuro and Lucid in the San Francisco Bay Area. The row on file says employee riders; the press found shows driverless testing with employee rides still to come, which does not support that status. Whether the row should read announced is the owner's call. Dry run 51725961201 on 2026-12-24 confirmed the quotes of all nine entries kept here on their live pages.",
   "entries": [
     {
       "company": "waymo",
@@ -100,18 +100,6 @@
       "title": "Pony AI Inc. Reports Third Quarter 2026 Financial Results",
       "published": "2026-11-18",
       "quote": "In Shenzhen, we are the only operator providing fully-driverless commercial Robotaxi services at Bao’an International Airport"
-    },
-    {
-      "company": "uber",
-      "city": "San Francisco Bay Area",
-      "status": "employee",
-      "status_as_of": "2026-11-24",
-      "tier": "press_reported",
-      "url": "https://techcrunch.com/2026/11/24/uber-and-nuro-begin-driverless-testing-of-lucid-robotaxis-ahead-of-2027-launch/",
-      "publisher": "TechCrunch",
-      "title": "Uber and Nuro begin driverless testing of Lucid robotaxis ahead of 2027 launch",
-      "published": "2026-11-24",
-      "quote": "Uber and Nuro have started testing driverless Lucid Gravity SUVs on public streets in the San Francisco Bay Area"
     },
     {
       "company": "uber",
