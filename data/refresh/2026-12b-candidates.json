@@ -1,0 +1,27 @@
+{
+  "_about": [
+    "Lane 6 data refresh, second file for December 2026 (plans/lane-6-data-refresh.md).",
+    "NOTHING HERE IS VERIFIED OR PUBLISHED. The proposer fetches the page, stores it and finds the quote word for word before a proposal is written, and the owner approves the proposal in the inbox.",
+    "Owner's decision, 2026-12-24: Waymo's '925,000 rides' in a week is to be treated as a paid rides figure. The first December file recorded it as a gap because the post says 'rides' and not 'paid rides', and the owner had first chosen (2026-12-22) to keep the row to figures stated as paid. This file carries the figure with a note that says exactly what the source says and whose reading 'paid' is."
+  ],
+  "researched_on": "2026-12-24",
+  "candidates": [
+    {
+      "program": "waymo-one",
+      "measure": "paid_rides",
+      "value": 925000,
+      "unit": "rides per week",
+      "bound": "at_least",
+      "as_of": "2026-12-22",
+      "tier": "company_disclosed",
+      "attribution": "company",
+      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+      "publisher": "Waymo",
+      "published": "2026-12-22",
+      "quote": "provided more than 925,000 rides",
+      "quote_is_excerpt": true,
+      "notes": "Waymo's 2026 year in review says it provided more than 925,000 rides 'last week', the week before December 22, 2026. The post says 'rides'; it does not say 'paid'. This site counts them as paid rides, its own reading, on the basis that Waymo charges fares in its public service. The last figure Waymo itself called paid was 500,000 a week in March 2026."
+    }
+  ],
+  "gaps": []
+}
