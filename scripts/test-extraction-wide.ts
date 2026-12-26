@@ -9,6 +9,7 @@ import { strict as assert } from "assert";
 import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import { dedupeById, processEvent } from "@/lib/extraction/run";
+import { MAX_QUOTE_SPAN, findQuote, joinWrappedLines, storedPassages, verifyQuote } from "@/lib/extraction/text";
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_ALL, systemPromptFor } from "@/lib/extraction/extract";
 import {
   EXTRACTION_VERSION,
@@ -397,6 +398,98 @@ test("re-reading one version asks for exactly that version, so older readings ar
   const wf = fs.readFileSync(".github/workflows/extract-earnings.yml", "utf8");
   assert.ok(wf.includes('set -- "$@" --reprocess-version "$INPUT_REPROCESS_VERSION"'), "the input reaches the shell through env, as an argument");
   assert.ok(!wf.includes("${{ github.event.inputs.reprocess-version }}\""), "never interpolated into the command");
+});
+
+// --- lane 15: lines broken mid-sentence ------------------------------------
+
+const lines = (texts: string[]) => texts.map((text, i) => ({ id: `p${i}`, speaker: null, text }));
+const BAIDU = [
+  "In September 2026, Baidu’s autonomous ride-hailing service, Apollo Go, was selected as a",
+  "“Representative Case of Sustainable Overseas Operations by Chinese Enterprises in 2026” by the United Nations Global Compact.",
+  "Robotaxi",
+  "Apollo Go continued to make meaningful progress across key markets. In Shenzhen, now one of Apollo Go’s",
+  "largest markets, fully driverless operational rides increased by approximately 170% quarter over quarter. In London,",
+  "Apollo Go continued open-road testing in partnership with Uber and Lyft, progressively expanding its testing areas.",
+  "As of October 2026, Apollo Go’s global footprint has reached 30 cities. In the third quarter of 2026,",
+  "Apollo Go fleets accumulated approximately 34 million autonomous kilometers.",
+];
+
+test("lines broken mid-sentence are joined into whole sentences, keeping the first line's id", () => {
+  const joined = joinWrappedLines(lines(BAIDU));
+  assert.deepEqual(joined.map((p) => p.id), ["p0", "p2", "p3", "p6"]);
+  assert.ok(joined[0].text.startsWith("In September 2026") && joined[0].text.endsWith("Global Compact."));
+  assert.equal(joined[1].text, "Robotaxi", "a heading stays a heading");
+  assert.ok(joined[2].text.includes("one of Apollo Go’s largest markets") && joined[2].text.endsWith("testing areas."));
+  assert.ok(joined[3].text.endsWith("34 million autonomous kilometers."));
+});
+
+test("a heading, a table row, a finished sentence and a short line are never joined to what follows", () => {
+  const kept = [
+    "Third Quarter 2026 Operational Highlights and Business Review",
+    "Revenues from online marketing services 18,163 19,204 17,912 2,516",
+    "Apollo Go provided 3.1 million fully driverless rides in the quarter.",
+    "Other Bets 450 411",
+    "The Company will host an earnings call (see the details below)",
+    "Baidu, Inc. announced its unaudited financial results today:",
+  ];
+  for (const first of kept) {
+    assert.equal(joinWrappedLines(lines([first, "Apollo Go continued to expand across its key markets this quarter."])).length, 2, first);
+  }
+  // A long line with no full stop still joins when the next starts in lower case.
+  assert.equal(joinWrappedLines(lines(["The Company expanded its fully driverless commercial operations", "across the core urban districts of the city."])).length, 1);
+});
+
+test("at most MAX_QUOTE_SPAN lines are joined, and transcript turns never are", () => {
+  const run = Array.from({ length: 9 }, (_, i) => `line number ${i} of a very long sentence that keeps going on and on, and`);
+  const joined = joinWrappedLines(lines(run));
+  assert.deepEqual(joined.map((p) => p.id), ["p0", "p6"]);
+  assert.equal(joined[0].text.split("line number").length - 1, MAX_QUOTE_SPAN);
+  const turns = [
+    { id: "t0", speaker: "Analyst", text: "Could you talk about the pace of expansion for the robotaxi business and" },
+    { id: "t1", speaker: "CEO", text: "sure, we expanded to three more cities in the quarter." },
+  ];
+  assert.equal(joinWrappedLines(turns).length, 2);
+});
+
+test("a sentence quoted from a joined passage verifies against the lines as stored", () => {
+  const stored = lines(BAIDU);
+  const whole = joinWrappedLines(stored)[2].text;
+  const sentence = whole.slice(whole.indexOf("In Shenzhen"), whole.indexOf("quarter over quarter.") + "quarter over quarter.".length);
+  assert.ok(sentence.includes("Apollo Go’s largest markets"));
+  assert.ok(findQuote(sentence, "p3", stored), "found across two stored lines");
+});
+
+test("a quote is verified against the stored lines, so it may run from one joined passage into the next", () => {
+  const stored = lines([
+    "During the quarter the Company announced the expansion of the",
+    "Apollo Go service in London;",
+    "it also expanded to three additional cities.",
+  ]);
+  const joined = joinWrappedLines(stored);
+  assert.deepEqual(joined.map((p) => p.id), ["p0", "p2"], "the semicolon ends the first passage");
+  assert.deepEqual(storedPassages(joined).map((p) => [p.id, p.text]), stored.map((p) => [p.id, p.text]));
+  const sentence = "the expansion of the Apollo Go service in London; it also expanded to three additional cities.";
+  assert.equal(verifyQuote(sentence, "p0", { index: 0, passages: joined }), "p0");
+  // A quote that starts in an inner line is found there, and that line can be looked up.
+  const inner = "Apollo Go service in London; it also expanded to three additional cities.";
+  const at = verifyQuote(inner, "p0", { index: 0, passages: joined });
+  assert.equal(at, "p1");
+  assert.ok(storedPassages(joined).find((p) => p.id === at));
+  // Words that are not in the stored lines in this order still fail.
+  assert.equal(verifyQuote("the expansion of the Apollo Go service in Paris; it also expanded", "p0", { index: 0, passages: joined }), null);
+  const extract = readFileSync("lib/extraction/extract.ts", "utf8");
+  assert.ok(extract.includes("storedPassages(chunk.passages).find((p) => p.id === found)!"));
+  // The second model is handed the passage the same way, so a figure whose
+  // quote crosses two joined passages still gets its second reading.
+  assert.ok((findQuote(sentence, "p0", joined) ?? findQuote(sentence, "p0", storedPassages(joined)))?.text.includes("three additional cities"));
+  assert.equal(findQuote(sentence, "p0", joined), null, "the joined passages alone do not hold it");
+  assert.ok(readFileSync("lib/extraction/run.ts", "utf8").includes("(findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null"));
+});
+
+test("only the eight-company reading joins lines; the version is 5", () => {
+  const run = readFileSync("lib/extraction/run.ts", "utf8");
+  assert.ok(run.includes('selectRelevantPassages(scope === "all" ? joinWrappedLines(passages) : passages, 1, relevancePatternFor(scope))'));
+  assert.equal(EXTRACTION_VERSION_ALL, 5);
 });
 
 test("a settled event is re-read only when asked, and only at an exact version", () => {

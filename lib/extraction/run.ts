@@ -23,6 +23,8 @@ import { extractChunk, makeAnthropicCaller, type ModelCaller, type Usage } from 
 import { STORAGE_BUCKET, writeDropLog, type DroppedQuote } from "./drop-log";
 import {
   chunkPassages,
+  joinWrappedLines,
+  storedPassages,
   passagesFromHtml,
   passagesFromTurns,
   selectRelevantPassages,
@@ -166,7 +168,12 @@ export async function processEvent(
     const passages = await loadPassages(client, event.storage_key);
     base.passages_total = passages.length;
     // Today's filter unless EXTRACTION_SCOPE=all (lib/extraction/subjects.ts).
-    const relevant = selectRelevantPassages(passages, 1, relevancePatternFor(scope));
+    // For the eight-company reading, lines broken mid-sentence are joined
+    // first, so the model reads and quotes whole sentences (lane 15).
+    // Quotes are still verified against the passages as stored. The
+    // Alphabet-only reading is left as it was: its approved mentions are
+    // the baseline a model change is measured against.
+    const relevant = selectRelevantPassages(scope === "all" ? joinWrappedLines(passages) : passages, 1, relevancePatternFor(scope));
     base.passages_relevant = relevant.length;
     const chunks = chunkPassages(relevant);
     base.chunks = chunks.length;
@@ -325,7 +332,11 @@ export async function processEvent(
           mentions: inserted,
           // The text the quote was verified in: one passage, or the run of
           // neighbouring paragraphs a line-broken sentence spans.
-          passageText: (locator, quote) => (locator ? findQuote(quote, locator, relevant)?.text ?? null : null),
+          // Joined passages first (the whole sentence the model read, when
+          // the quote sits inside one), then the lines as stored, where a
+          // quote may run from one joined passage into the next.
+          passageText: (locator, quote) =>
+            locator ? (findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null : null,
           reader: gateOptions.secondReader ?? null,
           publish: gateOptions.autoPublish === true,
           approveQuotes: gateOptions.approveQuotes === true,

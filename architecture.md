@@ -67,7 +67,8 @@ because they are conventions, not reference.
   `cities.status_source_id` and `cities.status_as_of` (nullable, no backfill). 0019 lets
   `earnings_events.event_type` also be `6-K` or `20-F` (widening only). 0020 adds
   `cities.status_source_tier` (nullable, the four tier values). 0021 adds
-  `waymo_mentions.auto_approved_at` (nullable; set when approved by rule).
+  `waymo_mentions.auto_approved_at` (nullable; set when approved by rule). 0022 adds
+  `cities.human_driver` (boolean, default false; no row marked by the migration).
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
@@ -929,6 +930,11 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
+- DONE (lane 15): for the eight-company reading, lines broken
+  mid-sentence are joined before the model reads a filing
+  (`joinWrappedLines`, `lib/extraction/text.ts`); `EXTRACTION_VERSION_ALL`
+  is 5. Quotes are still verified against the passages as stored, and a
+  joined passage never spans more lines than `findQuote` searches.
 - DONE (lane 10 part 3): a refresh proposal is published by rule when
   `AUTO_APPLY_REFRESH` is `on` (set in `propose-refresh.yml`), the figure
   is company-disclosed, from the operator's own page or SEC filing, new,

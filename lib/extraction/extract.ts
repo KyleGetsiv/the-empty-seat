@@ -13,6 +13,7 @@
 // getting the contract wrong, unverified is the model quoting text that is
 // not in the document.
 
+import { storedPassages } from "./text";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   EXTRACTION_MODEL,
@@ -194,7 +195,8 @@ export async function extractChunk(
       continue;
     }
     // Speaker comes from the source passage, not the model, so it cannot drift.
-    const passage = chunk.passages.find((p) => p.id === found)!;
+    // The quote may start in an inner line of a joined passage.
+    const passage = storedPassages(chunk.passages).find((p) => p.id === found)!;
     mentions.push({ ...m, speaker: passage.speaker, verified_locator: found });
   }
   return { mentions, dropped, usage };

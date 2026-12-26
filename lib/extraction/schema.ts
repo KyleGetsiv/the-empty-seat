@@ -23,7 +23,9 @@ export const EXTRACTION_VERSION = 1;
 // already happened.
 // 4 (2026-12-24, lane 10): verified quotes are approved by rule, and for a
 // filer whose whole business is robotaxis only figures and guidance are kept.
-export const EXTRACTION_VERSION_ALL = 4;
+// 5 (2026-12-25, lane 15): lines broken mid-sentence are joined before the
+// model reads a filing, so quotes are whole sentences.
+export const EXTRACTION_VERSION_ALL = 5;
 
 export function extractionVersionFor(scope: ExtractionScope): number {
   return scope === "all" ? EXTRACTION_VERSION_ALL : EXTRACTION_VERSION;
