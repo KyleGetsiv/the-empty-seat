@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { completeQuote, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -57,6 +57,29 @@ async function main() {
       const w = await db.from("companies").update({ status_summary: f.new_summary }).eq("id", program.lead_company_id).eq("status_summary", d.before).select("id");
       if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       console.log(`[fixes]   before: ${d.before}\n[fixes]   after:  ${f.new_summary}`);
+      return "done";
+    }
+    if (f.op === "add_snapshot") {
+      const rows = await db.from("competitor_snapshots").select(`snapshot_date, ${SNAPSHOT_FIGURES.join(", ")}`).eq("program_id", program.id);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const d = decideSnapshot(f, rows.data as unknown as SnapshotOnFile[]);
+      if (d.action === "already") return "already";
+      if (d.action === "refuse") return d.reason;
+      // The source, found or created by its address.
+      const found = await db.from("sources").select("id").eq("url", f.source.url).limit(1);
+      if (found.error) return `read failed: ${found.error.message}`;
+      let sourceId = found.data?.[0]?.id as string | undefined;
+      if (!sourceId) {
+        const made = await db.from("sources").insert({ url: f.source.url, publisher: f.source.publisher, title: f.source.title, published_at: `${f.source.published}T00:00:00Z` }).select("id");
+        if (made.error || !made.data?.length) return `write failed: ${made.error?.message ?? "the source was not created"}`;
+        sourceId = made.data[0].id as string;
+      }
+      const w = await db
+        .from("competitor_snapshots")
+        .insert({ program_id: program.id, snapshot_date: f.snapshot_date, supervision: f.supervision, disclosure_quality: f.disclosure_quality, notes: f.notes, source_id: sourceId, ...f.figures })
+        .select("id");
+      if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row was not created"}`;
+      console.log(`[fixes]   new row ${w.data[0].id}; the snapshot of ${f.supersedes.snapshot_date} is kept as history`);
       return "done";
     }
     if (f.op === "set_metric_note") {

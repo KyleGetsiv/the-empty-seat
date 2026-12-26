@@ -14,7 +14,34 @@ export type FixOp =
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
   | { op: "set_program_summary"; program: string; expect_contains: string; new_summary: string; why: string }
   | { op: "approve_proposal"; program: string; metric: string; value: number; as_of: string; why: string }
-  | { op: "complete_mention_quote"; program: string; quote_ends_with: string; why: string };
+  | { op: "complete_mention_quote"; program: string; quote_ends_with: string; why: string }
+  | AddSnapshotOp;
+
+// A new dated reading for a program (lane 25). competitor_snapshots is a
+// history: a refresh adds a row and never edits an earlier one. A figure
+// left null in the new row reads "not disclosed" wherever the latest
+// snapshot is shown, which is how a stale figure is retired without
+// deleting it.
+export const SNAPSHOT_FIGURES = ["cities_serving_public", "cities_operating_total", "vehicle_count", "weekly_rides", "cumulative_rides", "autonomous_miles_cumulative"] as const;
+export type SnapshotFigure = (typeof SNAPSHOT_FIGURES)[number];
+export const SNAPSHOT_SUPERVISION = ["driverless", "safety_operator", "mixed", "human_is_legal_driver"] as const;
+export const SNAPSHOT_QUALITY = ["regulatory", "company_disclosed", "earnings_disclosed", "press_reported", "estimated"] as const;
+
+export interface AddSnapshotOp {
+  op: "add_snapshot";
+  program: string;
+  snapshot_date: string;
+  supervision: string;
+  disclosure_quality: string;
+  // Every figure is named: a number the source states, or null.
+  figures: Record<SnapshotFigure, number | null>;
+  notes: string;
+  source: { url: string; publisher: string; title: string; published: string };
+  // The latest row on file, as the author of the fix believes it to be. The
+  // operation refuses if the database disagrees.
+  supersedes: { snapshot_date: string; figures: Partial<Record<SnapshotFigure, number | null>> };
+  why: string;
+}
 
 export interface FixFile {
   approved_by_owner_on: string;
@@ -44,6 +71,26 @@ export function fixProblems(f: unknown): string[] {
   } else if (o.op === "set_program_summary") {
     need(text(o.expect_contains, 12), "expect_contains must quote at least 12 characters of the summary being replaced");
     need(text(o.new_summary, 20), "new_summary is required");
+  } else if (o.op === "add_snapshot") {
+    const today = new Date().toISOString().slice(0, 10);
+    need(typeof o.snapshot_date === "string" && ISO.test(o.snapshot_date) && o.snapshot_date <= today, "snapshot_date must be YYYY-MM-DD and not in the future");
+    need((SNAPSHOT_SUPERVISION as readonly unknown[]).includes(o.supervision), `supervision must be one of ${SNAPSHOT_SUPERVISION.join(", ")}`);
+    need((SNAPSHOT_QUALITY as readonly unknown[]).includes(o.disclosure_quality), `disclosure_quality must be one of ${SNAPSHOT_QUALITY.join(", ")}`);
+    const figs = (o.figures ?? {}) as Record<string, unknown>;
+    const keys = Object.keys(figs);
+    need(SNAPSHOT_FIGURES.every((k) => k in figs) && keys.every((k) => (SNAPSHOT_FIGURES as readonly string[]).includes(k)), `figures must name exactly: ${SNAPSHOT_FIGURES.join(", ")}`);
+    need(keys.every((k) => figs[k] === null || (typeof figs[k] === "number" && Number.isFinite(figs[k]) && (figs[k] as number) >= 0)), "each figure is a number the source states, or null");
+    need(keys.some((k) => figs[k] !== null), "a snapshot with no figure at all says nothing; at least one must be stated");
+    need(text(o.notes, 20), "notes is required: say what was left out and why");
+    const src = (o.source ?? {}) as Record<string, unknown>;
+    need(typeof src.url === "string" && /^https:\/\/\S+$/.test(src.url), "source.url must be an https address");
+    need(text(src.publisher, 2) && text(src.title, 5), "source.publisher and source.title are required");
+    need(typeof src.published === "string" && ISO.test(src.published), "source.published must be YYYY-MM-DD");
+    const sup = (o.supersedes ?? {}) as Record<string, unknown>;
+    need(typeof sup.snapshot_date === "string" && ISO.test(sup.snapshot_date), "supersedes.snapshot_date must be the date of the latest row on file");
+    need(typeof sup.snapshot_date === "string" && typeof o.snapshot_date === "string" && sup.snapshot_date < o.snapshot_date, "the new snapshot must be dated after the one it supersedes");
+    const supFigs = (sup.figures ?? {}) as Record<string, unknown>;
+    need(Object.keys(supFigs).length > 0 && Object.keys(supFigs).every((k) => (SNAPSHOT_FIGURES as readonly string[]).includes(k)), "supersedes.figures must state at least one figure of the latest row, to prove which row is meant");
   } else if (o.op === "complete_mention_quote") {
     need(text(o.quote_ends_with, 40), "quote_ends_with must be the last 40 or more characters of the quote as it is stored");
     need(typeof o.quote_ends_with !== "string" || !/[%_\\]/.test(o.quote_ends_with), "quote_ends_with cannot contain %, _ or a backslash");
@@ -141,6 +188,11 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 
 export function describeFix(f: FixOp): string {
   if (f.op === "set_program_summary") return `${f.program}: summary`;
+  if (f.op === "add_snapshot") {
+    const stated = SNAPSHOT_FIGURES.filter((k) => f.figures[k] !== null).map((k) => `${k} ${f.figures[k]}`);
+    const blank = SNAPSHOT_FIGURES.filter((k) => f.figures[k] === null && k in f.supersedes.figures && f.supersedes.figures[k] !== null);
+    return `${f.program}: new snapshot ${f.snapshot_date} (${stated.join(", ")}${blank.length ? `; no longer stated: ${blank.join(", ")}` : ""})`;
+  }
   if (f.op === "complete_mention_quote") return `${f.program}: complete the quote ending "${f.quote_ends_with.slice(-40)}"`;
   return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of}${f.op === "approve_proposal" ? " (approve proposal)" : " (note)"}`;
 }
@@ -149,4 +201,29 @@ export function describeFix(f: FixOp): string {
 // fact the owner was told would change and did not.
 export function fixRunFailed(refused: number): boolean {
   return refused > 0;
+}
+
+// --- add_snapshot: decide, purely --------------------------------------------
+
+export interface SnapshotOnFile extends Record<SnapshotFigure, number | null> {
+  snapshot_date: string;
+}
+
+export type SnapshotDecision = { action: "insert" } | { action: "already" } | { action: "refuse"; reason: string };
+
+// Never an update and never a delete. The new row goes in only when the
+// latest row on file is the one the fix names, with the figures it names.
+export function decideSnapshot(f: AddSnapshotOp, onFile: readonly SnapshotOnFile[]): SnapshotDecision {
+  const same = onFile.find((r) => r.snapshot_date === f.snapshot_date);
+  if (same) {
+    const identical = SNAPSHOT_FIGURES.every((k) => same[k] === f.figures[k]);
+    return identical ? { action: "already" } : { action: "refuse", reason: `a snapshot dated ${f.snapshot_date} is on file with different figures; this route never edits a row` };
+  }
+  const latest = [...onFile].sort((a, b) => b.snapshot_date.localeCompare(a.snapshot_date))[0];
+  if (!latest) return { action: "refuse", reason: "no snapshot is on file for this program, so there is nothing to supersede" };
+  if (latest.snapshot_date !== f.supersedes.snapshot_date) return { action: "refuse", reason: `the latest snapshot on file is dated ${latest.snapshot_date}, not ${f.supersedes.snapshot_date}` };
+  for (const k of Object.keys(f.supersedes.figures) as SnapshotFigure[]) {
+    if (latest[k] !== f.supersedes.figures[k]) return { action: "refuse", reason: `the latest snapshot's ${k} is ${latest[k]}, not ${f.supersedes.figures[k]}` };
+  }
+  return { action: "insert" };
 }

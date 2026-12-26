@@ -141,9 +141,9 @@ export default async function LandscapePage() {
               person in the car is the driver. Tesla therefore files no per-trip, mileage, or
               incident data with the state. Its Texas and Florida operations are unsupervised, but
               those states publish no equivalent series. What exists for Tesla is its own earnings
-              charts, from which analysts derived the ~21-vehicle unsupervised fleet figure shown in
-              the table above. That is a different kind of fact from a regulatory filing, and this
-              site does not put the two on one axis.
+              charts and statements, from which the press and analysts derive their own counts.
+              That is a different kind of fact from a regulatory filing, and this site does not put
+              the two on one axis.
             </p>
           </aside>
         </Container>
