@@ -22,6 +22,11 @@ const fig = (over: object = {}) => ({ metric: "fleet_size", value: 2768, coverag
 
 test("a verified quote with no figure: approve; a table fragment: reject", () => {
   assert.equal(mention(null).advice, "approve");
+  // Three words, not a sentence: the owner's eye, never a recommended approve.
+  for (const label of ["Cybercab &gt;125,000 Production", "Robotaxi fleet update", "Launched in Austin"]) {
+    const r = recommendMention({ quote_text: label, mention_type: "other", reading: null, filerSlug: "tesla", subjectSlug: "tesla" });
+    assert.equal(r.advice, "look", label);
+  }
   assert.equal(recommendMention({ quote_text: "667,356 99,539 370,597", mention_type: "other", reading: null, filerSlug: "weride", subjectSlug: "weride" }).advice, "reject");
 });
 
