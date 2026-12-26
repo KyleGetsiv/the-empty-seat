@@ -1578,3 +1578,7 @@ Plan: `plans/lane-15-wrapped-lines.md`. Lane 11 fixed verification of a quote th
 ## Table fragments are not shown as quotes (2026-12-25, Claude build)
 
 Owner's decision of 2026-12-25. The live earnings page showed approved "quotes" that are rows of a table or a bare heading ("Other Bets 450 411", "240 0 0 240"), most of them approved by hand in August when the page did not exist to show how they read. `shownAsQuote` (`lib/prose.ts`) hides an approved mention on the public pages when its quote is not prose, unless a published figure rests on it. Nothing is deleted and nothing changes in the admin screens. `readsAsProse` moved here from the auto-publish gate so the rule that keeps a fragment from being approved by rule and the rule that hides one are the same function.
+
+## Lane 18: a daily check of the live site (2026-12-25, Claude build)
+
+Plan: `plans/lane-18-live-site-check.md`. Every health check in the repo watched a job. None watched the page. The first read of the live site found five things wrong that no job could have reported, because nothing had failed. This check reads what a reader reads. It is deliberately about text and links, not the database: it needs no key, so it can run anywhere, and it tests the last step (rendering) that every other test stops short of. Em dashes are a note and not a failure because a company's verbatim quote may contain one. The accuracy pass this module: Libraries. `lib/checks/` is new and listed; no other drift found in the section.

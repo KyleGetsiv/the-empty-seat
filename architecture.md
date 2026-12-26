@@ -16,8 +16,10 @@ See the architecture maintenance block in CLAUDE.md.
 ## Last updated
 
 Module: public visibility rule for table fragments (lib/prose.ts)
+
+Module: lane 18, daily check of the live site
 Date: 2026-12-24
-Commit: lane 14 work
+Commit: lane 18 work
 
 ---
 
@@ -958,6 +960,15 @@ cascade to a child dynamic route (4.6a).
   single-event read in `lib/earnings-public.ts`, and the profile read in
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
+
+- DONE (lane 18): `check-live-site.yml` reads the deployed site's public
+  pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
+  (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
+  pages, and fails with a Slack message if a reader would see a page that
+  does not load, a broken value, a placeholder, a note to the reviewer, or
+  a scoreboard or fleet figure without a source link
+  (`lib/checks/live-site.ts`, `scripts/check-live-site.ts`). Reads over
+  HTTP only; no database key. A run that reaches fewer than 20 pages fails.
 - DONE (lane 14): owner-directed corrections. A reviewed file in
   `data/fixes/` is applied by `scripts/apply-data-fixes.ts` from the manual
   workflow `apply-data-fixes.yml` (dry run by default, no database key in

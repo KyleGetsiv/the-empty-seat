@@ -36,3 +36,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  # Lane 18: once the day's scrape is scheduled, also read the public site
+  # as a reader would. Independent of the scrape job: it runs whether or
+  # not the scrape succeeds, and holds no database key.
+  site-check:
+    uses: ./.github/workflows/check-live-site.yml
+    secrets:
+      SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
