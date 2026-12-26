@@ -5,6 +5,7 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
+import { figureWithLabel } from "@/lib/earnings-mentions";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -82,6 +83,17 @@ test("the admin editor shows the draft the site is showing, so saving cannot put
   assert.ok(admin.includes("const editor = editorText(row, draftFor(key));") && admin.includes("defaultValue={editor.text}"));
   assert.ok(!admin.includes("defaultValue={row.markdown_body}"));
   for (const path of ["/waymo", "/landscape", "/methodology"]) assert.ok(admin.includes(`revalidatePath("${path}")`), path);
+});
+
+test("a figure's unit is not said twice when the label is the same word", () => {
+  assert.equal(figureWithLabel(3, "cities", "cities_count"), "3 cities");
+  assert.equal(figureWithLabel(3, "Cities", "cities_count"), "3 cities");
+  assert.equal(figureWithLabel(3, null, "cities_count"), "3 cities");
+  assert.equal(figureWithLabel(2768, "vehicles", "fleet_size"), "2,768 vehicles fleet size");
+  assert.equal(figureWithLabel(925000, "rides", "weekly_rides"), "925,000 weekly rides");
+  assert.equal(figureWithLabel(372000000, "USD", "revenue_usd"), "$372,000,000 revenue");
+  const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
+  assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!)"));
 });
 
 if (failures > 0) {

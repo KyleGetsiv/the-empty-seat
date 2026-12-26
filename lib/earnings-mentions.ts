@@ -166,6 +166,17 @@ export function metricLabel(metric: string): string {
   return METRIC_LABELS[metric] ?? metric.replace(/_/g, " ");
 }
 
+// A figure with its label, for a chip or a card: "2,768 vehicles fleet
+// size", "$372 revenue". Where the unit and the label are the same word the
+// unit is said once: "3 cities", where the profile pages showed "3 cities
+// cities" (found reading the live site, 2026-12-26).
+export function figureWithLabel(value: number, unit: string | null | undefined, metricSlug: string): string {
+  const label = metricLabel(metricSlug);
+  const words = label.toLowerCase().split(/\s+/);
+  const repeats = !!unit && words.includes(unit.trim().toLowerCase());
+  return `${formatMetricValue(value, repeats ? null : unit, metricSlug)} ${label}`;
+}
+
 // Event dates are stored as a plain date, so they are formatted in UTC. Doing
 // it in local time renders "April 28" for a filing dated the 29th to anyone
 // west of Greenwich, which is the kind of quiet inaccuracy this site exists
