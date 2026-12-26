@@ -1032,6 +1032,13 @@ cascade to a child dynamic route (4.6a).
   and never edits one. A figure left null in the newest row reads "not
   disclosed" everywhere; that is how Tesla's stale fleet estimate of 21
   was retired (owner's decision, 2026-12-26). The August row is history.
+
+- DONE (lane 27): the site check ends with a browser pass
+  (`browserSample`, `browserFindings`, `lib/checks/live-site.ts`): about
+  ten pages in the runner's headless Chrome with WebGL off, failing on
+  the framework's error screen or an empty `<main>`. On when
+  `BROWSER_CHECK=on` (set in `check-live-site.yml`). Hover text is still
+  unread.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
