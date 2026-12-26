@@ -5,7 +5,7 @@ import { CellBody, MEASURE_LABEL } from "@/components/scoreboard/Scoreboard";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { MEASURES, type Measure } from "@/lib/scoreboard";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
-import type { ProfileFigures } from "@/lib/operators";
+import { disclosedLine, type ProfileFigures } from "@/lib/operators";
 
 export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigures; milesNote: string | null }) {
   const labelFor = (m: Measure) => (m === "driverless_miles" ? AUTONOMOUS_MILES_LABEL : { ...MEASURE_LABEL[m], explain: undefined });
@@ -14,7 +14,7 @@ export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigur
       <h2 id="figures-heading" className="font-serif text-2xl text-foreground">
         Disclosed figures
       </h2>
-      <p className="mt-1 text-sm text-muted">{figures.disclosedCount} of 4 disclosed</p>
+      <p className="mt-1 text-sm text-muted">{disclosedLine(figures)}</p>
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4">
         {MEASURES.map((m) => {
           const label = labelFor(m);
