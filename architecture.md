@@ -961,6 +961,14 @@ cascade to a child dynamic route (4.6a).
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
 
+- DONE (lane 17): `cities.human_driver` (0022). A `data/cities/` entry
+  may set it (`human_driver: true`, with a quote that says a human drives;
+  `saysHumanDrives`) and may create a missing row (`create.metro_like`),
+  both only after its quote is confirmed. City pages show "Human driver on
+  board" and count such a row in `humanDriven`, never in `carrying`
+  (`lib/city-pages.ts`); the operator profile marks it in its city list.
+  The scoreboard's cities figure and the "Testing in N more" line do not
+  read the column.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
