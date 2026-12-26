@@ -1614,3 +1614,7 @@ Lane 19, earlier the same day, put the date on a 6-K's permalink to separate WeR
 ## Lane 22: pre-launch copy pass (2026-12-26, Claude build)
 
 Plan: `plans/lane-22-copy-pass.md`. Reading the public pages the night of December 26 turned up copy from the Waymo-first site: `/waymo` opened by saying Waymo is "the focus of this project today" and that coverage "will expand"; the landscape intro said Waymo carries "roughly half a million paid riders a week across eleven US metros" on a day the scoreboard said 925,000 and 15. Those figures were typed by hand in mid 2026, which is the failure the "derived copy" rule exists for. The drafts keep dated facts with their dates and send the reader to the scoreboard for anything current. The owner's rows are not overwritten: the methodology page's rule (his text once edited after the rebuild, the draft until then) now covers four more keys.
+
+## Fix: public notes in the review screen's words (2026-12-26, Claude build)
+
+Reading the live fleet page: four figures carried the note "Promoted from the 6-K for Q2 2026." and one showed a date as 2026-05-06. "Promoted" is what the review screen calls publishing a figure from a quote; `firstDisclosureNote` wrote it into `disclosed_metrics.notes`, which the fleet page and the figure tooltips show. Three parts: the function now writes "From the company's 6-K for Q2 2026."; a fix file rewords the five notes on file; and the daily site check treats "Promoted from the" in visible text as a problem, so any other row carrying it is reported by name.

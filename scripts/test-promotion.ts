@@ -215,6 +215,9 @@ await test("notes never carry an internal id", () => {
   assert.ok(!uuid.test(firstDisclosureNote(q1_2026)));
   assert.ok(!uuid.test(reaffirmationNote(q1_2026)));
   assert.ok(!/mention/i.test(firstDisclosureNote(q1_2026)));
+  // Written for the reader, not in the review screen's words.
+  assert.ok(!/promot/i.test(firstDisclosureNote(q1_2026)));
+  assert.ok(firstDisclosureNote(q1_2026).startsWith("From the company's "));
 });
 
 await test("an inserted row is company-attributed and carries its source", () => {

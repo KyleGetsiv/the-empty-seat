@@ -73,8 +73,12 @@ export function reaffirmationNote(ctx: PromotionContext): string {
   return `Reaffirmed in the ${ctx.eventType.replace(/_/g, " ")} for ${ctx.fiscalPeriod} (${ctx.eventDate}).`;
 }
 
+// Written for the reader: this note shows on the fleet page and in the
+// figure's tooltip. It used to say "Promoted from the 6-K", which is the
+// review screen's word for publishing and means nothing to a reader (seen on
+// the live fleet page, 2026-12-26).
 export function firstDisclosureNote(ctx: PromotionContext): string {
-  return `Promoted from the ${ctx.eventType.replace(/_/g, " ")} for ${ctx.fiscalPeriod}.`;
+  return `From the company's ${ctx.eventType.replace(/_/g, " ")} for ${ctx.fiscalPeriod}.`;
 }
 
 // Idempotent: re-approving the same mention must not append the same sentence

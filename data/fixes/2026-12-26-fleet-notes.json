@@ -1,0 +1,56 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Five public notes on fleet figures, reworded and nothing else: four said \"Promoted from the 6-K\", which is the review screen's language, and one showed a date in database form. No value, date, tier or source changes. To undo: Admin, Disclosed Metrics, the row, edit its note.",
+  "fixes": [
+    {
+      "op": "set_metric_note",
+      "program": "pony-ai",
+      "metric": "fleet_size",
+      "value": 1975,
+      "as_of": "2026-08-18",
+      "expect_contains": "Promoted from the 6-K",
+      "new_note": "From the company's results release for the second quarter of 2026, furnished on Form 6-K.",
+      "why": "\"Promoted\" is the review screen's word for publishing a figure from a quote. It was showing on the fleet page as the figure's public note. Text fixes were approved by the owner for the night of 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "pony-ai",
+      "metric": "fleet_size",
+      "value": 1700,
+      "as_of": "2026-05-26",
+      "expect_contains": "Promoted from the 6-K",
+      "new_note": "From the company's results release for the first quarter of 2026, furnished on Form 6-K.",
+      "why": "\"Promoted\" is the review screen's word for publishing a figure from a quote. It was showing on the fleet page as the figure's public note. Text fixes were approved by the owner for the night of 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "weride",
+      "metric": "fleet_size",
+      "value": 1300,
+      "as_of": "2026-05-13",
+      "expect_contains": "Promoted from the 6-K",
+      "new_note": "From the company's results release for the first quarter of 2026, furnished on Form 6-K.",
+      "why": "\"Promoted\" is the review screen's word for publishing a figure from a quote. It was showing on the fleet page as the figure's public note. Text fixes were approved by the owner for the night of 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "weride",
+      "metric": "fleet_size",
+      "value": 1125,
+      "as_of": "2026-03-23",
+      "expect_contains": "Promoted from the 6-K",
+      "new_note": "From the company's results release for the fourth quarter of 2025, furnished on Form 6-K.",
+      "why": "\"Promoted\" is the review screen's word for publishing a figure from a quote. It was showing on the fleet page as the figure's public note. Text fixes were approved by the owner for the night of 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "waymo-one",
+      "metric": "fleet_size",
+      "value": 3000,
+      "as_of": "2026-03-24",
+      "expect_contains": "NHTSA filing 2026-05-06",
+      "new_note": "About 3,000 cars on the road; Waymo separately cited 'over 3,000' to TechCrunch the same week. A filing with NHTSA dated May 6, 2026 lists 3,791.",
+      "why": "The note showed a date in database form (2026-05-06) on the fleet page; the daily site check reports it. Same facts, date written out."
+    }
+  ]
+}
