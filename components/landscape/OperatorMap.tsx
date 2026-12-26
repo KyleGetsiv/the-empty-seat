@@ -10,6 +10,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { startMap } from "@/lib/map-unavailable";
 import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
 import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers";
@@ -54,14 +55,21 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
     if (!containerRef.current || mapRef.current) return;
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/light-v11",
-      attributionControl: false,
-      center: region === "us" ? [-96, 37.5] : [30, 25],
-      zoom: region === "us" ? 3.4 : 1.4,
-      projection: region === "us" ? "mercator" : "naturalEarth",
-    });
+    const container = containerRef.current;
+    const started = startMap(
+      container,
+      () =>
+        new mapboxgl.Map({
+            container,
+            style: "mapbox://styles/mapbox/light-v11",
+            attributionControl: false,
+            center: region === "us" ? [-96, 37.5] : [30, 25],
+            zoom: region === "us" ? 3.4 : 1.4,
+            projection: region === "us" ? "mercator" : "naturalEarth",
+        }),
+    );
+    if (!started) return;
+    const map: mapboxgl.Map = started;
     mapRef.current = map;
 
     const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: "240px" });
