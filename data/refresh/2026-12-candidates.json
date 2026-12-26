@@ -103,7 +103,7 @@
       "url": "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
       "publisher": "GCN",
       "published": "2026-11-12",
-      "quote": "extending its unsupervised self-driving service to an eighth US city",
+      "quote": "which is not counted among the eight unsupervised markets",
       "quote_is_excerpt": true,
       "notes": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article; the count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Replaces the six-city candidate of 2026-10-21 from Drive Tesla Canada, which is published on the scoreboard now. Las Vegas, Jacksonville and Phoenix are named as next and are not counted. Drive Tesla Canada's article of 2026-11-09 says the same and was the first source tried; its site refused the fetch from the workflow (HTTP 403) on 2026-12-26."
     },
