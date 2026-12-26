@@ -41,7 +41,7 @@ export function cardHeadline(event: PublicEarningsEvent): CardHeadline {
   const figure = event.mentions.find((m) => m.metricSlug && m.metricValue !== null);
   if (figure) {
     return {
-      text: figureWithLabel(figure.metricValue!, figure.metricUnit, figure.metricSlug!),
+      text: figureWithLabel(figure.metricValue!, figure.metricUnit, figure.metricSlug!, figure.quoteText),
       kind: "figure",
       subject: figure.subjectName ?? event.subjectName,
     };
