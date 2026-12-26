@@ -120,6 +120,14 @@ test("a money figure takes its currency from the stated unit, then from the quot
   assert.equal(figureWithLabel(17700000, "USD", "capex_usd", "Capital expenditures were US$17.7 million (RMB118.7 million) in the third quarter of 2026"), "$17,700,000 capital expenditure");
   // A table headed in both currencies with no unit on the figure: no sign.
   assert.equal(formatMetricValue(99539000, null, "revenue_usd", "[Three Months Ended September 30, 2025 2026 2026 RMB RMB US$ | Revenue:] Revenue 170,983 321,543 45,166"), "99,539,000");
+  // No unit and both currencies in a sentence, with a bare dollar sign: undecided, no sign, never relabelled.
+  const both = "Capital expenditures were $17.7 million (RMB118.7 million).";
+  assert.equal(figureCurrency(null, both), "ambiguous");
+  assert.equal(formatMetricValue(17700000, null, "capex_usd", both), "17,700,000");
+  assert.equal(figureCurrency(null, "Capital expenditures were US$17.7 million (RMB118.7 million)."), "ambiguous");
+  assert.equal(figureCurrency("USD", both), "usd", "a stated unit still decides");
+  assert.equal(figureCurrency(null, "revenue of RMB321.5 million"), "rmb");
+  assert.equal(figureCurrency(null, "revenue of RMB$321.5 million"), "rmb", "a dollar sign inside an RMB prefix is not dollars");
   assert.equal(figureCurrency(null, null), "unstated");
   assert.equal(figureCurrency("HKD", "x"), "other");
   assert.equal(formatMetricValue(5, "HKD", "revenue_usd", "x"), "5 HKD");

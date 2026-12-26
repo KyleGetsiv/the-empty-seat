@@ -223,24 +223,30 @@ const USD_UNIT = /^(?:usd|us\$|\$|u\.s\. dollars?|us dollars?|dollars?)(?:\s+(?:
 const RMB_WORD = /\b(?:RMB|CNY|renminbi|yuan)(?![a-z])|\u00a5/i;
 const PERCENT_UNIT = /^(?:%|percent(?:age)?(?:\s.*)?|pct)$/i;
 
+// A dollar amount in the quote: "US$", "USD", or a bare "$" that is not
+// part of an "RMB$" prefix.
+function mentionsDollars(quote: string): boolean {
+  return /US\$|\bUSD\b|\$/.test(quote.replace(/RMB\s*\$/gi, "RMB"));
+}
+
 export function figureCurrency(unit: string | null | undefined, quote?: string | null): FigureCurrency {
   const u = (unit ?? "").trim();
+  const q = quote ?? "";
   if (PERCENT_UNIT.test(u)) return "percent";
   if (RMB_WORD.test(u)) return "rmb";
   if (USD_UNIT.test(u)) {
     // A unit of "USD" beside a quote that speaks only of renminbi is the
     // measure's name leaking into the unit, not a currency anybody stated.
-    const q = quote ?? "";
-    if (RMB_WORD.test(q) && !/US\$|\bUSD\b|\$/.test(q.replace(/RMB\s*\$?/gi, ""))) return "rmb";
-    return "usd";
+    return RMB_WORD.test(q) && !mentionsDollars(q) ? "rmb" : "usd";
   }
   if (u !== "") return "other";
-  const q = quote ?? "";
-  if (RMB_WORD.test(q) && !/US\$|\bUSD\b/.test(q)) return "rmb";
-  // A table headed with both currencies (a foreign filer's convenience
-  // column) and no unit on the figure: which column the number came from is
-  // not on record, so no currency sign is put on it.
-  if (RMB_WORD.test(q)) return "ambiguous";
+  // No unit on the figure. Renminbi alone in the quote decides it. Both
+  // currencies in the quote ("$17.7 million (RMB118.7 million)", or a table
+  // headed with a convenience column) leave it undecided: which amount the
+  // number is, is not on record, so no currency sign is put on it (Codex
+  // review, pull request 98: a bare "$" was not counted as dollars here,
+  // and a dollar amount was relabelled renminbi).
+  if (RMB_WORD.test(q)) return mentionsDollars(q) ? "ambiguous" : "rmb";
   return "unstated";
 }
 
