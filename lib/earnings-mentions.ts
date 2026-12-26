@@ -218,7 +218,10 @@ export function formatEventDateShort(iso: string): string {
 // was never money ("more than 90% of our Robotaxi revenue").
 export type FigureCurrency = "usd" | "rmb" | "percent" | "other" | "ambiguous" | "unstated";
 
-const USD_UNIT = /^(?:usd|us\$|\$|u\.s\. dollars?|us dollars?|dollars?)(?:\s+(?:thousands?|millions?|billions?))?$/i;
+// Dollars, however the unit is dressed: "USD", "US$", "USD (millions)",
+// "US dollars in thousands". Alphabet's table readings carry the second
+// kind, and for a day (2026-12-26) they read "370,000,000 USD (millions)".
+const USD_UNIT = /^(?:usd|us\$|\$|u\.s\. dollars?|us dollars?|dollars?)(?![a-z])/i;
 // "RMB100 Million" has no word boundary after RMB, so the test is "not followed by a letter".
 const RMB_WORD = /\b(?:RMB|CNY|renminbi|yuan)(?![a-z])|\u00a5/i;
 const PERCENT_UNIT = /^(?:%|percent(?:age)?(?:\s.*)?|pct)$/i;
@@ -270,11 +273,13 @@ export function formatMetricValue(
   const money = Boolean(metricSlug?.endsWith("_usd"));
   if (money || /^usd$/i.test(unit ?? "")) {
     const currency = figureCurrency(unit, quote);
-    if (currency === "rmb") return `RMB ${n}`;
+    if (currency === "rmb") return value < 0 ? `-RMB ${Math.abs(value).toLocaleString("en-US")}` : `RMB ${n}`;
     if (currency === "percent") return `${n}%`;
     if (currency === "other") return `${n} ${(unit ?? "").trim()}`;
     if (currency === "ambiguous") return n;
-    return `$${n}`;
+    // A loss stated as a negative number: the sign goes before the
+    // currency sign ("-$863,000,000", where the page read "$-863,000,000").
+    return value < 0 ? `-$${Math.abs(value).toLocaleString("en-US")}` : `$${n}`;
   }
   return unit ? `${n} ${unit}` : n;
 }

@@ -72,13 +72,50 @@ function proseLike(text: string): boolean {
   return words.length >= 5 && letters > digits;
 }
 
+// Three more shapes of a cut quote, each seen on /earnings on 2026-12-26
+// and each passed by the rule above because it ends on a verb or a pronoun:
+//   "...core urban areas of Guangzhou. Globally, we initiated"
+//   "...Our Robotaxi fleet expanded to 1,975 vehicles 1 , as we"
+//   "...ride-hailing services in Abu Dhabi with AutoGo, secured"
+// A quote with no closing punctuation is cut if a full sentence came
+// before its last one, or if it ends on a subject pronoun. A heading or a
+// bullet ("Launched Cybercab into the Robotaxi fleet in Austin") has
+// neither and passes. A comma within the last three words, followed only
+// by lower-case words, is a maybe: "with AutoGo, secured" is cut, "buses,
+// vans and sweepers" is not, and "in Austin, Texas" is not even a maybe.
+// A maybe is a note, never a failure (Codex review, pull request 108).
+const ABBREVIATED = /^(?:(?:[A-Za-z]\.)*[A-Za-z]|St|Mt|Ft|vs|v|Inc|Corp|Co|Ltd|No|Nos|approx|est|Mr|Mrs|Ms|Dr|Jr|Sr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|etc|e\.g|i\.e)$/i;
+function openEnded(text: string): string | null {
+  const t = text.replace(/["\u201d\u2019')\]]+$/g, "").trim();
+  return /[.!?:;]$/.test(t) || /\d$/.test(t) ? null : t;
+}
+
+export function cutMidSentence(text: string): boolean {
+  const t = openEnded(text);
+  if (t === null) return false;
+  // A full stop before the last, unfinished stretch, unless the word it
+  // closes is an abbreviation ("St. Louis", "vs. Prior Year", "U.S. cities":
+  // Codex review, pull request 108).
+  const stop = t.match(/(\S+)\.\s+[A-Z][^.!?]*$/);
+  if (stop && /[a-z0-9)]$/.test(stop[1]) && !ABBREVIATED.test(stop[1])) return true;
+  return /\b(?:we|it|they|i|he|she)$/i.test(t);
+}
+
+export function maybeCutAtComma(text: string): boolean {
+  const t = openEnded(text);
+  if (t === null || cutMidSentence(text)) return false;
+  const tail = t.match(/,\s+(\S+(?:\s+\S+){0,2})$/)?.[1];
+  return tail !== undefined && !/[A-Z]/.test(tail);
+}
+
 export function quoteFindings(page: string, html: string): Finding[] {
   const out: Finding[] = [];
   for (const m of html.matchAll(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi)) {
     const text = visibleText(m[1]).replace(/^["\u201c\u2018']+|["\u201d\u2019']+$/g, "").trim();
     if (text === "") continue;
     if (!proseLike(text)) out.push({ page, kind: "error", check: "table cells shown as a quote", detail: text.slice(0, 80) });
-    else if (CUT_SHORT.test(text)) out.push({ page, kind: "error", check: "quote cut short", detail: text.slice(-80) });
+    else if (CUT_SHORT.test(text) || cutMidSentence(text)) out.push({ page, kind: "error", check: "quote cut short", detail: text.slice(-80) });
+    else if (maybeCutAtComma(text)) out.push({ page, kind: "warning", check: "quote may be cut short", detail: text.slice(-80) });
   }
   return out;
 }

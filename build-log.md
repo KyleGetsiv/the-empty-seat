@@ -1660,3 +1660,7 @@ Plan: `plans/lane-27-browser-check.md`. The map crash on `/waymo` was found by a
 ## Lane 28: a money reading records its currency (2026-12-26, Claude build)
 
 Plan: `plans/lane-28-reading-currency.md`. The display fix of the morning made the pages stop calling renminbi dollars by reading the unit and the quote. This makes the reading itself say what it is counted in. It is additive on purpose: an optional field in JSON, one sentence in the prompt, no rename of the `_usd` measures and no re-read of reviewed filings, because each of those would touch stored rows to fix something the fallback already displays correctly.
+
+## Second pass on /earnings (2026-12-26, Claude build)
+
+Reading the earnings page again that afternoon found four things. Two were mine from the morning's currency fix: a unit of "USD (millions)" was no longer recognized as dollars, so an Alphabet figure read "370,000,000 USD (millions)", and a negative loss read "$-863,000,000". Three quotes still stopped mid-sentence on a verb or a pronoun ("Globally, we initiated"), a shape the site check's cut-quote rule did not know. The rule now knows it, the three quotes are completed from their stored filings by data file, and the two formats are fixed. Not fixed: two quotes that begin mid-sentence, and a Tesla table shown as a quote; the fix route completes endings only.

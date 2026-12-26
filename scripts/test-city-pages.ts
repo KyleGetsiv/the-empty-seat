@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { CITY_PAGE_COUNT, buildCityPages, cityName, citySlug, citySummary, rankCities, sourceLine, splitTopCities, unsourcedLine, type CityRow } from "@/lib/city-pages";
+import { CITY_PAGE_COUNT, buildCityPages, cityName, citySlug, citySummary, rankCities, sourceLine, splitTopCities, unsourcedLine, unsourcedNote, type CityRow } from "@/lib/city-pages";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -298,6 +298,14 @@ test("a US city page links out to a map of where operators run, with credit, and
   for (const file of ["lib/city-pages.ts", "scripts/update-city-status-sources.ts", "lib/refresh/polite-fetch.ts"]) {
     assert.ok(!readFileSync(file, "utf8").includes("robotaxitracker"), file);
   }
+});
+
+test("the index says how many statuses lack a source from the data, and nothing when none do", () => {
+  assert.equal(unsourcedNote(0), "");
+  assert.equal(unsourcedNote(1), ", and one status on file has no source yet");
+  assert.equal(unsourcedNote(3), ", and 3 statuses on file have no source yet");
+  const view = readFileSync("components/cities/CityViews.tsx", "utf8");
+  assert.ok(view.includes("const unsourced = all.reduce((n, c) => n + c.unsourced, 0);") && !view.includes("most statuses are not sourced yet"));
 });
 
 if (failures > 0) {

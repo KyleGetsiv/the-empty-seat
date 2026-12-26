@@ -2,7 +2,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
+import { cutMidSentence, maybeCutAtComma, CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -119,6 +119,44 @@ test("the job reads over HTTP only and is given no database key", () => {
   const src = readFileSync("scripts/check-live-site.ts", "utf8");
   assert.ok(!src.includes("supabase"));
   assert.ok(src.includes("runFailed(findings, visited, MIN_PAGES)"));
+});
+
+test("a quote that stops mid-sentence on a verb or a pronoun is caught; headings, bullets and whole sentences are not", () => {
+  // The three shown on /earnings on 2026-12-26.
+  for (const cut of [
+    "Our Robotaxi fleet has exceeded 1,700 units 4 and we expanded into core urban areas of Guangzhou. Globally, we initiated",
+    "fleet scaling \u2014 Our Robotaxi fleet expanded to 1,975 vehicles 1 , as we",
+    "The Company continues to expand its fleet. The Company\u2019s",
+    "We remain on track and they",
+  ]) {
+    assert.equal(cutMidSentence(cut), true, cut);
+    assert.equal(quoteFindings("/earnings", `<blockquote>\u201c${cut}\u201d</blockquote>`)[0]?.check, "quote cut short", cut);
+  }
+  // A comma near the end with only lower-case words after it is a note, not a failure.
+  const maybe = "Apollo Go accelerated its global footprint across multiple markets, launched ride-hailing services in Abu Dhabi with AutoGo, secured";
+  assert.deepEqual([cutMidSentence(maybe), maybeCutAtComma(maybe)], [false, true]);
+  const noted = quoteFindings("/earnings", `<blockquote>\u201c${maybe}\u201d</blockquote>`);
+  assert.deepEqual([noted.length, noted[0].kind, noted[0].check], [1, "warning", "quote may be cut short"]);
+  assert.equal(runFailed(noted, 118, 20), false);
+  assert.equal(maybeCutAtComma("A fleet that includes buses, vans and sweepers"), true, "a note is all a list ending earns");
+  for (const fine of ["Expanded our Robotaxi service to St. Louis", "Robotaxi Revenue Up 165% vs. Prior Year", "Now serving riders in the U.S. Southwest", "Approved by Waymo Inc. Board", "Launched Cybercab into the Robotaxi fleet in Austin, Texas", "Expanded service in Miami, Orlando and Tampa", "We remain on track, as planned."]) {
+    assert.deepEqual([cutMidSentence(fine), maybeCutAtComma(fine)], [false, false], fine);
+    assert.deepEqual(quoteFindings("/earnings", `<blockquote>${fine}</blockquote>`), [], fine);
+  }
+  for (const whole of [
+    "Launched Cybercab into the Robotaxi fleet in Austin",
+    "Launched Robotaxi in three cities in Florida in July",
+    "We began deployment of Cybercab into our Robotaxi fleet in Austin.",
+    "Waymo now operates in 15 major U.S. cities",
+    "Record High Quarterly Robotaxi Revenue of Over RMB100 Million;",
+    "Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026",
+    "What comes next for the fleet?",
+    "Total Revenues Up 75.2% YoY to US$44.6 million with Robotaxi Services Revenues Growing by 165.4% YoY",
+    "\u201cWe remain on track,\u201d said the CEO of Baidu.\u201d",
+  ]) {
+    assert.equal(cutMidSentence(whole), false, whole);
+    assert.deepEqual(quoteFindings("/earnings", `<blockquote>\u201c${whole}\u201d</blockquote>`), [], whole);
+  }
 });
 
 // --- lane 27: the browser pass ------------------------------------------------

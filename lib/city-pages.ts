@@ -280,3 +280,11 @@ export async function getCityPages(): Promise<CityPage[]> {
   if (error) throw new Error(`city pages: cities read failed: ${error.message}`);
   return buildCityPages((data ?? []) as unknown as CityRow[]);
 }
+
+// Counted from the pages, never typed: the sentence said "most statuses are
+// not sourced yet" long after most were (seen live, 2026-12-26).
+export function unsourcedNote(unsourced: number): string {
+  if (unsourced <= 0) return "";
+  return unsourced === 1 ? ", and one status on file has no source yet" : `, and ${unsourced} statuses on file have no source yet`;
+}
+
