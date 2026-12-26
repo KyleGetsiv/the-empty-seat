@@ -4,6 +4,7 @@
 // Run with: npx tsx scripts/test-operators.ts
 
 import { strict as assert } from "assert";
+import { MEASURES, buildScoreboard } from "@/lib/scoreboard";
 import {
   cityDateLine,
   getOperatorProfile,
@@ -271,6 +272,20 @@ async function main() {
     // Exactly at the threshold is not stale; one day past it is.
     assert.equal(isStale("2026-09-13", "2026-12-22"), false);
     assert.equal(isStale("2026-09-12", "2026-12-22"), true);
+  });
+
+  await test("the N of 4 grade counts what the company or a regulator disclosed, as the scoreboard does; press figures are shown and not counted", () => {
+    const press = { snapshot_date: "2026-08-15", vehicle_count: 105, cities_serving_public: 3, autonomous_miles_cumulative: 3000000, weekly_rides: null, supervision: null, disclosure_quality: "press_reported", source_url: "https://example.com/p" };
+    const f = profileFigures(press, "2026-12-22");
+    assert.equal(f.disclosedCount, 0, "Zoox read 3 of 4 here and 0 of 4 on the scoreboard");
+    assert.equal(MEASURES.filter((m) => f.cells[m].value !== null).length, 3, "the three figures are still shown");
+    assert.deepEqual(f.stale, ["fleet_size", "cities_live", "driverless_miles"], "and still marked when old");
+    // The same number the scoreboard prints for the same operator.
+    const board = buildScoreboard([{ slug: "zoox", name: "Zoox", cells: f.cells }]);
+    assert.equal(board.columns[0].disclosedCount, f.disclosedCount);
+    // One company figure among press ones counts one.
+    const mixed = profileFigures(press, "2026-12-22", [{ metric: "fleet_size", value: 2768, as_of: "2026-09-30", source_tier: "company_disclosed", scope: "US", source_url: "https://example.com/filing" }]);
+    assert.equal(mixed.disclosedCount, 1);
   });
 
   await test("an unsourced snapshot's figures are withheld on the profile as on the scoreboard", () => {

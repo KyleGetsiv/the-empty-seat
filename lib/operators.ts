@@ -11,7 +11,7 @@ import { eventTypeLabel } from "@/lib/earnings-mentions";
 import { eventSlug } from "@/lib/earnings-slug";
 import { toMention, type PublicMention } from "@/lib/earnings-types";
 import type { Role, Supervision } from "@/lib/landscape-types";
-import { MEASURES, type Measure, type ScoreboardCell } from "@/lib/scoreboard";
+import { MEASURES, isDisclosed, type Measure, type ScoreboardCell } from "@/lib/scoreboard";
 import {
   figuresForProgram,
   isStale,
@@ -202,11 +202,15 @@ export function profileFigures(
   metrics: readonly MetricForScoreboard[] = [],
 ): ProfileFigures {
   const { cells, withheld, datedAsOf, scopeNotes, caveats } = figuresForProgram(snapshot, metrics);
-  const disclosed = MEASURES.filter((m) => cells[m].value !== null);
+  // Every cell with a value is shown and can be stale. The grade counts
+  // only what the company or a regulator disclosed, by the scoreboard's own
+  // rule. Before 2026-12-26 this counted press figures too, so Zoox read
+  // "3 of 4 disclosed" here and "0 of 4 disclosed" on the scoreboard.
+  const shown = MEASURES.filter((m) => cells[m].value !== null);
   return {
     cells,
-    disclosedCount: disclosed.length,
-    stale: disclosed.filter((m) => cells[m].asOf !== null && isStale(cells[m].asOf!, referenceDate)),
+    disclosedCount: MEASURES.filter((m) => isDisclosed(cells[m])).length,
+    stale: shown.filter((m) => cells[m].asOf !== null && isStale(cells[m].asOf!, referenceDate)),
     withheld,
     datedAsOf,
     scopeNotes,
