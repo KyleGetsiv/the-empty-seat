@@ -1,0 +1,21 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "The owner said on 2026-12-26 that a held figure may be approved for him when the agent has confirmed its quote on the live source and the file has been reviewed. One figure: Tesla, cities live, eight. One text fix: Tesla's summary line, which still said seven metros. It replaces six (as of 2026-10-21) after Fort Worth opened on November 2 and San Antonio on November 9. To undo: Admin, Disclosed Metrics, Tesla Robotaxi, delete the row dated 2026-11-09; the scoreboard then shows six again.",
+  "fixes": [
+    {
+      "op": "approve_proposal",
+      "program": "tesla-robotaxi",
+      "metric": "cities_count",
+      "value": 8,
+      "as_of": "2026-11-09",
+      "why": "Held only because it is a press figure (GCN, 2026-11-12). The workflow found the quote word for word on the page on 2026-12-26 (\"which is not counted among the eight unsupervised markets\"), and four other outlets give the same count and the same eight cities: Austin, Dallas, Fort Worth, Houston, San Antonio, Miami, Orlando, Tampa. The Bay Area, where a human drives, is not counted."
+    },
+    {
+      "op": "set_program_summary",
+      "program": "tesla-robotaxi",
+      "expect_contains": "Seven metros",
+      "new_summary": "Unsupervised service in eight cities in Texas and Florida, with no fleet total disclosed; the Bay Area service uses a human driver and holds no California AV permits.",
+      "why": "The summary said seven metros. The profile's own city list, sourced on 2026-12-26, shows eight cities with unsupervised service plus the Bay Area, and the scoreboard figure in this file says eight. 'A very small unsupervised fleet' rested on a press estimate of 21 vehicles from August that the page itself marks as possibly out of date; Tesla discloses no fleet total. Text fixes were approved by the owner for the night of 2026-12-26."
+    }
+  ]
+}
