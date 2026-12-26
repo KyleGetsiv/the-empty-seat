@@ -1,3 +1,4 @@
+import { storedUnit } from "@/lib/earnings-mentions";
 // lib/earnings-types.ts
 //
 // Client-safe view types for the public earnings pages (module 4.6a),
@@ -102,7 +103,7 @@ export const PRESENCE_COPY: Record<Exclude<EventPresence, "has_mentions">, strin
   no_approved_mentions: "Reviewed. Nothing from this document is published.",
 };
 
-type MetricJson = { metric?: string; value?: number; unit?: string; period?: string } | null;
+type MetricJson = { metric?: string; value?: number; unit?: string; currency?: string | null; period?: string } | null;
 
 // A waymo_mentions row as the public pages show it. Lives here, not in
 // earnings-public.ts, so every surface that shows a mention (timeline,
@@ -121,7 +122,7 @@ export function toMention(row: Record<string, unknown>, eventSubjectName: string
     annotation: (row.kyle_annotation as string | null) ?? null,
     metricSlug: em?.metric ?? null,
     metricValue: typeof em?.value === "number" ? em.value : null,
-    metricUnit: em?.unit ?? null,
+    metricUnit: storedUnit(em?.unit, em?.currency),
     metricPeriod: em?.period ?? null,
     promoted: Boolean(row.disclosed_metric_id),
     locator: (row.page_or_timestamp as string | null) ?? null,

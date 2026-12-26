@@ -486,10 +486,10 @@ test("a quote is verified against the stored lines, so it may run from one joine
   assert.ok(readFileSync("lib/extraction/run.ts", "utf8").includes("(findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null"));
 });
 
-test("only the eight-company reading joins lines; the version is 5", () => {
+test("only the eight-company reading joins lines; the version is 6 (5 joined lines; 6 records currency)", () => {
   const run = readFileSync("lib/extraction/run.ts", "utf8");
   assert.ok(run.includes('selectRelevantPassages(scope === "all" ? joinWrappedLines(passages) : passages, 1, relevancePatternFor(scope))'));
-  assert.equal(EXTRACTION_VERSION_ALL, 5);
+  assert.equal(EXTRACTION_VERSION_ALL, 6);
 });
 
 test("a settled event is re-read only when asked, and only at an exact version", () => {

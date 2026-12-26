@@ -1646,3 +1646,7 @@ The debt left open by the landscape fix that morning. A candidate's one `notes` 
 ## Lane 25: Tesla's fleet reads "not disclosed" (2026-12-26, Claude build)
 
 Plan: `plans/lane-25-tesla-fleet-not-disclosed.md`. The owner chose "not disclosed" over keeping a stale press estimate of 21 or showing 300 Cybercabs in one city as a fleet. The snapshot table is a history, so the figure is retired by a newer row that does not state it, not by an edit. The new row states only what has a source. It is dated by its evidence (November 9), not by the day it was entered, so nothing looks fresher than it is.
+
+## Lane 28: a money reading records its currency (2026-12-26, Claude build)
+
+Plan: `plans/lane-28-reading-currency.md`. The display fix of the morning made the pages stop calling renminbi dollars by reading the unit and the quote. This makes the reading itself say what it is counted in. It is additive on purpose: an optional field in JSON, one sentence in the prompt, no rename of the `_usd` measures and no re-read of reviewed filings, because each of those would touch stored rows to fix something the fallback already displays correctly.
