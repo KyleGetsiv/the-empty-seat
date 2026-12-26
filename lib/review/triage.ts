@@ -6,7 +6,7 @@
 
 import { promotionBlock, reasonText, type StoredReading } from "@/lib/review/mention-flags";
 import { resolvePromotionSlug } from "@/lib/earnings-mentions";
-import { isBareFragment } from "@/lib/prose";
+import { isBareFragment, readsAsProse } from "@/lib/prose";
 
 export type Advice = "approve" | "approve_quote_only" | "reject" | "look";
 
@@ -54,7 +54,15 @@ export function recommendMention(m: PendingMention): Recommendation {
   if (isBareFragment(m.quote_text)) return { advice: "reject", why: "the quote is a table fragment or heading, not a statement" };
   const r = m.reading;
   const hasFigure = !!r && typeof r.value === "number";
-  if (!hasFigure) return { advice: "approve", why: "a verified quote with no figure attached" };
+  if (!hasFigure) {
+    // A short label can have three words and still not be a sentence
+    // ("Cybercab &gt;125,000 Production", recommended for approval by the
+    // first live report, 2026-12-26). The rule that approves quotes with no
+    // person looking is readsAsProse; a quote that fails it is not one to
+    // wave through here either.
+    if (!readsAsProse(m.quote_text)) return { advice: "look", why: "short, and may be a label or a table cell and not a sentence" };
+    return { advice: "approve", why: "a verified quote with no figure attached" };
+  }
   const reasons = r.gate?.reasons ?? [];
   if (reasons.includes("previously_rejected")) return { advice: "reject", why: "you rejected this figure before" };
   if (reasons.includes("quote_unverified")) return { advice: "reject", why: "the quote did not verify against the source" };
