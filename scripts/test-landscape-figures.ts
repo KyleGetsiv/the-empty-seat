@@ -88,7 +88,9 @@ test("a reviewed caveat or a narrower scope travels with the figure it qualifies
   const table = readFileSync("components/landscape/OperatorTable.tsx", "utf8");
   assert.ok(table.includes("TIER_LABEL[f.tier].short") && table.includes("href={f.sourceUrl}") && table.includes("f.qualifiers.map"));
   // Shown as the scoreboard shows it: the first sentence only. The stored note for Waymo's cities ran on into a remark to the reviewer.
-  assert.ok(table.includes("{firstSentence(q)}") && !/\{q\}\s*<\/span>/.test(table));
+  // and the whole note stays one hover away, so a qualification past the first sentence is not lost.
+  assert.ok(table.includes("<Tooltip content={q}>") && table.includes("{firstSentence(q)}</span>"));
+  assert.ok(table.includes("firstSentence(q) === q.trim() ? ("), "a one-sentence note needs no tooltip");
   const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
   assert.ok(page.includes("figureNotes = { caveats: board.caveats, scopeNotes: board.scopeNotes };"));
   assert.ok(page.includes("caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes}"));
