@@ -289,6 +289,17 @@ test("a service with a human driver in every car is shown with its mark and is n
   assert.ok(readFileSync("lib/city-pages.ts", "utf8").includes("status_source_tier, human_driver, company:"));
 });
 
+test("a US city page links out to a map of where operators run, with credit, and ingests nothing from it", () => {
+  const view = readFileSync("components/cities/CityViews.tsx", "utf8");
+  assert.ok(view.includes('{page.country === "US" && (') && view.includes("{OUTSIDE_MAP.name} service map"));
+  assert.ok(view.includes('url: "https://robotaxitracker.com/map"'));
+  assert.ok(view.includes("are not used for any figure here"));
+  // A link only: no code fetches the tracker.
+  for (const file of ["lib/city-pages.ts", "scripts/update-city-status-sources.ts", "lib/refresh/polite-fetch.ts"]) {
+    assert.ok(!readFileSync(file, "utf8").includes("robotaxitracker"), file);
+  }
+});
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed`);
   process.exit(1);
