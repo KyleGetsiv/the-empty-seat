@@ -1606,3 +1606,7 @@ Plan: `plans/lane-20-inbox-triage.md`. The owner reviews the inbox from his phon
 ## Fix: a map without WebGL crashed the whole page (2026-12-26, Claude build)
 
 Found while reading `/waymo` in a cloud browser that has no WebGL: the page showed the framework's "This page couldn't load" screen. `new mapboxgl.Map` throws when WebGL is missing, the throw happened inside an effect, and nothing caught it. `/landscape` has the same map code. Some corporate browsers and remote desktops turn WebGL off, and those are the readers this site is for. The fix is small on purpose: one helper that both maps call, a sentence in the box, the rest of the page untouched. The live-site check fetches HTML and would never have seen this; that gap is recorded in architecture.md.
+
+## Fix: two 6-Ks on one day still shared a permalink (2026-12-26, Claude build)
+
+Lane 19, earlier the same day, put the date on a 6-K's permalink to separate WeRide's two Q2 2026 filings. I had not looked at the two rows: both are dated August 12, 2026, under two accession numbers, so the dated slugs were still identical and the next site check reported the same 404. The lane 19 test used two different dates, which is why it passed. A 6-K's permalink now ends with the first six characters of the event's own id. The test uses the real case, one date and two ids. Lesson kept here: when a fix is for a collision, read both colliding rows before choosing the discriminator.

@@ -45,6 +45,9 @@ export interface SluggableEventFields {
   // The document's date (YYYY-MM-DD). Part of an 8-K's permalink; see
   // lib/earnings-slug.ts.
   eventDate?: string;
+  // The event's own id. The first characters end a 6-K's permalink, because
+  // a foreign filer can furnish two on one day; see lib/earnings-slug.ts.
+  id?: string;
 }
 
 export interface PublicEarningsEvent extends SluggableEventFields {
