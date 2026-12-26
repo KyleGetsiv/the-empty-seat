@@ -7,6 +7,7 @@
 import { promotionBlock, reasonText, type StoredReading } from "@/lib/review/mention-flags";
 import { resolvePromotionSlug } from "@/lib/earnings-mentions";
 import { isBareFragment, readsAsProse } from "@/lib/prose";
+import { readingColumnProblem } from "@/lib/review/reading-audit";
 
 export type Advice = "approve" | "approve_quote_only" | "reject" | "look";
 
@@ -64,6 +65,10 @@ export function recommendMention(m: PendingMention): Recommendation {
     return { advice: "approve", why: "a verified quote with no figure attached" };
   }
   const reasons = r.gate?.reasons ?? [];
+  // A table figure under the wrong period's column is a wrong number with a
+  // verified quote. Nothing below would catch it (plans/lane-29).
+  const column = readingColumnProblem({ quote_text: m.quote_text, value: r.value, period: r.period });
+  if (column && !reasons.includes("previously_rejected") && !reasons.includes("quote_unverified")) return { advice: "look", why: column };
   if (reasons.includes("previously_rejected")) return { advice: "reject", why: "you rejected this figure before" };
   if (reasons.includes("quote_unverified")) return { advice: "reject", why: "the quote did not verify against the source" };
   // "No figure will publish" is said only where the admin's own approve

@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 20, triage report for the review inbox
-Date: 2026-12-24
-Commit: lane 20 work
+Module: lane 29, table reading column audit
+Date: 2026-12-26
+Commit: lane 29 work
 
 ---
 
@@ -975,6 +975,13 @@ cascade to a child dynamic route (4.6a).
   the two review queues with a recommendation for each
   (`lib/review/triage.ts`, `scripts/report-review-inbox.ts`) and posts the
   counts to Slack. Reads only. It approves and rejects nothing.
+  Since lane 29 (2026-12-26) it also checks every published table reading
+  with `readingColumnProblem` (`lib/review/reading-audit.ts`): a figure
+  that sits under another period's column than its label says is named in
+  the log and counted in the Slack line. `verifyQuote` cannot see this,
+  because the row is verbatim either way. OPEN: WeRide's Q3 2026 revenue
+  reading (99,539, the nine-month column, labeled three months) is still
+  published until the owner rejects it.
 
 
 - DONE (2026-12-26): a map that cannot start (WebGL off) no longer takes
@@ -1276,6 +1283,13 @@ supabase/                    migrations/ 0001-0013; seed.sql (6 companies)
 scripts/                     run-scraper-*, run-extraction, run-tests.mjs,
                              test-* (including test-publish-gate.ts), and
                              idempotent seed-*/update-*/fix-* one-offs
-.github/workflows/           scrape-{cpuc,transcripts} weekly, scrape-edgar
-                             daily, extract-earnings hourly
+.github/workflows/           scheduled: scrape-{cpuc,transcripts} weekly,
+                             scrape-edgar daily (also runs the live site
+                             check), extract-earnings hourly.
+                             on pull requests: ci. after merge: production-db.
+                             manual only: apply-data-fixes, audit-6k-events,
+                             check-live-site, eval-wide-extraction,
+                             propose-refresh, report-review-inbox,
+                             seed-earnings-companies,
+                             update-city-status-sources
 ```
