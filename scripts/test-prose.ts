@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { readsAsProse, shownAsQuote } from "@/lib/prose";
+import { isBareFragment, readsAsProse, shownAsQuote } from "@/lib/prose";
 import { isTableReading } from "@/lib/earnings-table";
 
 let failures = 0;
@@ -42,6 +42,16 @@ test("a fragment is hidden from the public pages unless a published figure rests
   assert.equal(isTableReading(row), true);
   assert.equal(shownAsQuote({ quote_text: row }), true);
   assert.equal(isTableReading("Other Bets 450 411"), false, "an unlabelled row is not a table reading");
+});
+
+test("a short, complete sentence a person approved is never hidden", () => {
+  for (const q of ["Waymo expanded to Denver.", "Zoox launched in Austin.", "We now serve 15 cities.", "Paid rides passed 500,000 weekly."]) {
+    assert.equal(isBareFragment(q), false, q);
+    assert.equal(shownAsQuote({ quote_text: q }), true, q);
+  }
+  for (const q of FRAGMENTS) assert.equal(isBareFragment(q), true, JSON.stringify(q));
+  // The approval rule stays stricter than the visibility rule.
+  assert.equal(readsAsProse("Waymo expanded to Denver."), false);
 });
 
 test("every public read of approved mentions applies the filter, and nothing is deleted", () => {

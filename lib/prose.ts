@@ -23,5 +23,18 @@ export function readsAsProse(quote: string): boolean {
 // mention is still approved and still listed in the admin screens.
 export function shownAsQuote(m: { quote_text: string | null; disclosed_metric_id?: string | null }): boolean {
   const quote = m.quote_text ?? "";
-  return !!m.disclosed_metric_id || isTableReading(quote) || readsAsProse(quote);
+  return !!m.disclosed_metric_id || isTableReading(quote) || !isBareFragment(quote);
+}
+
+// A bare fragment: fewer than three words, or at least as many digits as
+// letters. Looser than readsAsProse on purpose. That rule decides what may
+// be approved with no person looking, so it is strict; this one hides
+// something a person approved, so it must not catch a short, complete
+// sentence such as "Waymo expanded to Denver." (Codex review, pull
+// request 80).
+export function isBareFragment(quote: string): boolean {
+  const words = quote.match(/[\p{L}][\p{L}'\u2019-]{1,}/gu) ?? [];
+  const letters = (quote.match(/\p{L}/gu) ?? []).length;
+  const digits = (quote.match(/\d/g) ?? []).length;
+  return words.length < 3 || digits >= letters;
 }
