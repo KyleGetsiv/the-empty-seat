@@ -62,7 +62,7 @@ export async function ThesisHero() {
           </div>
         ) : (
           <p className="font-serif text-[2.25rem] sm:text-[3rem] leading-tight font-normal text-foreground max-w-2xl">
-            Tracking Waymo&apos;s weekly ride count, fleet size, and city expansion.
+            Waymo&apos;s weekly ride count, fleet size and city expansion over time.
           </p>
         )}
       </Container>

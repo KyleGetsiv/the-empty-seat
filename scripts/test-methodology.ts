@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { ownerHasEdited } from "@/lib/methodology";
+import { ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -33,6 +33,29 @@ test("the draft is marked as a placeholder, has no em dash, and takes its stalen
   assert.ok(!page.includes("\u2014"), "no em dashes");
   assert.ok(page.includes("${STALE_AFTER_DAYS} days old"), "the 100 days is not typed by hand");
   assert.ok(!/\bWaymo-first\b|tracks Waymo\b/.test(page));
+});
+
+// --- lane 22: the same rule for the other texts written before the rebuild ---
+
+test("a text written before the rebuild gives way to the draft until the owner edits it", () => {
+  assert.equal(ownerTextOrDraft(null, "draft"), "draft");
+  assert.equal(ownerTextOrDraft({ markdown_body: "Waymo is the focus of this project today", updated_at: "2026-08-20T10:00:00Z" }, "draft"), "draft");
+  assert.equal(ownerTextOrDraft({ markdown_body: "the owner's new text", updated_at: "2026-12-27T09:00:00Z" }, "draft"), "the owner's new text");
+  assert.equal(ownerTextOrDraft({ markdown_body: "  ", updated_at: "2026-12-27T09:00:00Z" }, "draft"), "draft");
+});
+
+test("the Waymo page and the landscape page use that rule, and their drafts carry no stale claim", () => {
+  const thesis = readFileSync("components/sections/Thesis.tsx", "utf8");
+  assert.ok(thesis.includes("ownerTextOrDraft(content, THESIS_DRAFT)") && thesis.includes("// TODO: user to replace with final copy"));
+  const landscape = readFileSync("app/(public)/landscape/page.tsx", "utf8");
+  for (const use of ["ownerTextOrDraft(intro, INTRO_FALLBACK)", "ownerTextOrDraft(regulatoryCopy, REGULATORY_FALLBACK)", "ownerTextOrDraft(china, CHINA_FALLBACK)"]) assert.ok(landscape.includes(use), use);
+  assert.equal(landscape.split("// TODO: user to replace with final copy").length - 1 >= 3, true);
+  for (const [name, src] of [["thesis", thesis], ["landscape", landscape], ["operations", readFileSync("components/sections/Operations.tsx", "utf8")], ["shell", readFileSync("components/sections/PageShell.tsx", "utf8")]] as const) {
+    assert.ok(!src.includes("\u2014"), `${name}: no em dashes`);
+    for (const stale of ["half a million paid riders", "eleven US metros", "focus of this project today", "A live look", "this spring", "When Nuro's first filing lands", "with Waymo, Alphabet, or any mentioned company"]) {
+      assert.ok(!src.includes(stale), `${name}: "${stale}"`);
+    }
+  }
 });
 
 if (failures > 0) {

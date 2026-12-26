@@ -1590,3 +1590,7 @@ The daily site check failed on its first run, as it should have. After the lane 
 - `/earnings/weride-q2-2026-6-k` returned 404. A 6-K's permalink had no date, and WeRide furnished two results 6-Ks for the quarter, so the two collided, the same failure 8-Ks had on 2026-12-23. A 6-K's slug now carries its date.
 - Four approved quotes still ended mid-sentence. A re-read replaces only quotes approved by rule with no figure; these were approved by hand or carry a figure. `complete_mention_quote` (lane 14) finishes such a quote from the stored filing. The script computes the text; the file only says which quote.
 - The check's page cap went from 80 to 250; it had stopped with 14 pages unvisited.
+
+## Lane 22: pre-launch copy pass (2026-12-26, Claude build)
+
+Plan: `plans/lane-22-copy-pass.md`. Reading the public pages the night of December 26 turned up copy from the Waymo-first site: `/waymo` opened by saying Waymo is "the focus of this project today" and that coverage "will expand"; the landscape intro said Waymo carries "roughly half a million paid riders a week across eleven US metros" on a day the scoreboard said 925,000 and 15. Those figures were typed by hand in mid 2026, which is the failure the "derived copy" rule exists for. The drafts keep dated facts with their dates and send the reader to the scoreboard for anything current. The owner's rows are not overwritten: the methodology page's rule (his text once edited after the rebuild, the draft until then) now covers four more keys.

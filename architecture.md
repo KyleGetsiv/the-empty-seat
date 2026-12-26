@@ -961,6 +961,11 @@ cascade to a child dynamic route (4.6a).
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
 
+- DONE (lane 22): copy written before the rebuild gives way to a code
+  draft until the owner edits its `site_content` row (`ownerTextOrDraft`,
+  `lib/methodology.ts`): `thesis_paragraphs` on `/waymo`, and
+  `landscape_intro`, `landscape_china`, `landscape_regulatory`. No row is
+  written. `landscape_methodology` and both earnings intros are unchanged.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

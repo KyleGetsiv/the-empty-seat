@@ -3,6 +3,7 @@ import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { Term } from "@/components/ui/Term";
 import { getSiteContent } from "@/lib/site-content";
+import { ownerTextOrDraft } from "@/lib/methodology";
 import {
   getLandscapePrograms,
   getLandscapeCities,
@@ -22,21 +23,30 @@ export const metadata = {
     "Who is actually operating robotaxis, at what scale, with what disclosure quality: Waymo, Zoox, Tesla, Nuro and Lucid with Uber, Baidu Apollo Go, Pony.ai, WeRide, and the rest.",
 };
 
+// The three essays below were written in mid 2026, when the site covered
+// Waymo first, and each carried figures typed by hand that have since gone
+// stale (a weekly ride count and a count of metros for Waymo, both months old).
+// Rewritten 2026-12-26 (lane 22) without hand-typed current figures: a
+// current number belongs on the scoreboard, which is derived from data. A
+// dated fact keeps its date. Until the owner edits a row after the rebuild,
+// the page shows these drafts (ownerTextOrDraft).
+
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_intro)
-const INTRO_FALLBACK = `The robotaxi field is no longer a one-company story, but it is still a lopsided one. Waymo carries roughly half a million paid riders a week across eleven US metros. Everyone else in the United States is either just charging its first fares, running with a safety operator, or not yet open to the public at all. In China, Baidu's Apollo Go runs a comparable weekly volume at a fraction of the vehicle cost, and three Chinese operators are exporting driverless service to the Gulf and Europe faster than any American operator.
+const INTRO_FALLBACK = `The robotaxi field is no longer a one-company story, but it is still a lopsided one. As of December 2026, Waymo is the only operator that discloses a weekly count of paid rides; the [scoreboard](/) has the current figures. In the United States, Tesla runs service without a safety monitor in Texas and Florida and files no trip data with any state, and Zoox began charging fares in Las Vegas in August 2026. The others are smaller, and most disclose almost nothing. In China, Baidu's Apollo Go reports more cumulative driverless miles than any operator except Waymo, and three Chinese operators are exporting driverless service to the Gulf and Europe.
 
 This page tracks each program at the fidelity its own disclosures allow. Where a company files with a regulator, the number is labeled as such. Where the only figure available is an analyst's reading of a company chart, that is labeled too. Blank cells are deliberate: an operator that has not disclosed a fleet size has told you something.`;
 
+// TODO: user to replace with final copy (edit via /admin/site-content/landscape_china)
 const CHINA_FALLBACK = `The Chinese operators run a different game. Baidu's Apollo Go reported 3.2 million fully driverless rides in the first quarter of 2026, a weekly peak above 350,000, on a purpose-built RT6 that Baidu says costs about $28,000 to build. Pony.ai claims per-vehicle unit-economics breakeven in Guangzhou on its seventh-generation kit and puts its vehicle cost at a quarter to a fifth of Waymo's. WeRide says its Abu Dhabi operation turned operationally profitable after removing safety officers.
 
-Two caveats travel with those numbers. Chinese fares are lower, so ride counts do not translate to comparable revenue. And the industry hit a wall this spring: a mass outage that froze roughly a hundred Apollo Go vehicles on Wuhan streets in March triggered a nationwide freeze on new permits from April to late July, and Wuhan resumed with safety drivers back in the cars.
+Two caveats travel with those numbers. Chinese fares are lower, so ride counts do not translate to comparable revenue. And the industry hit a wall in the spring of 2026: a mass outage that froze roughly a hundred Apollo Go vehicles on Wuhan streets in March triggered a nationwide freeze on new permits from April to late July, and Wuhan resumed with safety drivers back in the cars.
 
 The more consequential development for US observers is the export. Apollo Go and WeRide run driverless commercial service in Dubai and Abu Dhabi on the Uber app; Pony.ai operates in Zagreb, Doha, Singapore, and Seoul and has committed 2,000 vehicles across five European cities with Uber. Uber is the common rail for nearly every non-Waymo operator on earth, which is a fact about Uber as much as about any of them.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_regulatory)
-const REGULATORY_FALLBACK = `The most honest comparison available in the United States comes from the California Public Utilities Commission, which requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joins the Pilot tier from the second quarter of 2026. Same regulator, same columns, same cadence.
+const REGULATORY_FALLBACK = `The most honest comparison available in the United States comes from the California Public Utilities Commission, which requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.
 
-The gap is enormous and the chart does not hide it: Waymo completed roughly 3.9 million California trips in the first quarter of 2026; Zoox completed about 23,000. But the shape of Zoox's line matters more than its level. Its monthly driverless trips doubled across the quarter, from 5,219 in January to 10,685 in March, before it had charged a single fare. When Nuro's first filing lands, the same chart will show whether the Uber program is following that curve.`;
+The gap is enormous and the chart does not hide it: Waymo completed roughly 3.9 million California trips in the first quarter of 2026; Zoox completed about 23,000. But the shape of Zoox's line matters more than its level. Its monthly driverless trips doubled across that quarter, from 5,219 in January to 10,685 in March, before it had charged a single fare. Nuro's filings join the chart as they are published, and will show whether the Uber program follows that curve.`;
 
 const METHOD_FALLBACK = `Every figure on this page is a point-in-time reading with a stated disclosure quality: a regulatory filing, an earnings disclosure, a company statement, press reporting, or an estimate. Blank cells mean the operator has not disclosed the figure. Third-party figures are never used for headline claims. Sources are linked from each disclosure badge and cataloged on the sources page. Snapshots are updated as new disclosures land; the as-of date on each row is the date of the underlying disclosure, not the date it was entered here.`;
 
@@ -75,7 +85,7 @@ export default async function LandscapePage() {
             Who is actually operating robotaxis, at what scale, and how well we know it.
           </p>
           <div className="mt-10">
-            <MarkdownBody content={intro?.markdown_body ?? INTRO_FALLBACK} />
+            <MarkdownBody content={ownerTextOrDraft(intro, INTRO_FALLBACK)} />
           </div>
         </Container>
       </section>
@@ -105,7 +115,7 @@ export default async function LandscapePage() {
         <Container className="py-20 sm:py-24">
           <Heading level={2}>The same regulator, side by side</Heading>
           <div className="mt-8 max-w-3xl">
-            <MarkdownBody content={regulatoryCopy?.markdown_body ?? REGULATORY_FALLBACK} />
+            <MarkdownBody content={ownerTextOrDraft(regulatoryCopy, REGULATORY_FALLBACK)} />
           </div>
           {hasPilotSeries ? (
             <div className="mt-10">
@@ -158,7 +168,7 @@ export default async function LandscapePage() {
         <Container className="py-20 sm:py-24">
           <Heading level={2}>China and the export</Heading>
           <div className="mt-8 max-w-3xl">
-            <MarkdownBody content={china?.markdown_body ?? CHINA_FALLBACK} />
+            <MarkdownBody content={ownerTextOrDraft(china, CHINA_FALLBACK)} />
           </div>
           <div className="mt-12">
             <OperatorMapClient cities={allCities} region="world" />

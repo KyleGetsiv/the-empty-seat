@@ -10,3 +10,9 @@ export function ownerHasEdited(row: { markdown_body: string | null; updated_at: 
   const edited = Date.parse(row.updated_at);
   return Number.isFinite(edited) && edited > Date.parse(since);
 }
+
+// The same rule for any site_content text written before the rebuild
+// (lane 22): the owner's text once edited since, the code's draft until then.
+export function ownerTextOrDraft(row: { markdown_body: string | null; updated_at: string | null } | null, draft: string): string {
+  return ownerHasEdited(row) ? row!.markdown_body! : draft;
+}
