@@ -1,0 +1,57 @@
+{
+  "researched_on": "2026-12-26",
+  "note": "Eighth batch, the first to use lane 17's two additions. Tesla's Bay Area row is marked human-driven (owner's decision of 2026-12-24: it stays public, is marked, and is not counted as driverless). Tesla's San Antonio and Fort Worth rows do not exist and are created from these entries (owner's yes of 2026-12-24). Fort Worth shares a metro area with Tesla's Dallas row, so the Dallas-Fort Worth page still shows one Tesla line; it is its own row because Tesla and the press count it as one of the eight cities with unsupervised service. All three sources are press.",
+  "entries": [
+    {
+      "company": "tesla",
+      "city": "San Francisco Bay Area",
+      "status": "public",
+      "status_as_of": "2026-12-10",
+      "tier": "press_reported",
+      "url": "https://electrek.co/2026/12/10/tesla-loses-california-robotaxi-secrecy-fight-cpuc/",
+      "publisher": "Electrek",
+      "title": "Tesla loses California robotaxi secrecy fight, but the rules don’t even apply to it yet",
+      "published": "2026-12-10",
+      "quote": "its Bay Area “Robotaxi” still has a human behind the wheel",
+      "human_driver": true,
+      "note": "A human is behind the wheel on every ride; Tesla holds a charter-party carrier permit in California and no driverless permit, per Electrek (December 10, 2026).",
+      "named_as": "Bay Area"
+    },
+    {
+      "company": "tesla",
+      "city": "San Antonio",
+      "status": "public",
+      "status_as_of": "2026-11-09",
+      "public_access_date": "2026-11-09",
+      "tier": "press_reported",
+      "url": "https://techcrunch.com/2026/11/09/tesla-expands-robotaxi-service-to-san-antonio/",
+      "publisher": "TechCrunch",
+      "title": "Tesla expands robotaxi service to San Antonio",
+      "published": "2026-11-09",
+      "quote": "it will make its robotaxis available in San Antonio starting at 5 a.m. local time on Monday",
+      "create": {
+        "metro_like": "San Antonio",
+        "launch_date": "2026-11-09"
+      },
+      "note": "Service opened November 9, 2026, announced on Tesla's Robotaxi account; Tesla gave no fleet size or hours, per TechCrunch."
+    },
+    {
+      "company": "tesla",
+      "city": "Fort Worth",
+      "status": "public",
+      "status_as_of": "2026-11-09",
+      "public_access_date": "2026-11-02",
+      "tier": "press_reported",
+      "url": "https://www.notateslaapp.com/news/4969/tesla-launches-largest-robotaxi-region-yet-in-san-antonio",
+      "publisher": "Not a Tesla App",
+      "title": "Tesla Launches Robotaxi in San Antonio, Its 9th and Largest Region Yet",
+      "published": "2026-11-09",
+      "quote": "unsupervised rides launched in Fort Worth on November 2",
+      "create": {
+        "metro_like": "Dallas",
+        "launch_date": "2026-11-02"
+      },
+      "note": "Unsupervised rides began November 2, 2026, per Not a Tesla App (November 9, 2026). Tesla counts Fort Worth as its own city, apart from Dallas."
+    }
+  ]
+}

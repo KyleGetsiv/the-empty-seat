@@ -38,3 +38,13 @@ Part 2:
 4. An entry with `human_driver: true` and a quote that does not mention a driver is rejected.
 5. A human-driven row is not counted among a city's confirmed operators, and is shown with its mark.
 6. A row is created only from a confirmed entry, never from a skipped or failed one.
+
+## Part 2 as built (2026-12-26)
+
+Built as planned. Details the plan left open:
+
+- An entry can only set the mark, never clear it; clearing is an admin edit.
+- `saysHumanDrives` accepts "human driver", "safety driver", "safety operator", "behind the wheel", "in the driver's seat", and refuses a quote that says there is none.
+- A created row takes its metro area and country from a city already on file that the entry names (`create.metro_like`), so it lands on an existing city page; with no such city the entry is skipped. Its program is the one the company leads when it leads exactly one.
+- City pages: `humanDriven` is counted apart from `carrying`, only for company or regulator evidence, and said in the summary. A human-driven row known from the press is "reported", as any press row is.
+- `lib/supabase/types.ts` was edited by hand for the one new column (no session can reach a database to regenerate it). Regenerating it should produce the same three lines.

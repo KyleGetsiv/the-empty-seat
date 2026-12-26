@@ -24,6 +24,8 @@ export interface CityRow {
   company: { slug: string; display_name: string };
   program: { slug: string; display_name: string } | null;
   status_source: { url: string; publisher: string; title: string } | null;
+  // Migration 0022: a human driver is in every car of this service here.
+  human_driver?: boolean | null;
 }
 
 export interface CityOperator {
@@ -35,6 +37,9 @@ export interface CityOperator {
   status: string;
   statusLabel: string;
   statusExplain: string | null;
+  // A human drives every car of this service here (lane 17). Shown with a
+  // mark, and never counted among operators carrying riders driverless.
+  humanDriver: boolean;
   launch_date: string | null;
   public_access_date: string | null;
   // A status is sourced only with a source, a date and a tier (migration
@@ -89,6 +94,9 @@ export interface CityPage {
   // evidence is the company's own statement or a regulator's record. This
   // is the only count the pages rank by.
   carrying: number;
+  // Confirmed operators carrying public riders here with a human driver in
+  // every car. Said separately and never part of `carrying`.
+  humanDriven: number;
   // Operators whose status here, at any stage, rests on a press report or
   // a community tracker. Said separately, labeled, and never added into
   // `carrying` or into the count of confirmed earlier stages.
@@ -181,6 +189,7 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
         status: r.status,
         statusLabel: CITY_STATUS_LABEL[r.status]?.label ?? r.status,
         statusExplain: CITY_STATUS_LABEL[r.status]?.explain ?? null,
+        humanDriver: r.human_driver === true,
         launch_date: r.launch_date,
         public_access_date: r.public_access_date,
         // Service area is not carried: the table has a figure for some
@@ -193,7 +202,8 @@ export function buildCityPages(rows: readonly CityRow[]): CityPage[] {
       name: g.name,
       country: g.country,
       operators,
-      carrying: operators.filter((o) => o.source && CONFIRMED.has(o.source.tier) && CARRYING.has(o.status)).length,
+      carrying: operators.filter((o) => o.source && CONFIRMED.has(o.source.tier) && CARRYING.has(o.status) && !o.humanDriver).length,
+      humanDriven: operators.filter((o) => o.source && CONFIRMED.has(o.source.tier) && CARRYING.has(o.status) && o.humanDriver).length,
       reported: operators.filter((o) => o.source && !CONFIRMED.has(o.source.tier)).length,
       unsourced: operators.filter((o) => !o.source).length,
     };
@@ -225,17 +235,21 @@ export function citySummary(page: CityPage): string {
   if (page.operators.length === 0) return `No operator is on record in ${page.name}.`;
   const sourced = page.operators.length - page.unsourced;
   // Confirmed by the company or a regulator, and not yet carrying riders.
-  const earlier = sourced - page.reported - page.carrying;
-  const confirmed = sourced - page.reported;
+  const earlier = sourced - page.reported - page.carrying - page.humanDriven;
   let lead: string;
   if (sourced === 0) lead = `No status in ${page.name} has a source on file yet, so no count is given.`;
   else if (page.carrying === 0) {
-    lead = `No company or regulator source shows an operator carrying public riders in ${page.name} yet.`;
-    if (confirmed > 0) lead += ` ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
+    // "Driverless" is said only when a human-driven service is confirmed
+    // here, so the sentence after it does not contradict this one.
+    lead = page.humanDriven > 0
+      ? `No company or regulator source shows an operator carrying public riders without a human driver in ${page.name} yet.`
+      : `No company or regulator source shows an operator carrying public riders in ${page.name} yet.`;
+    if (earlier > 0) lead += ` ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
   } else {
     lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
     if (earlier > 0) lead += ` ${plural(earlier, "more is", "more are")} at an earlier stage.`;
   }
+  if (page.humanDriven > 0) lead += ` ${plural(page.humanDriven, "operator carries", "operators carry")} riders with a human driver in every car, and ${page.humanDriven === 1 ? "is" : "are"} not counted as driverless.`;
   if (page.reported > 0) lead += ` ${plural(page.reported, "operator is", "operators are")} on record from a press report or a community tracker, not confirmed by the company or a regulator.`;
   if (page.unsourced === 0) return lead;
   return `${lead} The site's own record lists ${page.unsourced === page.operators.length ? "" : "a further "}${plural(page.unsourced, "operator", "operators").toLowerCase()} here without a source.`;
@@ -260,7 +274,7 @@ export async function getCityPages(): Promise<CityPage[]> {
   const { data, error } = await supabase
     .from("cities")
     .select(
-      "name, metro_area, country, status, launch_date, public_access_date, service_area_sq_mi, status_as_of, status_source_tier, company:companies!inner(slug, display_name), program:operator_programs(slug, display_name), status_source:sources(url, publisher, title)",
+      "name, metro_area, country, status, launch_date, public_access_date, service_area_sq_mi, status_as_of, status_source_tier, human_driver, company:companies!inner(slug, display_name), program:operator_programs(slug, display_name), status_source:sources(url, publisher, title)",
     );
   // A failed read must not render as "no cities".
   if (error) throw new Error(`city pages: cities read failed: ${error.message}`);
