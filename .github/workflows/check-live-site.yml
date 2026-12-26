@@ -1,14 +1,24 @@
 name: Check the live site
 
-# Reads the public pages of the deployed site once a day and on demand, and
+# Reads the public pages of the deployed site, and
 # fails if a reader would see something broken or internal: a page that does
 # not load, a figure without a source link, a note written to the reviewer,
 # a placeholder. Reads only, over HTTP. The job holds no database key.
 # A failure posts to Slack. (plans/lane-18-live-site-check.md)
+#
+# Runs once a day as a job of the daily EDGAR workflow (scrape-edgar.yml),
+# and on demand. It has no schedule of its own on purpose: every scheduled
+# workflow must record its runs in the database so the health check can see
+# it stop, and this job is given no database key. Riding on a workflow the
+# health check already watches gives it the same protection.
 
 on:
-  schedule:
-    - cron: '23 14 * * *'
+  workflow_call:
+    secrets:
+      SCRAPER_USER_AGENT:
+        required: false
+      SLACK_WEBHOOK_URL:
+        required: false
   workflow_dispatch:
 
 permissions:

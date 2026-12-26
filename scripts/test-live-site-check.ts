@@ -90,6 +90,13 @@ test("a run that reached too few pages fails even with no findings", () => {
 test("the job reads over HTTP only and is given no database key", () => {
   const wf = readFileSync(".github/workflows/check-live-site.yml", "utf8");
   assert.ok(!wf.includes("SUPABASE") && !wf.includes("API_KEY"));
+  // No schedule of its own (it cannot record runs for the health check);
+  // it rides on the daily EDGAR workflow, passing only two secrets.
+  assert.ok(!/^\s+schedule:/m.test(wf) && wf.includes("workflow_call:") && wf.includes("workflow_dispatch:"));
+  const edgar = readFileSync(".github/workflows/scrape-edgar.yml", "utf8");
+  const job = edgar.slice(edgar.indexOf("  site-check:"));
+  assert.ok(job.includes("uses: ./.github/workflows/check-live-site.yml"));
+  assert.ok(!job.includes("SUPABASE") && !job.includes("secrets: inherit"));
   const src = readFileSync("scripts/check-live-site.ts", "utf8");
   assert.ok(!src.includes("supabase"));
   assert.ok(src.includes("runFailed(findings, visited, MIN_PAGES)"));

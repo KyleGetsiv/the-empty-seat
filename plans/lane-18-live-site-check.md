@@ -14,7 +14,7 @@ A Slack message only when something is wrong, naming the page and the text. A gr
 
 - `lib/checks/live-site.ts` (pure): for one page's HTML, errors (page did not load; nearly empty page; "undefined", "NaN", "Invalid Date"; placeholder text; a note written to the reviewer; an error page; on the scoreboard and fleet tables, a figure with no source link) and notes (figures marked stale, raw ISO dates, em dashes).
 - `scripts/check-live-site.ts`: starts from seven fixed pages, follows links within the site (never `/admin`), up to 80 pages, half a second apart.
-- `.github/workflows/check-live-site.yml`: daily and on demand. No database key.
+- `.github/workflows/check-live-site.yml`: on demand, and once a day as a job of the daily EDGAR workflow. It has no schedule of its own: a scheduled workflow must record its runs in the database for the health check, and this job holds no database key. No database key.
 
 ## What must not change
 

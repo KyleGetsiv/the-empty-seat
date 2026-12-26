@@ -943,7 +943,8 @@ cascade to a child dynamic route (4.6a).
   Public pages show the figure at their next hourly rebuild; the script
   cannot revalidate a page.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
-  pages daily (14:23 UTC) and on demand, following links from seven fixed
+  pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
+  (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
   pages, and fails with a Slack message if a reader would see a page that
   does not load, a broken value, a placeholder, a note to the reviewer, or
   a scoreboard or fleet figure without a source link
