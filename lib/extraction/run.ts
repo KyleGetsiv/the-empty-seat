@@ -23,6 +23,7 @@ import { extractChunk, makeAnthropicCaller, type ModelCaller, type Usage } from 
 import { STORAGE_BUCKET, writeDropLog, type DroppedQuote } from "./drop-log";
 import {
   chunkPassages,
+  joinWrappedLines,
   passagesFromHtml,
   passagesFromTurns,
   selectRelevantPassages,
@@ -166,7 +167,12 @@ export async function processEvent(
     const passages = await loadPassages(client, event.storage_key);
     base.passages_total = passages.length;
     // Today's filter unless EXTRACTION_SCOPE=all (lib/extraction/subjects.ts).
-    const relevant = selectRelevantPassages(passages, 1, relevancePatternFor(scope));
+    // For the eight-company reading, lines broken mid-sentence are joined
+    // first, so the model reads and quotes whole sentences (lane 15).
+    // Quotes are still verified against the passages as stored. The
+    // Alphabet-only reading is left as it was: its approved mentions are
+    // the baseline a model change is measured against.
+    const relevant = selectRelevantPassages(scope === "all" ? joinWrappedLines(passages) : passages, 1, relevancePatternFor(scope));
     base.passages_relevant = relevant.length;
     const chunks = chunkPassages(relevant);
     base.chunks = chunks.length;

@@ -138,6 +138,51 @@ export function passagesFromHtml(html: string): Passage[] {
   return htmlToParagraphs(html).map((text, i) => ({ id: `p${i}`, speaker: null, text }));
 }
 
+// Some filings are saved with a hard break at the end of every printed
+// line, so one sentence arrives as several "paragraphs" (Baidu's results
+// release: "...was selected as a" / "Representative Case of..."). The model
+// then quotes one line, and the site shows half a sentence. Before the
+// model reads a filing, lines that are plainly the middle of a sentence are
+// joined back together.
+//
+// A passage is joined to the next when it is long enough to be prose, does
+// not end a sentence, and either the next one starts in lower case or this
+// one ends on a comma or a word that cannot end a sentence. A joined
+// passage keeps the id of its first line, so locators still point into the
+// document as stored, and never spans more lines than findQuote will
+// search (MAX_QUOTE_SPAN), so a quote from it still verifies against the
+// stored text. Table rows and headings are left alone: they are short, or
+// end in a number, and the next row starts with a capital.
+const ENDS_SENTENCE = /[.!?:;\u3002]["'\u201d\u2019)\]]*$/;
+const CANNOT_END = /(?:,|\b(?:a|an|the|of|in|to|and|or|for|with|by|at|as|on|its|from|that|which|our|their|is|was|were|are|has|have|into|than))$/i;
+const MIN_PROSE_LINE = 40;
+
+export function joinWrappedLines(passages: Passage[]): Passage[] {
+  const out: Passage[] = [];
+  let span = 1;
+  for (const p of passages) {
+    const prev = out[out.length - 1];
+    const text = p.text.trim();
+    const prevText = prev?.text.trim() ?? "";
+    const midSentence =
+      !!prev &&
+      prev.speaker === null &&
+      p.speaker === null &&
+      span < MAX_QUOTE_SPAN &&
+      prevText.length >= MIN_PROSE_LINE &&
+      !ENDS_SENTENCE.test(prevText) &&
+      (/^\p{Ll}/u.test(text) || CANNOT_END.test(prevText));
+    if (midSentence) {
+      out[out.length - 1] = { ...prev, text: `${prevText} ${text}` };
+      span++;
+    } else {
+      out.push(p);
+      span = 1;
+    }
+  }
+  return out;
+}
+
 export function passagesFromTurns(turns: SpeakerTurn[]): Passage[] {
   return turns.map((t) => ({ id: `t${t.index}`, speaker: t.speaker, text: t.text }));
 }

@@ -1562,3 +1562,7 @@ Plan: `plans/lane-10-auto-review.md`, part 3, with the "as built" section added.
 - Order of writes: pending proposal, then `approve_proposed_metric`, then the `auto_applied` mark. Each failure leaves a true state: pending, or approved without the mark.
 - Undo removes the figure only when no approved earnings statement cites it.
 - The accuracy pass this module: Known gaps. Lane 8 was listed as in progress after part 2 merged; corrected in that module. The debt found on the live site (reviewer notes shown as caveats) is added.
+
+## Lane 15: whole sentences from line-wrapped filings (2026-12-25, Claude build)
+
+Plan: `plans/lane-15-wrapped-lines.md`. Lane 11 fixed verification of a quote that crosses a line break and assumed the re-read would then produce whole sentences. A write-nothing trial showed it would not: the model reads one line per passage and quotes one line. The re-read was not run. This lane changes what the model reads. The joining rule is deliberately narrow (a long line that does not end a sentence, followed by lower case, or ending on a comma or a word that cannot end a sentence), because the cost of a wrong join is a table row glued to prose, and the cost of a missed join is one more half sentence. Passage ids and stored text are untouched, so locators and verification are as before.

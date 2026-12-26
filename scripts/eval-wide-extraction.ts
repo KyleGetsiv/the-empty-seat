@@ -15,7 +15,7 @@ import { SECOND_READER_MODEL, makeOpenAIReader } from "@/lib/extraction/second-r
 import { EVAL_FORMS, filerMatches, looksLikeResultsRelease, padCik, resultsFilings, type EvalForm } from "@/lib/extraction/eval";
 import { EXTRACTION_MODEL, PRICE_USD_PER_MTOK_IN, PRICE_USD_PER_MTOK_OUT } from "@/lib/extraction/schema";
 import { ALL_RELEVANCE_PATTERN } from "@/lib/extraction/subjects";
-import { chunkPassages, findQuote, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
+import { chunkPassages, findQuote, joinWrappedLines, passagesFromHtml, selectRelevantPassages } from "@/lib/extraction/text";
 import { filingDocUrl, filingIndexUrl, pickPressReleaseExhibit, type SubmissionsRecent } from "@/lib/scrapers/sec-edgar";
 
 const DELAY_MS = 2000;
@@ -80,7 +80,7 @@ async function main() {
 
   const passages = passagesFromHtml(picked.html);
   if (passages.length === 0) throw new Error(`document parsed to zero passages: ${picked.url}`);
-  const relevant = selectRelevantPassages(passages, 1, ALL_RELEVANCE_PATTERN);
+  const relevant = selectRelevantPassages(joinWrappedLines(passages), 1, ALL_RELEVANCE_PATTERN);
   const chunks = chunkPassages(relevant);
   console.log(`[eval] ${sub.name} ${form} filed ${picked.filingDate}`);
   console.log(`[eval] ${picked.url}`);
