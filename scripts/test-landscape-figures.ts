@@ -87,6 +87,8 @@ test("a reviewed caveat or a narrower scope travels with the figure it qualifies
   assert.deepEqual(landscapeFigure("vehicles", AUGUST, {}, notes).qualifiers, []);
   const table = readFileSync("components/landscape/OperatorTable.tsx", "utf8");
   assert.ok(table.includes("TIER_LABEL[f.tier].short") && table.includes("href={f.sourceUrl}") && table.includes("f.qualifiers.map"));
+  // Shown as the scoreboard shows it: the first sentence only. The stored note for Waymo's cities ran on into a remark to the reviewer.
+  assert.ok(table.includes("{firstSentence(q)}") && !/\{q\}\s*<\/span>/.test(table));
   const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
   assert.ok(page.includes("figureNotes = { caveats: board.caveats, scopeNotes: board.scopeNotes };"));
   assert.ok(page.includes("caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes}"));

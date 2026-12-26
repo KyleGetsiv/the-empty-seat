@@ -19,7 +19,7 @@ import {
 } from "@/lib/landscape-types";
 import type { Measure, ScoreboardCell } from "@/lib/scoreboard";
 import { landscapeFigure, type LandscapeFigure } from "@/lib/landscape-figures";
-import { TIER_LABEL } from "@/components/scoreboard/Scoreboard";
+import { TIER_LABEL, firstSentence } from "@/components/scoreboard/Scoreboard";
 
 type CellsBySlug = Record<string, Partial<Record<Measure, ScoreboardCell>>>;
 type NotesBySlug = Record<string, Partial<Record<Measure, string>>>;
@@ -64,9 +64,12 @@ function OwnProvenance({ f }: { f: LandscapeFigure }) {
           )}
         </span>
       )}
+      {/* The line the scoreboard shows for the same caveat: its first
+          sentence. A stored note can run on into remarks written for the
+          reviewer, and one did, on this page, the hour this shipped. */}
       {f.qualifiers.map((q) => (
         <span key={q} className="block max-w-[14rem] ml-auto whitespace-normal">
-          {q}
+          {firstSentence(q)}
         </span>
       ))}
     </span>
