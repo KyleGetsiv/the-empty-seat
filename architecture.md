@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 14, owner-directed data fixes
+Module: lane 18, daily check of the live site
 Date: 2026-12-24
-Commit: lane 14 work
+Commit: lane 18 work
 
 ---
 
@@ -942,6 +942,13 @@ cascade to a child dynamic route (4.6a).
   research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
   Public pages show the figure at their next hourly rebuild; the script
   cannot revalidate a page.
+- DONE (lane 18): `check-live-site.yml` reads the deployed site's public
+  pages daily (14:23 UTC) and on demand, following links from seven fixed
+  pages, and fails with a Slack message if a reader would see a page that
+  does not load, a broken value, a placeholder, a note to the reviewer, or
+  a scoreboard or fleet figure without a source link
+  (`lib/checks/live-site.ts`, `scripts/check-live-site.ts`). Reads over
+  HTTP only; no database key. A run that reaches fewer than 20 pages fails.
 - DONE (lane 14): owner-directed corrections. A reviewed file in
   `data/fixes/` is applied by `scripts/apply-data-fixes.ts` from the manual
   workflow `apply-data-fixes.yml` (dry run by default, no database key in
