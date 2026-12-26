@@ -6,6 +6,7 @@
 import { strict as assert } from "assert";
 import { MEASURES, buildScoreboard } from "@/lib/scoreboard";
 import {
+  disclosedLine,
   cityDateLine,
   getOperatorProfile,
   groupCitiesByStatus,
@@ -286,6 +287,14 @@ async function main() {
     // One company figure among press ones counts one.
     const mixed = profileFigures(press, "2026-12-22", [{ metric: "fleet_size", value: 2768, as_of: "2026-09-30", source_tier: "company_disclosed", scope: "US", source_url: "https://example.com/filing" }]);
     assert.equal(mixed.disclosedCount, 1);
+    // The line under the heading says who stated the rest, so "0 of 4
+    // disclosed" never sits unexplained above three figures.
+    assert.equal(f.shownCount, 3);
+    assert.equal(disclosedLine(f), "0 of 4 disclosed by the company or a regulator. 3 more are shown from press or community sources, labeled as such.");
+    assert.equal(disclosedLine(mixed), "1 of 4 disclosed by the company or a regulator. 2 more are shown from press or community sources, labeled as such.");
+    assert.equal(disclosedLine({ disclosedCount: 2, shownCount: 3 }), "2 of 4 disclosed by the company or a regulator. 1 more is shown from press or community sources, labeled as such.");
+    assert.equal(disclosedLine({ disclosedCount: 2, shownCount: 2 }), "2 of 4 disclosed", "nothing else shown: the short line, as before");
+    assert.equal(disclosedLine({ disclosedCount: 0, shownCount: 0 }), "0 of 4 disclosed");
   });
 
   await test("an unsourced snapshot's figures are withheld on the profile as on the scoreboard", () => {

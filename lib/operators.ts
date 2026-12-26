@@ -186,6 +186,8 @@ export function profileSourceLine(m: Pick<ProfileMention, "sourceCompany" | "eve
 export interface ProfileFigures {
   cells: Record<Measure, ScoreboardCell>;
   disclosedCount: number;
+  // Cells with any value, whoever stated it. Never below disclosedCount.
+  shownCount: number;
   stale: Measure[];
   withheld: Measure[];
   // Cells dated by the figure's own as-of date, not a recording date.
@@ -210,12 +212,22 @@ export function profileFigures(
   return {
     cells,
     disclosedCount: MEASURES.filter((m) => isDisclosed(cells[m])).length,
+    shownCount: shown.length,
     stale: shown.filter((m) => cells[m].asOf !== null && isStale(cells[m].asOf!, referenceDate)),
     withheld,
     datedAsOf,
     scopeNotes,
     caveats,
   };
+}
+
+// The line under "Disclosed figures". The grade counts only what the
+// company or a regulator stated; when press or community figures are also
+// shown, the line says so, or "0 of 4 disclosed" sits above three figures.
+export function disclosedLine(f: Pick<ProfileFigures, "disclosedCount" | "shownCount">): string {
+  const others = f.shownCount - f.disclosedCount;
+  if (others <= 0) return `${f.disclosedCount} of ${MEASURES.length} disclosed`;
+  return `${f.disclosedCount} of ${MEASURES.length} disclosed by the company or a regulator. ${others} more ${others === 1 ? "is" : "are"} shown from press or community sources, labeled as such.`;
 }
 
 // Read --------------------------------------------------------------------

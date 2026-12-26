@@ -1664,3 +1664,7 @@ Plan: `plans/lane-28-reading-currency.md`. The display fix of the morning made t
 ## Second pass on /earnings (2026-12-26, Claude build)
 
 Reading the earnings page again that afternoon found four things. Two were mine from the morning's currency fix: a unit of "USD (millions)" was no longer recognized as dollars, so an Alphabet figure read "370,000,000 USD (millions)", and a negative loss read "$-863,000,000". Three quotes still stopped mid-sentence on a verb or a pronoun ("Globally, we initiated"), a shape the site check's cut-quote rule did not know. The rule now knows it, the three quotes are completed from their stored filings by data file, and the two formats are fixed. Not fixed: two quotes that begin mid-sentence, and a Tesla table shown as a quote; the fix route completes endings only.
+
+## Second pass on the operator profiles (2026-12-26, Claude build)
+
+Zoox's profile read "0 of 4 disclosed" directly above three figures. The grade was right (it counts what the company or a regulator stated, and all three figures are press reports), but the line did not say so, and a reader meets it before the "Press" chips. `disclosedLine` in `lib/operators.ts` now writes the line: unchanged when every shown figure counts, and otherwise "0 of 4 disclosed by the company or a regulator. 3 more are shown from press or community sources, labeled as such." The grade itself, and the scoreboard's column line, are not changed.
