@@ -5,7 +5,7 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
-import { figureWithLabel } from "@/lib/earnings-mentions";
+import { figureCurrency, figureWithLabel, formatMetricValue } from "@/lib/earnings-mentions";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -98,7 +98,36 @@ test("a figure's unit is not said twice when the label is the same word", () => 
   assert.equal(figureWithLabel(5, null, "other"), "5 figure");
   assert.equal(figureWithLabel(5000000000, "USD", "other"), "$5,000,000,000");
   const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
-  assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!)"));
+  assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!, mention.quoteText)"));
+});
+
+// --- money figures are not all dollars ---------------------------------------
+
+test("a money figure takes its currency from the stated unit, then from the quote, and never assumes dollars over the evidence", () => {
+  // The live cases of 2026-12-26 (WeRide's Q3 2026 release).
+  const rmb100 = "Record High Quarterly Robotaxi Revenue of Over RMB100 Million;";
+  assert.equal(figureWithLabel(100000000, "RMB", "revenue_usd", rmb100), "RMB 100,000,000 revenue");
+  assert.equal(figureWithLabel(100000000, "USD", "revenue_usd", rmb100), "RMB 100,000,000 revenue", "a unit of USD beside a quote that states only RMB is the measure's name, not a currency");
+  assert.equal(figureWithLabel(100000000, null, "revenue_usd", rmb100), "RMB 100,000,000 revenue");
+  assert.equal(figureWithLabel(321500000, "RMB", "revenue_usd", "This quarter, revenue grew by 88% to RMB321.5 million, gross margin reached 43%"), "RMB 321,500,000 revenue");
+  // A share is not money and is not called revenue.
+  const share = "Overseas markets now generate nearly half of our total revenue and more than 90% of our Robotaxi revenue.";
+  assert.equal(figureWithLabel(90, "percent", "revenue_usd", share), "90%");
+  assert.equal(figureWithLabel(90, "%", "revenue_usd", share), "90%");
+  // Dollars stay dollars: Alphabet, and a quote that gives both.
+  assert.equal(figureWithLabel(372000000, "USD", "revenue_usd", "[Quarter Ended September 30, 2025 2026] Other Bets 344 372"), "$372,000,000 revenue");
+  assert.equal(figureWithLabel(372000000, null, "revenue_usd", "Other Bets revenues were $372 million"), "$372,000,000 revenue");
+  assert.equal(figureWithLabel(17700000, "USD", "capex_usd", "Capital expenditures were US$17.7 million (RMB118.7 million) in the third quarter of 2026"), "$17,700,000 capital expenditure");
+  // A table headed in both currencies with no unit on the figure: no sign.
+  assert.equal(formatMetricValue(99539000, null, "revenue_usd", "[Three Months Ended September 30, 2025 2026 2026 RMB RMB US$ | Revenue:] Revenue 170,983 321,543 45,166"), "99,539,000");
+  assert.equal(figureCurrency(null, null), "unstated");
+  assert.equal(figureCurrency("HKD", "x"), "other");
+  assert.equal(formatMetricValue(5, "HKD", "revenue_usd", "x"), "5 HKD");
+  // A measure that is not money is untouched by any of this.
+  assert.equal(formatMetricValue(2768, "vehicles", "fleet_size", "RMB"), "2,768 vehicles");
+  for (const file of ["components/earnings/MentionQuote.tsx", "components/earnings/TableReading.tsx", "components/earnings/DisclosurePosture.tsx", "lib/earnings-card.ts"]) {
+    assert.ok(/(?:formatMetricValue|figureWithLabel)\([^)]*quoteText\)/.test(readFileSync(file, "utf8")), `${file} passes the quote`);
+  }
 });
 
 if (failures > 0) {

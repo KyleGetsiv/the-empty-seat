@@ -170,15 +170,17 @@ export function metricLabel(metric: string): string {
 // size", "$372 revenue". Where the unit and the label are the same word the
 // unit is said once: "3 cities", where the profile pages showed "3 cities
 // cities" (found reading the live site, 2026-12-26).
-export function figureWithLabel(value: number, unit: string | null | undefined, metricSlug: string): string {
+export function figureWithLabel(value: number, unit: string | null | undefined, metricSlug: string, quote?: string | null): string {
   // A number that is none of the site's measures has no label worth
   // saying: with a unit it read "30 cities figure" on the live profile
   // (2026-12-26). The unit says what it is.
-  if (metricSlug === "other" && unit && unit.trim() !== "") return formatMetricValue(value, unit, metricSlug);
+  if (metricSlug === "other" && unit && unit.trim() !== "") return formatMetricValue(value, unit, metricSlug, quote);
   const label = metricLabel(metricSlug);
   const words = label.toLowerCase().split(/\s+/);
   const repeats = !!unit && words.includes(unit.trim().toLowerCase());
-  return `${formatMetricValue(value, repeats ? null : unit, metricSlug)} ${label}`;
+  // A share of revenue is not a revenue figure: no label that calls it one.
+  if (metricSlug.endsWith("_usd") && figureCurrency(unit, quote) === "percent") return formatMetricValue(value, unit, metricSlug, quote);
+  return `${formatMetricValue(value, repeats ? null : unit, metricSlug, quote)} ${label}`;
 }
 
 // Event dates are stored as a plain date, so they are formatted in UTC. Doing
@@ -207,13 +209,56 @@ export function formatEventDateShort(iso: string): string {
 // symbol only; never rounded to "$382M", because the disclosed figure is the
 // fact and the rounding would be ours. Dollar figures drop the redundant
 // "USD" that otherwise reads as "$382,000,000 USD revenue usd".
+// What a money figure is counted in, read from the evidence and never
+// assumed. The measures are named "_usd" because the pipeline was built on
+// Alphabet's filings; Baidu and WeRide report in renminbi, and until
+// 2026-12-26 their figures were shown with a dollar sign ("$100,000,000
+// revenue" beside a quote that says "RMB100 Million"). The stated unit
+// decides first, then the quote's own wording. "percent" means the number
+// was never money ("more than 90% of our Robotaxi revenue").
+export type FigureCurrency = "usd" | "rmb" | "percent" | "other" | "ambiguous" | "unstated";
+
+const USD_UNIT = /^(?:usd|us\$|\$|u\.s\. dollars?|us dollars?|dollars?)(?:\s+(?:thousands?|millions?|billions?))?$/i;
+// "RMB100 Million" has no word boundary after RMB, so the test is "not followed by a letter".
+const RMB_WORD = /\b(?:RMB|CNY|renminbi|yuan)(?![a-z])|\u00a5/i;
+const PERCENT_UNIT = /^(?:%|percent(?:age)?(?:\s.*)?|pct)$/i;
+
+export function figureCurrency(unit: string | null | undefined, quote?: string | null): FigureCurrency {
+  const u = (unit ?? "").trim();
+  if (PERCENT_UNIT.test(u)) return "percent";
+  if (RMB_WORD.test(u)) return "rmb";
+  if (USD_UNIT.test(u)) {
+    // A unit of "USD" beside a quote that speaks only of renminbi is the
+    // measure's name leaking into the unit, not a currency anybody stated.
+    const q = quote ?? "";
+    if (RMB_WORD.test(q) && !/US\$|\bUSD\b|\$/.test(q.replace(/RMB\s*\$?/gi, ""))) return "rmb";
+    return "usd";
+  }
+  if (u !== "") return "other";
+  const q = quote ?? "";
+  if (RMB_WORD.test(q) && !/US\$|\bUSD\b/.test(q)) return "rmb";
+  // A table headed with both currencies (a foreign filer's convenience
+  // column) and no unit on the figure: which column the number came from is
+  // not on record, so no currency sign is put on it.
+  if (RMB_WORD.test(q)) return "ambiguous";
+  return "unstated";
+}
+
 export function formatMetricValue(
   value: number,
   unit?: string | null,
-  metricSlug?: string | null
+  metricSlug?: string | null,
+  quote?: string | null
 ): string {
   const n = value.toLocaleString("en-US");
-  const isUsd = /^usd$/i.test(unit ?? "") || Boolean(metricSlug?.endsWith("_usd"));
-  if (isUsd) return `$${n}`;
+  const money = Boolean(metricSlug?.endsWith("_usd"));
+  if (money || /^usd$/i.test(unit ?? "")) {
+    const currency = figureCurrency(unit, quote);
+    if (currency === "rmb") return `RMB ${n}`;
+    if (currency === "percent") return `${n}%`;
+    if (currency === "other") return `${n} ${(unit ?? "").trim()}`;
+    if (currency === "ambiguous") return n;
+    return `$${n}`;
+  }
   return unit ? `${n} ${unit}` : n;
 }

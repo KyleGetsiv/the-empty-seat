@@ -1002,6 +1002,13 @@ cascade to a child dynamic route (4.6a).
   scope item "Robotaxi Tracker service areas, with visible credit" is NOT
   built: no way to obtain the areas as data has been found, and the owner
   has not been asked to drop or keep the item.
+- OPEN (found 2026-12-26): money readings are stored under `revenue_usd`,
+  `operating_loss_usd`, `capex_usd` whatever the filer's currency, and the
+  extraction prompt says "dollars as dollars". Baidu and WeRide report in
+  renminbi. The display no longer assumes dollars (`figureCurrency`,
+  `lib/earnings-mentions.ts`: stated unit, then the quote, no sign when a
+  table carries two currencies), but the reading itself should record its
+  currency. Backend lane; no money figure is published to the scoreboard.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

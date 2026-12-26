@@ -48,7 +48,7 @@ export function MentionQuote({ mention, compact = false }: MentionQuoteProps) {
                 : "A figure was read from this quote but is not published as a disclosed metric."
             }
           >
-            {figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!)}
+            {figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!, mention.quoteText)}
             {mention.promoted ? " (published)" : ""}
           </span>
         )}

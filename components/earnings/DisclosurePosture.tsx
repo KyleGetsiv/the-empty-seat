@@ -167,7 +167,7 @@ export function DisclosurePosture({ events }: { events: PublicEarningsEvent[] })
             {promoted.map(({ event, mention }) => (
               <li key={mention.id} className="flex flex-wrap items-baseline gap-x-3 text-muted">
                 <span className="font-serif text-base text-foreground tabular-nums">
-                  {formatMetricValue(mention.metricValue!, mention.metricUnit, mention.metricSlug)}
+                  {formatMetricValue(mention.metricValue!, mention.metricUnit, mention.metricSlug, mention.quoteText)}
                 </span>
                 <span>{metricLabel(mention.metricSlug!)}</span>
                 <Link
