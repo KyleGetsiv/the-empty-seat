@@ -1656,3 +1656,7 @@ Lane 26, after review: the first version put Tesla's Bay Area service in the thi
 ## Lane 27: the site check loads pages in a browser (2026-12-26, Claude build)
 
 Plan: `plans/lane-27-browser-check.md`. The map crash on `/waymo` was found by a person reading the page in a browser without WebGL; the HTML check could not have seen it. A testing library was the obvious tool and was not used: the hosted runner already has Chrome, `--dump-dom` prints the page after its scripts run, and the two things worth failing on (the framework's error screen, an empty page) are readable from that text. WebGL is turned off on purpose, since that is the configuration that broke and the one a real reader on a locked-down work laptop has.
+
+## Lane 28: a money reading records its currency (2026-12-26, Claude build)
+
+Plan: `plans/lane-28-reading-currency.md`. The display fix of the morning made the pages stop calling renminbi dollars by reading the unit and the quote. This makes the reading itself say what it is counted in. It is additive on purpose: an optional field in JSON, one sentence in the prompt, no rename of the `_usd` measures and no re-read of reviewed filings, because each of those would touch stored rows to fix something the fallback already displays correctly.

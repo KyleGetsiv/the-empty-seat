@@ -223,6 +223,16 @@ const USD_UNIT = /^(?:usd|us\$|\$|u\.s\. dollars?|us dollars?|dollars?)(?:\s+(?:
 const RMB_WORD = /\b(?:RMB|CNY|renminbi|yuan)(?![a-z])|\u00a5/i;
 const PERCENT_UNIT = /^(?:%|percent(?:age)?(?:\s.*)?|pct)$/i;
 
+// The unit a figure is displayed with. A reading from extraction version 6
+// on carries its own currency code; when it does, that code is the unit of
+// a money figure, whatever the free-text unit says. Older readings have
+// none and fall back to the unit, then to the quote (figureCurrency).
+export function storedUnit(unit: string | null | undefined, currency: string | null | undefined): string | null {
+  const code = (currency ?? "").trim().toUpperCase();
+  if (/^[A-Z]{3}$/.test(code)) return code === "CNY" ? "RMB" : code;
+  return unit ?? null;
+}
+
 // A dollar amount in the quote: "US$", "USD", or a bare "$" that is not
 // part of an "RMB$" prefix.
 function mentionsDollars(quote: string): boolean {

@@ -25,7 +25,8 @@ export const EXTRACTION_VERSION = 1;
 // filer whose whole business is robotaxis only figures and guidance are kept.
 // 5 (2026-12-25, lane 15): lines broken mid-sentence are joined before the
 // model reads a filing, so quotes are whole sentences.
-export const EXTRACTION_VERSION_ALL = 5;
+// 6 (2026-12-26, lane 28): a money figure records its currency.
+export const EXTRACTION_VERSION_ALL = 6;
 
 export function extractionVersionFor(scope: ExtractionScope): number {
   return scope === "all" ? EXTRACTION_VERSION_ALL : EXTRACTION_VERSION;
@@ -151,6 +152,17 @@ export const WIDE_METRIC_SLUGS = [
 export const METRIC_COVERAGE = ["whole_service", "part"] as const;
 
 export const WideExtractedMetricSchema = ExtractedMetricSchema.extend({
+  // Version 6. The money measures are named "_usd" from the days when only
+  // Alphabet was read. A filer that reports in renminbi states renminbi,
+  // and the reading now says so itself, not only in free-text `unit`.
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .optional()
+    .describe(
+      "For a money figure only: the three-letter ISO code of the currency the passage states for THIS number (USD, CNY for renminbi/RMB, HKD, EUR). Never convert and never assume dollars. If the passage gives the number in two currencies, use the currency of the value you extracted. null when the figure is not money (rides, vehicles, cities, miles, a percentage) or the passage does not say."
+    ),
   achieved: z
     .boolean()
     .describe(
