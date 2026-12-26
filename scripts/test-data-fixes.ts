@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { decideText, fileProblems, fixProblems, fixRunFailed } from "@/lib/data-fixes";
+import { completeQuote, decideText, fileProblems, fixProblems, fixRunFailed } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -52,6 +52,54 @@ test("text is written only to exactly one row that still holds the expected text
   assert.equal(decideText([{ current: null }], "Replace the Finviz copy", next).action, "refuse");
 });
 
+const PONY = [
+  "Robotaxi services revenues grew strongly and now account for a larger share",
+  "of total revenues. Our Robotaxi fleet reached 2,768 vehicles as of September 30,",
+  "2026, and we remain on track to exceed our year-end target.",
+  "We plan to expand our Robotaxi fleet to 3,500 vehicles deployed in 20 cities worldwide by year-end,",
+  "subject to regulatory approvals in each market.",
+];
+
+test("a quote cut at a line break is completed from the stored lines, to the end of its sentence", () => {
+  const cut = "of total revenues. Our Robotaxi fleet reached 2,768 vehicles as of September 30,";
+  assert.deepEqual(completeQuote(cut, PONY, 6), { ok: true, quote: "of total revenues. Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026, and we remain on track to exceed our year-end target." });
+  // A quote that started mid-line and spans two stored lines.
+  const two = "now account for a larger share of total revenues. Our Robotaxi fleet reached 2,768 vehicles as of September 30,";
+  const done = completeQuote(two, PONY, 6);
+  assert.ok(done.ok && done.quote.endsWith("year-end target.") && done.quote.startsWith("now account"));
+  assert.deepEqual(completeQuote("We plan to expand our Robotaxi fleet to 3,500 vehicles deployed in 20 cities worldwide by year-end,", PONY, 6), {
+    ok: true,
+    quote: "We plan to expand our Robotaxi fleet to 3,500 vehicles deployed in 20 cities worldwide by year-end, subject to regulatory approvals in each market.",
+  });
+});
+
+test("completion stops at a real end of sentence, not at an abbreviation, and adds nothing of its own", () => {
+  const lines = ["The Company expanded its commercial robotaxi service to a total of fifteen", "U.S. cities during the quarter. A second sentence follows here."];
+  const done = completeQuote("The Company expanded its commercial robotaxi service to a total of fifteen", lines, 6);
+  assert.deepEqual(done, { ok: true, quote: "The Company expanded its commercial robotaxi service to a total of fifteen U.S. cities during the quarter." });
+  // Every word of the result is in the stored lines, in order.
+  assert.ok(done.ok && lines.join(" ").includes(done.quote));
+});
+
+test("completion refuses when it cannot be sure", () => {
+  const refuse = (q: string, lines: string[], span = 6) => {
+    const r = completeQuote(q, lines, span);
+    assert.equal(r.ok, false, q);
+    return r.ok ? "" : r.reason;
+  };
+  assert.match(refuse("This sentence about the robotaxi fleet is nowhere in the document,", PONY), /not found/);
+  assert.match(refuse("2026, and we remain on track to exceed our year-end target.", PONY), /already ends a sentence/);
+  assert.match(refuse("short one,", PONY), /too short/);
+  // No sentence end within the lines a quote may span.
+  assert.match(refuse(PONY[3], [PONY[3], "subject to approvals and", "further conditions and", "more"], 2), /no end of sentence/);
+  // The same cut text in two places with different endings.
+  const twice = ["Our fleet grew during the quarter and reached a new high of", "1,000 vehicles.", "Our fleet grew during the quarter and reached a new high of", "2,000 vehicles."];
+  assert.match(refuse("Our fleet grew during the quarter and reached a new high of", twice), /more than one place/);
+  // The same text twice with the same ending is one answer.
+  const same = [twice[0], twice[1], "Other text here that is unrelated to it.", twice[0], twice[1]];
+  assert.equal(completeQuote(twice[0], same, 6).ok, true);
+});
+
 test("a refused operation fails the run", () => {
   assert.equal(fixRunFailed(0), false);
   assert.equal(fixRunFailed(1), true);
@@ -60,7 +108,13 @@ test("a refused operation fails the run", () => {
 test("the script writes only two text fields, approves only through the owner's function, and holds no key in a dry run", () => {
   const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
   const writes = [...src.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\(\{?\s*([a-z_]*)/g)].map((m) => `${m[1]}.${m[2]}.${m[3]}`);
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "disclosed_metrics.update.notes"]);
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "disclosed_metrics.update.notes", "waymo_mentions.update.quote_text"]);
+  // A quote is only ever replaced by one worked out from the stored
+  // document and verified against it, on a row still approved and unchanged.
+  const at = src.indexOf('update({ quote_text: p.quote })');
+  assert.ok(src.indexOf("completeQuote(r.quote_text") > 0 && src.indexOf("completeQuote(r.quote_text") < at);
+  assert.ok(src.indexOf("if (!findQuote(done.quote") < at);
+  assert.ok(src.includes('.eq("id", p.id).eq("quote_text", p.before).eq("review_status", "approved")'));
   assert.equal(src.split("rpc(").length - 1, 1);
   assert.ok(src.includes('db.rpc("approve_proposed_metric"'));
   assert.ok(src.includes('.eq("status", "pending")'));

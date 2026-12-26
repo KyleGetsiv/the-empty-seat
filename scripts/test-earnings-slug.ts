@@ -119,6 +119,12 @@ async function main() {
   await test("other document types keep the shorter permalink, with or without a date", () => {
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "earnings_call", eventDate: "2026-04-29" }), "alphabet-q1-2026-earnings-call");
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "FY 2025", eventType: "10-K", eventDate: "2026-02-04" }), "alphabet-fy-2025-10-k");
+    // A 6-K is dated the same way (WeRide furnished two for Q2 2026).
+    const first = { companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-05" };
+    const second = { companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-21" };
+    assert.equal(eventSlug(second), "weride-q2-2026-6-k-2026-08-21");
+    assert.deepEqual(findBySlug([first, second], eventSlug(first)).match, first);
+    assert.equal(eventSlug({ companySlug: "baidu", fiscalPeriod: "FY 2025", eventType: "20-F", eventDate: "2026-03-20" }), "baidu-fy-2025-20-f");
     // An 8-K whose date is unknown falls back to the short form rather than a malformed one.
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K" }), "alphabet-q1-2026-8-k");
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K", eventDate: "soon" }), "alphabet-q1-2026-8-k");
