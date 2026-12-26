@@ -1,0 +1,36 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Five more quotes that stop mid-sentence, found by the site check the first time it ran with the rule added in pull request 108. Each is completed from the stored copy of its filing and verified against it. An operation whose quote cannot be found or completed is refused and changes nothing.",
+  "fixes": [
+    {
+      "op": "complete_mention_quote",
+      "program": "pony-ai",
+      "quote_ends_with": "the newly permitted driverless vehicles into our ongoing operations in Pudong",
+      "why": "The quote stops mid-sentence where the filing's text broke across a line. Reported by the site check's new rule (run 52018518777). Quote completions from the stored document were approved by the owner on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "weride",
+      "quote_ends_with": "of the core urban areas of Abu Dhabi and Dubai by year-end. The Company’s",
+      "why": "The quote stops mid-sentence where the filing's text broke across a line. Reported by the site check's new rule (run 52018518777). Quote completions from the stored document were approved by the owner on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "weride",
+      "quote_ends_with": "is expected to begin operations later this year, in collaboration with Madrid’s",
+      "why": "The quote stops mid-sentence where the filing's text broke across a line. Reported by the site check's new rule (run 52018518777). Quote completions from the stored document were approved by the owner on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "weride",
+      "quote_ends_with": "of April 30, 2026, WeRide’s Robotaxi fleet in China had grown to approximately",
+      "why": "The quote stops mid-sentence where the filing's text broke across a line. Reported by the site check's new rule (run 52018518777). Quote completions from the stored document were approved by the owner on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "weride",
+      "quote_ends_with": "approximately 1,000 vehicles, with registered users approximately doubling",
+      "why": "The quote stops mid-sentence where the filing's text broke across a line. Reported by the site check's new rule (run 52018518777). Quote completions from the stored document were approved by the owner on 2026-12-26."
+    }
+  ]
+}
