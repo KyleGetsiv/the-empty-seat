@@ -1,0 +1,12 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "One quote, a second time. The run of data/fixes/2026-12-26-quotes-2.json completed Baidu's sentence about Abu Dhabi and Dubai as far as the next line break in the stored filing, where it still ends on 'a'. This completes it from there. Same route, same checks.",
+  "fixes": [
+    {
+      "op": "complete_mention_quote",
+      "program": "apollo-go",
+      "quote_ends_with": "secured Dubai’s first fully driverless testing permit, a",
+      "why": "The quote still stops mid-sentence after the first completion (run 52017428638), because the sentence crosses two line breaks in the stored filing. Quote completions from the stored document were approved by the owner on 2026-12-26."
+    }
+  ]
+}
