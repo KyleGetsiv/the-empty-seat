@@ -119,24 +119,38 @@ async function main() {
   await test("other document types keep the shorter permalink, with or without a date", () => {
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "earnings_call", eventDate: "2026-04-29" }), "alphabet-q1-2026-earnings-call");
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "FY 2025", eventType: "10-K", eventDate: "2026-02-04" }), "alphabet-fy-2025-10-k");
-    // A 6-K is dated the same way (WeRide furnished two for Q2 2026).
-    const first = { companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-05" };
-    const second = { companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-21" };
-    assert.equal(eventSlug(second), "weride-q2-2026-6-k-2026-08-21");
-    assert.deepEqual(findBySlug([first, second], eventSlug(first)).match, first);
+    // A 6-K carries its date and the start of its own id. WeRide furnished
+    // two for Q2 2026 on the same day, so the date alone left them identical
+    // and the link still returned 404 (found by the site check, 2026-12-26).
+    const first = { companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-12", id: "3fa9c1d2-0000-4000-8000-000000000001" };
+    const second = { ...first, id: "b07e55aa-0000-4000-8000-000000000002" };
+    assert.equal(eventSlug(first), "weride-q2-2026-6-k-2026-08-12-3fa9c1");
+    assert.equal(eventSlug(second), "weride-q2-2026-6-k-2026-08-12-b07e55");
+    assert.deepEqual(findBySlug([first, second], eventSlug(first)), { match: first, collisions: [] });
+    assert.deepEqual(findBySlug([first, second], eventSlug(second)), { match: second, collisions: [] });
+    // The old dated form matches neither, so it is a plain 404 and not a coin toss.
+    assert.equal(findBySlug([first, second], "weride-q2-2026-6-k-2026-08-12").match, null);
+    // Without an id (a caller that has none) the dated form still comes out well formed.
+    assert.equal(eventSlug({ companySlug: "weride", fiscalPeriod: "Q2 2026", eventType: "6-K", eventDate: "2026-08-21" }), "weride-q2-2026-6-k-2026-08-21");
+    // The id is not added to any other document type.
+    assert.equal(eventSlug({ companySlug: "tesla", fiscalPeriod: "Q3 2026", eventType: "8-K", eventDate: "2026-10-21", id: "3fa9c1d2-0000" }), "tesla-q3-2026-8-k-2026-10-21");
+    assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "FY 2025", eventType: "10-K", id: "3fa9c1d2-0000" }), "alphabet-fy-2025-10-k");
     assert.equal(eventSlug({ companySlug: "baidu", fiscalPeriod: "FY 2025", eventType: "20-F", eventDate: "2026-03-20" }), "baidu-fy-2025-20-f");
     // An 8-K whose date is unknown falls back to the short form rather than a malformed one.
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K" }), "alphabet-q1-2026-8-k");
     assert.equal(eventSlug({ companySlug: "alphabet", fiscalPeriod: "Q1 2026", eventType: "8-K", eventDate: "soon" }), "alphabet-q1-2026-8-k");
   });
 
-  await test("every place that builds a permalink passes the document's date", () => {
+  await test("every place that builds a permalink passes the document's date and id", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require("fs") as typeof import("fs");
     const pub = fs.readFileSync("lib/earnings-public.ts", "utf8");
-    assert.ok(pub.includes("eventSlug({ companySlug, fiscalPeriod, eventType, eventDate })"));
+    assert.ok(pub.includes("eventSlug({ companySlug, fiscalPeriod, eventType, eventDate, id: row.id as string })"));
     assert.ok(pub.includes('.select("id, fiscal_period, event_type, event_date, filer:'), "the slug index reads the date");
-    assert.ok(fs.readFileSync("lib/operators.ts", "utf8").includes("eventDate: r.event.event_date })"));
+    assert.ok(/eventDate: r\.event_date as string,\n\s+id: r\.id as string,\n\s+\};/.test(pub), "the slug index passes the id into the slug");
+    const ops = fs.readFileSync("lib/operators.ts", "utf8");
+    assert.ok(ops.includes("eventDate: r.event.event_date, id: r.event.id })"));
+    assert.ok(ops.includes("earnings_events!inner(id, subject_company_id,"), "the profile reads the event's id for its links");
   });
 
   await test("the earnings page is about every filer, and the Alphabet chart is fed Alphabet's documents only", () => {

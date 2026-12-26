@@ -983,6 +983,11 @@ cascade to a child dynamic route (4.6a).
   sentence into the map's box. Found on `/waymo` in a browser without
   WebGL; the site check reads HTML and cannot see a crash in the browser.
 
+- DONE (2026-12-26): a 6-K permalink is company, period, type, date and
+  the first six characters of the event id (`eventSlug`,
+  `lib/earnings-slug.ts`), since a foreign filer can furnish two on one
+  day. 8-Ks carry the date only; other types neither.
+
 - DONE (lane 22): copy written before the rebuild gives way to a code
   draft until the owner edits its `site_content` row (`ownerTextOrDraft`,
   `lib/methodology.ts`): `thesis_paragraphs` on `/waymo`, and

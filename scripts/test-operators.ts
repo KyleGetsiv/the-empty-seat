@@ -60,6 +60,7 @@ const mention = (over: Partial<MentionRowForProfile> & { date?: string } = {}): 
   subject_company_id: over.subject_company_id === undefined ? null : over.subject_company_id,
   mention: over.mention ?? pub("quote"),
   event: over.event ?? {
+    id: "e1",
     subject_company_id: "waymo",
     fiscal_period: "Q1 2026",
     event_type: "earnings_call",
@@ -161,6 +162,7 @@ async function main() {
           id: "about-waymo-on-uber-call",
           subject_company_id: "waymo",
           event: {
+            id: "e1",
             subject_company_id: "uber",
             fiscal_period: "Q2 2026",
             event_type: "earnings_call",
@@ -199,6 +201,7 @@ async function main() {
           id: "table",
           mention: pub(row),
           event: {
+            id: "e1",
             subject_company_id: "waymo",
             fiscal_period: "Q2 2026",
             event_type: "10-Q",
