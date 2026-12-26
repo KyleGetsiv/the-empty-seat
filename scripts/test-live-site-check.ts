@@ -2,7 +2,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { cutMidSentence, CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
+import { cutMidSentence, maybeCutAtComma, CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -126,12 +126,22 @@ test("a quote that stops mid-sentence on a verb or a pronoun is caught; headings
   for (const cut of [
     "Our Robotaxi fleet has exceeded 1,700 units 4 and we expanded into core urban areas of Guangzhou. Globally, we initiated",
     "fleet scaling \u2014 Our Robotaxi fleet expanded to 1,975 vehicles 1 , as we",
-    "Apollo Go accelerated its global footprint across multiple markets, launched ride-hailing services in Abu Dhabi with AutoGo, secured",
     "The Company continues to expand its fleet. The Company\u2019s",
     "We remain on track and they",
   ]) {
     assert.equal(cutMidSentence(cut), true, cut);
     assert.equal(quoteFindings("/earnings", `<blockquote>\u201c${cut}\u201d</blockquote>`)[0]?.check, "quote cut short", cut);
+  }
+  // A comma near the end with only lower-case words after it is a note, not a failure.
+  const maybe = "Apollo Go accelerated its global footprint across multiple markets, launched ride-hailing services in Abu Dhabi with AutoGo, secured";
+  assert.deepEqual([cutMidSentence(maybe), maybeCutAtComma(maybe)], [false, true]);
+  const noted = quoteFindings("/earnings", `<blockquote>\u201c${maybe}\u201d</blockquote>`);
+  assert.deepEqual([noted.length, noted[0].kind, noted[0].check], [1, "warning", "quote may be cut short"]);
+  assert.equal(runFailed(noted, 118, 20), false);
+  assert.equal(maybeCutAtComma("A fleet that includes buses, vans and sweepers"), true, "a note is all a list ending earns");
+  for (const fine of ["Launched Cybercab into the Robotaxi fleet in Austin, Texas", "Expanded service in Miami, Orlando and Tampa", "We remain on track, as planned."]) {
+    assert.deepEqual([cutMidSentence(fine), maybeCutAtComma(fine)], [false, false], fine);
+    assert.deepEqual(quoteFindings("/earnings", `<blockquote>${fine}</blockquote>`), [], fine);
   }
   for (const whole of [
     "Launched Cybercab into the Robotaxi fleet in Austin",

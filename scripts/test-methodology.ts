@@ -5,7 +5,9 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
-import { figureCurrency, figureWithLabel, formatMetricValue } from "@/lib/earnings-mentions";
+import { figureCurrency, figureWithLabel, formatMetricValue, storedUnit } from "@/lib/earnings-mentions";
+import { toMention } from "@/lib/earnings-types";
+import { EXTRACTION_VERSION_ALL, WideExtractedMetricSchema } from "@/lib/extraction/schema";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -141,6 +143,32 @@ test("a money figure takes its currency from the stated unit, then from the quot
   for (const file of ["components/earnings/MentionQuote.tsx", "components/earnings/TableReading.tsx", "components/earnings/DisclosurePosture.tsx", "lib/earnings-card.ts"]) {
     assert.ok(/(?:formatMetricValue|figureWithLabel)\([^)]*quoteText\)/.test(readFileSync(file, "utf8")), `${file} passes the quote`);
   }
+});
+
+test("a reading that records its currency is displayed in it, and one that does not falls back as before", () => {
+  assert.equal(storedUnit("RMB million", "CNY"), "RMB");
+  assert.equal(storedUnit("USD", "USD"), "USD");
+  assert.equal(storedUnit(null, "hkd"), "HKD");
+  assert.equal(storedUnit("vehicles", null), "vehicles");
+  assert.equal(storedUnit("vehicles", undefined), "vehicles");
+  assert.equal(storedUnit(null, ""), null);
+  assert.equal(storedUnit("USD", "dollars"), "USD", "anything but a three-letter code is ignored");
+  // Through to the page: the stored code decides even where the unit and the quote say nothing.
+  assert.equal(figureWithLabel(99539000, storedUnit(null, "CNY"), "revenue_usd", "Revenue 170,983 321,543 45,166"), "RMB 99,539,000 revenue");
+  assert.equal(figureWithLabel(45166000, storedUnit(null, "USD"), "revenue_usd", "[RMB RMB US$] Revenue 170,983 321,543 45,166"), "$45,166,000 revenue");
+  const m = toMention({ id: "1", mention_type: "revenue", quote_text: "Revenue was RMB321.5 million.", confidence: "high", extracted_metric: { metric: "revenue_usd", value: 321500000, unit: null, currency: "CNY" } });
+  assert.equal(m.metricUnit, "RMB");
+  assert.equal(toMention({ id: "2", mention_type: "fleet_size", quote_text: "A fleet of 2,768 vehicles.", confidence: "high", extracted_metric: { metric: "fleet_size", value: 2768, unit: "vehicles" } }).metricUnit, "vehicles");
+  // The schema: a three-letter code or null, optional so older readings still validate.
+  const base = { metric: "revenue_usd", value: 1, unit: null, period: null, scope: "operator", achieved: true, coverage: "whole_service" };
+  const ok = (extra: object) => WideExtractedMetricSchema.safeParse({ ...base, ...extra }).success;
+  assert.equal(ok({}), true, "a reading with no currency still validates");
+  assert.equal(ok({ currency: "CNY" }), true);
+  assert.equal(ok({ currency: null }), true);
+  assert.equal(ok({ currency: "RMB100" }), false);
+  assert.equal(ok({ currency: "usd" }), false);
+  assert.equal(EXTRACTION_VERSION_ALL, 6);
+  assert.ok(readFileSync("lib/extraction/extract.ts", "utf8").includes("also set currency to the ISO code of the currency the passage states for that number"));
 });
 
 if (failures > 0) {

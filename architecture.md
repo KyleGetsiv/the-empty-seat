@@ -1009,6 +1009,17 @@ cascade to a child dynamic route (4.6a).
   table carries two currencies), but the reading itself should record its
   currency. Backend lane; no money figure is published to the scoreboard.
 
+
+  A link only. Nothing of the tracker's is fetched or stored. The launch
+  scope item "Robotaxi Tracker service areas, with visible credit" is NOT
+  built: no way to obtain the areas as data has been found, and the owner
+  has not been asked to drop or keep the item.
+- DONE (lane 28): a money reading from extraction version 6 on records
+  its `currency` (ISO code) inside `extracted_metric`, and the pages use
+  it (`storedUnit`, `lib/earnings-mentions.ts`). Older readings fall back
+  to the unit and the quote (`figureCurrency`). The measures are still
+  named `revenue_usd`, `operating_loss_usd`, `capex_usd`; read the
+  currency, not the name.
 - DONE (lane 24): the landscape table's Cities, Vehicles and Weekly rides
   are the scoreboard's cells where it has one (`landscapeFigure`,
   `lib/landscape-figures.ts`; the page reads `getScoreboardLiveInput`),
