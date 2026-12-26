@@ -64,6 +64,15 @@ test("the script writes only two text fields, approves only through the owner's 
   assert.equal(src.split("rpc(").length - 1, 1);
   assert.ok(src.includes('db.rpc("approve_proposed_metric"'));
   assert.ok(src.includes('.eq("status", "pending")'));
+  // The approval makes the checks the owner's button makes, in this order:
+  // quote against the stored source, the pure planner, then the function.
+  const verify = src.indexOf("ctx.quote = checkQuote(proposal.quote_text");
+  const planned = src.indexOf("const plan = planApply(proposal, proposal.payload, ctx);");
+  const rpc = src.indexOf('db.rpc("approve_proposed_metric"');
+  assert.ok(verify > 0 && planned > verify && rpc > planned);
+  assert.ok(src.includes('if (plan.kind === "refuse") return'));
+  assert.ok(src.includes("nothing is approved without it"), "no stored copy, no approval");
+  assert.ok(src.includes("p_row: plan.row"), "the planner's row is what is published, not the raw payload");
   assert.ok(src.indexOf("if (!write) {") < src.indexOf("process.env.SUPABASE_SERVICE_ROLE_KEY"));
   const wf = readFileSync(".github/workflows/apply-data-fixes.yml", "utf8");
   const dry = wf.slice(wf.indexOf("- name: Dry run"), wf.indexOf("- name: Write"));

@@ -13,6 +13,9 @@ import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
 import { decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
+import { loadPassages } from "@/lib/extraction/run";
+import { normalizeForMatch } from "@/lib/extraction/text";
+import { checkQuote, isApplyTable, planApply, validateDisclosedMetric, type ApplyContext, type ProposalForApply } from "@/lib/review/apply-plan";
 
 async function main() {
   const at = process.argv.indexOf("--file");
@@ -38,6 +41,7 @@ async function main() {
   if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
   const bySlug = new Map(programs.data.map((p) => [p.slug, p]));
 
+  const today = new Date().toISOString().slice(0, 10);
   const done: string[] = [];
   const already: string[] = [];
   const refused: string[] = [];
@@ -65,19 +69,49 @@ async function main() {
       console.log(`[fixes]   before: ${d.before}\n[fixes]   after:  ${f.new_note}`);
       return "done";
     }
-    // approve_proposal: the owner's approve button, pressed for him. Exactly
-    // one pending proposal for this company, quantity, value and date.
+    // approve_proposal: the owner's approve button, pressed for him, with
+    // every check the button makes (lib/review/inbox.ts approveProposal):
+    // the quote is verified against the stored copy of the source, and the
+    // pure planner decides. Exactly one pending proposal for this company,
+    // quantity, value and date.
     const live = await db.from("disclosed_metrics").select("id").eq("company_id", program.lead_company_id).eq("metric", f.metric).eq("value", f.value).eq("as_of", f.as_of);
     if (live.error) return `read failed: ${live.error.message}`;
     if ((live.data ?? []).length > 0) return "already";
-    const pending = await db.from("proposed_changes").select("id, payload").eq("target_table", "disclosed_metrics").eq("status", "pending").eq("company_id", program.lead_company_id);
+    const pending = await db
+      .from("proposed_changes")
+      .select("id, status, target_table, operation, target_id, payload, company_id, source_id, created_at, quote_text, gate_reasons")
+      .eq("target_table", "disclosed_metrics")
+      .eq("status", "pending")
+      .eq("operation", "insert")
+      .eq("company_id", program.lead_company_id);
     if (pending.error || !pending.data) return `read failed: ${pending.error?.message ?? "no data"}`;
     const match = pending.data.filter((r) => {
       const p = r.payload as { metric?: string; value?: number | string; as_of?: string } | null;
       return p?.metric === f.metric && Number(p.value) === f.value && String(p.as_of ?? "").slice(0, 10) === f.as_of;
     });
     if (match.length !== 1) return match.length === 0 ? "no pending proposal matches" : `${match.length} pending proposals match; a fix must name exactly one`;
-    const ok = await db.rpc("approve_proposed_metric", { p_id: match[0].id, p_row: match[0].payload as Json });
+    const proposal: ProposalForApply = { ...match[0], gate_reasons: match[0].gate_reasons ?? [] };
+    if (!isApplyTable(proposal.target_table)) return "not a figure proposal";
+
+    const ctx: ApplyContext = { today, existing: null, target: null, quote: { notVerified: "it was not checked." } };
+    const src = await db.from("sources").select("storage_key").eq("id", proposal.source_id).maybeSingle();
+    if (src.error || !src.data?.storage_key) return `the stored copy of the source could not be found (${src.error?.message ?? "no storage key"}); nothing is approved without it`;
+    try {
+      const passages = await loadPassages(db, src.data.storage_key);
+      ctx.quote = checkQuote(proposal.quote_text, passages.map((p) => p.text), normalizeForMatch);
+    } catch (err) {
+      return `the stored copy of the source could not be opened (${err instanceof Error ? err.message : String(err)}); nothing is approved without it`;
+    }
+    const pre = validateDisclosedMetric(proposal.payload, today);
+    if (pre.ok) {
+      const clash = await db.from("disclosed_metrics").select("id").eq("company_id", proposal.company_id).eq("metric", pre.row.metric).eq("as_of", pre.row.as_of).limit(1);
+      if (clash.error || !clash.data) return `could not check for an existing figure: ${clash.error?.message ?? "no data"}`;
+      ctx.existing = clash.data[0] ?? null;
+    }
+    const plan = planApply(proposal, proposal.payload, ctx);
+    if (plan.kind === "refuse") return `the approval checks refused it: ${plan.problems.join(" ")}`;
+    if (plan.kind !== "insert") return "only a new figure can be approved by a fix";
+    const ok = await db.rpc("approve_proposed_metric", { p_id: proposal.id, p_row: plan.row as unknown as Json });
     if (ok.error || !ok.data) return `the approve function refused: ${ok.error?.message ?? "no confirmation"}`;
     return "done";
   };
@@ -85,9 +119,16 @@ async function main() {
   for (const f of file.fixes) {
     const what = describeFix(f);
     const r = await apply(f);
-    if (r === "done") (done.push(what), console.log(`[fixes] DONE     ${what}`));
-    else if (r === "already") (already.push(what), console.log(`[fixes] ALREADY  ${what}`));
-    else (refused.push(`${what}: ${r}`), console.log(`[fixes] REFUSED  ${what}: ${r}`));
+    if (r === "done") {
+      done.push(what);
+      console.log(`[fixes] DONE     ${what}`);
+    } else if (r === "already") {
+      already.push(what);
+      console.log(`[fixes] ALREADY  ${what}`);
+    } else {
+      refused.push(`${what}: ${r}`);
+      console.log(`[fixes] REFUSED  ${what}: ${r}`);
+    }
   }
   const summary = `Data fixes (${path}): ${done.length} applied, ${already.length} already in place, ${refused.length} refused.${refused.length ? `\nRefused: ${refused.join("; ")}` : ""}`;
   console.log(`[fixes] ${summary}`);
