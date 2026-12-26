@@ -128,6 +128,7 @@ export interface MentionRowForProfile {
   // The row as the earnings pages show it (quote, speaker, extracted figure).
   mention: PublicMention;
   event: {
+    id: string;
     subject_company_id: string;
     fiscal_period: string;
     event_type: string;
@@ -169,7 +170,7 @@ export function selectProfileMentions(
       eventType: r.event.event_type,
       fiscalPeriod: r.event.fiscal_period,
       eventDate: r.event.event_date,
-      href: `/earnings/${eventSlug({ companySlug: r.event.filer_slug, fiscalPeriod: r.event.fiscal_period, eventType: r.event.event_type, eventDate: r.event.event_date })}`,
+      href: `/earnings/${eventSlug({ companySlug: r.event.filer_slug, fiscalPeriod: r.event.fiscal_period, eventType: r.event.event_type, eventDate: r.event.event_date, id: r.event.id })}`,
     })),
   };
 }
@@ -276,7 +277,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     supabase
       .from("waymo_mentions")
       .select(
-        "id, review_status, subject_company_id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, event:earnings_events!inner(subject_company_id, fiscal_period, event_type, event_date, filer:companies!earnings_events_company_id_fkey(slug, display_name))",
+        "id, review_status, subject_company_id, mention_type, quote_text, speaker, confidence, kyle_annotation, extracted_metric, disclosed_metric_id, page_or_timestamp, event:earnings_events!inner(id, subject_company_id, fiscal_period, event_type, event_date, filer:companies!earnings_events_company_id_fkey(slug, display_name))",
       )
       .eq("review_status", "approved")
       .or(`subject_company_id.eq.${lead.id},subject_company_id.is.null`),
@@ -303,6 +304,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
   // A table fragment is not shown as a statement (lib/prose.ts).
   const mentionRows: MentionRowForProfile[] = (mentions.data ?? []).filter((m) => shownAsQuote(m)).map((m) => {
     const e = m.event as unknown as {
+      id: string;
       subject_company_id: string;
       fiscal_period: string;
       event_type: string;
@@ -315,6 +317,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
       subject_company_id: m.subject_company_id,
       mention: toMention(m as unknown as Record<string, unknown>),
       event: {
+        id: e.id,
         subject_company_id: e.subject_company_id,
         fiscal_period: e.fiscal_period,
         event_type: e.event_type,

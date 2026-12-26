@@ -65,7 +65,7 @@ function toEvent(row: Record<string, unknown>, mentions: PublicMention[]): Publi
     companySlug,
     fiscalPeriod,
     eventType,
-    slug: eventSlug({ companySlug, fiscalPeriod, eventType, eventDate }),
+    slug: eventSlug({ companySlug, fiscalPeriod, eventType, eventDate, id: row.id as string }),
     filerName: filer?.display_name ?? "Unknown filer",
     subjectName: eventSubjectName(row),
     subjects: subjectsOf(mentions, eventSubjectName(row)),
@@ -155,8 +155,9 @@ export const getEarningsEventIndex = cache(async (): Promise<EventIndexEntry[]> 
       fiscalPeriod: r.fiscal_period as string,
       eventType: r.event_type as string,
       eventDate: r.event_date as string,
+      id: r.id as string,
     };
-    return { id: r.id as string, slug: eventSlug(entry), ...entry };
+    return { ...entry, id: r.id as string, slug: eventSlug(entry) };
   });
 });
 

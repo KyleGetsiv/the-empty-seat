@@ -45,9 +45,19 @@ export function slugifyPart(value: string): string {
 // than one 6-K that reads as a results release in a quarter; WeRide's two
 // for Q2 2026 collided and the link from the earnings list returned 404,
 // found by the daily site check on its first run.
+//
+// And the start of its own id (2026-12-26, later the same day). The date was
+// not enough: WeRide's two were furnished on the same day, August 12, under
+// two accession numbers, so the dated slugs were still identical and the
+// link still returned 404. A date cannot tell two same-day documents apart;
+// the row's id can, never changes, and is known wherever a link is built.
+// An 8-K keeps date only: a domestic filer's results 8-K is one a day, and
+// the daily site check reports the link if that ever stops being true.
+export const SLUG_ID_CHARS = 6;
 export function eventSlug(event: SluggableEvent): string {
   const dated = (event.eventType === "8-K" || event.eventType === "6-K") && /^\d{4}-\d{2}-\d{2}/.test(event.eventDate ?? "");
-  return [event.companySlug, event.fiscalPeriod, event.eventType, dated ? (event.eventDate as string).slice(0, 10) : ""]
+  const id = event.eventType === "6-K" ? (event.id ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(0, SLUG_ID_CHARS) : "";
+  return [event.companySlug, event.fiscalPeriod, event.eventType, dated ? (event.eventDate as string).slice(0, 10) : "", id]
     .map(slugifyPart)
     .filter(Boolean)
     .join("-");

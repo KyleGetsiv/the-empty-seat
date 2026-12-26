@@ -974,6 +974,10 @@ cascade to a child dynamic route (4.6a).
   the two review queues with a recommendation for each
   (`lib/review/triage.ts`, `scripts/report-review-inbox.ts`) and posts the
   counts to Slack. Reads only. It approves and rejects nothing.
+- DONE (2026-12-26): a 6-K permalink is company, period, type, date and
+  the first six characters of the event id (`eventSlug`,
+  `lib/earnings-slug.ts`), since a foreign filer can furnish two on one
+  day. 8-Ks carry the date only; other types neither.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
