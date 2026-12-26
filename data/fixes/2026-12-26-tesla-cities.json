@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "The owner said on 2026-12-26 that a held figure may be approved for him when the agent has confirmed its quote on the live source and the file has been reviewed. One figure: Tesla, cities live, eight. It replaces six (as of 2026-10-21) after Fort Worth opened on November 2 and San Antonio on November 9. To undo: Admin, Disclosed Metrics, Tesla Robotaxi, delete the row dated 2026-11-09; the scoreboard then shows six again.",
+  "fixes": [
+    {
+      "op": "approve_proposal",
+      "program": "tesla-robotaxi",
+      "metric": "cities_count",
+      "value": 8,
+      "as_of": "2026-11-09",
+      "why": "Held only because it is a press figure (GCN, 2026-11-12). The workflow found the quote word for word on the page on 2026-12-26 (\"which is not counted among the eight unsupervised markets\"), and four other outlets give the same count and the same eight cities: Austin, Dallas, Fort Worth, Houston, San Antonio, Miami, Orlando, Tampa. The Bay Area, where a human drives, is not counted."
+    }
+  ]
+}
