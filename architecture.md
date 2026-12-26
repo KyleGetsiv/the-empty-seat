@@ -961,6 +961,11 @@ cascade to a child dynamic route (4.6a).
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
 
+- DONE (2026-12-26): a map that cannot start (WebGL off) no longer takes
+  the page down. Both map components make their map through `startMap`
+  (`lib/map-unavailable.ts`), which catches the error and writes a plain
+  sentence into the map's box. Found on `/waymo` in a browser without
+  WebGL; the site check reads HTML and cannot see a crash in the browser.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

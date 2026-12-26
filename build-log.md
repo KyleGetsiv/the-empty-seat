@@ -1590,3 +1590,7 @@ The daily site check failed on its first run, as it should have. After the lane 
 - `/earnings/weride-q2-2026-6-k` returned 404. A 6-K's permalink had no date, and WeRide furnished two results 6-Ks for the quarter, so the two collided, the same failure 8-Ks had on 2026-12-23. A 6-K's slug now carries its date.
 - Four approved quotes still ended mid-sentence. A re-read replaces only quotes approved by rule with no figure; these were approved by hand or carry a figure. `complete_mention_quote` (lane 14) finishes such a quote from the stored filing. The script computes the text; the file only says which quote.
 - The check's page cap went from 80 to 250; it had stopped with 14 pages unvisited.
+
+## Fix: a map without WebGL crashed the whole page (2026-12-26, Claude build)
+
+Found while reading `/waymo` in a cloud browser that has no WebGL: the page showed the framework's "This page couldn't load" screen. `new mapboxgl.Map` throws when WebGL is missing, the throw happened inside an effect, and nothing caught it. `/landscape` has the same map code. Some corporate browsers and remote desktops turn WebGL off, and those are the readers this site is for. The fix is small on purpose: one helper that both maps call, a sentence in the box, the rest of the page untouched. The live-site check fetches HTML and would never have seen this; that gap is recorded in architecture.md.
