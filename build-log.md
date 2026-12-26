@@ -1591,6 +1591,10 @@ The daily site check failed on its first run, as it should have. After the lane 
 - Four approved quotes still ended mid-sentence. A re-read replaces only quotes approved by rule with no figure; these were approved by hand or carry a figure. `complete_mention_quote` (lane 14) finishes such a quote from the stored filing. The script computes the text; the file only says which quote.
 - The check's page cap went from 80 to 250; it had stopped with 14 pages unvisited.
 
+## Lane 20: a triage report for the review inbox (2026-12-26, Claude build)
+
+Plan: `plans/lane-20-inbox-triage.md`. The owner reviews the inbox from his phone and has approved nearly everything put in front of him, which is why most of it now publishes by rule. What remains is what the rules would not decide. The report sorts that remainder into four piles with a reason each. The rules err toward "needs your eye": a recommendation to approve is given only where a rule already came within one mild reason of publishing. Accuracy pass this module: the workflow list. Every workflow file in `.github/workflows/` is named in this file.
+
 ## Fix: a map without WebGL crashed the whole page (2026-12-26, Claude build)
 
 Found while reading `/waymo` in a cloud browser that has no WebGL: the page showed the framework's "This page couldn't load" screen. `new mapboxgl.Map` throws when WebGL is missing, the throw happened inside an effect, and nothing caught it. `/landscape` has the same map code. Some corporate browsers and remote desktops turn WebGL off, and those are the readers this site is for. The fix is small on purpose: one helper that both maps call, a sentence in the box, the rest of the page untouched. The live-site check fetches HTML and would never have seen this; that gap is recorded in architecture.md.
