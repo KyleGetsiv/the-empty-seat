@@ -104,7 +104,7 @@ async function main() {
     tokensOut += r.usage.output_tokens;
     for (const m of r.mentions) {
       kept++;
-      const metric = m.extracted_metric ? ` | ${m.extracted_metric.metric}=${m.extracted_metric.value} (${m.extracted_metric.scope}, ${m.extracted_metric.period ?? "no period"})` : "";
+      const metric = m.extracted_metric ? ` | ${m.extracted_metric.metric}=${m.extracted_metric.value} (${m.extracted_metric.scope}, unit ${m.extracted_metric.unit ?? "none"}, currency ${m.extracted_metric.currency ?? "none"}, ${m.extracted_metric.period ?? "no period"})` : "";
       console.log(`[eval] MENTION ${m.subject_company_slug} | ${m.mention_type} | ${m.confidence}${metric}`);
       console.log(`[eval]   "${m.quote_text.replace(/\s+/g, " ").slice(0, 300)}"`);
       if (secondReader && m.extracted_metric && m.subject_company_slug) {
