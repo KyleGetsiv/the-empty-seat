@@ -15,6 +15,8 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
+Module: public visibility rule for table fragments (lib/prose.ts)
+
 Module: lane 18, daily check of the live site
 Date: 2026-12-24
 Commit: lane 18 work
@@ -948,6 +950,17 @@ cascade to a child dynamic route (4.6a).
   research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
   Public pages show the figure at their next hourly rebuild; the script
   cannot revalidate a page.
+- DONE (owner's decision 2026-12-25): an approved mention whose quote is
+  a bare table fragment or heading is not shown on the public pages,
+  unless a published figure rests on it or it is a labelled table row
+  (which renders as a table reading, module 4.6a, unchanged). `lib/prose.ts` holds
+  `readsAsProse` (moved from `lib/extraction/auto-publish.ts`, which
+  re-exports it for the rule-approval gate) and `shownAsQuote`. Applied in
+  the three public reads of approved mentions: `getEarningsEvents` and the
+  single-event read in `lib/earnings-public.ts`, and the profile read in
+  `lib/operators.ts`. A display rule only: the rows stay approved and
+  stay listed in the admin screens.
+
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

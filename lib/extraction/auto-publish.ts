@@ -24,6 +24,7 @@
 // database read that errors, a promotion that errors: the mention stays
 // pending and says why.
 
+import { readsAsProse } from "@/lib/prose";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { promoteMetric, withdrawPromotion } from "@/lib/earnings-promote";
@@ -66,17 +67,7 @@ export function mentionRoute(
   return "figure";
 }
 
-// Does a quote read as prose? A row of table cells ("667,356 99,539
-// 370,597") or a bare heading with numbers ("Other Bets 450 411") passes
-// the verbatim check, since it is in the document, but it is not a
-// statement and must not be approved by rule. At least five words of
-// letters, and letters outnumber digits. (Seen live, 2026-12-24.)
-export function readsAsProse(quote: string): boolean {
-  const words = quote.match(/[\p{L}][\p{L}'’-]{1,}/gu) ?? [];
-  const letters = (quote.match(/\p{L}/gu) ?? []).length;
-  const digits = (quote.match(/\d/g) ?? []).length;
-  return words.length >= 5 && letters > digits;
-}
+export { readsAsProse } from "@/lib/prose";
 
 // Whose statement it is lives in lib/statement-tier.ts, shared with the
 // review queue.
