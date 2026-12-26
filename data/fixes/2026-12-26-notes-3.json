@@ -1,0 +1,23 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Two pieces of stale text found on the second pass of /fleet and the Apollo Go profile. No value, date, tier or source changes. Each operation refuses to run unless the text contains what it expects, so text the owner has already edited is left alone.",
+  "fixes": [
+    {
+      "op": "set_metric_note",
+      "program": "waymo-one",
+      "metric": "fleet_size",
+      "value": 4000,
+      "as_of": "2026-09-24",
+      "expect_contains": "Waymo has not published a fleet count",
+      "new_note": "Approximate: the source gives a rounded figure. 'Roughly 4,000', with no source named in the article.",
+      "why": "The note's last sentence said Waymo has not published a fleet count and that the last regulator figure was 3,067 from December 2025. On /fleet it sits between Waymo's own 7,000 (December 2026) and a row citing a May 2026 NHTSA filing of 3,791, so both halves are now untrue. Text fixes were approved by the owner on 2026-12-26 (stale copy: rewrite and mark; found problems: fix and report)."
+    },
+    {
+      "op": "set_program_summary",
+      "program": "apollo-go",
+      "expect_contains": "3.2 million fully driverless rides in Q1 2026",
+      "new_summary": "Baidu's robotaxi service, fully driverless in mainland China and in Dubai, where rides are also offered in the Uber app. Baidu describes a footprint of 30 cities as of October 2026 and is testing in Hong Kong and London. It does not disclose a fleet size or a weekly ride count.",
+      "why": "The summary cited first-quarter figures (3.2 million rides, 27 cities, a weekly peak) that are three quarters old and are not published figures on this site, beside a table that says 28 cities and 'not disclosed' for rides. Every statement in the new line is in an approved quote from Baidu's results releases for the second and third quarters of 2026, shown on the same page. Text fixes were approved by the owner on 2026-12-26 (stale copy: rewrite and mark; found problems: fix and report)."
+    }
+  ]
+}
