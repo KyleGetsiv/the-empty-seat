@@ -5,6 +5,7 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { landscapeFigure, MEASURE_FOR_COLUMN, type SnapshotFigures } from "@/lib/landscape-figures";
 import type { ScoreboardCell } from "@/lib/scoreboard";
+import { bandOf, supervisionBands, type LandscapeProgram } from "@/lib/landscape-types";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -105,6 +106,43 @@ test("the page hands the scoreboard's cells to the table and survives the scoreb
   for (const column of ["cities", "vehicles", "weeklyRides"]) assert.ok(table.includes(`fig(p, "${column}")`), column);
   // None of the three columns reads the snapshot's number directly any more.
   assert.ok(!/fmtInt\(s\??\.vehicle_count|fmtCompact\(s\??\.weekly_rides|fmtInt\(s\??\.cities_serving_public/.test(table));
+});
+
+// --- lane 26: who is in the driver's seat ------------------------------------
+
+const prog = (slug: string, name: string, supervision: string | null, publicCities: number | null) =>
+  ({ id: slug, slug, display_name: name, snapshot: supervision === null ? null : { supervision, cities_serving_public: publicCities } }) as unknown as LandscapeProgram;
+const TESLA = prog("tesla-robotaxi", "Tesla Robotaxi", "mixed", 8);
+const WAYMO = prog("waymo-one", "Waymo One", "driverless", 15);
+const AVRIDE = prog("avride", "Avride", "safety_operator", 1);
+const bay = { program_slug: "tesla-robotaxi", name: "San Francisco Bay Area", human_driver: true, status: "public" };
+
+test("a program driverless in some markets and human-driven in others is listed in both bands, with the cities", () => {
+  const g = supervisionBands([WAYMO, TESLA, AVRIDE], [bay, { program_slug: "tesla-robotaxi", name: "Austin", human_driver: false, status: "public" }]);
+  assert.deepEqual(g.driverless_public, [{ id: "waymo-one", name: "Waymo One", qualifier: null }, { id: "tesla-robotaxi", name: "Tesla Robotaxi", qualifier: "not in San Francisco Bay Area" }]);
+  assert.deepEqual(g.legal_driver, [{ id: "tesla-robotaxi:human", name: "Tesla Robotaxi", qualifier: "in San Francisco Bay Area" }]);
+  assert.deepEqual(g.supervised_or_limited, [{ id: "avride", name: "Avride", qualifier: null }]);
+});
+
+test("without a marked city the bands are as they were", () => {
+  const g = supervisionBands([WAYMO, TESLA, AVRIDE], []);
+  assert.deepEqual(g.legal_driver, []);
+  assert.equal(g.driverless_public[1].qualifier, "mixed by market");
+  // A marked city that is only announced, or paused, carries no riders and puts nobody in the third band.
+  for (const status of ["announced", "paused"]) assert.deepEqual(supervisionBands([TESLA], [{ ...bay, status }]).legal_driver, []);
+  // A program whose snapshot already says the human is the legal driver is listed once, there.
+  const all = supervisionBands([prog("x", "X", "human_is_legal_driver", 2)], [{ program_slug: "x", name: "Miami", human_driver: true, status: "public" }]);
+  assert.deepEqual([all.legal_driver.length, all.driverless_public.length, all.supervised_or_limited.length], [1, 0, 0]);
+  // Two marked cities are listed once each, in order.
+  const two = supervisionBands([TESLA], [bay, { ...bay, name: "Los Angeles" }, bay]);
+  assert.equal(two.legal_driver[0].qualifier, "in Los Angeles, San Francisco Bay Area");
+  assert.equal(bandOf(prog("none", "None", null, null)), "supervised_or_limited");
+});
+
+test("the strip reads the cities' human-driver mark", () => {
+  assert.ok(readFileSync("app/(public)/landscape/page.tsx", "utf8").includes("<SupervisionStrip programs={programs} cities={allCities} />"));
+  assert.ok(readFileSync("lib/landscape.ts", "utf8").includes("longitude, notes, human_driver, program:operator_programs"));
+  assert.ok(readFileSync("components/landscape/SupervisionStrip.tsx", "utf8").includes("supervisionBands(programs, cities)"));
 });
 
 if (failures > 0) {

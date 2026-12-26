@@ -3,14 +3,7 @@
 // who is in the driver's seat and whether the public can pay for a ride.
 
 import { Term } from "@/components/ui/Term";
-import { type LandscapeProgram, isDriverlessPublic } from "@/lib/landscape-types";
-
-function band(p: LandscapeProgram): "driverless_public" | "supervised_or_limited" | "legal_driver" {
-  const s = p.snapshot;
-  if (s?.supervision === "human_is_legal_driver") return "legal_driver";
-  if (isDriverlessPublic(p)) return "driverless_public";
-  return "supervised_or_limited";
-}
+import { type BandEntry, type LandscapeCity, type LandscapeProgram, supervisionBands } from "@/lib/landscape-types";
 
 function Column({
   title,
@@ -20,7 +13,7 @@ function Column({
 }: {
   title: string;
   subtitle: string;
-  items: LandscapeProgram[];
+  items: BandEntry[];
   accent: boolean;
 }) {
   return (
@@ -31,10 +24,8 @@ function Column({
         {items.length === 0 && <li className="text-sm text-muted italic">none</li>}
         {items.map((p) => (
           <li key={p.id} className="text-sm text-foreground">
-            {p.display_name}
-            {p.snapshot?.supervision === "mixed" && (
-              <span className="text-muted text-xs"> (mixed by market)</span>
-            )}
+            {p.name}
+            {p.qualifier && <span className="text-muted text-xs"> ({p.qualifier})</span>}
           </li>
         ))}
       </ul>
@@ -42,12 +33,8 @@ function Column({
   );
 }
 
-export function SupervisionStrip({ programs }: { programs: LandscapeProgram[] }) {
-  const groups = {
-    driverless_public: programs.filter((p) => band(p) === "driverless_public"),
-    supervised_or_limited: programs.filter((p) => band(p) === "supervised_or_limited"),
-    legal_driver: programs.filter((p) => band(p) === "legal_driver"),
-  };
+export function SupervisionStrip({ programs, cities = [] }: { programs: LandscapeProgram[]; cities?: LandscapeCity[] }) {
+  const groups = supervisionBands(programs, cities);
 
   return (
     <div>
@@ -73,7 +60,7 @@ export function SupervisionStrip({ programs }: { programs: LandscapeProgram[] })
         />
         <Column
           title="Human is the legal driver"
-          subtitle="Regulator classifies the person in the seat as the driver; not an AV service under state law."
+          subtitle="A person drives every car, and is the driver in the eyes of the law; not an AV service under state law."
           items={groups.legal_driver}
           accent={false}
         />

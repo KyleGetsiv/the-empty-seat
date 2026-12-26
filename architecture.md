@@ -1014,10 +1014,11 @@ cascade to a child dynamic route (4.6a).
   are the scoreboard's cells where it has one (`landscapeFigure`,
   `lib/landscape-figures.ts`; the page reads `getScoreboardLiveInput`),
   dated beneath the number when newer than the row's snapshot. Unranked
-  operators and the Cumulative column still read the snapshot. OPEN: the
-  supervision strip still lists Tesla under "Driverless, public, paid"
-  and nobody under "Human is the legal driver", from the snapshot's
-  `mixed`; the Bay Area row is now marked human-driven in `cities`.
+  operators and the Cumulative column still read the snapshot.
+- DONE (lane 26): the supervision strip lists a program in the third
+  band ("Human is the legal driver") for each city marked
+  `cities.human_driver`, beside its place in the band its snapshot gives
+  it (`supervisionBands`, `lib/landscape-types.ts`).
 - DONE (2026-12-26): a refresh candidate has two note fields. `notes`
   becomes the figure's public note; `review_note` is for the reviewer and
   is never stored. `buildProposal` refuses a candidate whose public note

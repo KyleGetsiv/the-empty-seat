@@ -63,6 +63,8 @@ export interface LandscapeCity {
   latitude: number;
   longitude: number;
   notes: string | null;
+  // Migration 0022: a human drives every car of this service in this city.
+  human_driver?: boolean;
 }
 
 // Display helpers shared by landscape components.
@@ -113,4 +115,58 @@ export interface CpucComparisonSeries {
   label: string;
   tier: "deployment" | "pilot";
   points: CpucSeriesPoint[];
+}
+
+// --- Who is in the driver's seat (lane 26) -----------------------------------
+// Three bands. A program sits in one band by its latest snapshot, as before.
+// A program that is driverless in some markets and human-driven in others
+// is ALSO listed in the third band, with the cities where a human drives,
+// from the cities table's human-driver mark. Before 2026-12-26 the third
+// band read "none" on the same page that explains that California counts
+// the person in a Bay Area Tesla as the driver.
+
+export type SupervisionBand = "driverless_public" | "supervised_or_limited" | "legal_driver";
+
+export interface BandEntry {
+  id: string;
+  name: string;
+  // Said after the name, in muted type.
+  qualifier: string | null;
+}
+
+export function bandOf(p: LandscapeProgram): SupervisionBand {
+  if (p.snapshot?.supervision === "human_is_legal_driver") return "legal_driver";
+  if (isDriverlessPublic(p)) return "driverless_public";
+  return "supervised_or_limited";
+}
+
+export function supervisionBands(
+  programs: readonly LandscapeProgram[],
+  cities: readonly Pick<LandscapeCity, "program_slug" | "name" | "human_driver" | "status">[],
+): Record<SupervisionBand, BandEntry[]> {
+  // Cities open to riders where a human drives, by program.
+  const humanDriven = new Map<string, string[]>();
+  for (const c of cities) {
+    if (c.human_driver !== true || c.status === "announced" || c.status === "paused") continue;
+    const list = humanDriven.get(c.program_slug) ?? [];
+    if (!list.includes(c.name)) list.push(c.name);
+    humanDriven.set(c.program_slug, list.sort());
+  }
+  const out: Record<SupervisionBand, BandEntry[]> = { driverless_public: [], supervised_or_limited: [], legal_driver: [] };
+  for (const p of programs) {
+    const band = bandOf(p);
+    const where = humanDriven.get(p.slug) ?? [];
+    const mixed = p.snapshot?.supervision === "mixed";
+    if (band === "legal_driver") {
+      out.legal_driver.push({ id: p.id, name: p.display_name, qualifier: null });
+      continue;
+    }
+    out[band].push({
+      id: p.id,
+      name: p.display_name,
+      qualifier: where.length > 0 ? `not in ${where.join(", ")}` : mixed ? "mixed by market" : null,
+    });
+    if (where.length > 0) out.legal_driver.push({ id: `${p.id}:human`, name: p.display_name, qualifier: `in ${where.join(", ")}` });
+  }
+  return out;
 }

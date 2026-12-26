@@ -110,7 +110,7 @@ export default async function LandscapePage() {
         <Container className="py-20 sm:py-24">
           <Heading level={2}>Who is in the driver&apos;s seat</Heading>
           <div className="mt-8">
-            <SupervisionStrip programs={programs} />
+            <SupervisionStrip programs={programs} cities={allCities} />
           </div>
         </Container>
       </section>

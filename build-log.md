@@ -1642,3 +1642,7 @@ Lane 24 showed each scoreboard figure's caveat beneath it on the landscape table
 ## Fix: reviewer remarks can no longer become public notes (2026-12-26, Claude build)
 
 The debt left open by the landscape fix that morning. A candidate's one `notes` field fed the figure's public note, and researchers (me) wrote remarks to the reviewer in it. Now there are two fields, the proposer refuses a public note that speaks to the reviewer, and the six candidates on file that mixed the two are split. Checking them turned up two more published notes with remarks in their hover text, both Tesla's, fixed by data file. One of them I had published myself the night before.
+
+## Lane 26: the third band is no longer empty (2026-12-26, Claude build)
+
+Owner's pick from the question card of 2026-12-26. A fix of about forty lines with tests, so no plan file beyond this note. The strip sorted each program into one band by its snapshot's `supervision`; Tesla's is `mixed`, which put it under "Driverless, public, paid" and left "Human is the legal driver" reading "none", two sections above an aside explaining that California counts the person in a Bay Area Tesla as the driver. The cities table has carried a human-driver mark since lane 17. The strip now reads it: Tesla stays in the first band "(not in San Francisco Bay Area)" and also appears in the third "(in San Francisco Bay Area)".
