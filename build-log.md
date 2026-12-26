@@ -1622,3 +1622,7 @@ Reading the live fleet page: four figures carried the note "Promoted from the 6-
 ## A credited link out to a map (2026-12-26, Claude build)
 
 The rebuild plan lists "Robotaxi Tracker service areas, with visible credit" for launch day. Nothing had been built, and Robotaxi Tracker's site offers no download of its areas that I could find. This is the smallest honest step: US city pages say the site draws no maps and link to the tracker's, with credit and with a sentence saying none of its figures are used here. It does not close the scope item; the owner decides whether the link is enough for launch.
+
+## Fix: a profile's "N of 4 disclosed" disagreed with the scoreboard (2026-12-26, Claude build)
+
+Zoox read "0 of 4 disclosed" on the scoreboard and "3 of 4 disclosed" on its own profile; Tesla 1 and 3. The scoreboard counts a measure as disclosed when the company or a regulator stands behind the value, which is the locked rule. The profile counted any cell with a value, press figures included. The profile now uses the scoreboard's function. Nothing about the rule changed, and the press figures are still shown on the profile with their label.

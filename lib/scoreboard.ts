@@ -71,7 +71,9 @@ function eligibleValue(cell: ScoreboardCell): number | null {
   return cell.value;
 }
 
-function isDisclosed(cell: ScoreboardCell): boolean {
+// The one definition of "disclosed" for the N of 4 grade, on the scoreboard
+// and on a profile alike: a value the company or a regulator stands behind.
+export function isDisclosed(cell: ScoreboardCell): boolean {
   return cell.value !== null && (cell.tier === "company_disclosed" || cell.tier === "regulatory");
 }
 
