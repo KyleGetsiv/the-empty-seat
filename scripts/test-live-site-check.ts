@@ -2,7 +2,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
+import { CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -119,6 +119,57 @@ test("the job reads over HTTP only and is given no database key", () => {
   const src = readFileSync("scripts/check-live-site.ts", "utf8");
   assert.ok(!src.includes("supabase"));
   assert.ok(src.includes("runFailed(findings, visited, MIN_PAGES)"));
+});
+
+// --- lane 27: the browser pass ------------------------------------------------
+
+const BODY = `<main><h1>Waymo</h1><p>${"Waymo discloses its worldwide weekly ride count episodically. ".repeat(8)}</p></main>`;
+
+test("a page that crashes after it loads is a problem, in each form the error screen takes", () => {
+  assert.deepEqual(browserFindings("/waymo", `<html><body>${BODY}</body></html>`), []);
+  // What /waymo looked like on 2026-12-26 in a browser with WebGL off.
+  for (const screen of [
+    "<html><body><h1>This page couldn\u2019t load</h1><p>Reload to try again, or go back.</p></body></html>",
+    "<html><body><h1>This page couldn't load</h1></body></html>",
+    "<html><body><h1>This page couldn&#x27;t load</h1></body></html>",
+    "<html><body><h2>Application error: a client-side exception has occurred</h2></body></html>",
+  ]) {
+    const f = browserFindings("/waymo", screen);
+    assert.deepEqual([f.length, f[0]?.kind, f[0]?.check], [1, "error", "page crashes in a browser"], screen);
+  }
+  // The error screen wins even if the old content is still in the DOM beside it.
+  assert.equal(browserFindings("/waymo", `<html><body>${BODY}<p>Reload to try again, or go back.</p></body></html>`)[0].check, "page crashes in a browser");
+});
+
+test("a page with nothing in it, or that Chrome could not render, is a problem and never a pass", () => {
+  assert.equal(browserFindings("/fleet", "")[0].check, "browser could not render the page");
+  assert.equal(browserFindings("/fleet", "   \n")[0].check, "browser could not render the page");
+  assert.equal(browserFindings("/fleet", "<html><body><main></main></body></html>")[0].check, "page is empty in a browser");
+  assert.equal(browserFindings("/fleet", "<html><body><header>The Empty Seat Scoreboard Waymo</header></body></html>")[0].check, "page is empty in a browser", "no main at all");
+  // The map's own fallback sentence is content, not a crash.
+  assert.deepEqual(browserFindings("/waymo", `<html><body>${BODY.replace("</main>", "<p>The map cannot be drawn in this browser, which has WebGL turned off or does not support it.</p></main>")}</body></html>`), []);
+});
+
+test("the sample has every fixed page and one of each other kind, and a pass with pages missing fails", () => {
+  const seen = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/operators/waymo-one", "/operators/zoox", "/cities/austin-metro", "/earnings/tesla-q3-2026-8-k-2026-10-21", "/methodology/sources"];
+  const sample = browserSample(seen);
+  for (const p of [...START_PAGES, "/operators/waymo-one", "/cities/austin-metro", "/earnings/tesla-q3-2026-8-k-2026-10-21"]) assert.ok(sample.includes(p), p);
+  assert.ok(!sample.includes("/operators/zoox"), "one profile is enough");
+  assert.equal(new Set(sample).size, sample.length);
+  // Nothing found by the crawl beyond the fixed pages: the fixed pages alone.
+  assert.deepEqual(browserSample([]), [...START_PAGES]);
+  assert.deepEqual(browserPassProblems(10, 10), []);
+  assert.equal(browserPassProblems(10, 9)[0].kind, "error");
+  assert.equal(browserPassProblems(0, 0)[0].check, "browser pass did not run");
+  assert.equal(runFailed(browserPassProblems(10, 0), 118, 20), true, "Chrome missing from the runner fails the run");
+});
+
+test("the script runs the browser pass with WebGL off, and the workflow turns it on", () => {
+  assert.ok(CHROME_FLAGS.includes("--disable-gpu") && CHROME_FLAGS.includes("--disable-software-rasterizer") && CHROME_FLAGS.includes("--dump-dom"));
+  const script = readFileSync("scripts/check-live-site.ts", "utf8");
+  assert.ok(script.includes('if (process.env.BROWSER_CHECK === "on") {') && script.includes("findings.push(...browserPassProblems(sample.length, rendered));"));
+  assert.ok(script.indexOf("browserPassProblems(sample.length, rendered)") < script.indexOf("const summary = summarize(findings, visited);"), "counted before the verdict");
+  assert.ok(readFileSync(".github/workflows/check-live-site.yml", "utf8").includes("BROWSER_CHECK: 'on'"));
 });
 
 if (failures > 0) {

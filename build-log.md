@@ -1647,6 +1647,16 @@ The debt left open by the landscape fix that morning. A candidate's one `notes` 
 
 Plan: `plans/lane-25-tesla-fleet-not-disclosed.md`. The owner chose "not disclosed" over keeping a stale press estimate of 21 or showing 300 Cybercabs in one city as a fleet. The snapshot table is a history, so the figure is retired by a newer row that does not state it, not by an edit. The new row states only what has a source. It is dated by its evidence (November 9), not by the day it was entered, so nothing looks fresher than it is.
 
+## Lane 26: the third band is no longer empty (2026-12-26, Claude build)
+
+Owner's pick from the question card of 2026-12-26. A fix of about forty lines with tests, so no plan file beyond this note. The strip sorted each program into one band by its snapshot's `supervision`; Tesla's is `mixed`, which put it under "Driverless, public, paid" and left "Human is the legal driver" reading "none", two sections above an aside explaining that California counts the person in a Bay Area Tesla as the driver. The cities table has carried a human-driver mark since lane 17. The strip now reads it: Tesla stays in the first band "(not in San Francisco Bay Area)" and also appears in the third "(in San Francisco Bay Area)".
+
+Lane 26, after review: the first version put Tesla's Bay Area service in the third band on the strength of the human-driver mark. Codex pointed out that the mark is also set for a safety operator and says nothing about the law. The Bay Area line now sits in the second band, "where a human drives", and the third band stays empty until something on file records the legal classification.
+
+## Lane 27: the site check loads pages in a browser (2026-12-26, Claude build)
+
+Plan: `plans/lane-27-browser-check.md`. The map crash on `/waymo` was found by a person reading the page in a browser without WebGL; the HTML check could not have seen it. A testing library was the obvious tool and was not used: the hosted runner already has Chrome, `--dump-dom` prints the page after its scripts run, and the two things worth failing on (the framework's error screen, an empty page) are readable from that text. WebGL is turned off on purpose, since that is the configuration that broke and the one a real reader on a locked-down work laptop has.
+
 ## Lane 28: a money reading records its currency (2026-12-26, Claude build)
 
 Plan: `plans/lane-28-reading-currency.md`. The display fix of the morning made the pages stop calling renminbi dollars by reading the unit and the quote. This makes the reading itself say what it is counted in. It is additive on purpose: an optional field in JSON, one sentence in the prompt, no rename of the `_usd` measures and no re-read of reviewed filings, because each of those would touch stored rows to fix something the fallback already displays correctly.

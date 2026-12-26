@@ -28,10 +28,10 @@ In on launch day:
 - Cross-company earnings mentions, last four quarters per verified company.
 - Fleet comparison with company-disclosed and regulator-registered figures in separate columns.
 - City pages for the top five cities.
-- Robotaxi Tracker service areas, with visible credit.
+- A credited link out to Robotaxi Tracker's map from US city pages. (Changed by the owner on 2026-12-26: the link is enough for launch. Drawn service areas move to after launch.)
 - `/admin/health` and a single review inbox.
 
-After launch, in order: remaining earnings companies; the Waymo implied standalone P&L; economics page and NHTSA crash-report data; Robotaxi Tracker fleet counts if permitted; email dispatch, valuation and outlook.
+After launch, in order: remaining earnings companies; the Waymo implied standalone P&L; economics page and NHTSA crash-report data; Robotaxi Tracker fleet counts if permitted, and drawn service areas; email dispatch, valuation and outlook.
 
 ## Order of work
 

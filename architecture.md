@@ -998,6 +998,18 @@ cascade to a child dynamic route (4.6a).
   earnings intros are unchanged.
 - DONE (2026-12-26): US city pages end with a credited link out to
   Robotaxi Tracker's map (`OUTSIDE_MAP`, `components/cities/CityViews.tsx`).
+  A link only. Nothing of the tracker's is fetched or stored. The owner
+  decided on 2026-12-26 that the link is enough for launch; drawn service
+  areas are after launch (`plans/rebuild-2026-12.md`).
+- OPEN (found 2026-12-26): money readings are stored under `revenue_usd`,
+  `operating_loss_usd`, `capex_usd` whatever the filer's currency, and the
+  extraction prompt says "dollars as dollars". Baidu and WeRide report in
+  renminbi. The display no longer assumes dollars (`figureCurrency`,
+  `lib/earnings-mentions.ts`: stated unit, then the quote, no sign when a
+  table carries two currencies), but the reading itself should record its
+  currency. Backend lane; no money figure is published to the scoreboard.
+
+
   A link only. Nothing of the tracker's is fetched or stored. The launch
   scope item "Robotaxi Tracker service areas, with visible credit" is NOT
   built: no way to obtain the areas as data has been found, and the owner
@@ -1012,10 +1024,14 @@ cascade to a child dynamic route (4.6a).
   are the scoreboard's cells where it has one (`landscapeFigure`,
   `lib/landscape-figures.ts`; the page reads `getScoreboardLiveInput`),
   dated beneath the number when newer than the row's snapshot. Unranked
-  operators and the Cumulative column still read the snapshot. OPEN: the
-  supervision strip still lists Tesla under "Driverless, public, paid"
-  and nobody under "Human is the legal driver", from the snapshot's
-  `mixed`; the Bay Area row is now marked human-driven in `cities`.
+  operators and the Cumulative column still read the snapshot.
+- DONE (lane 26): the supervision strip also lists a first-band program
+  under "Supervised, or not yet public" for each city marked
+  `cities.human_driver` (`supervisionBands`, `lib/landscape-types.ts`).
+  OPEN: the third band, "Human is the legal driver", still reads "none".
+  Nothing on file records what the law calls the person in the seat in a
+  given city; the mark is also set for safety operators. Recording it
+  needs a column, so a migration and the owner's merge.
 - DONE (2026-12-26): a refresh candidate has two note fields. `notes`
   becomes the figure's public note; `review_note` is for the reviewer and
   is never stored. `buildProposal` refuses a candidate whose public note
@@ -1027,6 +1043,13 @@ cascade to a child dynamic route (4.6a).
   and never edits one. A figure left null in the newest row reads "not
   disclosed" everywhere; that is how Tesla's stale fleet estimate of 21
   was retired (owner's decision, 2026-12-26). The August row is history.
+
+- DONE (lane 27): the site check ends with a browser pass
+  (`browserSample`, `browserFindings`, `lib/checks/live-site.ts`): about
+  ten pages in the runner's headless Chrome with WebGL off, failing on
+  the framework's error screen or an empty `<main>`. On when
+  `BROWSER_CHECK=on` (set in `check-live-site.yml`). Hover text is still
+  unread.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
