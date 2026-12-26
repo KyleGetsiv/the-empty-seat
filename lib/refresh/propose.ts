@@ -29,7 +29,11 @@ export interface Candidate {
   published: string;
   quote: string;
   quote_is_excerpt?: boolean;
+  // Becomes the figure's public note: what a reader needs to qualify the
+  // number, and nothing else.
   notes?: string;
+  // For whoever reviews the candidate. Never stored, never published.
+  review_note?: string;
   stated_value?: number;
   stated_unit?: string;
   conversion?: string;
@@ -180,8 +184,20 @@ export interface ProposalDraft {
   model: string;
 }
 
-// What the owner reads beside the figure: whether it is a floor or an
-// approximation, any unit conversion, then the researcher's caveats.
+// A candidate's `notes` becomes the figure's public note, shown beside it
+// and in its hover text. Remarks about the review itself belong in
+// `review_note`. Until 2026-12-26 there was one field for both, and
+// "proposed earlier in this batch" reached the landscape page.
+export const REVIEWER_LANGUAGE =
+  /proposed earlier|\bthis batch\b|\bReplaces? the\b|\breplaces the earlier\b|\bdry run\b|\bworkflow\b|\bthe owner\b|\bcandidate\b|\bCodex\b|pull request|HTTP \d{3}|\(run \d+\)|on the scoreboard now|is approved|word for word/i;
+
+export function publicNoteProblems(c: Candidate): string[] {
+  const hit = (c.notes ?? "").match(REVIEWER_LANGUAGE);
+  return hit ? [`The public note speaks to the reviewer ("${hit[0]}"). Move that remark to review_note.`] : [];
+}
+
+// What a reader sees beside the figure: whether it is a floor or an
+// approximation, any unit conversion, then the public note.
 export function notesFor(c: Candidate): string | null {
   const parts: string[] = [];
   if (c.bound === "at_least") parts.push(`A floor: the source says "more than" or similar, so the true figure is higher.`);
@@ -217,6 +233,8 @@ export function againstPublished(c: Pick<Candidate, "value" | "tier">, published
 export function buildProposal(c: Candidate, origin: string, model: string, today: string, published: PublishedFigure | null = null): Draft {
   if (!(MEASURES as readonly string[]).includes(c.measure)) return { ok: false, problems: [`Unknown measure "${c.measure}".`] };
   if (!c.quote || c.quote.trim().length < 10) return { ok: false, problems: ["No quote, or one too short to verify."] };
+  const noteProblems = publicNoteProblems(c);
+  if (noteProblems.length > 0) return { ok: false, problems: noteProblems };
   if (!["exact_as_stated", "at_least", "approximate"].includes(c.bound)) return { ok: false, problems: [`Unknown bound "${c.bound}".`] };
   const checked = validateDisclosedMetric(
     {
