@@ -128,6 +128,11 @@ test("a money figure takes its currency from the stated unit, then from the quot
   assert.equal(figureCurrency("USD", both), "usd", "a stated unit still decides");
   assert.equal(figureCurrency(null, "revenue of RMB321.5 million"), "rmb");
   assert.equal(figureCurrency(null, "revenue of RMB$321.5 million"), "rmb", "a dollar sign inside an RMB prefix is not dollars");
+  // Dollars however the unit is dressed (Alphabet's table readings), and a loss with its sign in front.
+  for (const unit of ["USD (millions)", "USD millions", "US$ in thousands", "US dollars", "$", "usd"]) assert.equal(formatMetricValue(370000000, unit, "revenue_usd", "Other Bets 400 370"), "$370,000,000", unit);
+  assert.equal(figureCurrency("used cars", null), "other", "a unit that merely starts with the letters is not dollars");
+  assert.equal(formatMetricValue(-863000000, "USD", "operating_loss_usd", "Operating income (loss) (863)"), "-$863,000,000");
+  assert.equal(formatMetricValue(-5, "RMB", "operating_loss_usd", "x"), "-RMB 5");
   assert.equal(figureCurrency(null, null), "unstated");
   assert.equal(figureCurrency("HKD", "x"), "other");
   assert.equal(formatMetricValue(5, "HKD", "revenue_usd", "x"), "5 HKD");

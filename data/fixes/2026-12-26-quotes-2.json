@@ -1,0 +1,24 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Three more quotes on the earnings page that stop mid-sentence. Each is completed from the stored copy of the same filing and verified against it, the same route as the four completed on the morning of 2026-12-26. If the stored text does not contain a quote as written here, that operation is refused and nothing changes.",
+  "fixes": [
+    {
+      "op": "complete_mention_quote",
+      "program": "pony-ai",
+      "quote_ends_with": "core urban areas of Guangzhou. Globally, we initiated",
+      "why": "The quote stops in the middle of a sentence where the filing's text broke across a line. Found reading /earnings on 2026-12-26; quote completions from the stored document were approved by the owner that day."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "pony-ai",
+      "quote_ends_with": "Our Robotaxi fleet expanded to 1,975 vehicles 1 , as we",
+      "why": "The quote stops in the middle of a sentence where the filing's text broke across a line. Found reading /earnings on 2026-12-26; quote completions from the stored document were approved by the owner that day."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "apollo-go",
+      "quote_ends_with": "ride-hailing services in Abu Dhabi with AutoGo, secured",
+      "why": "The quote stops in the middle of a sentence where the filing's text broke across a line. Found reading /earnings on 2026-12-26; quote completions from the stored document were approved by the owner that day."
+    }
+  ]
+}

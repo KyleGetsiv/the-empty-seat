@@ -72,13 +72,30 @@ function proseLike(text: string): boolean {
   return words.length >= 5 && letters > digits;
 }
 
+// Three more shapes of a cut quote, each seen on /earnings on 2026-12-26
+// and each passed by the rule above because it ends on a verb or a pronoun:
+//   "...core urban areas of Guangzhou. Globally, we initiated"
+//   "...Our Robotaxi fleet expanded to 1,975 vehicles 1 , as we"
+//   "...ride-hailing services in Abu Dhabi with AutoGo, secured"
+// A quote with no closing punctuation is cut if a full sentence came
+// before its last one, if a comma sits within its last three words, or if
+// it ends on a subject pronoun. A heading or a bullet ("Launched Cybercab
+// into the Robotaxi fleet in Austin") has none of these and still passes.
+export function cutMidSentence(text: string): boolean {
+  const t = text.replace(/["\u201d\u2019')\]]+$/g, "").trim();
+  if (/[.!?:;]$/.test(t) || /\d$/.test(t)) return false;
+  if (/[a-z0-9)]\.\s+[A-Z][^.!?]*$/.test(t)) return true;
+  if (/,\s+\S+(?:\s+\S+){0,2}$/.test(t)) return true;
+  return /\b(?:we|it|they|i|he|she)$/i.test(t);
+}
+
 export function quoteFindings(page: string, html: string): Finding[] {
   const out: Finding[] = [];
   for (const m of html.matchAll(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi)) {
     const text = visibleText(m[1]).replace(/^["\u201c\u2018']+|["\u201d\u2019']+$/g, "").trim();
     if (text === "") continue;
     if (!proseLike(text)) out.push({ page, kind: "error", check: "table cells shown as a quote", detail: text.slice(0, 80) });
-    else if (CUT_SHORT.test(text)) out.push({ page, kind: "error", check: "quote cut short", detail: text.slice(-80) });
+    else if (CUT_SHORT.test(text) || cutMidSentence(text)) out.push({ page, kind: "error", check: "quote cut short", detail: text.slice(-80) });
   }
   return out;
 }

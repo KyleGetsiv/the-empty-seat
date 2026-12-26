@@ -1656,3 +1656,7 @@ Lane 26, after review: the first version put Tesla's Bay Area service in the thi
 ## Lane 27: the site check loads pages in a browser (2026-12-26, Claude build)
 
 Plan: `plans/lane-27-browser-check.md`. The map crash on `/waymo` was found by a person reading the page in a browser without WebGL; the HTML check could not have seen it. A testing library was the obvious tool and was not used: the hosted runner already has Chrome, `--dump-dom` prints the page after its scripts run, and the two things worth failing on (the framework's error screen, an empty page) are readable from that text. WebGL is turned off on purpose, since that is the configuration that broke and the one a real reader on a locked-down work laptop has.
+
+## Second pass on /earnings (2026-12-26, Claude build)
+
+Reading the earnings page again that afternoon found four things. Two were mine from the morning's currency fix: a unit of "USD (millions)" was no longer recognized as dollars, so an Alphabet figure read "370,000,000 USD (millions)", and a negative loss read "$-863,000,000". Three quotes still stopped mid-sentence on a verb or a pronoun ("Globally, we initiated"), a shape the site check's cut-quote rule did not know. The rule now knows it, the three quotes are completed from their stored filings by data file, and the two formats are fixed. Not fixed: two quotes that begin mid-sentence, and a Tesla table shown as a quote; the fix route completes endings only.
