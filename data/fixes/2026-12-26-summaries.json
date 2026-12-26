@@ -1,0 +1,27 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Three operator summary lines whose hand-typed figures had gone stale. Each is rewritten without a current figure, so it cannot go stale the same way; the figures stay in the table beneath it, which is derived from data. To undo: the old text is quoted in each operation's expect_contains and in the workflow log.",
+  "fixes": [
+    {
+      "op": "set_program_summary",
+      "program": "waymo-one",
+      "expect_contains": "roughly 500,000 paid weekly rides",
+      "new_summary": "The only US operator at national scale, and the only operator that discloses a weekly count of paid rides. Current figures are in the table below.",
+      "why": "Text fixes were approved by the owner for the night of 2026-12-26. The summary line carried figures typed by hand in mid 2026 that the page's own figures now contradict. It said roughly 500,000 weekly rides across 11 metros; the figures below it say 925,000 and 15."
+    },
+    {
+      "op": "set_program_summary",
+      "program": "pony-ai",
+      "expect_contains": "1,700+ vehicles heading to 3,500",
+      "new_summary": "Fully driverless commercial service in all four Chinese tier-one cities; a target of 3,500 vehicles by the end of 2026; expanding to Europe and the Middle East with Uber.",
+      "why": "Text fixes were approved by the owner for the night of 2026-12-26. The summary line carried figures typed by hand in mid 2026 that the page's own figures now contradict. It said 1,700+ vehicles; the figure below it says 2,768 as of September 30, 2026. The 3,500 target is in the company's third-quarter release."
+    },
+    {
+      "op": "set_program_summary",
+      "program": "weride",
+      "expect_contains": "Roughly 1,800 robotaxis in China plus 400 overseas",
+      "new_summary": "Fully driverless commercial service in Abu Dhabi and Dubai via Uber. Its robotaxis are one part of a larger fleet of autonomous vehicles that also includes buses, vans and sweepers.",
+      "why": "Text fixes were approved by the owner for the night of 2026-12-26. The summary line carried figures typed by hand in mid 2026 that the page's own figures now contradict. It said roughly 1,800 robotaxis in China plus 400 overseas; the figure below it says more than 2,300 robotaxis as of October 31, 2026."
+    }
+  ]
+}
