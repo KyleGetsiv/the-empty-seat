@@ -1,0 +1,46 @@
+{
+  "researched_on": "2026-12-26",
+  "note": "Ninth batch: the three Waymo rows that had no source, each from Waymo's own announcement. No status changes: all three are 'announced' on file and the posts announce them. The evidence dates are the dates of the posts, which are old on purpose: nothing newer from Waymo says more about riders in these three cities.",
+  "entries": [
+    {
+      "company": "waymo",
+      "city": "Sacramento",
+      "status": "announced",
+      "status_as_of": "2026-02-05",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/waymo-is-headed-to-sacramento/",
+      "publisher": "Waymo",
+      "title": "Waymo is headed to Sacramento",
+      "published": "2026-02-05",
+      "quote": "Waymo is headed to Sacramento!",
+      "note": "Announced February 5, 2026. Waymo's post says this first phase is driving to learn the city, ahead of public riders at a later date it does not give."
+    },
+    {
+      "company": "waymo",
+      "city": "Detroit",
+      "status": "announced",
+      "status_as_of": "2025-11-03",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/shorts/newcity_detroit/",
+      "publisher": "Waymo",
+      "title": "From the road: November 3, 2025",
+      "published": "2025-11-03",
+      "quote": "look forward to the 6th-generation Waymo Driver navigating Detroit streets this winter",
+      "note": "Announced November 3, 2025, with no date for public riders. No later statement from Waymo about Detroit riders was found on 2026-12-26."
+    },
+    {
+      "company": "waymo",
+      "city": "Washington DC",
+      "named_as": "Washington, D.C.",
+      "status": "announced",
+      "status_as_of": "2025-03-25",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/blog/2025/03/next-stop-for-waymo-one-washingtondc",
+      "publisher": "Waymo",
+      "title": "Next stop for Waymo One: Washington, D.C.",
+      "published": "2025-03-25",
+      "quote": "with Washington, D.C. to follow",
+      "note": "Announced March 25, 2025, for riders in 2026. The District did not allow driving without a human behind the wheel at the time, and no opening had been announced by 2026-12-26."
+    }
+  ]
+}
