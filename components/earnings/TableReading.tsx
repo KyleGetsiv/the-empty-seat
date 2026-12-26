@@ -44,7 +44,7 @@ export function TableReading({ mention, compact = false }: TableReadingProps) {
 
       {hasFigure ? (
         <p className="mt-1.5 font-serif text-[1.5rem] sm:text-[1.75rem] leading-tight text-foreground tabular-nums">
-          {formatMetricValue(mention.metricValue!, mention.metricUnit, mention.metricSlug)}
+          {formatMetricValue(mention.metricValue!, mention.metricUnit, mention.metricSlug, mention.quoteText)}
           {mention.metricSlug && mention.metricSlug !== "other" && (
             <span className="ml-2 font-sans text-base text-muted">
               {metricLabel(mention.metricSlug)}
