@@ -1,0 +1,19 @@
+{
+  "researched_on": "2026-12-26",
+  "note": "Tenth batch: one row, Pony.ai in Guangzhou, which had no source. No status change. Two other unsourced rows were researched and left alone: May Mobility in Arlington (only the May 2025 plan to launch was found, nothing saying it opened) and Apollo Go in Wuhan (no current company statement found, and press in 2026 says safety drivers returned to the cars there). Both are reported to the owner.",
+  "entries": [
+    {
+      "company": "pony-ai",
+      "city": "Guangzhou",
+      "status": "public",
+      "status_as_of": "2026-11-16",
+      "tier": "company_disclosed",
+      "url": "https://en.prnasia.com/story/556480-0.shtml",
+      "publisher": "Pony.ai (PR Newswire)",
+      "title": "Pony.ai and Toyota Launch Fully Driverless Commercial Services with Gen-7 bZ4X Robotaxi",
+      "published": "2026-11-16",
+      "quote": "Passengers in Guangzhou can now hail the bZ4X Robotaxi 24 hours a day",
+      "note": "Pony.ai's release of November 16, 2026, on the newswire it was issued through. It says passengers in Guangzhou can book through the PonyPilot app and through WeChat and Alipay."
+    }
+  ]
+}
