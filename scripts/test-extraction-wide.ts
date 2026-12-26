@@ -479,6 +479,11 @@ test("a quote is verified against the stored lines, so it may run from one joine
   assert.equal(verifyQuote("the expansion of the Apollo Go service in Paris; it also expanded", "p0", { index: 0, passages: joined }), null);
   const extract = readFileSync("lib/extraction/extract.ts", "utf8");
   assert.ok(extract.includes("storedPassages(chunk.passages).find((p) => p.id === found)!"));
+  // The second model is handed the passage the same way, so a figure whose
+  // quote crosses two joined passages still gets its second reading.
+  assert.ok((findQuote(sentence, "p0", joined) ?? findQuote(sentence, "p0", storedPassages(joined)))?.text.includes("three additional cities"));
+  assert.equal(findQuote(sentence, "p0", joined), null, "the joined passages alone do not hold it");
+  assert.ok(readFileSync("lib/extraction/run.ts", "utf8").includes("(findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null"));
 });
 
 test("only the eight-company reading joins lines; the version is 5", () => {

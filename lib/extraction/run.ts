@@ -24,6 +24,7 @@ import { STORAGE_BUCKET, writeDropLog, type DroppedQuote } from "./drop-log";
 import {
   chunkPassages,
   joinWrappedLines,
+  storedPassages,
   passagesFromHtml,
   passagesFromTurns,
   selectRelevantPassages,
@@ -331,7 +332,11 @@ export async function processEvent(
           mentions: inserted,
           // The text the quote was verified in: one passage, or the run of
           // neighbouring paragraphs a line-broken sentence spans.
-          passageText: (locator, quote) => (locator ? findQuote(quote, locator, relevant)?.text ?? null : null),
+          // Joined passages first (the whole sentence the model read, when
+          // the quote sits inside one), then the lines as stored, where a
+          // quote may run from one joined passage into the next.
+          passageText: (locator, quote) =>
+            locator ? (findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null : null,
           reader: gateOptions.secondReader ?? null,
           publish: gateOptions.autoPublish === true,
           approveQuotes: gateOptions.approveQuotes === true,
