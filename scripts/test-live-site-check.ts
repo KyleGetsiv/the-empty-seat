@@ -139,7 +139,7 @@ test("a quote that stops mid-sentence on a verb or a pronoun is caught; headings
   assert.deepEqual([noted.length, noted[0].kind, noted[0].check], [1, "warning", "quote may be cut short"]);
   assert.equal(runFailed(noted, 118, 20), false);
   assert.equal(maybeCutAtComma("A fleet that includes buses, vans and sweepers"), true, "a note is all a list ending earns");
-  for (const fine of ["Launched Cybercab into the Robotaxi fleet in Austin, Texas", "Expanded service in Miami, Orlando and Tampa", "We remain on track, as planned."]) {
+  for (const fine of ["Expanded our Robotaxi service to St. Louis", "Robotaxi Revenue Up 165% vs. Prior Year", "Now serving riders in the U.S. Southwest", "Approved by Waymo Inc. Board", "Launched Cybercab into the Robotaxi fleet in Austin, Texas", "Expanded service in Miami, Orlando and Tampa", "We remain on track, as planned."]) {
     assert.deepEqual([cutMidSentence(fine), maybeCutAtComma(fine)], [false, false], fine);
     assert.deepEqual(quoteFindings("/earnings", `<blockquote>${fine}</blockquote>`), [], fine);
   }

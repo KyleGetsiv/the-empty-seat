@@ -84,6 +84,7 @@ function proseLike(text: string): boolean {
 // by lower-case words, is a maybe: "with AutoGo, secured" is cut, "buses,
 // vans and sweepers" is not, and "in Austin, Texas" is not even a maybe.
 // A maybe is a note, never a failure (Codex review, pull request 108).
+const ABBREVIATED = /^(?:(?:[A-Za-z]\.)*[A-Za-z]|St|Mt|Ft|vs|v|Inc|Corp|Co|Ltd|No|Nos|approx|est|Mr|Mrs|Ms|Dr|Jr|Sr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|etc|e\.g|i\.e)$/i;
 function openEnded(text: string): string | null {
   const t = text.replace(/["\u201d\u2019')\]]+$/g, "").trim();
   return /[.!?:;]$/.test(t) || /\d$/.test(t) ? null : t;
@@ -92,7 +93,11 @@ function openEnded(text: string): string | null {
 export function cutMidSentence(text: string): boolean {
   const t = openEnded(text);
   if (t === null) return false;
-  if (/[a-z0-9)]\.\s+[A-Z][^.!?]*$/.test(t)) return true;
+  // A full stop before the last, unfinished stretch, unless the word it
+  // closes is an abbreviation ("St. Louis", "vs. Prior Year", "U.S. cities":
+  // Codex review, pull request 108).
+  const stop = t.match(/(\S+)\.\s+[A-Z][^.!?]*$/);
+  if (stop && /[a-z0-9)]$/.test(stop[1]) && !ABBREVIATED.test(stop[1])) return true;
   return /\b(?:we|it|they|i|he|she)$/i.test(t);
 }
 
