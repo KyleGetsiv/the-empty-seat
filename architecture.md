@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 18, daily check of the live site
+Module: lane 20, triage report for the review inbox
 Date: 2026-12-24
-Commit: lane 18 work
+Commit: lane 20 work
 
 ---
 
@@ -961,6 +961,10 @@ cascade to a child dynamic route (4.6a).
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
 
+- DONE (lane 20): `report-review-inbox.yml` (manual) prints what waits in
+  the two review queues with a recommendation for each
+  (`lib/review/triage.ts`, `scripts/report-review-inbox.ts`) and posts the
+  counts to Slack. Reads only. It approves and rejects nothing.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

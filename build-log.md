@@ -1582,3 +1582,7 @@ Owner's decision of 2026-12-25. The live earnings page showed approved "quotes" 
 ## Lane 18: a daily check of the live site (2026-12-25, Claude build)
 
 Plan: `plans/lane-18-live-site-check.md`. Every health check in the repo watched a job. None watched the page. The first read of the live site found five things wrong that no job could have reported, because nothing had failed. This check reads what a reader reads. It is deliberately about text and links, not the database: it needs no key, so it can run anywhere, and it tests the last step (rendering) that every other test stops short of. Em dashes are a note and not a failure because a company's verbatim quote may contain one. The accuracy pass this module: Libraries. `lib/checks/` is new and listed; no other drift found in the section.
+
+## Lane 20: a triage report for the review inbox (2026-12-26, Claude build)
+
+Plan: `plans/lane-20-inbox-triage.md`. The owner reviews the inbox from his phone and has approved nearly everything put in front of him, which is why most of it now publishes by rule. What remains is what the rules would not decide. The report sorts that remainder into four piles with a reason each. The rules err toward "needs your eye": a recommendation to approve is given only where a rule already came within one mild reason of publishing. Accuracy pass this module: the workflow list. Every workflow file in `.github/workflows/` is named in this file.
