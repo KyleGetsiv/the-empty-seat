@@ -5,6 +5,7 @@
 // snapshot is four "Not disclosed" figures, an operator with no reviewed
 // mentions gets an empty list, and both are shown as findings.
 
+import { shownAsQuote } from "@/lib/prose";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { eventTypeLabel } from "@/lib/earnings-mentions";
 import { eventSlug } from "@/lib/earnings-slug";
@@ -297,7 +298,8 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
       }
     : null;
 
-  const mentionRows: MentionRowForProfile[] = (mentions.data ?? []).map((m) => {
+  // A table fragment is not shown as a statement (lib/prose.ts).
+  const mentionRows: MentionRowForProfile[] = (mentions.data ?? []).filter((m) => shownAsQuote(m)).map((m) => {
     const e = m.event as unknown as {
       subject_company_id: string;
       fiscal_period: string;

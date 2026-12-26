@@ -13,6 +13,7 @@
 // Either alone is sufficient. Keeping both means a later refactor has to
 // remove two things, not one, to leak unreviewed LLM output.
 
+import { shownAsQuote } from "@/lib/prose";
 import { cache } from "react";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { eventSlug, findBySlug, type SluggableEvent } from "@/lib/earnings-slug";
@@ -115,7 +116,7 @@ export const getEarningsTimeline = cache(async (): Promise<PublicEarningsEvent[]
   for (const e of events ?? []) subjectByEvent.set((e as Record<string, unknown>).id as string, eventSubjectName(e as Record<string, unknown>));
 
   const byEvent = new Map<string, PublicMention[]>();
-  for (const row of mentions ?? []) {
+  for (const row of (mentions ?? []).filter((m) => shownAsQuote(m as { quote_text: string | null; disclosed_metric_id: string | null }))) {
     const key = (row as Record<string, unknown>).earnings_event_id as string;
     const list = byEvent.get(key) ?? [];
     list.push(toMention(row as Record<string, unknown>, subjectByEvent.get(key) ?? null));
@@ -187,7 +188,9 @@ export const getEarningsEventById = cache(async (id: string): Promise<PublicEarn
 
   return toEvent(
     event as Record<string, unknown>,
-    (mentions ?? []).map((m) => toMention(m as Record<string, unknown>, eventSubjectName(event as Record<string, unknown>)))
+    (mentions ?? [])
+      .filter((m) => shownAsQuote(m as { quote_text: string | null; disclosed_metric_id: string | null }))
+      .map((m) => toMention(m as Record<string, unknown>, eventSubjectName(event as Record<string, unknown>)))
   );
 });
 
