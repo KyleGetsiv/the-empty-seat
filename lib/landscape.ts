@@ -97,7 +97,7 @@ export async function getLandscapeCities(): Promise<LandscapeCity[]> {
   const { data } = await supabase
     .from("cities")
     .select(
-      "id, name, country, status, launch_date, latitude, longitude, notes, program:operator_programs(slug, display_name)"
+      "id, name, country, status, launch_date, latitude, longitude, notes, human_driver, program:operator_programs(slug, display_name)"
     )
     .not("program_id", "is", null)
     .not("latitude", "is", null)
@@ -116,6 +116,7 @@ export async function getLandscapeCities(): Promise<LandscapeCity[]> {
       latitude: Number(c.latitude),
       longitude: Number(c.longitude),
       notes: c.notes,
+      human_driver: c.human_driver === true,
     };
   });
 }
