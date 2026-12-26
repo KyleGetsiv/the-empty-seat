@@ -970,10 +970,18 @@ cascade to a child dynamic route (4.6a).
   The scoreboard's cities figure and the "Testing in N more" line do not
   read the column.
 
+
 - DONE (lane 20): `report-review-inbox.yml` (manual) prints what waits in
   the two review queues with a recommendation for each
   (`lib/review/triage.ts`, `scripts/report-review-inbox.ts`) and posts the
   counts to Slack. Reads only. It approves and rejects nothing.
+
+
+- DONE (2026-12-26): a map that cannot start (WebGL off) no longer takes
+  the page down. Both map components make their map through `startMap`
+  (`lib/map-unavailable.ts`), which catches the error and writes a plain
+  sentence into the map's box. Found on `/waymo` in a browser without
+  WebGL; the site check reads HTML and cannot see a crash in the browser.
 
 - DONE (lane 22): copy written before the rebuild gives way to a code
   draft until the owner edits its `site_content` row (`ownerTextOrDraft`,
