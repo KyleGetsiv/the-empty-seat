@@ -4,6 +4,7 @@
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { readsAsProse, shownAsQuote } from "@/lib/prose";
+import { isTableReading } from "@/lib/earnings-table";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -35,6 +36,12 @@ test("a fragment is hidden from the public pages unless a published figure rests
   assert.equal(shownAsQuote({ quote_text: "Other Bets 450 411", disclosed_metric_id: "d1" }), true, "evidence for a published figure stays visible");
   for (const q of STATEMENTS) assert.equal(shownAsQuote({ quote_text: q }), true, q);
   assert.equal(shownAsQuote({ quote_text: null }), false);
+  // A row the parser labelled with its table's headings is rendered as a
+  // table reading (module 4.6a), not as a quotation, and stays.
+  const row = "[Three Months Ended September 30, 2025 2026 | Revenues:] Other Bets 388 450";
+  assert.equal(isTableReading(row), true);
+  assert.equal(shownAsQuote({ quote_text: row }), true);
+  assert.equal(isTableReading("Other Bets 450 411"), false, "an unlabelled row is not a table reading");
 });
 
 test("every public read of approved mentions applies the filter, and nothing is deleted", () => {
