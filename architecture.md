@@ -15,9 +15,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 10 part 3, refresh figures published by rule
+Module: lane 14, owner-directed data fixes
 Date: 2026-12-24
-Commit: lane 10 part 3 work
+Commit: lane 14 work
 
 ---
 
@@ -942,10 +942,17 @@ cascade to a child dynamic route (4.6a).
   research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
   Public pages show the figure at their next hourly rebuild; the script
   cannot revalidate a page.
-- OPEN (found on the live site 2026-12-24): a candidate's `notes` are
-  published as the figure's caveat. Three published figures carry notes
-  written to the reviewer (Waymo 7,000, Pony.ai 2,768, WeRide 2,300).
-  They need editing in Admin, Disclosed Metrics.
+- DONE (lane 14): owner-directed corrections. A reviewed file in
+  `data/fixes/` is applied by `scripts/apply-data-fixes.ts` from the manual
+  workflow `apply-data-fixes.yml` (dry run by default, no database key in
+  the dry run). It can replace a `disclosed_metrics` note or a company's
+  `status_summary`, or approve one pending proposal through
+  `approve_proposed_metric`. Rules in `lib/data-fixes.ts`: exactly one row,
+  still holding the expected text, or the operation is refused and the run
+  fails. First file: `data/fixes/2026-12-25.json` (three reviewer notes
+  that showed as public caveats, Zoox's summary, Waymo's 925,000 rides).
+- STANDING RULE: a candidate's `notes` (`data/refresh/`) are published as
+  the figure's caveat. Write them for readers.
 - DONE (lane 8): "Testing in N more" under a cities figure on the
   homepage. Part 1 (migration 0018) gave `cities` a source and a date for
   its status. Part 2: `lib/testing-cities.ts` counts a program's cities
