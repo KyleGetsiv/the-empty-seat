@@ -421,7 +421,13 @@ test("the gate runs after the event is recorded, cannot fail it, and needs both 
   const wf = readFileSync(".github/workflows/extract-earnings.yml", "utf8");
   assert.ok(/^\s+AUTO_APPROVE_QUOTES: on$/m.test(wf), "the scheduled job approves quotes by rule");
   assert.ok(src.includes("the gate did not run; every mention stays pending"));
-  assert.ok(src.includes("passageText: (locator, quote) => (locator ? findQuote(quote, locator, relevant)?.text ?? null : null)"), "the second model reads the text the quote was verified in");
+  // Lane 15: the lookup also falls back to the lines as stored, where
+  // verification happens. (The exact line this test pins changed; the
+  // property it checks did not.)
+  assert.ok(
+    src.includes("locator ? (findQuote(quote, locator, relevant) ?? findQuote(quote, locator, storedPassages(relevant)))?.text ?? null : null"),
+    "the second model reads the text the quote was verified in",
+  );
   assert.ok(src.includes("process.env.OPENAI_API_KEY ? makeOpenAIReader(process.env.OPENAI_API_KEY) : null"));
   assert.ok(src.includes("Published automatically (two models agreed, quote verified)"), "anything published without a click is named in Slack");
 });
