@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { cityDateLine } from "@/lib/operators";
-import { citySummary, sourceLine, unsourcedLine, type CityPage } from "@/lib/city-pages";
+import { citySummary, sourceLine, unsourcedLine, unsourcedNote, type CityPage } from "@/lib/city-pages";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
@@ -21,6 +21,7 @@ const HUMAN_DRIVER_EXPLAIN =
 export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[] }) {
   const all = [...top, ...rest];
   const operators = new Set(all.flatMap((c) => c.operators.map((o) => o.name))).size;
+  const unsourced = all.reduce((n, c) => n + c.unsourced, 0);
   return (
     <Container className="py-16">
       <Heading level={1}>Where robotaxis run</Heading>
@@ -28,8 +29,8 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
       <p className="mt-4 max-w-2xl text-base text-muted">
         Cities ranked by how many operators carry public riders there, counting only statuses confirmed by the company
         or a regulator. Press reports and community trackers are shown and labeled, not counted. The record is fuller
-        for some operators than others, and most statuses are not sourced yet, so a city can show fewer operators than
-        are really present.
+        for some operators than others{unsourcedNote(unsourced)}, so a city can show fewer operators than are really
+        present.
       </p>
       {all.length === 0 ? (
         <p className="mt-10 font-serif text-2xl text-foreground">No cities are on record yet.</p>
