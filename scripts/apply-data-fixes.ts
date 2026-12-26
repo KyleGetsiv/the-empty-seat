@@ -11,10 +11,10 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp } from "@/lib/data-fixes";
+import { completeQuote, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
-import { normalizeForMatch } from "@/lib/extraction/text";
+import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
 import { checkQuote, isApplyTable, planApply, validateDisclosedMetric, type ApplyContext, type ProposalForApply } from "@/lib/review/apply-plan";
 
 async function main() {
@@ -67,6 +67,47 @@ async function main() {
       const w = await db.from("disclosed_metrics").update({ notes: f.new_note }).eq("id", rows.data[0].id).eq("notes", d.before).select("id");
       if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       console.log(`[fixes]   before: ${d.before}\n[fixes]   after:  ${f.new_note}`);
+      return "done";
+    }
+    if (f.op === "complete_mention_quote") {
+      // Approved mentions whose quote ends with this text and that belong to
+      // this program's company, as the statement's subject or as its filer.
+      const rows = await db
+        .from("waymo_mentions")
+        .select("id, quote_text, page_or_timestamp, subject_company_id, event:earnings_events(storage_key, company_id, subject_company_id)")
+        .eq("review_status", "approved")
+        .like("quote_text", `%${f.quote_ends_with}%`);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const ours = rows.data.filter((r) => {
+        const e = r.event as unknown as { company_id: string | null; subject_company_id: string | null } | null;
+        return [r.subject_company_id, e?.subject_company_id, e?.company_id].includes(program.lead_company_id);
+      });
+      const cut = ours.filter((r) => r.quote_text.trim().endsWith(f.quote_ends_with));
+      // Nothing still ends there, but a quote runs on past it: already done.
+      if (cut.length === 0) return ours.length > 0 ? "already" : "no approved mention's quote ends with this text for this company";
+      if (cut.length > 4) return `${cut.length} mentions end with this text; too many to change in one fix`;
+      // Work out every new quote before writing any, so a fix is all or nothing.
+      const planned: { id: string; before: string; quote: string }[] = [];
+      for (const r of cut) {
+        const key = (r.event as unknown as { storage_key: string | null } | null)?.storage_key;
+        if (!key) return "the mention's document has no stored copy; nothing is changed without it";
+        let passages;
+        try {
+          passages = await loadPassages(db, key);
+        } catch (err) {
+          return `the stored copy could not be opened (${err instanceof Error ? err.message : String(err)}); nothing is changed without it`;
+        }
+        const done = completeQuote(r.quote_text, passages.filter((p) => p.speaker === null).map((p) => p.text), MAX_QUOTE_SPAN);
+        if (!done.ok) return done.reason;
+        // The completed quote must verify exactly as a new quote would.
+        if (!findQuote(done.quote, r.page_or_timestamp ?? "", passages)) return "the completed quote did not verify against the stored document";
+        planned.push({ id: r.id, before: r.quote_text, quote: done.quote });
+      }
+      for (const p of planned) {
+        const w = await db.from("waymo_mentions").update({ quote_text: p.quote }).eq("id", p.id).eq("quote_text", p.before).eq("review_status", "approved").select("id");
+        if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+        console.log(`[fixes]   before: ${p.before}\n[fixes]   after:  ${p.quote}`);
+      }
       return "done";
     }
     // approve_proposal: the owner's approve button, pressed for him, with

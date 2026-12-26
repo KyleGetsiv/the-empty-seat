@@ -4,8 +4,8 @@
 // (scripts/report-review-inbox.ts) reads the database and writes nothing.
 // A recommendation is advice in a report. It approves and rejects nothing.
 
-import { reasonText, type StoredReading } from "@/lib/review/mention-flags";
-import { statementTier } from "@/lib/statement-tier";
+import { promotionBlock, reasonText, type StoredReading } from "@/lib/review/mention-flags";
+import { resolvePromotionSlug } from "@/lib/earnings-mentions";
 import { isBareFragment } from "@/lib/prose";
 
 export type Advice = "approve" | "approve_quote_only" | "reject" | "look";
@@ -42,6 +42,9 @@ const NEEDS_EYE = new Set([
 
 export interface PendingMention {
   quote_text: string;
+  // Decides, with the reading's metric, whether approval publishes a
+  // figure at all (resolvePromotionSlug), exactly as the admin page does.
+  mention_type: string;
   reading: StoredReading | null;
   filerSlug: string | null;
   subjectSlug: string | null;
@@ -55,18 +58,29 @@ export function recommendMention(m: PendingMention): Recommendation {
   const reasons = r.gate?.reasons ?? [];
   if (reasons.includes("previously_rejected")) return { advice: "reject", why: "you rejected this figure before" };
   if (reasons.includes("quote_unverified")) return { advice: "reject", why: "the quote did not verify against the source" };
-  if (m.filerSlug && m.subjectSlug && statementTier(m.filerSlug, m.subjectSlug) !== "company_disclosed") {
-    return { advice: "approve_quote_only", why: "another company's statement about the operator; the figure is not the operator's own" };
+  // "No figure will publish" is said only where the admin's own approve
+  // path would publish none: its promotion block, or no promotable measure
+  // (Codex review, pull request 84).
+  const block = promotionBlock(r, m.filerSlug, m.subjectSlug);
+  if (block) {
+    const why =
+      r.coverage === "part" ? "the figure covers part of the service, not the operator's total"
+      : r.achieved === false ? "the figure is a target or forecast"
+      : "another company's statement about the operator; the figure is not the operator's own";
+    // The block's order: a partner's statement first.
+    const partner = block.startsWith("This is another company's statement");
+    return { advice: "approve_quote_only", why: partner ? "another company's statement about the operator; the figure is not the operator's own" : why };
   }
-  if (r.coverage === "part") return { advice: "approve_quote_only", why: "the figure covers part of the service, not the operator's total" };
-  if (r.achieved === false) return { advice: "approve_quote_only", why: "the figure is a target or forecast" };
-  if (r.metric === "other") return { advice: "approve_quote_only", why: "the number is not one of the site's four scoreboard measures" };
+  if (!resolvePromotionSlug(r.metric, m.mention_type)) return { advice: "approve_quote_only", why: "the number is not a measure the site publishes from a quote" };
   const eye = reasons.filter((x) => NEEDS_EYE.has(x));
   if (eye.length > 0) return { advice: "look", why: eye.map(reasonText).join("; ") };
   if (r.gate?.decision === "publish") return { advice: "approve", why: "both models agreed on every point" };
   if (reasons.length > 0) return { advice: "look", why: reasons.map(reasonText).join("; ") };
   return { advice: "look", why: "a figure that was never checked by the second model" };
 }
+
+// Holds that, alone, still leave a verified company figure approvable.
+const MILD_HOLD = new Set(["source_not_the_operators_own", "converted_figure", "tier_requires_review"]);
 
 export interface PendingProposal {
   tier: string | null;
@@ -82,9 +96,15 @@ export function recommendProposal(p: PendingProposal): Recommendation {
   if (eye.length > 0) return { advice: "look", why: eye.map(reasonText).join("; ") };
   if (reasons.includes("conflicts_with_published")) return { advice: "look", why: "it would change a figure already published" };
   if (p.tier === "press_reported" || p.tier === "community_tracked") return { advice: "look", why: "a press or community figure; the quote verified, the judgment is whether to show it" };
+  // Every hold is weighed before any approve: a mild hold never hides a
+  // missing second reading or any reason this file does not know (Codex
+  // review, pull request 84).
+  if (reasons.includes("no_second_reading") || reasons.includes("second_reading_failed")) return { advice: "look", why: "the second model did not confirm it" };
+  const unknown = reasons.filter((x) => !MILD_HOLD.has(x));
+  if (unknown.length > 0) return { advice: "look", why: unknown.map(reasonText).join("; ") };
+  if (reasons.includes("source_not_the_operators_own") && reasons.includes("converted_figure")) return { advice: "look", why: "read from a copy of the release and converted from another unit; check the number against the release" };
   if (reasons.includes("source_not_the_operators_own")) return { advice: "approve", why: "the quote verified; held only because it was read from a copy of the company's release" };
   if (reasons.includes("converted_figure")) return { advice: "approve", why: "the quote verified; held only because the figure was converted from another unit" };
-  if (reasons.includes("no_second_reading") || reasons.includes("second_reading_failed")) return { advice: "look", why: "the second model did not confirm it" };
   return { advice: "approve", why: "the quote verified and nothing else is flagged" };
 }
 

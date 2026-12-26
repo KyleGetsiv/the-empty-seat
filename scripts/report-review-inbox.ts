@@ -47,7 +47,7 @@ async function main() {
     const filer = e?.company_id ? co.get(e.company_id) : undefined;
     const subject = co.get(m.subject_company_id ?? e?.subject_company_id ?? "") ?? undefined;
     const reading = (m.extracted_metric ?? null) as StoredReading | null;
-    const rec: Recommendation = recommendMention({ quote_text: m.quote_text, reading, filerSlug: filer?.slug ?? null, subjectSlug: subject?.slug ?? null });
+    const rec: Recommendation = recommendMention({ quote_text: m.quote_text, mention_type: m.mention_type, reading, filerSlug: filer?.slug ?? null, subjectSlug: subject?.slug ?? null });
     const figure = reading && typeof reading.value === "number" ? ` | ${reading.metric ?? "figure"} ${reading.value.toLocaleString("en-US")}${reading.period ? ` (${reading.period})` : ""}` : "";
     return { rec, line: `${m.id.slice(0, 8)} | ${filer?.display_name ?? "?"} ${e?.event_type ?? ""} ${e?.fiscal_period ?? ""} about ${subject?.display_name ?? "?"}${figure} | "${clip(m.quote_text, 170)}"` };
   });
