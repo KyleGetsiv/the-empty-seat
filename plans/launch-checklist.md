@@ -9,7 +9,7 @@ The launch criteria are in `plans/rebuild-2026-12.md`. This file is the owner's 
 Owner:
 
 1. **Review inbox.** Admin, Earnings. Run "Report review inbox" (Actions) first; its log sorts everything waiting into approve, approve the quote only, reject, and needs your eye, with a reason for each.
-2. **Drafts to edit or accept.** Admin, Site content: `methodology_body`, `thesis_paragraphs`, `landscape_intro`, `landscape_china`, `landscape_regulatory`, `earnings_intro_all`. Each shows a draft from the code until its row is edited; saving the row replaces the draft at once.
+2. **Drafts to edit or accept.** Admin, Site content: `methodology_body`, `thesis_paragraphs`, `landscape_intro`, `landscape_china`, `landscape_regulatory`. The site shows a draft from the code in place of each row's older text. The edit box holds that same draft, under a yellow note saying so; Save makes it yours, with or without changes. `earnings_intro_all` has no row yet and shows its draft until one is added.
 3. **Admin pages.** `/admin/health`, `/admin/auto-published`, the review inbox. No agent session has seen these pages; they are checked only by tests.
 4. **Robotaxi Tracker.** Send the saved Gmail draft to Ethan, or decide that launch goes without community counts.
 5. **Click every page below** on a phone and on a laptop.

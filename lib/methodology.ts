@@ -16,3 +16,10 @@ export function ownerHasEdited(row: { markdown_body: string | null; updated_at: 
 export function ownerTextOrDraft(row: { markdown_body: string | null; updated_at: string | null } | null, draft: string): string {
   return ownerHasEdited(row) ? row!.markdown_body! : draft;
 }
+
+// What the admin editor puts in its box: the draft the site is showing while
+// the row has not been edited since the rebuild, the row's own text after.
+export function editorText(row: { markdown_body: string | null; updated_at: string | null }, draft: string | null): { text: string; isDraft: boolean } {
+  if (draft !== null && !ownerHasEdited(row)) return { text: draft, isDraft: true };
+  return { text: row.markdown_body ?? "", isDraft: false };
+}

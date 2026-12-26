@@ -3,7 +3,8 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
+import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
+import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -27,12 +28,16 @@ test("the database text is shown only once the owner has edited it since the reb
   assert.equal(ownerHasEdited({ markdown_body: "x", updated_at: null }), false);
 });
 
+// The draft moved from the page file to lib/copy-drafts.ts (lane 22), so
+// the admin editor can read it. The same four checks, on its new file.
 test("the draft is marked as a placeholder, has no em dash, and takes its staleness figure from the code", () => {
+  const drafts = readFileSync("lib/copy-drafts.ts", "utf8");
+  assert.ok(drafts.includes("// TODO: user to replace with final copy (edit via /admin/site-content/methodology_body)"));
+  assert.ok(!drafts.includes("\u2014"), "no em dashes");
+  assert.ok(drafts.includes("${STALE_AFTER_DAYS} days old"), "the 100 days is not typed by hand");
+  assert.ok(!/\bWaymo-first\b|tracks Waymo\b/.test(drafts));
   const page = readFileSync("app/(public)/methodology/page.tsx", "utf8");
-  assert.ok(page.includes("// TODO: user to replace with final copy"));
-  assert.ok(!page.includes("\u2014"), "no em dashes");
-  assert.ok(page.includes("${STALE_AFTER_DAYS} days old"), "the 100 days is not typed by hand");
-  assert.ok(!/\bWaymo-first\b|tracks Waymo\b/.test(page));
+  assert.ok(page.includes("ownerTextOrDraft(row ?? null, COPY_DRAFTS.methodology_body)"));
 });
 
 // --- lane 22: the same rule for the other texts written before the rebuild ---
@@ -46,16 +51,37 @@ test("a text written before the rebuild gives way to the draft until the owner e
 
 test("the Waymo page and the landscape page use that rule, and their drafts carry no stale claim", () => {
   const thesis = readFileSync("components/sections/Thesis.tsx", "utf8");
-  assert.ok(thesis.includes("ownerTextOrDraft(content, THESIS_DRAFT)") && thesis.includes("// TODO: user to replace with final copy"));
+  assert.ok(thesis.includes("ownerTextOrDraft(content, COPY_DRAFTS.thesis_paragraphs)"));
   const landscape = readFileSync("app/(public)/landscape/page.tsx", "utf8");
-  for (const use of ["ownerTextOrDraft(intro, INTRO_FALLBACK)", "ownerTextOrDraft(regulatoryCopy, REGULATORY_FALLBACK)", "ownerTextOrDraft(china, CHINA_FALLBACK)"]) assert.ok(landscape.includes(use), use);
-  assert.equal(landscape.split("// TODO: user to replace with final copy").length - 1 >= 3, true);
-  for (const [name, src] of [["thesis", thesis], ["landscape", landscape], ["operations", readFileSync("components/sections/Operations.tsx", "utf8")], ["shell", readFileSync("components/sections/PageShell.tsx", "utf8")]] as const) {
+  for (const use of ["ownerTextOrDraft(intro, COPY_DRAFTS.landscape_intro)", "ownerTextOrDraft(regulatoryCopy, COPY_DRAFTS.landscape_regulatory)", "ownerTextOrDraft(china, COPY_DRAFTS.landscape_china)"]) assert.ok(landscape.includes(use), use);
+  const drafts = readFileSync("lib/copy-drafts.ts", "utf8");
+  assert.equal(drafts.split("// TODO: user to replace with final copy (edit via /admin/site-content/").length - 1, Object.keys(COPY_DRAFTS).length, "every draft is marked");
+  for (const [name, src] of [["drafts", drafts], ["thesis", thesis], ["landscape", landscape], ["operations", readFileSync("components/sections/Operations.tsx", "utf8")], ["shell", readFileSync("components/sections/PageShell.tsx", "utf8")]] as const) {
     assert.ok(!src.includes("\u2014"), `${name}: no em dashes`);
     for (const stale of ["half a million paid riders", "eleven US metros", "focus of this project today", "A live look", "this spring", "When Nuro's first filing lands", "with Waymo, Alphabet, or any mentioned company"]) {
       assert.ok(!src.includes(stale), `${name}: "${stale}"`);
     }
   }
+  for (const [key, text] of Object.entries(COPY_DRAFTS)) assert.ok(text.trim().length > 200, `${key} has a draft`);
+});
+
+test("the admin editor shows the draft the site is showing, so saving cannot put the old text back", () => {
+  const old = { markdown_body: "Waymo carries half a million riders", updated_at: "2026-08-20T10:00:00Z" };
+  // A row from before the rebuild, with a draft: the box holds the draft.
+  assert.deepEqual(editorText(old, "the draft"), { text: "the draft", isDraft: true });
+  // Once saved (edited after the rebuild) the box holds the owner's text.
+  assert.deepEqual(editorText({ markdown_body: "mine", updated_at: "2026-12-27T09:00:00Z" }, "the draft"), { text: "mine", isDraft: false });
+  // A key with no draft is edited as it always was.
+  assert.deepEqual(editorText(old, null), { text: old.markdown_body, isDraft: false });
+  assert.equal(draftFor("thesis_paragraphs"), COPY_DRAFTS.thesis_paragraphs);
+  assert.equal(draftFor("landscape_methodology"), null);
+  assert.equal(draftFor("toString"), null, "an inherited property is not a draft");
+  // What the page shows and what the editor holds are the same text, for every key.
+  for (const key of Object.keys(COPY_DRAFTS)) assert.equal(editorText(old, draftFor(key)).text, ownerTextOrDraft(old, draftFor(key)!), key);
+  const admin = readFileSync("app/admin/(protected)/site-content/[key]/page.tsx", "utf8");
+  assert.ok(admin.includes("const editor = editorText(row, draftFor(key));") && admin.includes("defaultValue={editor.text}"));
+  assert.ok(!admin.includes("defaultValue={row.markdown_body}"));
+  for (const path of ["/waymo", "/landscape", "/methodology"]) assert.ok(admin.includes(`revalidatePath("${path}")`), path);
 });
 
 if (failures > 0) {

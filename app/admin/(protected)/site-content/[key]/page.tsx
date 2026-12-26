@@ -2,6 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
+import { draftFor } from "@/lib/copy-drafts";
+import { editorText } from "@/lib/methodology";
 
 export default async function EditSiteContentPage({
   params,
@@ -16,6 +18,10 @@ export default async function EditSiteContentPage({
     .single();
 
   if (!row) notFound();
+
+  // While the site shows a draft in place of this row's older text, the box
+  // holds that draft, so saving publishes what was read and not the old text.
+  const editor = editorText(row, draftFor(key));
 
   async function save(formData: FormData) {
     "use server";
@@ -32,6 +38,9 @@ export default async function EditSiteContentPage({
     revalidatePath("/");
     revalidatePath("/methodology");
     revalidatePath("/methodology/sources");
+    revalidatePath("/waymo");
+    revalidatePath("/landscape");
+    revalidatePath("/earnings");
     redirect("/admin/site-content");
   }
 
@@ -53,10 +62,16 @@ export default async function EditSiteContentPage({
           <textarea
             name="markdown_body"
             rows={16}
-            defaultValue={row.markdown_body}
+            defaultValue={editor.text}
             className="w-full rounded border border-gray-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
           />
         </div>
+        {editor.isDraft && (
+          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            This is the draft the site is showing now. The text saved in the database is older and is
+            not shown anywhere. Save to make this text yours, with or without edits.
+          </p>
+        )}
         <p className="text-xs text-gray-400">
           Last updated:{" "}
           {new Date(row.updated_at).toLocaleString("en-US", {

@@ -25,3 +25,7 @@ Any figure, table, chart, route or data read. The earnings and methodology draft
 1. `ownerTextOrDraft` returns the draft for a missing, empty or pre-rebuild row and the owner's text for a row edited since.
 2. The Waymo thesis and the three landscape texts go through it.
 3. None of the stale phrases remains in the four files, and none has an em dash.
+
+## As built (2026-12-26)
+
+Codex found that the admin editor still put the row's old text in its box, so "edit and save" would have put the old text back on the site. The drafts now live in one file, `lib/copy-drafts.ts`, read by the pages and by the editor: while a row has not been edited since the rebuild, the box holds the draft the site is showing, under a note that says so. This also covers `methodology_body`, whose draft (pull request 77) had the same gap; its text moved files unchanged, and its test now reads the new file. Saving a row also refreshes `/waymo`, `/landscape` and `/earnings`.
