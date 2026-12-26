@@ -11,6 +11,10 @@ import { citySummary, sourceLine, unsourcedLine, type CityPage } from "@/lib/cit
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
+// Where a reader can see each operator's map (AGENTS.md: never build live maps,
+// link out). A link with credit only: nothing of the tracker's is ingested.
+export const OUTSIDE_MAP = { name: "Robotaxi Tracker", url: "https://robotaxitracker.com/map" } as const;
+
 const HUMAN_DRIVER_EXPLAIN =
   "A person is in the driver's seat of every car of this service in this city. Riders can book it, but it is not a driverless service, so it is not counted among the operators carrying riders driverless here.";
 
@@ -138,6 +142,15 @@ export function CityPageView({ page }: { page: CityPage }) {
         <p className="mt-6 max-w-2xl text-sm text-muted">
           {unsourcedLine(unsourced, page.operators.length)} An unsourced status is the site&apos;s own record and is not
           counted into any published figure.
+        </p>
+      )}
+      {page.country === "US" && (
+        <p className="mt-6 max-w-2xl text-sm text-muted">
+          This site does not draw maps of where operators run. For one, see the{" "}
+          <a href={OUTSIDE_MAP.url} className="underline hover:text-foreground transition-colors" rel="noopener noreferrer" target="_blank">
+            {OUTSIDE_MAP.name} service map
+          </a>
+          , a community tracker of US robotaxi services. Its counts and maps are its own and are not used for any figure here.
         </p>
       )}
     </Container>
