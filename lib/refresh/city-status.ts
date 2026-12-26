@@ -57,8 +57,13 @@ export interface CityStatusEntry {
 
 // Does the quote say a human is driving or in the driver's seat?
 const HUMAN_AT_THE_WHEEL = /\b(?:human|safety)\s+(?:driver|operator)s?\b|\bbehind the wheel\b|\bin the driver(?:'|\u2019)s seat\b|\bhuman\b[^.]{0,40}\bdriver(?:'|\u2019)s seat\b/i;
+// A negation anywhere in the forty characters before the driver, the wheel
+// or the seat turns the quote into its opposite ("no human behind the
+// wheel", "nobody in the driver's seat"), and the mark is refused (Codex
+// review, pull request 85).
+const NEGATED = /(?:\b(?:no|without|not|never|nobody|none|empty|removed?|removes|removing|dropp(?:ed|ing)|drops?)\b|n(?:'|\u2019)t\b)[^.;]{0,40}?(?:\b(?:driver|operator|monitor)s?\b|\bbehind the wheel\b|\bdriver(?:'|\u2019)s seat\b|\bone\b)/i;
 export function saysHumanDrives(quote: string): boolean {
-  return HUMAN_AT_THE_WHEEL.test(quote) && !/\b(?:no|without|removed?|removing)\s+(?:a\s+|the\s+|its\s+)?(?:human\s+|safety\s+)?(?:driver|operator|one)s?\b/i.test(quote);
+  return HUMAN_AT_THE_WHEEL.test(quote) && !NEGATED.test(quote);
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

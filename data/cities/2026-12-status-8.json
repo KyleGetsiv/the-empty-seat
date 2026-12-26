@@ -4,7 +4,7 @@
   "entries": [
     {
       "company": "tesla",
-      "city": "Bay Area",
+      "city": "San Francisco Bay Area",
       "status": "public",
       "status_as_of": "2026-12-10",
       "tier": "press_reported",
@@ -14,7 +14,8 @@
       "published": "2026-12-10",
       "quote": "its Bay Area “Robotaxi” still has a human behind the wheel",
       "human_driver": true,
-      "note": "A human is behind the wheel on every ride; Tesla holds a charter-party carrier permit in California and no driverless permit, per Electrek (December 10, 2026)."
+      "note": "A human is behind the wheel on every ride; Tesla holds a charter-party carrier permit in California and no driverless permit, per Electrek (December 10, 2026).",
+      "named_as": "Bay Area"
     },
     {
       "company": "tesla",

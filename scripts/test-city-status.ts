@@ -266,7 +266,7 @@ test("the human-driver mark needs a quote that says a human is driving, and can 
   for (const q of [BAY, "Every ride in the Bay Area has a human driver in the driver\u2019s seat.", "In the Bay Area a safety driver sits in the car on every trip.", "The Bay Area service is operated by a human in the driver's seat."]) {
     assert.equal(saysHumanDrives(q), true, q);
   }
-  for (const q of ["Tesla offers rides to the public across the Bay Area today.", "Bay Area rides run with no safety driver on board.", "The Bay Area cars operate without a human driver.", "Tesla removed the safety driver from its Bay Area cars."]) {
+  for (const q of ["Tesla offers rides to the public across the Bay Area today.", "Bay Area rides run with no safety driver on board.", "The Bay Area cars operate without a human driver.", "Tesla removed the safety driver from its Bay Area cars.", "Bay Area robotaxis have no human behind the wheel.", "There is nobody in the driver\u2019s seat of a Bay Area robotaxi.", "The Bay Area cars don\u2019t have a safety driver.", "Bay Area rides never have a human in the driver's seat.", "Tesla dropped the safety monitor and the human driver in the Bay Area."]) {
     assert.equal(saysHumanDrives(q), false, q);
     assert.ok(entryProblems(entry({ company: "tesla", city: "Bay Area", quote: q, human_driver: true }), TODAY).some((m) => m.includes("human is driving")), q);
   }

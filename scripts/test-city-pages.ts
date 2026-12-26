@@ -269,6 +269,15 @@ test("a service with a human driver in every car is shown with its mark and is n
     citySummary(page),
     "One operator carries public riders in San Francisco Bay Area. One operator carries riders with a human driver in every car, and is not counted as driverless.",
   );
+  // The only confirmed public operator is human-driven: no "0 operators",
+  // and the two sentences agree.
+  const [only] = buildCityPages([rows[1]]);
+  assert.equal(
+    citySummary(only),
+    "No company or regulator source shows an operator carrying public riders without a human driver in San Francisco Bay Area yet. One operator carries riders with a human driver in every car, and is not counted as driverless.",
+  );
+  const [withEarlier] = buildCityPages([rows[1], row({ name: "San Francisco", metro_area: "San Francisco Bay Area", company: ZOOX, status: "employee" })]);
+  assert.ok(citySummary(withEarlier).includes("yet. One operator is at an earlier stage. One operator carries riders with a human driver"));
   // Without the mark the same rows count two, as before.
   const [unmarked] = buildCityPages(rows.map((r) => ({ ...r, human_driver: false })));
   assert.deepEqual([unmarked.carrying, unmarked.humanDriven], [2, 0]);

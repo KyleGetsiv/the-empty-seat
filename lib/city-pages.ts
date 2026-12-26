@@ -236,12 +236,15 @@ export function citySummary(page: CityPage): string {
   const sourced = page.operators.length - page.unsourced;
   // Confirmed by the company or a regulator, and not yet carrying riders.
   const earlier = sourced - page.reported - page.carrying - page.humanDriven;
-  const confirmed = sourced - page.reported;
   let lead: string;
   if (sourced === 0) lead = `No status in ${page.name} has a source on file yet, so no count is given.`;
   else if (page.carrying === 0) {
-    lead = `No company or regulator source shows an operator carrying public riders in ${page.name} yet.`;
-    if (confirmed > 0) lead += ` ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
+    // "Driverless" is said only when a human-driven service is confirmed
+    // here, so the sentence after it does not contradict this one.
+    lead = page.humanDriven > 0
+      ? `No company or regulator source shows an operator carrying public riders without a human driver in ${page.name} yet.`
+      : `No company or regulator source shows an operator carrying public riders in ${page.name} yet.`;
+    if (earlier > 0) lead += ` ${plural(earlier, "operator is", "operators are")} at an earlier stage.`;
   } else {
     lead = `${plural(page.carrying, "operator carries", "operators carry")} public riders in ${page.name}.`;
     if (earlier > 0) lead += ` ${plural(earlier, "more is", "more are")} at an earlier stage.`;
