@@ -15,7 +15,7 @@ See the architecture maintenance block in CLAUDE.md.
 
 ## Last updated
 
-Module: lane 14, owner-directed data fixes
+Module: public visibility rule for table fragments (lib/prose.ts)
 Date: 2026-12-24
 Commit: lane 14 work
 
@@ -942,6 +942,15 @@ cascade to a child dynamic route (4.6a).
   research" with an undo (`undoAutoApplied` in `lib/auto-published.ts`).
   Public pages show the figure at their next hourly rebuild; the script
   cannot revalidate a page.
+- DONE (owner's decision 2026-12-25): an approved mention whose quote is
+  a table fragment or bare heading is not shown on the public pages,
+  unless a published figure rests on it. `lib/prose.ts` holds
+  `readsAsProse` (moved from `lib/extraction/auto-publish.ts`, which
+  re-exports it for the rule-approval gate) and `shownAsQuote`. Applied in
+  the three public reads of approved mentions: `getEarningsEvents` and the
+  single-event read in `lib/earnings-public.ts`, and the profile read in
+  `lib/operators.ts`. A display rule only: the rows stay approved and
+  stay listed in the admin screens.
 - DONE (lane 14): owner-directed corrections. A reviewed file in
   `data/fixes/` is applied by `scripts/apply-data-fixes.ts` from the manual
   workflow `apply-data-fixes.yml` (dry run by default, no database key in
