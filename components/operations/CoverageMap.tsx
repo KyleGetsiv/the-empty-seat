@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { startMap } from "@/lib/map-unavailable";
 import { getCohortBucket } from "@/lib/cohorts";
 import { addStateFill } from "@/lib/state-fill-layer";
 import type { StateTier } from "@/lib/state-tiers";
@@ -68,16 +69,23 @@ export function CoverageMap({ cities, onTiers }: Props) {
 
     const validCities = cities.filter((c) => c.latitude && c.longitude);
 
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/light-v11",
-      attributionControl: false,
-      interactive: true,
-      // Center on continental US, zoom tuned so Phoenix's 315 sq mi circle
-      // reads as a visible blob and all 11 cities are in frame on desktop.
-      center: [-98, 37],
-      zoom: 4.0,
-    });
+    const container = containerRef.current;
+    const started = startMap(
+      container,
+      () =>
+        new mapboxgl.Map({
+            container,
+            style: "mapbox://styles/mapbox/light-v11",
+            attributionControl: false,
+            interactive: true,
+            // Center on continental US, zoom tuned so Phoenix's 315 sq mi circle
+            // reads as a visible blob and all 11 cities are in frame on desktop.
+            center: [-98, 37],
+            zoom: 4.0,
+        }),
+    );
+    if (!started) return;
+    const map: mapboxgl.Map = started;
 
     mapRef.current = map;
 
