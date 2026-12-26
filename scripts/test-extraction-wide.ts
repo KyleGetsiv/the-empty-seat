@@ -9,7 +9,7 @@ import { strict as assert } from "assert";
 import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import { dedupeById, processEvent } from "@/lib/extraction/run";
-import { MAX_QUOTE_SPAN, findQuote, joinWrappedLines } from "@/lib/extraction/text";
+import { MAX_QUOTE_SPAN, findQuote, joinWrappedLines, storedPassages, verifyQuote } from "@/lib/extraction/text";
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_ALL, systemPromptFor } from "@/lib/extraction/extract";
 import {
   EXTRACTION_VERSION,
@@ -457,6 +457,28 @@ test("a sentence quoted from a joined passage verifies against the lines as stor
   const sentence = whole.slice(whole.indexOf("In Shenzhen"), whole.indexOf("quarter over quarter.") + "quarter over quarter.".length);
   assert.ok(sentence.includes("Apollo Go’s largest markets"));
   assert.ok(findQuote(sentence, "p3", stored), "found across two stored lines");
+});
+
+test("a quote is verified against the stored lines, so it may run from one joined passage into the next", () => {
+  const stored = lines([
+    "During the quarter the Company announced the expansion of the",
+    "Apollo Go service in London;",
+    "it also expanded to three additional cities.",
+  ]);
+  const joined = joinWrappedLines(stored);
+  assert.deepEqual(joined.map((p) => p.id), ["p0", "p2"], "the semicolon ends the first passage");
+  assert.deepEqual(storedPassages(joined).map((p) => [p.id, p.text]), stored.map((p) => [p.id, p.text]));
+  const sentence = "the expansion of the Apollo Go service in London; it also expanded to three additional cities.";
+  assert.equal(verifyQuote(sentence, "p0", { index: 0, passages: joined }), "p0");
+  // A quote that starts in an inner line is found there, and that line can be looked up.
+  const inner = "Apollo Go service in London; it also expanded to three additional cities.";
+  const at = verifyQuote(inner, "p0", { index: 0, passages: joined });
+  assert.equal(at, "p1");
+  assert.ok(storedPassages(joined).find((p) => p.id === at));
+  // Words that are not in the stored lines in this order still fail.
+  assert.equal(verifyQuote("the expansion of the Apollo Go service in Paris; it also expanded", "p0", { index: 0, passages: joined }), null);
+  const extract = readFileSync("lib/extraction/extract.ts", "utf8");
+  assert.ok(extract.includes("storedPassages(chunk.passages).find((p) => p.id === found)!"));
 });
 
 test("only the eight-company reading joins lines; the version is 5", () => {

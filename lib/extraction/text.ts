@@ -15,6 +15,9 @@ export interface Passage {
   id: string; // 't12' (transcript turn) or 'p118' (filing paragraph)
   speaker: string | null;
   text: string;
+  // Set by joinWrappedLines: the stored lines this passage was joined from,
+  // in order. Quotes are verified against these, never the joined text.
+  parts?: Passage[];
 }
 
 export interface Chunk {
@@ -173,7 +176,7 @@ export function joinWrappedLines(passages: Passage[]): Passage[] {
       !ENDS_SENTENCE.test(prevText) &&
       (/^\p{Ll}/u.test(text) || CANNOT_END.test(prevText));
     if (midSentence) {
-      out[out.length - 1] = { ...prev, text: `${prevText} ${text}` };
+      out[out.length - 1] = { ...prev, text: `${prevText} ${text}`, parts: [...(prev.parts ?? [{ id: prev.id, speaker: prev.speaker, text: prev.text }]), p] };
       span++;
     } else {
       out.push(p);
@@ -181,6 +184,14 @@ export function joinWrappedLines(passages: Passage[]): Passage[] {
     }
   }
   return out;
+}
+
+// The passages as stored, for verifying a quote: a joined passage is
+// replaced by the lines it was joined from, so ids are consecutive again
+// and a quote may run from the end of one joined passage into the next
+// (Codex review, pull request 79).
+export function storedPassages(passages: readonly Passage[]): Passage[] {
+  return passages.flatMap((p) => p.parts ?? [p]);
 }
 
 export function passagesFromTurns(turns: SpeakerTurn[]): Passage[] {
@@ -254,7 +265,8 @@ export function normalizeForMatch(s: string): string {
 // occasionally cite the neighbouring locator). Returns the passage id the
 // quote was actually found in, or null.
 export function verifyQuote(quote: string, locator: string, chunk: Chunk): string | null {
-  return findQuote(quote, locator, chunk.passages)?.id ?? null;
+  // Against the lines as stored, not the joined text the model read.
+  return findQuote(quote, locator, storedPassages(chunk.passages))?.id ?? null;
 }
 
 // The most filing paragraphs one quote may run across.
