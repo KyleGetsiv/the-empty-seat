@@ -1642,3 +1642,7 @@ Lane 24 showed each scoreboard figure's caveat beneath it on the landscape table
 ## Fix: reviewer remarks can no longer become public notes (2026-12-26, Claude build)
 
 The debt left open by the landscape fix that morning. A candidate's one `notes` field fed the figure's public note, and researchers (me) wrote remarks to the reviewer in it. Now there are two fields, the proposer refuses a public note that speaks to the reviewer, and the six candidates on file that mixed the two are split. Checking them turned up two more published notes with remarks in their hover text, both Tesla's, fixed by data file. One of them I had published myself the night before.
+
+## Lane 27: the site check loads pages in a browser (2026-12-26, Claude build)
+
+Plan: `plans/lane-27-browser-check.md`. The map crash on `/waymo` was found by a person reading the page in a browser without WebGL; the HTML check could not have seen it. A testing library was the obvious tool and was not used: the hosted runner already has Chrome, `--dump-dom` prints the page after its scripts run, and the two things worth failing on (the framework's error screen, an empty page) are readable from that text. WebGL is turned off on purpose, since that is the configuration that broke and the one a real reader on a locked-down work laptop has.

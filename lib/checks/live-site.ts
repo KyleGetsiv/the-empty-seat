@@ -169,3 +169,42 @@ export function summarize(findings: readonly Finding[], pagesVisited: number): s
   for (const f of warns.slice(0, 8)) lines.push(`note ${f.page}: ${f.check}: ${f.detail}`);
   return lines.join("\n");
 }
+
+// --- The browser pass (lane 27) ----------------------------------------------
+// The checks above read the HTML the server sends. A page can send good HTML
+// and then fail in the browser: on 2026-12-26 /waymo showed the framework's
+// "This page couldn't load" screen wherever WebGL was off, and this check
+// had passed it. The browser pass loads a sample of pages in a real headless
+// Chrome with WebGL off (the harsher case) and reads the page as it stands
+// after its scripts have run.
+
+// Chrome's flags: no GPU and no software fallback, so WebGL is unavailable;
+// a fixed virtual time so slow scripts finish; print the final DOM.
+export const CHROME_FLAGS = ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-software-rasterizer", "--hide-scrollbars", "--virtual-time-budget=10000", "--dump-dom"] as const;
+
+// One page of every kind: each fixed page, then the first profile, city
+// page and filing page the crawl found.
+export function browserSample(seen: Iterable<string>): string[] {
+  const all = [...seen];
+  const first = (re: RegExp) => all.find((p) => re.test(p));
+  const sample = [...START_PAGES, first(/^\/operators\/[^/]+$/), first(/^\/cities\/[^/]+$/), first(/^\/earnings\/[^/]+$/), first(/^\/milestones(\/|$)/)];
+  return [...new Set(sample.filter((p): p is string => typeof p === "string"))];
+}
+
+const CRASH_SCREEN = /This page couldn(?:'|\u2019|&#x27;|&#39;|&rsquo;)t load|Application error: a client-side exception|Reload to try again, or go back/i;
+
+export function browserFindings(page: string, dom: string): Finding[] {
+  if (dom.trim() === "") return [{ page, kind: "error", check: "browser could not render the page", detail: "Chrome returned nothing" }];
+  if (CRASH_SCREEN.test(dom)) return [{ page, kind: "error", check: "page crashes in a browser", detail: "the framework's error screen replaced the page after its scripts ran" }];
+  const main = dom.match(/<main\b[\s\S]*<\/main>/i)?.[0] ?? "";
+  const words = visibleText(main).split(/\s+/).filter(Boolean).length;
+  if (words < 40) return [{ page, kind: "error", check: "page is empty in a browser", detail: `${words} word(s) of content after its scripts ran` }];
+  return [];
+}
+
+// The browser pass ran properly only if every sampled page was rendered.
+export function browserPassProblems(sampled: number, rendered: number): Finding[] {
+  if (sampled === 0) return [{ page: "(browser pass)", kind: "error", check: "browser pass did not run", detail: "no page was sampled" }];
+  if (rendered < sampled) return [{ page: "(browser pass)", kind: "error", check: "browser pass did not run", detail: `${sampled - rendered} of ${sampled} sampled pages could not be rendered` }];
+  return [];
+}

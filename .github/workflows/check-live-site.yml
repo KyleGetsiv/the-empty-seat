@@ -41,4 +41,9 @@ jobs:
           SITE_URL: https://the-empty-seat.vercel.app
           SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          # Also load a sample of pages in the runner's own headless Chrome
+          # with WebGL off, to catch a page that crashes after it loads
+          # (plans/lane-27-browser-check.md). No new package: the hosted
+          # runner ships Chrome.
+          BROWSER_CHECK: 'on'
         run: npx tsx scripts/check-live-site.ts

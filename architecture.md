@@ -1024,6 +1024,12 @@ cascade to a child dynamic route (4.6a).
   speaks to the reviewer (`REVIEWER_LANGUAGE`, `lib/refresh/propose.ts`),
   and a test holds every candidate on file to it. Still open: the site
   check reads HTML and cannot see hover text.
+- DONE (lane 27): the site check ends with a browser pass
+  (`browserSample`, `browserFindings`, `lib/checks/live-site.ts`): about
+  ten pages in the runner's headless Chrome with WebGL off, failing on
+  the framework's error screen or an empty `<main>`. On when
+  `BROWSER_CHECK=on` (set in `check-live-site.yml`). Hover text is still
+  unread.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
