@@ -11,6 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { ADVICE_LABEL, groupByAdvice, recommendMention, recommendProposal, type Recommendation } from "@/lib/review/triage";
 import type { StoredReading } from "@/lib/review/mention-flags";
+import { readingColumnProblem } from "@/lib/review/reading-audit";
 import { notifySlack } from "@/lib/notify";
 
 const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t).replace(/\s+/g, " ");
@@ -42,6 +43,25 @@ async function main() {
     .limit(1000);
   if (proposals.error || !proposals.data) throw new Error(`proposed_changes read failed: ${proposals.error?.message ?? "no data"}`);
 
+  // Published table readings: is each figure under the period its label
+  // claims (plans/lane-29-reading-audit.md)? A report; nothing is changed.
+  const published = await db
+    .from("waymo_mentions")
+    .select("id, quote_text, extracted_metric, event:earnings_events(company_id, fiscal_period, event_type)")
+    .eq("review_status", "approved")
+    .like("quote_text", "[%")
+    .order("created_at", { ascending: true })
+    .limit(2000);
+  if (published.error || !published.data) throw new Error(`published readings read failed: ${published.error?.message ?? "no data"}`);
+  const columnProblems = published.data.flatMap((m) => {
+    const reading = (m.extracted_metric ?? null) as StoredReading | null;
+    const problem = readingColumnProblem({ quote_text: m.quote_text, value: reading?.value, period: reading?.period });
+    if (!problem) return [];
+    const e = m.event as unknown as { company_id: string | null; fiscal_period: string; event_type: string } | null;
+    const filer = e?.company_id ? co.get(e.company_id) : undefined;
+    return [`${m.id.slice(0, 8)} | ${filer?.display_name ?? "?"} ${e?.event_type ?? ""} ${e?.fiscal_period ?? ""} | ${reading?.metric ?? "figure"} ${Number(reading?.value).toLocaleString("en-US")} | ${problem} | "${clip(m.quote_text.replace(/^\[[^\]]*\]\s*/, ""), 120)}"`];
+  });
+
   const mentionItems = mentions.data.map((m) => {
     const e = m.event as unknown as { company_id: string | null; subject_company_id: string | null; fiscal_period: string; event_type: string } | null;
     const filer = e?.company_id ? co.get(e.company_id) : undefined;
@@ -72,8 +92,11 @@ async function main() {
   print("Scoreboard proposals", proposalItems);
   print("Earnings mentions", mentionItems);
 
+  console.log(`\n[triage] Published table readings: ${published.data.length} checked, ${columnProblems.length} with a figure under another period's column`);
+  for (const line of columnProblems) console.log(`[triage]   ${line}`);
+
   const count = (items: { rec: Recommendation }[]) => groupByAdvice(items).map((g) => `${g.items.length} ${ADVICE_LABEL[g.advice].toLowerCase()}`).join(", ") || "none";
-  const summary = `Review inbox: ${proposalItems.length} scoreboard proposal(s) (${count(proposalItems)}); ${mentionItems.length} earnings mention(s) (${count(mentionItems)}).`;
+  const summary = `Review inbox: ${proposalItems.length} scoreboard proposal(s) (${count(proposalItems)}); ${mentionItems.length} earnings mention(s) (${count(mentionItems)}).${columnProblems.length > 0 ? ` ${columnProblems.length} published table figure(s) sit under another period's column than their label says; see the log.` : ""}`;
   console.log(`\n[triage] ${summary}`);
   await notifySlack(summary, "info");
 }

@@ -1668,3 +1668,13 @@ Reading the earnings page again that afternoon found four things. Two were mine 
 ## Second pass on the operator profiles (2026-12-26, Claude build)
 
 Zoox's profile read "0 of 4 disclosed" directly above three figures. The grade was right (it counts what the company or a regulator stated, and all three figures are press reports), but the line did not say so, and a reader meets it before the "Press" chips. `disclosedLine` in `lib/operators.ts` now writes the line: unchanged when every shown figure counts, and otherwise "0 of 4 disclosed by the company or a regulator. 3 more are shown from press or community sources, labeled as such." The grade itself, and the scoreboard's column line, are not changed.
+
+## Lane 29: a table figure's period is checked against its column (2026-12-26, Claude build)
+
+Plan: `plans/lane-29-reading-audit.md`. Reading WeRide's profile on the second pass, its revenue reading said $99,539,000 for the three months ended September 30, 2026, two lines above a quote giving RMB321.5 million for the same quarter. Those do not reconcile. The row is `667,356 99,539 370,597 321,499 47,953 170,982` under nine-month then three-month headers: the model took the nine-month dollar figure and labeled it with the quarter. The quote verified, because the row is the filing's own. Verification proves the words; it says nothing about which cell.
+
+`readingColumnProblem` splits a row's values into as many equal groups as the headers name period kinds, finds the group the figure is in, and compares it with the kind in the reading's label. It is built to stay silent: any layout it does not fully understand returns null, because a false alarm on a published figure costs the owner's attention and a habit of ignoring the report. The triage report runs it over every published table reading, and `recommendMention` sends a waiting one to "Needs your eye".
+
+Not done, on purpose: the WeRide reading is still published. Withdrawing an approved mention is a rejection, and the owner kept rejections for himself. The accuracy pass this module: the file structure appendix was checked against `.github/workflows`. It listed four workflows; there are fourteen. The appendix now lists all of them by how they start.
+
+Also fixed: `groupValues` dropped the closing bracket of a negative written "(49,645 )", so filing pages showed "(49,645".

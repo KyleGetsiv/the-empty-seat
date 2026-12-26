@@ -61,6 +61,11 @@ function groupValues(tokens: string[]): string[] {
       if (open !== null) {
         out.push(`${open})`);
         open = null;
+      } else if (out.length > 0 && out[out.length - 1].startsWith("(") && !out[out.length - 1].endsWith(")")) {
+        // "(49,645 )": the opening bracket kept its number, the closing one
+        // was split off. Without this the cell read "(49,645" (WeRide's
+        // filings, found 2026-12-26).
+        out[out.length - 1] += ")";
       }
       continue;
     }
