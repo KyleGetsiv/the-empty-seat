@@ -1014,10 +1014,13 @@ cascade to a child dynamic route (4.6a).
   `lib/landscape-figures.ts`; the page reads `getScoreboardLiveInput`),
   dated beneath the number when newer than the row's snapshot. Unranked
   operators and the Cumulative column still read the snapshot.
-- DONE (lane 26): the supervision strip lists a program in the third
-  band ("Human is the legal driver") for each city marked
-  `cities.human_driver`, beside its place in the band its snapshot gives
-  it (`supervisionBands`, `lib/landscape-types.ts`).
+- DONE (lane 26): the supervision strip also lists a first-band program
+  under "Supervised, or not yet public" for each city marked
+  `cities.human_driver` (`supervisionBands`, `lib/landscape-types.ts`).
+  OPEN: the third band, "Human is the legal driver", still reads "none".
+  Nothing on file records what the law calls the person in the seat in a
+  given city; the mark is also set for safety operators. Recording it
+  needs a column, so a migration and the owner's merge.
 - DONE (2026-12-26): a refresh candidate has two note fields. `notes`
   becomes the figure's public note; `review_note` is for the reviewer and
   is never stored. `buildProposal` refuses a candidate whose public note

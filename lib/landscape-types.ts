@@ -119,11 +119,14 @@ export interface CpucComparisonSeries {
 
 // --- Who is in the driver's seat (lane 26) -----------------------------------
 // Three bands. A program sits in one band by its latest snapshot, as before.
-// A program that is driverless in some markets and human-driven in others
-// is ALSO listed in the third band, with the cities where a human drives,
-// from the cities table's human-driver mark. Before 2026-12-26 the third
-// band read "none" on the same page that explains that California counts
-// the person in a Bay Area Tesla as the driver.
+// A program in the first band that also has a city where a human drives
+// every car (the cities table's human-driver mark) is ALSO listed in the
+// second band, "Supervised, or not yet public", for that city. Before
+// 2026-12-26 Tesla was listed as driverless with no word about the Bay
+// Area. The mark says a person is driving; it does not say what the law
+// calls that person (it is also set for a safety operator), so it never
+// puts a program in the third band. Only a snapshot's
+// `human_is_legal_driver` does that (Codex review, pull request 105).
 
 export type SupervisionBand = "driverless_public" | "supervised_or_limited" | "legal_driver";
 
@@ -157,16 +160,12 @@ export function supervisionBands(
     const band = bandOf(p);
     const where = humanDriven.get(p.slug) ?? [];
     const mixed = p.snapshot?.supervision === "mixed";
-    if (band === "legal_driver") {
-      out.legal_driver.push({ id: p.id, name: p.display_name, qualifier: null });
+    if (band !== "driverless_public") {
+      out[band].push({ id: p.id, name: p.display_name, qualifier: band === "supervised_or_limited" && mixed ? "mixed by market" : null });
       continue;
     }
-    out[band].push({
-      id: p.id,
-      name: p.display_name,
-      qualifier: where.length > 0 ? `not in ${where.join(", ")}` : mixed ? "mixed by market" : null,
-    });
-    if (where.length > 0) out.legal_driver.push({ id: `${p.id}:human`, name: p.display_name, qualifier: `in ${where.join(", ")}` });
+    out.driverless_public.push({ id: p.id, name: p.display_name, qualifier: where.length > 0 ? `not in ${where.join(", ")}` : mixed ? "mixed by market" : null });
+    if (where.length > 0) out.supervised_or_limited.push({ id: `${p.id}:human`, name: p.display_name, qualifier: `in ${where.join(", ")}, where a human drives` });
   }
   return out;
 }

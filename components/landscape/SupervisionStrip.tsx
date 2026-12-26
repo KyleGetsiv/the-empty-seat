@@ -60,7 +60,7 @@ export function SupervisionStrip({ programs, cities = [] }: { programs: Landscap
         />
         <Column
           title="Human is the legal driver"
-          subtitle="A person drives every car, and is the driver in the eyes of the law; not an AV service under state law."
+          subtitle="Regulator classifies the person in the seat as the driver; not an AV service under state law."
           items={groups.legal_driver}
           accent={false}
         />

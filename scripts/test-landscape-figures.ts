@@ -117,25 +117,29 @@ const WAYMO = prog("waymo-one", "Waymo One", "driverless", 15);
 const AVRIDE = prog("avride", "Avride", "safety_operator", 1);
 const bay = { program_slug: "tesla-robotaxi", name: "San Francisco Bay Area", human_driver: true, status: "public" };
 
-test("a program driverless in some markets and human-driven in others is listed in both bands, with the cities", () => {
+test("a driverless program with a city where a human drives is also listed as supervised there, and never as a legal-driver service", () => {
   const g = supervisionBands([WAYMO, TESLA, AVRIDE], [bay, { program_slug: "tesla-robotaxi", name: "Austin", human_driver: false, status: "public" }]);
   assert.deepEqual(g.driverless_public, [{ id: "waymo-one", name: "Waymo One", qualifier: null }, { id: "tesla-robotaxi", name: "Tesla Robotaxi", qualifier: "not in San Francisco Bay Area" }]);
-  assert.deepEqual(g.legal_driver, [{ id: "tesla-robotaxi:human", name: "Tesla Robotaxi", qualifier: "in San Francisco Bay Area" }]);
-  assert.deepEqual(g.supervised_or_limited, [{ id: "avride", name: "Avride", qualifier: null }]);
+  assert.deepEqual(g.supervised_or_limited, [{ id: "tesla-robotaxi:human", name: "Tesla Robotaxi", qualifier: "in San Francisco Bay Area, where a human drives" }, { id: "avride", name: "Avride", qualifier: null }]);
+  // The mark says who is driving, not what the law calls them.
+  assert.deepEqual(g.legal_driver, []);
 });
 
-test("without a marked city the bands are as they were", () => {
+test("the mark changes nothing for a program that is not in the first band, and only a snapshot fills the third", () => {
   const g = supervisionBands([WAYMO, TESLA, AVRIDE], []);
   assert.deepEqual(g.legal_driver, []);
   assert.equal(g.driverless_public[1].qualifier, "mixed by market");
-  // A marked city that is only announced, or paused, carries no riders and puts nobody in the third band.
-  for (const status of ["announced", "paused"]) assert.deepEqual(supervisionBands([TESLA], [{ ...bay, status }]).legal_driver, []);
-  // A program whose snapshot already says the human is the legal driver is listed once, there.
+  // A safety-operator program with a marked city is listed once, as supervised, with no legal claim.
+  const avride = supervisionBands([AVRIDE], [{ program_slug: "avride", name: "Dallas", human_driver: true, status: "public" }]);
+  assert.deepEqual(avride, { driverless_public: [], supervised_or_limited: [{ id: "avride", name: "Avride", qualifier: null }], legal_driver: [] });
+  // A marked city that is only announced, or paused, carries no riders and adds nothing.
+  for (const status of ["announced", "paused"]) assert.equal(supervisionBands([TESLA], [{ ...bay, status }]).supervised_or_limited.length, 0);
+  // A program whose snapshot says the human is the legal driver is listed once, in the third band.
   const all = supervisionBands([prog("x", "X", "human_is_legal_driver", 2)], [{ program_slug: "x", name: "Miami", human_driver: true, status: "public" }]);
   assert.deepEqual([all.legal_driver.length, all.driverless_public.length, all.supervised_or_limited.length], [1, 0, 0]);
   // Two marked cities are listed once each, in order.
   const two = supervisionBands([TESLA], [bay, { ...bay, name: "Los Angeles" }, bay]);
-  assert.equal(two.legal_driver[0].qualifier, "in Los Angeles, San Francisco Bay Area");
+  assert.equal(two.supervised_or_limited[0].qualifier, "in Los Angeles, San Francisco Bay Area, where a human drives");
   assert.equal(bandOf(prog("none", "None", null, null)), "supervised_or_limited");
 });
 
