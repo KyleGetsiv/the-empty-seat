@@ -1,0 +1,58 @@
+name: Apply data fixes
+
+# Manual only. Applies a reviewed file of owner-directed corrections from
+# data/fixes/ (lib/data-fixes.ts): the text of a note or a summary, or the
+# approval of one pending proposal. Dry run by default, with no database
+# key in the job at all. Public pages pick a change up at their next hourly
+# rebuild.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'data/fixes/<name>.json'
+        required: true
+      write:
+        description: 'Write to the live database (unticked: check the file only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  fixes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Dry run
+        if: ${{ !inputs.write }}
+        # Inputs reach the shell through env, never string interpolation.
+        env:
+          FIX_FILE: ${{ inputs.file }}
+        run: |
+          case "$FIX_FILE" in
+            data/fixes/*.json) ;;
+            *) echo "::error::file must be data/fixes/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/apply-data-fixes.ts --file "$FIX_FILE"
+      - name: Write
+        if: ${{ inputs.write }}
+        env:
+          FIX_FILE: ${{ inputs.file }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          case "$FIX_FILE" in
+            data/fixes/*.json) ;;
+            *) echo "::error::file must be data/fixes/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/apply-data-fixes.ts --file "$FIX_FILE" --write

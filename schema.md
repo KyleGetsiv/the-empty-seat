@@ -41,6 +41,9 @@ insert. `content_hash` dedupes scrapes, `storage_key` locates the raw
 document in Storage.
 
 #### cities
+`human_driver` (0022, boolean, default false): a human driver is in every
+car of this service in this city. Shown with a mark and not counted as a
+driverless city. Set only from a sourced entry; the migration marks no row.
 `status_source_tier` (0020, nullable): what kind of evidence the status
 source is, one of the four tier values `disclosed_metrics.source_tier`
 uses. A status is counted in a published figure only with a source, a date
