@@ -35,3 +35,7 @@ The scoreboard, its measures, its tiers or its ranking. Any stored data. The sup
 2. A scoreboard figure dated the same day as the snapshot carries no separate date.
 3. With no scoreboard cell, or an empty one, the snapshot's number is returned, with the tilde rule it had.
 4. The page passes the cells to the table inside a try, and the table no longer formats the three snapshot fields directly.
+
+## As built (2026-12-26)
+
+Codex found two gaps in the first version, both fixed. A figure taken from the scoreboard that comes from a later publication now shows its own kind of evidence, date and source link beneath the number, and never rides on the snapshot's badge (which names the August source). A reviewed caveat (a floor, an approximation) or a scope narrower than the whole service is shown beneath the figure it qualifies, as on the scoreboard. Acceptance tests 5 and 6 cover these.

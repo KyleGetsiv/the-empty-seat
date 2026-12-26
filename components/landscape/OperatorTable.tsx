@@ -19,15 +19,10 @@ import {
 } from "@/lib/landscape-types";
 import type { Measure, ScoreboardCell } from "@/lib/scoreboard";
 import { landscapeFigure, type LandscapeFigure } from "@/lib/landscape-figures";
+import { TIER_LABEL } from "@/components/scoreboard/Scoreboard";
 
 type CellsBySlug = Record<string, Partial<Record<Measure, ScoreboardCell>>>;
-
-// A figure the scoreboard supplied with a date of its own: said under the
-// number, because the row's badge dates only the snapshot.
-function OwnDate({ f }: { f: LandscapeFigure }) {
-  if (!f.fromScoreboard || !f.asOf) return null;
-  return <span className="block text-[11px] leading-tight text-muted whitespace-nowrap">as of {fmtDate(f.asOf.slice(0, 10))}</span>;
-}
+type NotesBySlug = Record<string, Partial<Record<Measure, string>>>;
 
 function fmtInt(n: number | null): string | null {
   return n == null ? null : n.toLocaleString("en-US");
@@ -47,6 +42,35 @@ function fmtDate(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+// A figure the scoreboard supplied from a later publication: its own kind
+// of evidence, date and source link beneath the number, because the row's
+// badge speaks only for the snapshot. Any reviewed qualifier (a floor, an
+// approximation, a narrower scope) is said there too.
+function OwnProvenance({ f }: { f: LandscapeFigure }) {
+  if (!f.fromScoreboard || (!f.ownProvenance && f.qualifiers.length === 0)) return null;
+  const label = [f.tier ? TIER_LABEL[f.tier].short : null, f.asOf ? `as of ${fmtDate(f.asOf.slice(0, 10))}` : null].filter(Boolean).join(", ");
+  return (
+    <span className="block text-[11px] leading-tight text-muted">
+      {f.ownProvenance && label !== "" && (
+        <span className="block whitespace-nowrap">
+          {f.sourceUrl ? (
+            <a href={f.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-border underline-offset-2 hover:text-foreground">
+              {label}
+            </a>
+          ) : (
+            label
+          )}
+        </span>
+      )}
+      {f.qualifiers.map((q) => (
+        <span key={q} className="block max-w-[14rem] ml-auto whitespace-normal">
+          {q}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 const QUALITY_STYLE: Record<DisclosureQuality, string> = {
@@ -82,8 +106,19 @@ function Cell({
   );
 }
 
-export function OperatorTable({ programs, scoreboardCells = {} }: { programs: LandscapeProgram[]; scoreboardCells?: CellsBySlug }) {
-  const fig = (p: LandscapeProgram, column: "cities" | "vehicles" | "weeklyRides") => landscapeFigure(column, p.snapshot, scoreboardCells[p.slug]);
+export function OperatorTable({
+  programs,
+  scoreboardCells = {},
+  caveats = {},
+  scopeNotes = {},
+}: {
+  programs: LandscapeProgram[];
+  scoreboardCells?: CellsBySlug;
+  caveats?: NotesBySlug;
+  scopeNotes?: NotesBySlug;
+}) {
+  const fig = (p: LandscapeProgram, column: "cities" | "vehicles" | "weeklyRides") =>
+    landscapeFigure(column, p.snapshot ? { ...p.snapshot, source_url: p.snapshot.source?.url ?? null } : null, scoreboardCells[p.slug], { caveats: caveats[p.slug], scopeNotes: scopeNotes[p.slug] });
   // Sort: driverless public first, then by weekly rides desc, then vehicles.
   const sorted = [...programs].sort((a, b) => {
     const pa = (fig(a, "cities").value ?? 0) > 0 ? 1 : 0;
@@ -165,7 +200,7 @@ export function OperatorTable({ programs, scoreboardCells = {} }: { programs: La
                         <span>
                           <Cell value={fmtInt(cities.value)} />
                           {showTotal && <span className="text-muted text-xs"> / {total}</span>}
-                          <OwnDate f={cities} />
+                          <OwnProvenance f={cities} />
                         </span>
                       </Tooltip>
                     );
@@ -177,7 +212,7 @@ export function OperatorTable({ programs, scoreboardCells = {} }: { programs: La
                     return (
                       <>
                         <Cell value={fmtInt(vehicles.value)} approx={vehicles.approx} />
-                        <OwnDate f={vehicles} />
+                        <OwnProvenance f={vehicles} />
                       </>
                     );
                   })()}
@@ -188,7 +223,7 @@ export function OperatorTable({ programs, scoreboardCells = {} }: { programs: La
                     return (
                       <>
                         <Cell value={fmtCompact(rides.value)} />
-                        <OwnDate f={rides} />
+                        <OwnProvenance f={rides} />
                       </>
                     );
                   })()}

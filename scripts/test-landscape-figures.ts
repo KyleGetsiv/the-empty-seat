@@ -23,7 +23,7 @@ const cell = (value: number | null, asOf: string | null, tier: ScoreboardCell["t
 const DECEMBER = { cities_live: cell(15, "2026-12-22"), fleet_size: cell(7000, "2026-12-22"), paid_rides: cell(925000, "2026-12-22") };
 
 test("where the scoreboard has a figure the table shows it, with its own date", () => {
-  assert.deepEqual(landscapeFigure("weeklyRides", AUGUST, DECEMBER), { value: 925000, approx: false, asOf: "2026-12-22", tier: "company_disclosed", fromScoreboard: true });
+  assert.deepEqual(landscapeFigure("weeklyRides", AUGUST, DECEMBER), { value: 925000, approx: false, asOf: "2026-12-22", tier: "company_disclosed", fromScoreboard: true, sourceUrl: "https://example.com/s", qualifiers: [], ownProvenance: true });
   assert.equal(landscapeFigure("vehicles", AUGUST, DECEMBER).value, 7000);
   assert.equal(landscapeFigure("cities", AUGUST, DECEMBER).value, 15);
   for (const column of ["cities", "vehicles", "weeklyRides"] as const) {
@@ -40,12 +40,12 @@ test("a scoreboard figure dated the same day as the row needs no date of its own
 
 test("where the scoreboard has nothing, the snapshot stands as before", () => {
   // An operator the scoreboard does not rank.
-  assert.deepEqual(landscapeFigure("vehicles", { ...AUGUST, vehicle_count: 317, disclosure_quality: "press_reported" }, undefined), { value: 317, approx: true, asOf: null, tier: null, fromScoreboard: false });
+  assert.deepEqual(landscapeFigure("vehicles", { ...AUGUST, vehicle_count: 317, disclosure_quality: "press_reported" }, undefined), { value: 317, approx: true, asOf: null, tier: null, fromScoreboard: false, sourceUrl: null, qualifiers: [], ownProvenance: false });
   // A ranked operator whose cell is "not disclosed".
   assert.equal(landscapeFigure("weeklyRides", AUGUST, { paid_rides: cell(null, null, null) }).value, 500000);
   assert.equal(landscapeFigure("weeklyRides", AUGUST, {}).fromScoreboard, false);
   // No snapshot and no cell: not disclosed.
-  assert.deepEqual(landscapeFigure("cities", null, undefined), { value: null, approx: false, asOf: null, tier: null, fromScoreboard: false });
+  assert.deepEqual(landscapeFigure("cities", null, undefined), { value: null, approx: false, asOf: null, tier: null, fromScoreboard: false, sourceUrl: null, qualifiers: [], ownProvenance: false });
   // No snapshot but a scoreboard figure: shown, with its date.
   assert.deepEqual([landscapeFigure("vehicles", null, DECEMBER).value, landscapeFigure("vehicles", null, DECEMBER).asOf], [7000, "2026-12-22"]);
 });
@@ -57,10 +57,45 @@ test("a press vehicle count keeps its tilde whichever source it came from; other
   assert.equal(landscapeFigure("cities", AUGUST, { cities_live: cell(8, "2026-11-09", "press_reported") }).approx, false);
 });
 
+test("a replacement figure carries its own source and tier, and never borrows the snapshot's badge", () => {
+  const august = { ...AUGUST, source_url: "https://example.com/august" };
+  // A December figure from another document: its own provenance is shown.
+  const dec = landscapeFigure("vehicles", august, { fleet_size: { value: 7000, asOf: "2026-12-22", tier: "company_disclosed", sourceUrl: "https://waymo.com/blog/2026/12/2026-year-in-review/" } });
+  assert.deepEqual([dec.ownProvenance, dec.sourceUrl, dec.tier, dec.asOf], [true, "https://waymo.com/blog/2026/12/2026-year-in-review/", "company_disclosed", "2026-12-22"]);
+  // A press figure replacing a company snapshot's number is labelled press, not company.
+  const press = landscapeFigure("cities", august, { cities_live: { value: 8, asOf: "2026-11-09", tier: "press_reported", sourceUrl: "https://gcn.com/x" } });
+  assert.deepEqual([press.ownProvenance, press.tier], [true, "press_reported"]);
+  // The snapshot's own figure, coming back through the scoreboard: the row's badge already speaks for it.
+  const own = landscapeFigure("vehicles", august, { fleet_size: { value: 3000, asOf: null, tier: "company_disclosed", sourceUrl: "https://example.com/august" } });
+  assert.equal(own.ownProvenance, false);
+  const ownDated = landscapeFigure("vehicles", august, { fleet_size: { value: 3000, asOf: "2026-08-15", tier: "company_disclosed", sourceUrl: "https://example.com/august" } });
+  assert.equal(ownDated.ownProvenance, false);
+  // Same date, another document: still its own provenance.
+  const other = landscapeFigure("vehicles", august, { fleet_size: { value: 3100, asOf: "2026-08-15", tier: "press_reported", sourceUrl: "https://example.com/other" } });
+  assert.equal(other.ownProvenance, true);
+  // No snapshot at all: nothing to borrow from.
+  assert.equal(landscapeFigure("vehicles", null, DECEMBER).ownProvenance, true);
+});
+
+test("a reviewed caveat or a narrower scope travels with the figure it qualifies", () => {
+  const notes = { caveats: { fleet_size: "A floor: the source says \"more than\" or similar, so the true figure is higher." }, scopeNotes: { fleet_size: "Scope: US", paid_rides: "  " } };
+  const f = landscapeFigure("vehicles", AUGUST, DECEMBER, notes);
+  assert.deepEqual(f.qualifiers, ['A floor: the source says "more than" or similar, so the true figure is higher.', "Scope: US"]);
+  assert.deepEqual(landscapeFigure("weeklyRides", AUGUST, DECEMBER, notes).qualifiers, [], "a blank note is not a qualifier");
+  assert.deepEqual(landscapeFigure("cities", AUGUST, DECEMBER, notes).qualifiers, []);
+  // A snapshot figure takes no scoreboard qualifier: it is not the scoreboard's figure.
+  assert.deepEqual(landscapeFigure("vehicles", AUGUST, {}, notes).qualifiers, []);
+  const table = readFileSync("components/landscape/OperatorTable.tsx", "utf8");
+  assert.ok(table.includes("TIER_LABEL[f.tier].short") && table.includes("href={f.sourceUrl}") && table.includes("f.qualifiers.map"));
+  const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
+  assert.ok(page.includes("figureNotes = { caveats: board.caveats, scopeNotes: board.scopeNotes };"));
+  assert.ok(page.includes("caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes}"));
+});
+
 test("the page hands the scoreboard's cells to the table and survives the scoreboard being unreadable", () => {
   const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
   assert.ok(page.includes("const board = await getScoreboardLiveInput();"));
-  assert.ok(page.includes("<OperatorTable programs={programs} scoreboardCells={scoreboardCells} />"));
+  assert.ok(page.includes("<OperatorTable programs={programs} scoreboardCells={scoreboardCells} caveats="));
   assert.ok(/try \{\s*const board = await getScoreboardLiveInput\(\);[\s\S]*?\} catch \(err\) \{/.test(page), "a failed read falls back to snapshots");
   const table = readFileSync("components/landscape/OperatorTable.tsx", "utf8");
   for (const column of ["cities", "vehicles", "weeklyRides"]) assert.ok(table.includes(`fig(p, "${column}")`), column);
