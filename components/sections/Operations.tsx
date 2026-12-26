@@ -102,8 +102,8 @@ export async function Operations() {
 
         {/* TODO: user to replace with section intro copy */}
         <p className="mt-3 text-muted text-base max-w-2xl">
-          A live look at where Waymo operates, how each market launched, and the quarterly
-          volume trajectory sourced from California Public Utilities Commission filings.
+          Where Waymo operates, when each market opened, and its California trip volume by
+          quarter, from California Public Utilities Commission filings.
         </p>
 
         <CityLaunchTimeline cities={timelineCities} />

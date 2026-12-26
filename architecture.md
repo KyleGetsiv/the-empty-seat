@@ -987,6 +987,15 @@ cascade to a child dynamic route (4.6a).
   the first six characters of the event id (`eventSlug`,
   `lib/earnings-slug.ts`), since a foreign filer can furnish two on one
   day. 8-Ks carry the date only; other types neither.
+
+- DONE (lane 22): copy written before the rebuild gives way to a code
+  draft until the owner edits its `site_content` row (`ownerTextOrDraft`,
+  `lib/methodology.ts`): `thesis_paragraphs` on `/waymo`, and
+  `landscape_intro`, `landscape_china`, `landscape_regulatory`. No row is
+  written. The drafts are in `lib/copy-drafts.ts`; the admin editor shows
+  the same draft in its box until the row is saved (`editorText`), so a
+  save never republishes the older text. `landscape_methodology` and both
+  earnings intros are unchanged.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

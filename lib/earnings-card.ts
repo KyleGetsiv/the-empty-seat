@@ -11,7 +11,7 @@
 // travels into other people's feeds without the page around it.
 
 import { isTableReading } from "@/lib/earnings-table";
-import { formatMetricValue, metricLabel } from "@/lib/earnings-mentions";
+import { figureWithLabel } from "@/lib/earnings-mentions";
 import { PRESENCE_COPY, type PublicEarningsEvent, joinNames } from "@/lib/earnings-types";
 
 export type HeadlineKind = "quote" | "figure" | "silent";
@@ -41,9 +41,7 @@ export function cardHeadline(event: PublicEarningsEvent): CardHeadline {
   const figure = event.mentions.find((m) => m.metricSlug && m.metricValue !== null);
   if (figure) {
     return {
-      text: `${formatMetricValue(figure.metricValue!, figure.metricUnit, figure.metricSlug)} ${metricLabel(
-        figure.metricSlug!
-      )}`,
+      text: figureWithLabel(figure.metricValue!, figure.metricUnit, figure.metricSlug!),
       kind: "figure",
       subject: figure.subjectName ?? event.subjectName,
     };

@@ -1610,3 +1610,7 @@ Found while reading `/waymo` in a cloud browser that has no WebGL: the page show
 ## Fix: two 6-Ks on one day still shared a permalink (2026-12-26, Claude build)
 
 Lane 19, earlier the same day, put the date on a 6-K's permalink to separate WeRide's two Q2 2026 filings. I had not looked at the two rows: both are dated August 12, 2026, under two accession numbers, so the dated slugs were still identical and the next site check reported the same 404. The lane 19 test used two different dates, which is why it passed. A 6-K's permalink now ends with the first six characters of the event's own id. The test uses the real case, one date and two ids. Lesson kept here: when a fix is for a collision, read both colliding rows before choosing the discriminator.
+
+## Lane 22: pre-launch copy pass (2026-12-26, Claude build)
+
+Plan: `plans/lane-22-copy-pass.md`. Reading the public pages the night of December 26 turned up copy from the Waymo-first site: `/waymo` opened by saying Waymo is "the focus of this project today" and that coverage "will expand"; the landscape intro said Waymo carries "roughly half a million paid riders a week across eleven US metros" on a day the scoreboard said 925,000 and 15. Those figures were typed by hand in mid 2026, which is the failure the "derived copy" rule exists for. The drafts keep dated facts with their dates and send the reader to the scoreboard for anything current. The owner's rows are not overwritten: the methodology page's rule (his text once edited after the rebuild, the draft until then) now covers four more keys.

@@ -86,8 +86,7 @@ export async function PageShell({ children }: PageShellProps) {
               </p>
               <p className="text-sm text-muted max-w-md leading-relaxed">
                 The Empty Seat is an independent research project. Not affiliated
-                with Waymo, Alphabet, or any mentioned company. Not investment
-                advice.
+                with any company it covers. Not investment advice.
               </p>
             </div>
             <div className="flex flex-col gap-2 text-sm text-muted sm:text-right">
