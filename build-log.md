@@ -1642,3 +1642,7 @@ Lane 24 showed each scoreboard figure's caveat beneath it on the landscape table
 ## Fix: reviewer remarks can no longer become public notes (2026-12-26, Claude build)
 
 The debt left open by the landscape fix that morning. A candidate's one `notes` field fed the figure's public note, and researchers (me) wrote remarks to the reviewer in it. Now there are two fields, the proposer refuses a public note that speaks to the reviewer, and the six candidates on file that mixed the two are split. Checking them turned up two more published notes with remarks in their hover text, both Tesla's, fixed by data file. One of them I had published myself the night before.
+
+## Lane 25: Tesla's fleet reads "not disclosed" (2026-12-26, Claude build)
+
+Plan: `plans/lane-25-tesla-fleet-not-disclosed.md`. The owner chose "not disclosed" over keeping a stale press estimate of 21 or showing 300 Cybercabs in one city as a fleet. The snapshot table is a history, so the figure is retired by a newer row that does not state it, not by an edit. The new row states only what has a source. It is dated by its evidence (November 9), not by the day it was entered, so nothing looks fresher than it is.

@@ -1,0 +1,35 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "The owner decided on 2026-12-26 that Tesla's fleet should read 'not disclosed': the 21 on the scoreboard was a press estimate from August 2026, Tesla gives no fleet total, and the company has since been reported to run more than 300 Cybercabs in Austin alone. Snapshots are a history, so nothing is edited or deleted: a new snapshot dated 2026-11-09 states the one figure there is a source for (eight cities with unsupervised service) and leaves the fleet blank. The August row stays on file. To undo: Admin, Snapshots, Tesla Robotaxi, delete the row dated 2026-11-09; the August row becomes the latest again.",
+  "fixes": [
+    {
+      "op": "add_snapshot",
+      "program": "tesla-robotaxi",
+      "snapshot_date": "2026-11-09",
+      "supervision": "mixed",
+      "disclosure_quality": "press_reported",
+      "figures": {
+        "cities_serving_public": 8,
+        "cities_operating_total": null,
+        "vehicle_count": null,
+        "weekly_rides": null,
+        "cumulative_rides": null,
+        "autonomous_miles_cumulative": null
+      },
+      "notes": "Eight cities with unsupervised service (Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa, San Antonio); the Bay Area service, where a human drives, is not counted. Fleet size is not stated: Tesla gives no total, and the August 2026 press estimate of 21 unsupervised vehicles predates the Cybercab rollout.",
+      "source": {
+        "url": "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
+        "publisher": "GCN",
+        "title": "Tesla launches unsupervised robotaxi service in San Antonio, its 8th city",
+        "published": "2026-11-12"
+      },
+      "supersedes": {
+        "snapshot_date": "2026-08-15",
+        "figures": {
+          "vehicle_count": 21
+        }
+      },
+      "why": "Owner's decision of 2026-12-26: Tesla's fleet reads 'not disclosed'. The 21 is a stale press estimate and Tesla discloses no total. The eight-city figure is the one already published on the scoreboard from the same source."
+    }
+  ]
+}

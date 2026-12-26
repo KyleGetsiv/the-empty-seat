@@ -1024,6 +1024,11 @@ cascade to a child dynamic route (4.6a).
   speaks to the reviewer (`REVIEWER_LANGUAGE`, `lib/refresh/propose.ts`),
   and a test holds every candidate on file to it. Still open: the site
   check reads HTML and cannot see hover text.
+- DONE (lane 25): the fix route has `add_snapshot`, which inserts a new
+  dated `competitor_snapshots` row (`decideSnapshot`, `lib/data-fixes.ts`)
+  and never edits one. A figure left null in the newest row reads "not
+  disclosed" everywhere; that is how Tesla's stale fleet estimate of 21
+  was retired (owner's decision, 2026-12-26). The August row is history.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

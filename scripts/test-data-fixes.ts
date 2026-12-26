@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideText, fileProblems, fixProblems, fixRunFailed } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixProblems, fixRunFailed } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -108,10 +108,13 @@ test("a refused operation fails the run", () => {
   assert.equal(fixRunFailed(1), true);
 });
 
-test("the script writes only two text fields, approves only through the owner's function, and holds no key in a dry run", () => {
+test("the script writes only three text fields and one kind of new row, approves only through the owner's function, and holds no key in a dry run", () => {
   const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
   const writes = [...src.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\(\{?\s*([a-z_]*)/g)].map((m) => `${m[1]}.${m[2]}.${m[3]}`);
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "disclosed_metrics.update.notes", "waymo_mentions.update.quote_text"]);
+  // Widened on purpose by lane 25 (owner's decision of 2026-12-26): the
+  // route may also insert a new snapshot and the source it cites. Still no
+  // delete, no upsert, and no update beyond the three text fields.
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "sources.insert.url", "waymo_mentions.update.quote_text"]);
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
   const at = src.indexOf('update({ quote_text: p.quote })');
@@ -135,6 +138,66 @@ test("the script writes only two text fields, approves only through the owner's 
   const dry = wf.slice(wf.indexOf("- name: Dry run"), wf.indexOf("- name: Write"));
   assert.ok(!dry.includes("SUPABASE"), "the dry run job step is given no database key");
   assert.ok(!/run:[^\n]*\$\{\{/.test(wf) && !wf.includes('"${{'), "inputs are never interpolated into a command");
+});
+
+// --- lane 25: a new snapshot, never an edit ----------------------------------
+
+const BLANK = { cities_serving_public: null, cities_operating_total: null, vehicle_count: null, weekly_rides: null, cumulative_rides: null, autonomous_miles_cumulative: null };
+const snap = (over: Record<string, unknown> = {}) => ({
+  op: "add_snapshot",
+  program: "tesla-robotaxi",
+  snapshot_date: "2026-11-09",
+  supervision: "mixed",
+  disclosure_quality: "press_reported",
+  figures: { ...BLANK, cities_serving_public: 8 },
+  notes: "Eight cities with unsupervised service; fleet size is not stated.",
+  source: { url: "https://example.com/a", publisher: "Example", title: "Eight cities", published: "2026-11-12" },
+  supersedes: { snapshot_date: "2026-08-15", figures: { vehicle_count: 21 } },
+  why: "Owner's decision of 2026-12-26: Tesla's fleet reads not disclosed.",
+  ...over,
+});
+const AUGUST = { ...BLANK, snapshot_date: "2026-08-15", vehicle_count: 21, cities_serving_public: 7 };
+
+test("a snapshot fix names every figure, states at least one, and is dated after the row it supersedes", () => {
+  assert.deepEqual(fixProblems(snap()), []);
+  const bad = (over: Record<string, unknown>, part: string) => assert.ok(fixProblems(snap(over)).some((m) => m.includes(part)), part);
+  bad({ figures: { cities_serving_public: 8 } }, "figures must name exactly");
+  bad({ figures: { ...BLANK, cities_serving_public: 8, fleet: 3 } }, "figures must name exactly");
+  bad({ figures: BLANK }, "at least one must be stated");
+  bad({ figures: { ...BLANK, cities_serving_public: -1 } }, "a number the source states, or null");
+  bad({ supervision: "unsupervised" }, "supervision must be one of");
+  bad({ disclosure_quality: "rumor" }, "disclosure_quality must be one of");
+  bad({ snapshot_date: "2099-01-01" }, "not in the future");
+  bad({ snapshot_date: "2026-08-15" }, "dated after the one it supersedes");
+  bad({ supersedes: { snapshot_date: "2026-08-15", figures: {} } }, "supersedes.figures must state");
+  bad({ source: { url: "http://example.com", publisher: "E", title: "Eight cities", published: "2026-11-12" } }, "https address");
+  bad({ notes: "short" }, "notes is required");
+});
+
+test("the new row goes in only over the latest row the fix names, and nothing on file is edited", () => {
+  const f = snap() as never;
+  assert.deepEqual(decideSnapshot(f, [AUGUST]), { action: "insert" });
+  // An older row beside it changes nothing.
+  assert.deepEqual(decideSnapshot(f, [{ ...AUGUST, snapshot_date: "2026-04-22", vehicle_count: 12 }, AUGUST]), { action: "insert" });
+  // The latest row is not the one named, or does not hold the figure named: refused.
+  assert.ok(JSON.stringify(decideSnapshot(f, [{ ...AUGUST, snapshot_date: "2026-10-01" }, AUGUST])).includes("2026-10-01, not 2026-08-15"));
+  assert.ok(JSON.stringify(decideSnapshot(f, [{ ...AUGUST, vehicle_count: 300 }])).includes("vehicle_count is 300, not 21"));
+  assert.equal(decideSnapshot(f, []).action, "refuse");
+  // Run twice: the second run finds its own row and does nothing.
+  const written = { ...BLANK, snapshot_date: "2026-11-09", cities_serving_public: 8 };
+  assert.deepEqual(decideSnapshot(f, [AUGUST, written]), { action: "already" });
+  // A row for that date with other figures is never overwritten.
+  assert.ok(JSON.stringify(decideSnapshot(f, [AUGUST, { ...written, vehicle_count: 40 }])).includes("never edits a row"));
+});
+
+test("the script's snapshot branch inserts and never updates or deletes a snapshot", () => {
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "add_snapshot") {');
+  const branch = src.slice(a, src.indexOf('if (f.op === "set_metric_note") {'));
+  assert.ok(a > 0 && branch.includes("decideSnapshot(f,") && branch.includes('.from("competitor_snapshots")\n        .insert('));
+  assert.ok(branch.indexOf("decideSnapshot(f,") < branch.indexOf(".insert("), "decided before anything is written");
+  assert.ok(!/competitor_snapshots"\)\s*\.(update|delete|upsert)/.test(src));
+  assert.ok(describeFix(snap() as never).includes("no longer stated: vehicle_count"));
 });
 
 if (failures > 0) {
