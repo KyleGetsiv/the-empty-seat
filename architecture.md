@@ -930,6 +930,11 @@ cascade to a child dynamic route (4.6a).
   throws if a read fails, as `/scoreboard` did. A failed rebuild keeps the
   last good page; a failed first build fails the deploy. Deliberate: a
   scoreboard built from a failed read would show an empty table as fact.
+- DONE (lane 15): for the eight-company reading, lines broken
+  mid-sentence are joined before the model reads a filing
+  (`joinWrappedLines`, `lib/extraction/text.ts`); `EXTRACTION_VERSION_ALL`
+  is 5. Quotes are still verified against the passages as stored, and a
+  joined passage never spans more lines than `findQuote` searches.
 - DONE (lane 10 part 3): a refresh proposal is published by rule when
   `AUTO_APPLY_REFRESH` is `on` (set in `propose-refresh.yml`), the figure
   is company-disclosed, from the operator's own page or SEC filing, new,
