@@ -1,0 +1,30 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Four approved quotes that end mid-sentence, completed from the stored filing to the end of their sentences. The new text is worked out by the script from the stored document and verified against it; nobody types it.",
+  "fixes": [
+    {
+      "op": "complete_mention_quote",
+      "program": "pony-ai",
+      "quote_ends_with": "Our Robotaxi fleet reached 2,768 vehicles as of September 30,",
+      "why": "An approved quote stops mid-sentence because the filing breaks lines inside sentences; found by the site check on 2026-12-26. The owner approved fixing these through this route on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "pony-ai",
+      "quote_ends_with": "Robotaxi fleet to 3,500 vehicles deployed in 20 cities worldwide by year-end,",
+      "why": "An approved quote stops mid-sentence because the filing breaks lines inside sentences; found by the site check on 2026-12-26. The owner approved fixing these through this route on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "apollo-go",
+      "quote_ends_with": "fully driverless rides while advancing its international expansion,",
+      "why": "An approved quote stops mid-sentence because the filing breaks lines inside sentences; found by the site check on 2026-12-26. The owner approved fixing these through this route on 2026-12-26."
+    },
+    {
+      "op": "complete_mention_quote",
+      "program": "apollo-go",
+      "quote_ends_with": "safety and operational capabilities and enhancing the rider experience,",
+      "why": "An approved quote stops mid-sentence because the filing breaks lines inside sentences; found by the site check on 2026-12-26. The owner approved fixing these through this route on 2026-12-26."
+    }
+  ]
+}

@@ -33,3 +33,9 @@ Three operations, each naming its row by facts (program, measure, value, date):
 4. Text is written only when exactly one row matches and holds the expected text; an edited row is refused; an applied fix reports "already".
 5. A refused operation fails the run.
 6. The script writes only `disclosed_metrics.notes` and `companies.status_summary`, calls only `approve_proposed_metric`, and the workflow's dry run step has no database secret.
+
+## Added 2026-12-26: completing a quote cut at a line break
+
+A fourth operation, `complete_mention_quote`. Some approved quotes stop mid-sentence because the model once read line-wrapped filings a line at a time; a re-read never touches a quote a person approved or a figure rests on. The operation names a quote by how it ends. The script finds the approved mention, opens the stored filing, and extends the quote to the end of its sentence in the filing's own words (`completeQuote`). The result must verify with `findQuote` like any new quote. It refuses when the quote is not found, already ends a sentence, has no sentence end within the lines a quote may span, or appears in two places with different endings.
+
+Acceptance tests added: the Pony AI lines seen live complete correctly; completion does not stop at "U.S."; each refusal case; the write happens only after completion and verification, on a row still approved and unchanged.

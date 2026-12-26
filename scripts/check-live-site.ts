@@ -8,7 +8,8 @@
 import { START_PAGES, checkPage, internalLinks, runFailed, summarize, type Finding } from "@/lib/checks/live-site";
 import { notifySlack } from "@/lib/notify";
 
-const MAX_PAGES = 80;
+// Raised from 80 on 2026-12-26: the first runs stopped with pages unvisited.
+const MAX_PAGES = 250;
 // The seven fixed pages, six profiles and at least a few city and filing pages.
 const MIN_PAGES = 20;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

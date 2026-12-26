@@ -40,8 +40,13 @@ export function slugifyPart(value: string): string {
 // when a second filing arrives. Other document types are one per period and
 // keep the shorter form. The site had not been public when this changed, so
 // no outside link was broken.
+//
+// A 6-K carries its date too (2026-12-26). A foreign filer can furnish more
+// than one 6-K that reads as a results release in a quarter; WeRide's two
+// for Q2 2026 collided and the link from the earnings list returned 404,
+// found by the daily site check on its first run.
 export function eventSlug(event: SluggableEvent): string {
-  const dated = event.eventType === "8-K" && /^\d{4}-\d{2}-\d{2}/.test(event.eventDate ?? "");
+  const dated = (event.eventType === "8-K" || event.eventType === "6-K") && /^\d{4}-\d{2}-\d{2}/.test(event.eventDate ?? "");
   return [event.companySlug, event.fiscalPeriod, event.eventType, dated ? (event.eventDate as string).slice(0, 10) : ""]
     .map(slugifyPart)
     .filter(Boolean)
