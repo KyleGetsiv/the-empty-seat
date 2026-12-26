@@ -15,6 +15,9 @@ export interface Passage {
   id: string; // 't12' (transcript turn) or 'p118' (filing paragraph)
   speaker: string | null;
   text: string;
+  // Set by joinWrappedLines: the stored lines this passage was joined from,
+  // in order. Quotes are verified against these, never the joined text.
+  parts?: Passage[];
 }
 
 export interface Chunk {
@@ -138,6 +141,59 @@ export function passagesFromHtml(html: string): Passage[] {
   return htmlToParagraphs(html).map((text, i) => ({ id: `p${i}`, speaker: null, text }));
 }
 
+// Some filings are saved with a hard break at the end of every printed
+// line, so one sentence arrives as several "paragraphs" (Baidu's results
+// release: "...was selected as a" / "Representative Case of..."). The model
+// then quotes one line, and the site shows half a sentence. Before the
+// model reads a filing, lines that are plainly the middle of a sentence are
+// joined back together.
+//
+// A passage is joined to the next when it is long enough to be prose, does
+// not end a sentence, and either the next one starts in lower case or this
+// one ends on a comma or a word that cannot end a sentence. A joined
+// passage keeps the id of its first line, so locators still point into the
+// document as stored, and never spans more lines than findQuote will
+// search (MAX_QUOTE_SPAN), so a quote from it still verifies against the
+// stored text. Table rows and headings are left alone: they are short, or
+// end in a number, and the next row starts with a capital.
+const ENDS_SENTENCE = /[.!?:;\u3002]["'\u201d\u2019)\]]*$/;
+const CANNOT_END = /(?:,|\b(?:a|an|the|of|in|to|and|or|for|with|by|at|as|on|its|from|that|which|our|their|is|was|were|are|has|have|into|than))$/i;
+const MIN_PROSE_LINE = 40;
+
+export function joinWrappedLines(passages: Passage[]): Passage[] {
+  const out: Passage[] = [];
+  let span = 1;
+  for (const p of passages) {
+    const prev = out[out.length - 1];
+    const text = p.text.trim();
+    const prevText = prev?.text.trim() ?? "";
+    const midSentence =
+      !!prev &&
+      prev.speaker === null &&
+      p.speaker === null &&
+      span < MAX_QUOTE_SPAN &&
+      prevText.length >= MIN_PROSE_LINE &&
+      !ENDS_SENTENCE.test(prevText) &&
+      (/^\p{Ll}/u.test(text) || CANNOT_END.test(prevText));
+    if (midSentence) {
+      out[out.length - 1] = { ...prev, text: `${prevText} ${text}`, parts: [...(prev.parts ?? [{ id: prev.id, speaker: prev.speaker, text: prev.text }]), p] };
+      span++;
+    } else {
+      out.push(p);
+      span = 1;
+    }
+  }
+  return out;
+}
+
+// The passages as stored, for verifying a quote: a joined passage is
+// replaced by the lines it was joined from, so ids are consecutive again
+// and a quote may run from the end of one joined passage into the next
+// (Codex review, pull request 79).
+export function storedPassages(passages: readonly Passage[]): Passage[] {
+  return passages.flatMap((p) => p.parts ?? [p]);
+}
+
 export function passagesFromTurns(turns: SpeakerTurn[]): Passage[] {
   return turns.map((t) => ({ id: `t${t.index}`, speaker: t.speaker, text: t.text }));
 }
@@ -209,7 +265,8 @@ export function normalizeForMatch(s: string): string {
 // occasionally cite the neighbouring locator). Returns the passage id the
 // quote was actually found in, or null.
 export function verifyQuote(quote: string, locator: string, chunk: Chunk): string | null {
-  return findQuote(quote, locator, chunk.passages)?.id ?? null;
+  // Against the lines as stored, not the joined text the model read.
+  return findQuote(quote, locator, storedPassages(chunk.passages))?.id ?? null;
 }
 
 // The most filing paragraphs one quote may run across.
