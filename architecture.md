@@ -1018,12 +1018,12 @@ cascade to a child dynamic route (4.6a).
   supervision strip still lists Tesla under "Driverless, public, paid"
   and nobody under "Human is the legal driver", from the snapshot's
   `mixed`; the Bay Area row is now marked human-driven in `cities`.
-- OPEN (found 2026-12-26): `notesFor` (`lib/refresh/propose.ts`) builds a
-  figure's public note from the candidate's research note, which is
-  written to the reviewer. Cells show only `firstSentence(note)`, but the
-  hover text shows all of it, and the site check reads HTML, not hover
-  text. The two notes known to carry a remark were fixed by data file;
-  the proposer should stop copying research notes into public ones.
+- DONE (2026-12-26): a refresh candidate has two note fields. `notes`
+  becomes the figure's public note; `review_note` is for the reviewer and
+  is never stored. `buildProposal` refuses a candidate whose public note
+  speaks to the reviewer (`REVIEWER_LANGUAGE`, `lib/refresh/propose.ts`),
+  and a test holds every candidate on file to it. Still open: the site
+  check reads HTML and cannot see hover text.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed

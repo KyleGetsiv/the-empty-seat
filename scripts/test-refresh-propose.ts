@@ -7,7 +7,7 @@
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
 import {
-  alreadyDecided, againstPublished, agentToken, buildProposal, describePage, fetchPageOnce, isRedirect, nextHop, shouldRetry, type PageResult, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
+  alreadyDecided, againstPublished, agentToken, buildProposal, publicNoteProblems, describePage, fetchPageOnce, isRedirect, nextHop, shouldRetry, type PageResult, figureKey, notesFor, quoteInPage, robotsAllows, runFailed, summarize, type Candidate } from "@/lib/refresh/propose";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -246,6 +246,24 @@ test("a floor, an approximation and a conversion are each spelled out in the not
   assert.match(converted, /source states 390,000,000 kilometers/);
   assert.match(converted, /Not limited to driverless running\./);
   assert.equal(notesFor(cand()), null);
+  // A remark to the reviewer is never part of the public note, and a
+  // candidate whose public note carries one is refused, not published.
+  assert.equal(notesFor(cand({ review_note: "Replaces the 339 million proposed earlier in this batch." })), null);
+  assert.equal(notesFor(cand({ notes: "Robotaxis only.", review_note: "Replace the Finviz copy before publishing." })), "Robotaxis only.");
+  for (const remark of ["Replaces the TechCrunch 15 proposed earlier in this batch.", "The first dry run did not find it.", "Its site refused the fetch from the workflow (HTTP 403).", "The owner said on 2026-12-22 he prefers it.", "If this is approved the scoreboard shows this figure.", "Confirmed by the evaluation (run 51263578184)."]) {
+    assert.equal(publicNoteProblems(cand({ notes: `A real caveat. ${remark}` })).length, 1, remark);
+    const built = buildProposal(cand({ notes: remark }), "https://example.com", "m", "2026-12-26");
+    assert.ok(!built.ok && built.problems[0].includes("review_note"), remark);
+  }
+  for (const fine of ["The source does not say paid; counting these as paid rides is this site's reading.", "Austin, Houston and Dallas per the article.", "'Commercial service' in 15 U.S. cities."]) {
+    assert.deepEqual(publicNoteProblems(cand({ notes: fine })), [], fine);
+  }
+  // Every candidate on file passes the rule.
+  for (const file of readdirSync("data/refresh").filter((f) => f.endsWith(".json"))) {
+    for (const c of JSON.parse(readFileSync(`data/refresh/${file}`, "utf8")).candidates ?? []) {
+      assert.deepEqual(publicNoteProblems(c), [], `${file}: ${c.program} ${c.measure}`);
+    }
+  }
 });
 
 test("every candidate in every research file builds a valid proposal", () => {

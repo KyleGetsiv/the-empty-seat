@@ -1638,3 +1638,7 @@ Plan: `plans/lane-24-landscape-agrees.md`. Reading `/landscape` after the copy p
 ## Fix: a reviewer's remark reached the landscape page (2026-12-26, Claude build)
 
 Lane 24 showed each scoreboard figure's caveat beneath it on the landscape table. The scoreboard shows only a caveat's first sentence; lane 24 showed the whole stored note, and the note on Waymo's cities figure ends "Replaces the TechCrunch 15 (September 2026) proposed earlier in this batch". The site check run after the merge reported it within the hour. The table now uses the scoreboard's `firstSentence`, and a fix file removes the remark from the two Waymo notes that carry one. Still open, in the ledger: `notesFor` in `lib/refresh/propose.ts` copies a candidate's research note, which is written to the reviewer, into the public note; and the scoreboard's hover text shows the whole note, which the site check cannot see.
+
+## Fix: reviewer remarks can no longer become public notes (2026-12-26, Claude build)
+
+The debt left open by the landscape fix that morning. A candidate's one `notes` field fed the figure's public note, and researchers (me) wrote remarks to the reviewer in it. Now there are two fields, the proposer refuses a public note that speaks to the reviewer, and the six candidates on file that mixed the two are split. Checking them turned up two more published notes with remarks in their hover text, both Tesla's, fixed by data file. One of them I had published myself the night before.

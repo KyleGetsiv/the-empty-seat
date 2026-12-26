@@ -1,0 +1,26 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Two public notes on Tesla figures that end with remarks to the reviewer, found by checking every candidate's note against the new rule in lib/refresh/propose.ts. The reader-facing sentences are kept. No value, date, tier or source changes. Each operation refuses to run unless the note contains the remark it expects, so a note the owner has already edited is left alone.",
+  "fixes": [
+    {
+      "op": "set_metric_note",
+      "program": "tesla-robotaxi",
+      "metric": "cities_count",
+      "value": 8,
+      "as_of": "2026-11-09",
+      "expect_contains": "refused the fetch",
+      "new_note": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article. The count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Las Vegas, Jacksonville and Phoenix are named as next and are not counted.",
+      "why": "The note's later sentences were written to the reviewer when the figure was proposed. The scoreboard shows only the first sentence in the cell, but the whole note in its hover text, which the site check cannot read. Text fixes were approved by the owner on 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "tesla-robotaxi",
+      "metric": "autonomous_miles_cumulative",
+      "value": 2000000,
+      "as_of": "2026-09-30",
+      "expect_contains": "the owner said",
+      "new_note": "Approximate: the source gives a rounded figure. \"Nearly\": just under two million; Tesla gives no exact number. These are miles driven with no one supervising, which is narrower than every autonomous mile Tesla has driven.",
+      "why": "The note's later sentences were written to the reviewer when the figure was proposed. The scoreboard shows only the first sentence in the cell, but the whole note in its hover text, which the site check cannot read. Text fixes were approved by the owner on 2026-12-26."
+    }
+  ]
+}

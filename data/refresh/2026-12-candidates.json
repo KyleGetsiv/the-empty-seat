@@ -25,7 +25,8 @@
       "published": "2026-12-22",
       "quote": "brought our lifetime mileage to over 420 million fully autonomous miles",
       "quote_is_excerpt": true,
-      "notes": "Lifetime fully autonomous miles, from Waymo's 2026 year in review. Replaces the 339 million through September 2026 from Waymo's safety hub, which was proposed earlier in this batch and is the older figure."
+      "notes": "Lifetime fully autonomous miles, from Waymo's 2026 year in review.",
+      "review_note": "Replaces the 339 million through September 2026 from Waymo's safety hub, which was proposed earlier in this batch and is the older figure."
     },
     {
       "program": "waymo-one",
@@ -57,7 +58,8 @@
       "published": "2026-12-22",
       "quote": "grew our commercial service from five major U.S. cities to 15",
       "quote_is_excerpt": true,
-      "notes": "'Commercial service' in 15 U.S. cities; the same post also says 'fifteen cities where we are serving the public'. Replaces the TechCrunch 15 (September 2026) proposed earlier in this batch: same number, Waymo's own document."
+      "notes": "'Commercial service' in 15 U.S. cities; the same post also says 'fifteen cities where we are serving the public'.",
+      "review_note": "Replaces the TechCrunch 15 (September 2026) proposed earlier in this batch: same number, Waymo's own document."
     },
     {
       "program": "waymo-one",
@@ -73,7 +75,7 @@
       "published": "2026-12-22",
       "quote": "grew our fleet to over 7,000 vehicles",
       "quote_is_excerpt": true,
-      "notes": "Replaces the 'roughly 4,000' (TechCrunch, September 2026) proposed earlier in this batch, which this shows was far out of date."
+      "review_note": "Replaces the 'roughly 4,000' (TechCrunch, September 2026) proposed earlier in this batch, which this shows was far out of date."
     },
     {
       "program": "tesla-robotaxi",
@@ -89,7 +91,8 @@
       "published": "2026-10-21",
       "quote": "We reached nearly two million cumulative unsupervised miles for our Robotaxi service as of the end of the quarter.",
       "quote_is_excerpt": true,
-      "notes": "\"Nearly\": just under two million; Tesla gives no exact number. Unsupervised miles are the reading closest to this row's meaning, and the owner said on 2026-12-22 he prefers it for Tesla. This replaces the earlier candidate for this cell: 3,112,541 'autonomous miles' to 2026-10-18, a broader measure reported by Drive Tesla Canada, which was approved and is on the scoreboard now. If this is approved the scoreboard shows this figure instead, because a company figure outranks a press one; the press row stays on file. Quote confirmed word for word in Tesla's SEC filing by the extraction evaluation of 2026-12-23 (run 51263578184)."
+      "notes": "\"Nearly\": just under two million; Tesla gives no exact number. These are miles driven with no one supervising, which is narrower than every autonomous mile Tesla has driven.",
+      "review_note": "Unsupervised miles are the reading closest to this row's meaning, and the owner said on 2026-12-22 he prefers it for Tesla. This replaces the earlier candidate for this cell: 3,112,541 'autonomous miles' to 2026-10-18, a broader measure reported by Drive Tesla Canada, which was approved and is on the scoreboard now. If this is approved the scoreboard shows this figure instead, because a company figure outranks a press one; the press row stays on file. Quote confirmed word for word in Tesla's SEC filing by the extraction evaluation of 2026-12-23 (run 51263578184)."
     },
     {
       "program": "tesla-robotaxi",
@@ -105,7 +108,8 @@
       "published": "2026-11-12",
       "quote": "which is not counted among the eight unsupervised markets",
       "quote_is_excerpt": true,
-      "notes": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article; the count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Replaces the six-city candidate of 2026-10-21 from Drive Tesla Canada, which is published on the scoreboard now. Las Vegas, Jacksonville and Phoenix are named as next and are not counted. Drive Tesla Canada's article of 2026-11-09 says the same and was the first source tried; its site refused the fetch from the workflow (HTTP 403) on 2026-12-26."
+      "notes": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article. The count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Las Vegas, Jacksonville and Phoenix are named as next and are not counted.",
+      "review_note": "Replaces the six-city candidate of 2026-10-21 from Drive Tesla Canada, which is published on the scoreboard now. Drive Tesla Canada's article of 2026-11-09 says the same and was the first source tried; its site refused the fetch from the workflow (HTTP 403) on 2026-12-26."
     },
     {
       "program": "zoox",
@@ -156,7 +160,7 @@
       "published": "2026-11-18",
       "quote": "Our Robotaxi fleet reached 2,768 vehicles",
       "quote_is_excerpt": true,
-      "notes": "Quote shortened to the part before a line break in the filing: the full sentence, re-read on 2026-12-22, is as first recorded, but the first dry run did not find it word for word."
+      "review_note": "Quote shortened to the part before a line break in the filing: the full sentence, re-read on 2026-12-22, is as first recorded, but the first dry run did not find it word for word."
     },
     {
       "program": "weride",
@@ -172,7 +176,8 @@
       "published": "2026-11-20",
       "quote": "global L4 fleet comprised approximately 4,100 vehicles, including more than 2,300 Robotaxis",
       "quote_is_excerpt": true,
-      "notes": "'More than 2,300 Robotaxis': a floor. The 4,100 is all L4 vehicles (buses, vans, sweepers) and must not be used as the robotaxi fleet. Replace the Finviz copy with WeRide's SEC 6-K or IR URL before publishing."
+      "notes": "Robotaxis only: the same release counts 4,100 autonomous vehicles of all kinds, which include buses, vans and sweepers.",
+      "review_note": "The 4,100 must not be used as the robotaxi fleet. Replace the Finviz copy with WeRide's SEC 6-K or IR URL before publishing."
     }
   ],
   "gaps": [
