@@ -1,0 +1,26 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "Two public notes on Waymo figures that ended with remarks to the reviewer. The first sentence of each is kept and the remark removed. No value, date, tier or source changes. The second operation is written from the candidate file's wording; if the note on file does not contain the expected phrase it is refused and nothing is changed.",
+  "fixes": [
+    {
+      "op": "set_metric_note",
+      "program": "waymo-one",
+      "metric": "cities_count",
+      "value": 15,
+      "as_of": "2026-12-22",
+      "expect_contains": "proposed earlier in this batch",
+      "new_note": "'Commercial service' in 15 U.S. cities; the same post also says 'fifteen cities where we are serving the public'.",
+      "why": "The note's later sentences were written to the reviewer when the figure was proposed (\"proposed earlier in this batch\"). They show in the scoreboard's hover text, and for an hour on 2026-12-26 showed on the landscape page, where the site check caught them. Text fixes were approved by the owner for the night of 2026-12-26."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "waymo-one",
+      "metric": "autonomous_miles_cumulative",
+      "value": 420000000,
+      "as_of": "2026-12-22",
+      "expect_contains": "proposed earlier in this batch",
+      "new_note": "A floor: the source says \"more than\" or similar, so the true figure is higher. Lifetime fully autonomous miles, from Waymo's 2026 year in review.",
+      "why": "The note's later sentences were written to the reviewer when the figure was proposed (\"proposed earlier in this batch\"). They show in the scoreboard's hover text, and for an hour on 2026-12-26 showed on the landscape page, where the site check caught them. Text fixes were approved by the owner for the night of 2026-12-26."
+    }
+  ]
+}

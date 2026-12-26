@@ -19,7 +19,7 @@ import {
 } from "@/lib/landscape-types";
 import type { Measure, ScoreboardCell } from "@/lib/scoreboard";
 import { landscapeFigure, type LandscapeFigure } from "@/lib/landscape-figures";
-import { TIER_LABEL } from "@/components/scoreboard/Scoreboard";
+import { TIER_LABEL, firstSentence } from "@/components/scoreboard/Scoreboard";
 
 type CellsBySlug = Record<string, Partial<Record<Measure, ScoreboardCell>>>;
 type NotesBySlug = Record<string, Partial<Record<Measure, string>>>;
@@ -64,9 +64,21 @@ function OwnProvenance({ f }: { f: LandscapeFigure }) {
           )}
         </span>
       )}
+      {/* The line the scoreboard shows for the same caveat: its first
+          sentence. A stored note can run on into remarks written for the
+          reviewer, and one did, on this page, the hour this shipped. */}
       {f.qualifiers.map((q) => (
         <span key={q} className="block max-w-[14rem] ml-auto whitespace-normal">
-          {q}
+          {firstSentence(q) === q.trim() ? (
+            q
+          ) : (
+            // The rest of the note is one hover away, as on the scoreboard:
+            // a qualification past the first sentence is still the reader's
+            // to see (Codex review, pull request 102).
+            <Tooltip content={q}>
+              <span className="cursor-help border-b border-dotted border-muted">{firstSentence(q)}</span>
+            </Tooltip>
+          )}
         </span>
       ))}
     </span>
@@ -188,7 +200,9 @@ export function OperatorTable({
                     // when it is still the larger number.
                     const total = s?.cities_operating_total ?? null;
                     const showTotal = total !== null && total > cities.value;
-                    return (
+                    // The provenance line sits outside the count's tooltip: it
+                    // has a link and a tooltip of its own.
+                    const count = (
                       <Tooltip
                         content={
                           <>
@@ -200,9 +214,14 @@ export function OperatorTable({
                         <span>
                           <Cell value={fmtInt(cities.value)} />
                           {showTotal && <span className="text-muted text-xs"> / {total}</span>}
-                          <OwnProvenance f={cities} />
                         </span>
                       </Tooltip>
+                    );
+                    return (
+                      <>
+                        {count}
+                        <OwnProvenance f={cities} />
+                      </>
                     );
                   })()}
                 </td>
