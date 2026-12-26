@@ -2,7 +2,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
+import { cutAtAbbreviation, quoteFindings, checkPage, internalLinks, runFailed, summarize, textFindings, unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -42,6 +42,24 @@ test("each thing seen on the live site on 2026-12-24 is caught", () => {
   ];
   for (const [body, check] of cases) assert.ok(kinds(textFindings("/x", page(body))).includes(check), body);
   assert.ok(kinds(textFindings("/x", "<html><body>short</body></html>")).includes("empty page"));
+});
+
+test("the other two things seen live are caught: a caveat cut at an abbreviation, and table cells or half a sentence shown as a quote", () => {
+  // Waymo's cities caveat as it rendered on 2026-12-24.
+  const cut = page("<button>&#x27;Commercial service&#x27; in 15 U.S.</button>");
+  assert.deepEqual(kinds(cutAtAbbreviation("/", cut)), ["sentence cut at an abbreviation"]);
+  assert.ok(kinds(checkPage("/", 200, cut)).includes("sentence cut at an abbreviation"));
+  assert.deepEqual(cutAtAbbreviation("/", page("<button>'Commercial service' in 15 U.S. cities; the same post says fifteen.</button><p>Headquartered in the U.S.</p>")), []);
+
+  const cells = page("<blockquote>&ldquo;667,356 99,539 370,597 321,499 47,953 170,982&rdquo;</blockquote>");
+  assert.deepEqual(kinds(quoteFindings("/earnings", cells)), ["table cells shown as a quote"]);
+  const heading = page("<blockquote>\u201cOther Bets 450 411\u201d</blockquote>");
+  assert.deepEqual(kinds(quoteFindings("/earnings", heading)), ["table cells shown as a quote"]);
+  const half = page("<blockquote>&ldquo;In September 2026, Baidu&#x27;s autonomous ride-hailing service, Apollo Go, was selected as a&rdquo;</blockquote>");
+  assert.deepEqual(kinds(quoteFindings("/earnings", half)), ["quote cut short"]);
+  assert.ok(kinds(checkPage("/earnings/x", 200, half)).includes("quote cut short"));
+  const whole = page("<blockquote>&ldquo;As of October 2026, Apollo Go&#x27;s global footprint has reached 30 cities.&rdquo;</blockquote>");
+  assert.deepEqual(quoteFindings("/earnings", whole), []);
 });
 
 test("a page that does not load is one error", () => {
