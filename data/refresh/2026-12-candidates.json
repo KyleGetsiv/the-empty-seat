@@ -7,7 +7,7 @@
     "tier follows the document cited, not the origin of the number: a company figure read in a press article is press_reported.",
     "2026-12-22, second pass: Waymo published its own year in review on the research date. Its figures for miles, cities and fleet replace the Waymo candidates first listed here (one from Waymo's safety hub, two from TechCrunch), which had already been proposed to the inbox and should be rejected there in favour of these. Its rides figure is for all rides, not paid rides, and is recorded as a gap.",
     "2026-12-24, owner's decision: Waymo's '925,000 rides' in a week is to be treated as a paid rides figure. It replaces the 500,000 a week candidate (March 2026, already decided in the inbox) and the gap that held the 925,000 back. The post says 'rides' and not 'paid rides'; the candidate's note says so and says whose reading 'paid' is.",
-    "2026-12-26: Tesla's cities candidate moved from six (2026-10-21) to eight (2026-11-09) after Fort Worth and San Antonio opened. Same publisher, press tier, so the proposer holds it for review and does not publish it by rule."
+    "2026-12-26: Tesla's cities candidate moved from six (2026-10-21) to eight (2026-11-09) after Fort Worth and San Antonio opened. Press tier, so the proposer holds it for review and does not publish it by rule."
   ],
   "researched_on": "2026-12-22",
   "candidates": [
@@ -100,12 +100,12 @@
       "as_of": "2026-11-09",
       "tier": "press_reported",
       "attribution": "media",
-      "url": "https://driveteslacanada.ca/news/tesla-robotaxi-san-antonio-launch-austin-expansion/",
-      "publisher": "Drive Tesla Canada",
-      "published": "2026-11-09",
-      "quote": "now offers unsupervised Robotaxi service in eight cities",
+      "url": "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
+      "publisher": "GCN",
+      "published": "2026-11-12",
+      "quote": "extending its unsupervised self-driving service to an eighth US city",
       "quote_is_excerpt": true,
-      "notes": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article; the count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Replaces the six-city candidate of 2026-10-21 from the same publisher, which is published on the scoreboard now. Las Vegas, Jacksonville and Phoenix are named as next and are not counted."
+      "notes": "Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio per the article; the count is of cities with unsupervised service, so the Bay Area, where a human drives, is not in it. Replaces the six-city candidate of 2026-10-21 from Drive Tesla Canada, which is published on the scoreboard now. Las Vegas, Jacksonville and Phoenix are named as next and are not counted. Drive Tesla Canada's article of 2026-11-09 says the same and was the first source tried; its site refused the fetch from the workflow (HTTP 403) on 2026-12-26."
     },
     {
       "program": "zoox",
