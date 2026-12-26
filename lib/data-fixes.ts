@@ -104,15 +104,13 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
   const want = collapse(current);
   if (want.length < 30) return { ok: false, reason: "the stored quote is too short to locate safely" };
   const hits: string[] = [];
+  let problem: string | null = null;
   for (let i = 0; i < lines.length; i++) {
-    for (let span = 1; span <= maxSpan && i + span <= lines.length; span++) {
-      const joined = collapse(lines.slice(i, i + span).join(" "));
-      const at = joined.indexOf(want);
-      // Count a hit only where the quote starts in the first line of the
-      // window, so each place in the document is found once.
-      if (at < 0 || at >= collapse(lines[i]).length) continue;
-      const window = collapse(lines.slice(i, Math.min(lines.length, i + maxSpan)).join(" "));
-      const start = window.indexOf(want);
+    const firstLine = collapse(lines[i]).length;
+    const window = collapse(lines.slice(i, Math.min(lines.length, i + maxSpan)).join(" "));
+    // Every place the quote starts within this line, not only the first:
+    // the same words can open two sentences of one paragraph.
+    for (let start = window.indexOf(want); start >= 0 && start < firstLine; start = window.indexOf(want, start + 1)) {
       const tail = window.slice(start + want.length);
       // Already ends a sentence? Then there is nothing to complete.
       if (/[.!?\u3002]["'\u201d\u2019)\]]*$/.test(want) && (tail === "" || /^\s/.test(tail))) return { ok: false, reason: "the quote already ends a sentence" };
@@ -120,13 +118,21 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
       let end = SENTENCE_END.exec(tail);
       // A full stop that closes an abbreviation ("U.S.", "Inc.") is not the end.
       while (end && end[0].startsWith(".") && ABBREVIATION.test(tail.slice(0, end.index))) end = SENTENCE_END.exec(tail);
-      if (!end) return { ok: false, reason: "no end of sentence within the lines a quote may span" };
+      if (!end) {
+        problem = "no end of sentence within the lines a quote may span";
+        continue;
+      }
       const added = tail.slice(0, end.index + end[0].length);
-      if (added.length > MAX_ADDED) return { ok: false, reason: "the rest of the sentence is too long to add safely" };
+      if (added.length > MAX_ADDED) {
+        problem = "the rest of the sentence is too long to add safely";
+        continue;
+      }
       hits.push(want + added);
-      break;
     }
   }
+  // One place could not be completed: refuse outright, since that place may
+  // be the one the quote came from.
+  if (problem) return { ok: false, reason: problem };
   const distinct = [...new Set(hits)];
   if (distinct.length === 0) return { ok: false, reason: "the stored quote was not found in the stored document" };
   if (distinct.length > 1) return { ok: false, reason: "the stored quote appears in more than one place with different endings" };

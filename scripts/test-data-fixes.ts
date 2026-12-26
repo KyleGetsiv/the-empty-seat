@@ -95,6 +95,9 @@ test("completion refuses when it cannot be sure", () => {
   // The same cut text in two places with different endings.
   const twice = ["Our fleet grew during the quarter and reached a new high of", "1,000 vehicles.", "Our fleet grew during the quarter and reached a new high of", "2,000 vehicles."];
   assert.match(refuse("Our fleet grew during the quarter and reached a new high of", twice), /more than one place/);
+  // Twice inside one stored paragraph, with different endings.
+  const oneParagraph = ["Our fleet grew during the quarter and reached a new high of 1,000 vehicles. Our fleet grew during the quarter and reached a new high of 2,000 vehicles."];
+  assert.match(refuse("Our fleet grew during the quarter and reached a new high of", oneParagraph), /more than one place/);
   // The same text twice with the same ending is one answer.
   const same = [twice[0], twice[1], "Other text here that is unrelated to it.", twice[0], twice[1]];
   assert.equal(completeQuote(twice[0], same, 6).ok, true);
