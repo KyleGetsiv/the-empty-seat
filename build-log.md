@@ -1591,6 +1591,14 @@ The daily site check failed on its first run, as it should have. After the lane 
 - Four approved quotes still ended mid-sentence. A re-read replaces only quotes approved by rule with no figure; these were approved by hand or carry a figure. `complete_mention_quote` (lane 14) finishes such a quote from the stored filing. The script computes the text; the file only says which quote.
 - The check's page cap went from 80 to 250; it had stopped with 14 pages unvisited.
 
+## Lane 17 part 2: the human-driver mark and creating a city row (2026-12-26, Claude build)
+
+Plan: `plans/lane-17-human-driven-cities.md`, with an "as built" section. Two tests that said the city script never creates a row were rewritten: that was the rule until the owner said yes to creating Tesla's San Antonio and Fort Worth rows from a source. The new tests pin the narrower rule (one insert, inside the create branch, after the quote check and the plan, never an upsert, and only when the entry asks). The mark is one-way from a data file on purpose: taking "human driver" off a service is the claim that it now runs driverless, and that should be a deliberate edit with its own evidence.
+
+## Lane 20: a triage report for the review inbox (2026-12-26, Claude build)
+
+Plan: `plans/lane-20-inbox-triage.md`. The owner reviews the inbox from his phone and has approved nearly everything put in front of him, which is why most of it now publishes by rule. What remains is what the rules would not decide. The report sorts that remainder into four piles with a reason each. The rules err toward "needs your eye": a recommendation to approve is given only where a rule already came within one mild reason of publishing. Accuracy pass this module: the workflow list. Every workflow file in `.github/workflows/` is named in this file.
+
 ## Lane 22: pre-launch copy pass (2026-12-26, Claude build)
 
 Plan: `plans/lane-22-copy-pass.md`. Reading the public pages the night of December 26 turned up copy from the Waymo-first site: `/waymo` opened by saying Waymo is "the focus of this project today" and that coverage "will expand"; the landscape intro said Waymo carries "roughly half a million paid riders a week across eleven US metros" on a day the scoreboard said 925,000 and 15. Those figures were typed by hand in mid 2026, which is the failure the "derived copy" rule exists for. The drafts keep dated facts with their dates and send the reader to the scoreboard for anything current. The owner's rows are not overwritten: the methodology page's rule (his text once edited after the rebuild, the draft until then) now covers four more keys.

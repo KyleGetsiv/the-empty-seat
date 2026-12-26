@@ -78,6 +78,7 @@ export type Database = {
           country: string
           created_at: string
           external_keys: Json
+          human_driver: boolean
           id: string
           latitude: number | null
           launch_date: string | null
@@ -100,6 +101,7 @@ export type Database = {
           country?: string
           created_at?: string
           external_keys?: Json
+          human_driver?: boolean
           id?: string
           latitude?: number | null
           launch_date?: string | null
@@ -122,6 +124,7 @@ export type Database = {
           country?: string
           created_at?: string
           external_keys?: Json
+          human_driver?: boolean
           id?: string
           latitude?: number | null
           launch_date?: string | null

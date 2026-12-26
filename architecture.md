@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 18, daily check of the live site
+Module: lane 20, triage report for the review inbox
 Date: 2026-12-24
-Commit: lane 18 work
+Commit: lane 20 work
 
 ---
 
@@ -960,6 +960,20 @@ cascade to a child dynamic route (4.6a).
   single-event read in `lib/earnings-public.ts`, and the profile read in
   `lib/operators.ts`. A display rule only: the rows stay approved and
   stay listed in the admin screens.
+
+- DONE (lane 17): `cities.human_driver` (0022). A `data/cities/` entry
+  may set it (`human_driver: true`, with a quote that says a human drives;
+  `saysHumanDrives`) and may create a missing row (`create.metro_like`),
+  both only after its quote is confirmed. City pages show "Human driver on
+  board" and count such a row in `humanDriven`, never in `carrying`
+  (`lib/city-pages.ts`); the operator profile marks it in its city list.
+  The scoreboard's cities figure and the "Testing in N more" line do not
+  read the column.
+
+- DONE (lane 20): `report-review-inbox.yml` (manual) prints what waits in
+  the two review queues with a recommendation for each
+  (`lib/review/triage.ts`, `scripts/report-review-inbox.ts`) and posts the
+  counts to Slack. Reads only. It approves and rejects nothing.
 
 - DONE (lane 22): copy written before the rebuild gives way to a code
   draft until the owner edits its `site_content` row (`ownerTextOrDraft`,

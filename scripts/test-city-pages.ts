@@ -98,7 +98,7 @@ test("the summary sentence is derived from the rows", () => {
   assert.equal(citySummary(by("Austin")), "Two operators carry public riders in Austin. One more is at an earlier stage.");
   assert.equal(citySummary(by("Phoenix")), "One operator carries public riders in Phoenix.");
   assert.equal(citySummary(by("Denver")), "No company or regulator source shows an operator carrying public riders in Denver yet. One operator is at an earlier stage.");
-  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0, reported: 0, unsourced: 0 }), "No operator is on record in Nowhere.");
+  assert.equal(citySummary({ slug: "x", name: "Nowhere", country: "US", operators: [], carrying: 0, humanDriven: 0, reported: 0, unsourced: 0 }), "No operator is on record in Nowhere.");
 });
 
 test("only sourced, dated statuses are counted; the rest are listed and said separately", () => {
@@ -253,6 +253,40 @@ test("a failed read is an error, a slug outside the top five is a 404, and the v
   assert.ok(!views.includes("\u2014"));
   assert.ok(readFileSync("components/sections/PageShell.tsx", "utf8").includes('{ label: "Cities", href: "/cities" }'));
   assert.ok(readFileSync("lib/revalidate-figures.ts", "utf8").includes('revalidatePath("/cities/[slug]", "page")'));
+});
+
+test("a service with a human driver in every car is shown with its mark and is not counted as carrying riders driverless", () => {
+  const rows: CityRow[] = [
+    row({ name: "San Francisco", metro_area: "San Francisco Bay Area", company: WAYMO, status: "public" }),
+    row({ name: "Bay Area", metro_area: "San Francisco Bay Area", company: TESLA, program: prog("tesla-robotaxi", "Tesla Robotaxi"), status: "public", human_driver: true }),
+  ];
+  const [page] = buildCityPages(rows);
+  assert.deepEqual([page.carrying, page.humanDriven], [1, 1]);
+  const tesla = page.operators.find((o) => o.name === "Tesla Robotaxi")!;
+  assert.deepEqual([tesla.humanDriver, tesla.status], [true, "public"], "its rider-access status is unchanged");
+  assert.equal(page.operators.find((o) => o.name === "Waymo")!.humanDriver, false);
+  assert.equal(
+    citySummary(page),
+    "One operator carries public riders in San Francisco Bay Area. One operator carries riders with a human driver in every car, and is not counted as driverless.",
+  );
+  // The only confirmed public operator is human-driven: no "0 operators",
+  // and the two sentences agree.
+  const [only] = buildCityPages([rows[1]]);
+  assert.equal(
+    citySummary(only),
+    "No company or regulator source shows an operator carrying public riders without a human driver in San Francisco Bay Area yet. One operator carries riders with a human driver in every car, and is not counted as driverless.",
+  );
+  const [withEarlier] = buildCityPages([rows[1], row({ name: "San Francisco", metro_area: "San Francisco Bay Area", company: ZOOX, status: "employee" })]);
+  assert.ok(citySummary(withEarlier).includes("yet. One operator is at an earlier stage. One operator carries riders with a human driver"));
+  // Without the mark the same rows count two, as before.
+  const [unmarked] = buildCityPages(rows.map((r) => ({ ...r, human_driver: false })));
+  assert.deepEqual([unmarked.carrying, unmarked.humanDriven], [2, 0]);
+  // A human-driven row known only from the press is in neither count.
+  const [press] = buildCityPages([{ ...rows[1], status_source_tier: "press_reported" }]);
+  assert.deepEqual([press.carrying, press.humanDriven, press.reported], [0, 0, 1]);
+  const view = readFileSync("components/cities/CityViews.tsx", "utf8");
+  assert.ok(view.includes("{o.humanDriver && (") && view.includes("Human driver on board"));
+  assert.ok(readFileSync("lib/city-pages.ts", "utf8").includes("status_source_tier, human_driver, company:"));
 });
 
 if (failures > 0) {

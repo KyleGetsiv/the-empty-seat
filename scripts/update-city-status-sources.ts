@@ -109,7 +109,7 @@ async function main() {
       continue;
     }
 
-    // The row. Found, never created.
+    // The row. Found; created only when the entry asks and is confirmed (lane 17).
     const company = await client.from("companies").select("id").eq("slug", e.company).maybeSingle();
     if (company.error) throw new Error(`companies read failed: ${company.error.message}`);
     if (!company.data) {
@@ -118,7 +118,7 @@ async function main() {
     }
     const found = await client
       .from("cities")
-      .select("id, status, public_access_date, status_source_id, status_as_of, status_source_tier, notes")
+      .select("id, status, public_access_date, status_source_id, status_as_of, status_source_tier, notes, human_driver")
       .eq("company_id", company.data.id)
       .eq("name", e.city)
       .maybeSingle();
@@ -196,6 +196,32 @@ async function main() {
     if (plan.action === "already") {
       tally.already.push(what);
       console.log(`SAME  ${what}: already in place`);
+      continue;
+    }
+    if (plan.action === "create") {
+      // The new row takes its metro area and country from a city already on
+      // file, so it lands on the page that city is on. No such city, no row.
+      const like = await client.from("cities").select("metro_area, country").eq("name", e.create!.metro_like).limit(1);
+      if (like.error || !like.data?.length) {
+        skip(`no city named "${e.create!.metro_like}" is on file to take the metro area from: ${like.error?.message ?? "not found"}`);
+        continue;
+      }
+      // Its program: the one this company leads, when it leads exactly one.
+      const led = await client.from("operator_programs").select("id").eq("lead_company_id", company.data.id);
+      if (led.error || !led.data) {
+        skip(`operator_programs read failed: ${led.error?.message ?? "no data"}`);
+        continue;
+      }
+      const ins = await client
+        .from("cities")
+        .insert({ ...(plan.fields as { name: string; status: string }), company_id: company.data.id, program_id: led.data.length === 1 ? led.data[0].id : null, metro_area: like.data[0].metro_area, country: like.data[0].country })
+        .select("id");
+      if (ins.error || !ins.data?.length) {
+        skip(`the city row could not be created: ${ins.error?.message ?? "no row"}`);
+        continue;
+      }
+      tally.updated.push(`${what}: ${plan.summary}`);
+      console.log(`NEW   ${what}: ${plan.summary}`);
       continue;
     }
     const upd = await client.from("cities").update(plan.fields as never).eq("id", row!.id).select("id");

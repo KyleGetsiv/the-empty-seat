@@ -41,6 +41,29 @@ export interface CityStatusEntry {
   // the file, so the owner sees the equivalence being claimed.
   named_as?: string;
   note?: string;
+  // Lane 17. True when the page says a human drives, or sits in the
+  // driver's seat of, every car of this service in this city. The quote
+  // must say so. The row is then marked, shown with "Human driver on
+  // board", and not counted as a driverless city. Only ever sets the mark;
+  // an entry never clears it.
+  human_driver?: boolean;
+  // Lane 17 (owner's yes, 2026-12-24). When no row exists for this operator
+  // and city, a confirmed entry may create one. `metro_like` names a city
+  // already on file, for any operator, whose metro area and country the new
+  // row takes, so the new row lands on the right city page. Without
+  // `create`, a missing row is still only reported.
+  create?: { metro_like: string; launch_date?: string };
+}
+
+// Does the quote say a human is driving or in the driver's seat?
+const HUMAN_AT_THE_WHEEL = /\b(?:human|safety)\s+(?:driver|operator)s?\b|\bbehind the wheel\b|\bin the driver(?:'|\u2019)s seat\b|\bhuman\b[^.]{0,40}\bdriver(?:'|\u2019)s seat\b/i;
+// A negation anywhere in the forty characters before the driver, the wheel
+// or the seat turns the quote into its opposite ("no human behind the
+// wheel", "nobody in the driver's seat"), and the mark is refused (Codex
+// review, pull request 85).
+const NEGATED = /(?:\b(?:no|without|not|never|nobody|none|empty|removed?|removes|removing|dropp(?:ed|ing)|drops?)\b|n(?:'|\u2019)t\b)[^.;]{0,40}?(?:\b(?:driver|operator|monitor)s?\b|\bbehind the wheel\b|\bdriver(?:'|\u2019)s seat\b|\bone\b)/i;
+export function saysHumanDrives(quote: string): boolean {
+  return HUMAN_AT_THE_WHEEL.test(quote) && !NEGATED.test(quote);
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -87,10 +110,20 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
     if (e.named_as !== undefined && (typeof e.named_as !== "string" || e.named_as.trim().length < 3)) problems.push("named_as is empty or too short");
     else if (!containsWholeName(e.quote, name)) problems.push(`the quote does not name ${e.named_as !== undefined ? `"${e.named_as}"` : "the city"}, and no list_item is given`);
   }
+  if (e.human_driver !== undefined) {
+    if (e.human_driver !== true) problems.push("human_driver can only be true: an entry sets the mark and never clears it");
+    else if (typeof e.quote === "string" && !saysHumanDrives(e.quote)) problems.push("human_driver is set but the quote does not say a human is driving or in the driver's seat");
+  }
+  if (e.create !== undefined) {
+    if (typeof e.create !== "object" || e.create === null || typeof e.create.metro_like !== "string" || e.create.metro_like.trim().length < 3) problems.push("create needs metro_like: the name of a city already on file in the same metro area");
+    else if (e.create.launch_date !== undefined && !isDate(e.create.launch_date)) problems.push("create.launch_date is not a date");
+    if (e.changes_status) problems.push("create and changes_status cannot both be set: a new row has no status to change");
+    if (e.status === "paused") problems.push("a row cannot be created as paused");
+  }
   if (e.public_access_date !== undefined) {
     if (!isDate(e.public_access_date)) problems.push("public_access_date is not a date");
     if (e.status !== "public") problems.push("public_access_date is given but the status is not public");
-    if (!e.changes_status) problems.push("public_access_date is given without changes_status");
+    if (!e.changes_status && !e.create) problems.push("public_access_date is given without changes_status or create");
   }
   return problems;
 }
@@ -201,6 +234,7 @@ export function itemNamesCity(item: string, city: string): boolean {
 
 export interface CityRowOnFile {
   id: string;
+  human_driver?: boolean;
   status: string;
   public_access_date: string | null;
   status_source_id: string | null;
@@ -212,12 +246,25 @@ export interface CityRowOnFile {
 export type CityPlan =
   | { action: "skip"; reason: string }
   | { action: "already" }
-  | { action: "update"; fields: Record<string, string | null>; summary: string };
+  | { action: "update"; fields: Record<string, string | boolean | null>; summary: string }
+  | { action: "create"; fields: Record<string, string | boolean | null>; summary: string };
 
 // What to do with one entry, given the row on file and the id of its
 // source (null in a dry run, where no source row is made).
 export function planCityUpdate(e: CityStatusEntry, row: CityRowOnFile | null, sourceId: string | null): CityPlan {
-  if (!row) return { action: "skip", reason: `no ${e.company} row named "${e.city}" is on file; this script never creates a city` };
+  if (!row) {
+    if (!e.create) return { action: "skip", reason: `no ${e.company} row named "${e.city}" is on file, and the entry does not ask for one to be created` };
+    // A new row, only from an entry the caller has already confirmed on
+    // its page. The caller adds the company, program, metro area and
+    // country; these are the fields the evidence itself supplies.
+    const fields: Record<string, string | boolean | null> = { name: e.city, status: e.status, status_as_of: e.status_as_of, status_source_tier: e.tier };
+    if (sourceId) fields.status_source_id = sourceId;
+    if (e.create.launch_date) fields.launch_date = e.create.launch_date;
+    if (e.status === "public" && e.public_access_date) fields.public_access_date = e.public_access_date;
+    if (e.note) fields.notes = e.note;
+    if (e.human_driver === true) fields.human_driver = true;
+    return { action: "create", fields, summary: `new row, status ${e.status}; evidence ${e.publisher}, as of ${e.status_as_of}, ${e.tier}` };
+  }
   const statusDiffers = row.status !== e.status;
   if (statusDiffers && !e.changes_status) {
     return { action: "skip", reason: `the status on file is "${row.status}", the entry says "${e.status}", and the entry is not marked as a change` };
@@ -232,16 +279,18 @@ export function planCityUpdate(e: CityStatusEntry, row: CityRowOnFile | null, so
     row.status_source_tier === e.tier &&
     sourceId !== null &&
     row.status_source_id === sourceId &&
+    (e.human_driver !== true || row.human_driver === true) &&
     (e.public_access_date === undefined || row.public_access_date === e.public_access_date);
   if (same) return { action: "already" };
 
-  const fields: Record<string, string | null> = { status_as_of: e.status_as_of, status_source_tier: e.tier };
+  const fields: Record<string, string | boolean | null> = { status_as_of: e.status_as_of, status_source_tier: e.tier };
+  if (e.human_driver === true && row.human_driver !== true) fields.human_driver = true;
   if (sourceId) fields.status_source_id = sourceId;
   if (statusDiffers) fields.status = e.status;
   if (e.public_access_date !== undefined) fields.public_access_date = e.public_access_date;
   if (e.note && !(row.notes ?? "").includes(e.note)) fields.notes = [row.notes, e.note].filter(Boolean).join(" ");
   const change = statusDiffers ? `status ${row.status} -> ${e.status}` : `status stays ${row.status}`;
-  return { action: "update", fields, summary: `${change}; evidence ${e.publisher}, as of ${e.status_as_of}, ${e.tier}` };
+  return { action: "update", fields, summary: `${change}${fields.human_driver ? "; marked human-driven" : ""}; evidence ${e.publisher}, as of ${e.status_as_of}, ${e.tier}` };
 }
 
 export interface CityTally {
