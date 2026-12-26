@@ -92,6 +92,11 @@ test("a figure's unit is not said twice when the label is the same word", () => 
   assert.equal(figureWithLabel(2768, "vehicles", "fleet_size"), "2,768 vehicles fleet size");
   assert.equal(figureWithLabel(925000, "rides", "weekly_rides"), "925,000 weekly rides");
   assert.equal(figureWithLabel(372000000, "USD", "revenue_usd"), "$372,000,000 revenue");
+  // "other" has no label to add when the unit already says what the number is.
+  assert.equal(figureWithLabel(30, "cities", "other"), "30 cities");
+  assert.equal(figureWithLabel(34000000, "kilometers (autonomous)", "other"), "34,000,000 kilometers (autonomous)");
+  assert.equal(figureWithLabel(5, null, "other"), "5 figure");
+  assert.equal(figureWithLabel(5000000000, "USD", "other"), "$5,000,000,000");
   const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
   assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!)"));
 });

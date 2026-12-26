@@ -171,6 +171,10 @@ export function metricLabel(metric: string): string {
 // unit is said once: "3 cities", where the profile pages showed "3 cities
 // cities" (found reading the live site, 2026-12-26).
 export function figureWithLabel(value: number, unit: string | null | undefined, metricSlug: string): string {
+  // A number that is none of the site's measures has no label worth
+  // saying: with a unit it read "30 cities figure" on the live profile
+  // (2026-12-26). The unit says what it is.
+  if (metricSlug === "other" && unit && unit.trim() !== "") return formatMetricValue(value, unit, metricSlug);
   const label = metricLabel(metricSlug);
   const words = label.toLowerCase().split(/\s+/);
   const repeats = !!unit && words.includes(unit.trim().toLowerCase());
