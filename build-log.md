@@ -1618,3 +1618,7 @@ Plan: `plans/lane-22-copy-pass.md`. Reading the public pages the night of Decemb
 ## Fix: public notes in the review screen's words (2026-12-26, Claude build)
 
 Reading the live fleet page: four figures carried the note "Promoted from the 6-K for Q2 2026." and one showed a date as 2026-05-06. "Promoted" is what the review screen calls publishing a figure from a quote; `firstDisclosureNote` wrote it into `disclosed_metrics.notes`, which the fleet page and the figure tooltips show. Three parts: the function now writes "From the company's 6-K for Q2 2026."; a fix file rewords the five notes on file; and the daily site check treats "Promoted from the" in visible text as a problem, so any other row carrying it is reported by name.
+
+## A credited link out to a map (2026-12-26, Claude build)
+
+The rebuild plan lists "Robotaxi Tracker service areas, with visible credit" for launch day. Nothing had been built, and Robotaxi Tracker's site offers no download of its areas that I could find. This is the smallest honest step: US city pages say the site draws no maps and link to the tracker's, with credit and with a sentence saying none of its figures are used here. It does not close the scope item; the owner decides whether the link is enough for launch.

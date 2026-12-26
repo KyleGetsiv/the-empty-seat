@@ -996,6 +996,12 @@ cascade to a child dynamic route (4.6a).
   the same draft in its box until the row is saved (`editorText`), so a
   save never republishes the older text. `landscape_methodology` and both
   earnings intros are unchanged.
+- DONE (2026-12-26): US city pages end with a credited link out to
+  Robotaxi Tracker's map (`OUTSIDE_MAP`, `components/cities/CityViews.tsx`).
+  A link only. Nothing of the tracker's is fetched or stored. The launch
+  scope item "Robotaxi Tracker service areas, with visible credit" is NOT
+  built: no way to obtain the areas as data has been found, and the owner
+  has not been asked to drop or keep the item.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
