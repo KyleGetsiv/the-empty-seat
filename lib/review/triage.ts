@@ -102,9 +102,13 @@ export function recommendProposal(p: PendingProposal): Recommendation {
   if (reasons.includes("no_second_reading") || reasons.includes("second_reading_failed")) return { advice: "look", why: "the second model did not confirm it" };
   const unknown = reasons.filter((x) => !MILD_HOLD.has(x));
   if (unknown.length > 0) return { advice: "look", why: unknown.map(reasonText).join("; ") };
-  if (reasons.includes("source_not_the_operators_own") && reasons.includes("converted_figure")) return { advice: "look", why: "read from a copy of the release and converted from another unit; check the number against the release" };
-  if (reasons.includes("source_not_the_operators_own")) return { advice: "approve", why: "the quote verified; held only because it was read from a copy of the company's release" };
-  if (reasons.includes("converted_figure")) return { advice: "approve", why: "the quote verified; held only because the figure was converted from another unit" };
+  // A mild hold stops the proposer before the second model reads the
+  // figure (decideAutoApply returns at the hold), so nothing on the row
+  // says a second reading agreed. The quote verified; the number has had
+  // one reader. That is the owner's to check, never a recommended approve
+  // (Codex review, pull request 84).
+  if (reasons.includes("source_not_the_operators_own")) return { advice: "look", why: "the quote verified, but it was read from a copy of the company's release and no second model checked the number" };
+  if (reasons.includes("converted_figure")) return { advice: "look", why: "the quote verified, but the figure was converted from another unit and no second model checked the number" };
   return { advice: "approve", why: "the quote verified and nothing else is flagged" };
 }
 

@@ -61,7 +61,7 @@ test("a figure both models agreed on: approve", () => {
   assert.equal(mention(fig({ gate: { decision: "publish", reasons: [] } })).advice, "approve");
 });
 
-test("proposals: no quote is a reject; press is a judgment call; a held company figure with a verified quote is an approve", () => {
+test("proposals: no quote is a reject; press is a judgment call; a held company figure is for the owner's eye; only an unflagged one is an approve", () => {
   const p = (over: object) => recommendProposal({ tier: "company_disclosed", gate_reasons: [], hasQuote: true, ...over });
   assert.equal(p({ hasQuote: false }).advice, "reject");
   assert.equal(p({ gate_reasons: ["quote_unverified"] }).advice, "reject");
@@ -70,8 +70,10 @@ test("proposals: no quote is a reject; press is a judgment call; a held company 
   assert.equal(p({ tier: "community_tracked" }).advice, "look");
   assert.equal(p({ gate_reasons: ["conflicts_with_published"] }).advice, "look");
   assert.equal(p({ gate_reasons: ["value_mismatch", "source_not_the_operators_own"] }).advice, "look", "a disagreement outranks a mild hold");
-  assert.equal(p({ gate_reasons: ["source_not_the_operators_own"] }).advice, "approve");
-  assert.equal(p({ gate_reasons: ["converted_figure"] }).advice, "approve");
+  // A mild hold means no second model read the number: never an approve.
+  assert.equal(p({ gate_reasons: ["source_not_the_operators_own"] }).advice, "look");
+  assert.equal(p({ gate_reasons: ["converted_figure"] }).advice, "look");
+  assert.ok(p({ gate_reasons: ["converted_figure"] }).why.includes("no second model"));
   assert.equal(p({ gate_reasons: ["no_second_reading"] }).advice, "look");
   // A mild hold never hides another blocker, in either order.
   for (const mild of ["source_not_the_operators_own", "converted_figure"]) {
