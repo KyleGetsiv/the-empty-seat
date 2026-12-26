@@ -8,7 +8,7 @@
 // before it was written (4.4) and approved by a human (4.5). The card says so
 // implicitly by showing the speaker and the locator: the reader can check.
 
-import { mentionTypeLabel, metricLabel, formatMetricValue } from "@/lib/earnings-mentions";
+import { mentionTypeLabel, figureWithLabel } from "@/lib/earnings-mentions";
 import type { PublicMention } from "@/lib/earnings-types";
 
 interface MentionQuoteProps {
@@ -48,8 +48,7 @@ export function MentionQuote({ mention, compact = false }: MentionQuoteProps) {
                 : "A figure was read from this quote but is not published as a disclosed metric."
             }
           >
-            {formatMetricValue(mention.metricValue!, mention.metricUnit, mention.metricSlug)}{" "}
-            {metricLabel(mention.metricSlug!)}
+            {figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!)}
             {mention.promoted ? " (published)" : ""}
           </span>
         )}
