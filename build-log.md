@@ -1583,6 +1583,14 @@ Owner's decision of 2026-12-25. The live earnings page showed approved "quotes" 
 
 Plan: `plans/lane-18-live-site-check.md`. Every health check in the repo watched a job. None watched the page. The first read of the live site found five things wrong that no job could have reported, because nothing had failed. This check reads what a reader reads. It is deliberately about text and links, not the database: it needs no key, so it can run anywhere, and it tests the last step (rendering) that every other test stops short of. Em dashes are a note and not a failure because a company's verbatim quote may contain one. The accuracy pass this module: Libraries. `lib/checks/` is new and listed; no other drift found in the section.
 
+## First runs of the site check: a 404 and four cut quotes (2026-12-26, Claude build)
+
+The daily site check failed on its first run, as it should have. After the lane 15 re-read cleared most of what it found, two things were left.
+
+- `/earnings/weride-q2-2026-6-k` returned 404. A 6-K's permalink had no date, and WeRide furnished two results 6-Ks for the quarter, so the two collided, the same failure 8-Ks had on 2026-12-23. A 6-K's slug now carries its date.
+- Four approved quotes still ended mid-sentence. A re-read replaces only quotes approved by rule with no figure; these were approved by hand or carry a figure. `complete_mention_quote` (lane 14) finishes such a quote from the stored filing. The script computes the text; the file only says which quote.
+- The check's page cap went from 80 to 250; it had stopped with 14 pages unvisited.
+
 ## Lane 17 part 2: the human-driver mark and creating a city row (2026-12-26, Claude build)
 
 Plan: `plans/lane-17-human-driven-cities.md`, with an "as built" section. Two tests that said the city script never creates a row were rewritten: that was the rule until the owner said yes to creating Tesla's San Antonio and Fort Worth rows from a source. The new tests pin the narrower rule (one insert, inside the create branch, after the quote check and the plan, never an upsert, and only when the entry asks). The mark is one-way from a data file on purpose: taking "human driver" off a service is the claim that it now runs driverless, and that should be a deliberate edit with its own evidence.
