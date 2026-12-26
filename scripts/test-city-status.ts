@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, containsWholeName, entryProblems, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { cityRunFailed, containsWholeName, entryProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -181,9 +181,12 @@ test("a marked change sets the status, the open date and the note together", () 
   assert.ok(again.action === "update" && !("notes" in again.fields));
 });
 
-test("a city is never created, and newer evidence is never replaced by older", () => {
+// Changed 2026-12-26 (lane 17, owner's yes of 2026-12-24): a row may be
+// created, but only when the entry asks for it. An entry that does not ask
+// still never creates one.
+test("a city is not created unless the entry asks, and newer evidence is never replaced by older", () => {
   const none = planCityUpdate(entry(), null, "s1");
-  assert.ok(none.action === "skip" && none.reason.includes("never creates a city"));
+  assert.ok(none.action === "skip" && none.reason.includes("does not ask for one to be created"));
   const newer = planCityUpdate(entry(), row({ status_as_of: "2026-11-01", status_source_id: "s9", status_source_tier: "regulatory" }), "s1");
   assert.ok(newer.action === "skip" && newer.reason.includes("newer"));
 });
@@ -223,7 +226,7 @@ test("every committed status file is well-formed, and a company source is on the
   }
 });
 
-test("the script confirms the quote before it writes, never creates a city, and a dry run builds no database client", () => {
+test("the script confirms the quote before it writes, creates a city only inside the create plan, and a dry run builds no database client", () => {
   const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
   const verify = src.indexOf("quoteInPage(html, e.quote)");
   assert.ok(verify > 0);
@@ -238,13 +241,75 @@ test("the script confirms the quote before it writes, never creates a city, and 
   assert.ok(src.indexOf("quoteInPage(storedHtml, e.quote)") < src.indexOf('.from("cities").update('));
   // On the live page too, before anything else happens.
   assert.ok(src.indexOf("listItemFollows(html, e.quote") > verify && src.indexOf("listItemFollows(html, e.quote") < src.indexOf("if (!client) {"));
-  assert.ok(!/\.from\("cities"\)\s*\.insert/.test(src) && !src.includes('.from("cities").upsert'));
+  // One insert into cities, inside the create branch, after the quote check
+  // and after the plan; never an upsert.
+  const inserts = [...src.matchAll(/\.from\("cities"\)\s*\.insert/g)];
+  assert.equal(inserts.length, 1);
+  const createAt = src.indexOf('if (plan.action === "create") {');
+  assert.ok(createAt > verify && inserts[0].index! > createAt && inserts[0].index! < src.indexOf('const upd = await client.from("cities").update('));
+  assert.ok(!src.includes('.from("cities").upsert') && !src.includes('.from("cities")\n        .upsert'));
   assert.ok(/const client = write\s*\?/.test(src) && src.includes(": null;"));
   assert.equal((src.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "pages are fetched only through fetchAllowed");
   const wf = readFileSync(".github/workflows/update-city-status-sources.yml", "utf8");
   assert.ok(wf.includes("default: false"), "the workflow starts as a dry run");
   const dry = wf.slice(wf.indexOf("- name: Dry run"), wf.indexOf("- name: Write"));
   assert.ok(!dry.includes("SUPABASE_SERVICE_ROLE_KEY"), "a dry run is never given the database key");
+});
+
+// --- lane 17: the human-driver mark and creating a row ----------------------
+
+const BAY = "Tesla\u2019s Bay Area \u201cRobotaxi\u201d still has a human behind the wheel.";
+
+test("the human-driver mark needs a quote that says a human is driving, and can only be set", () => {
+  const e = entry({ company: "tesla", city: "Bay Area", quote: BAY, human_driver: true });
+  assert.deepEqual(entryProblems(e, TODAY), []);
+  for (const q of [BAY, "Every ride in the Bay Area has a human driver in the driver\u2019s seat.", "In the Bay Area a safety driver sits in the car on every trip.", "The Bay Area service is operated by a human in the driver's seat."]) {
+    assert.equal(saysHumanDrives(q), true, q);
+  }
+  for (const q of ["Tesla offers rides to the public across the Bay Area today.", "Bay Area rides run with no safety driver on board.", "The Bay Area cars operate without a human driver.", "Tesla removed the safety driver from its Bay Area cars.", "Bay Area robotaxis have no human behind the wheel.", "There is nobody in the driver\u2019s seat of a Bay Area robotaxi.", "The Bay Area cars don\u2019t have a safety driver.", "Bay Area rides never have a human in the driver's seat.", "Tesla dropped the safety monitor and the human driver in the Bay Area."]) {
+    assert.equal(saysHumanDrives(q), false, q);
+    assert.ok(entryProblems(entry({ company: "tesla", city: "Bay Area", quote: q, human_driver: true }), TODAY).some((m) => m.includes("human is driving")), q);
+  }
+  assert.ok(entryProblems({ ...e, human_driver: false }, TODAY).some((m) => m.includes("never clears")));
+});
+
+test("a marked entry sets the mark once, keeps the status, and is then already in place", () => {
+  const e = entry({ company: "tesla", city: "Bay Area", quote: BAY, human_driver: true, status_as_of: "2026-12-10" });
+  const plan = planCityUpdate(e, row({ human_driver: false }), "s1");
+  assert.equal(plan.action, "update");
+  assert.ok(plan.action === "update" && plan.fields.human_driver === true && plan.fields.status === undefined && plan.summary.includes("marked human-driven"));
+  const again = planCityUpdate(e, row({ human_driver: true, status_as_of: "2026-12-10", status_source_tier: "company_disclosed", status_source_id: "s1" }), "s1");
+  assert.equal(again.action, "already");
+  // An entry without the mark never touches it.
+  const plain = planCityUpdate(entry({ status_as_of: "2026-12-10" }), row({ human_driver: true }), "s1");
+  assert.ok(plain.action === "update" && !("human_driver" in plain.fields));
+});
+
+test("a row is created only when the entry asks for it, and carries only what the evidence supplies", () => {
+  const e = entry({ company: "tesla", city: "San Antonio", quote: "Tesla will make its robotaxis available in San Antonio starting at 5 a.m. local time on Monday.", tier: "press_reported", status_as_of: "2026-11-09", published: "2026-11-09" });
+  const without = planCityUpdate(e, null, "s1");
+  assert.ok(without.action === "skip" && without.reason.includes("does not ask for one to be created"));
+  const withCreate = { ...e, create: { metro_like: "San Antonio", launch_date: "2026-11-09" } };
+  assert.deepEqual(entryProblems(withCreate, TODAY), []);
+  const plan = planCityUpdate(withCreate, null, "s1");
+  assert.equal(plan.action, "create");
+  assert.deepEqual(plan.action === "create" && plan.fields, { name: "San Antonio", status: "public", status_as_of: "2026-11-09", status_source_tier: "press_reported", status_source_id: "s1", launch_date: "2026-11-09" });
+  // When the row exists, create is ignored and the row is updated as usual.
+  assert.equal(planCityUpdate(withCreate, row(), "s1").action, "update");
+  // Rules on the entry.
+  assert.ok(entryProblems({ ...withCreate, create: { metro_like: "" } }, TODAY).some((m) => m.includes("metro_like")));
+  assert.ok(entryProblems({ ...withCreate, changes_status: true }, TODAY).some((m) => m.includes("cannot both be set")));
+  assert.ok(entryProblems({ ...withCreate, status: "paused" }, TODAY).some((m) => m.includes("paused")));
+  assert.ok(entryProblems({ ...withCreate, create: { metro_like: "San Antonio", launch_date: "soon" } }, TODAY).some((m) => m.includes("launch_date")));
+});
+
+test("the script creates a row only after the quote is confirmed and the plan says create, in the metro of a city already on file", () => {
+  const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
+  const create = src.indexOf('if (plan.action === "create") {');
+  assert.ok(create > src.indexOf("quoteInPage(") && create > src.indexOf("const plan = planCityUpdate(e, row, sourceId);"));
+  assert.equal(src.split('.from("cities")\n        .insert(').length - 1, 1, "one place a city row can be created");
+  assert.ok(src.includes('.eq("name", e.create!.metro_like)') && src.includes("no city named"));
+  assert.ok(src.includes("metro_area: like.data[0].metro_area, country: like.data[0].country"));
 });
 
 if (failures > 0) {

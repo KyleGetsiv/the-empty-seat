@@ -11,6 +11,9 @@ import { citySummary, sourceLine, unsourcedLine, type CityPage } from "@/lib/cit
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
+const HUMAN_DRIVER_EXPLAIN =
+  "A person is in the driver's seat of every car of this service in this city. Riders can book it, but it is not a driverless service, so it is not counted among the operators carrying riders driverless here.";
+
 export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[] }) {
   const all = [...top, ...rest];
   const operators = new Set(all.flatMap((c) => c.operators.map((o) => o.name))).size;
@@ -105,6 +108,13 @@ export function CityPageView({ page }: { page: CityPage }) {
                     </Tooltip>
                   ) : (
                     o.statusLabel
+                  )}
+                  {o.humanDriver && (
+                    <span className="block text-xs text-muted">
+                      <Tooltip content={HUMAN_DRIVER_EXPLAIN}>
+                        <span className="cursor-help border-b border-dotted border-muted">Human driver on board</span>
+                      </Tooltip>
+                    </span>
                   )}
                 </td>
                 <td className="py-4 pr-6 text-muted">

@@ -28,7 +28,10 @@ export function CityGroups({ groups }: { groups: CityGroup[] }) {
               <ul className="mt-3 space-y-1.5 text-sm">
                 {g.cities.map((c) => (
                   <li key={`${c.name}-${c.country}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className="text-foreground">{c.name}</span>
+                    <span className="text-foreground">
+                      {c.name}
+                      {c.human_driver && <span className="ml-2 text-xs text-muted">human driver on board</span>}
+                    </span>
                     <span className="text-xs text-muted">
                       {cityDateLine(c)}
                     </span>
