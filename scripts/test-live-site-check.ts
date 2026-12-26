@@ -34,6 +34,7 @@ test("each thing seen on the live site on 2026-12-24 is caught", () => {
     ["<p>Replace the Finviz copy with WeRide's SEC 6-K or IR URL before publishing.</p>", "note to the reviewer shown to readers"],
     ["<p>the first dry run did not find it word for word</p>", "note to the reviewer shown to readers"],
     ["<p>proposed earlier in this batch</p>", "note to the reviewer shown to readers"],
+    ["<p>Promoted from the 6-K for Q2 2026.</p>", "note to the reviewer shown to readers"],
     ["<p>Fleet: undefined vehicles</p>", "broken value"],
     ["<p>as of Invalid Date</p>", "broken value"],
     ["<p>NaN miles</p>", "broken value"],

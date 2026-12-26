@@ -43,7 +43,7 @@ const around = (text: string, at: number, len: number) => text.slice(Math.max(0,
 const FORBIDDEN: { check: string; pattern: RegExp }[] = [
   { check: "broken value", pattern: /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/ },
   { check: "placeholder left in", pattern: /\bTODO\b|lorem ipsum|\bTBD\b|\bPLACEHOLDER\b/i },
-  { check: "note to the reviewer shown to readers", pattern: /before publishing|\bdry run\b|proposed earlier in this batch|did not find it word for word|\bCodex\b|pull request \d+/i },
+  { check: "note to the reviewer shown to readers", pattern: /before publishing|\bdry run\b|proposed earlier in this batch|did not find it word for word|\bCodex\b|pull request \d+|\bPromoted from the\b/i },
   { check: "error page", pattern: /Application error|This page could not be found|Internal Server Error/i },
 ];
 
