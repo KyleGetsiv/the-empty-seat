@@ -1622,3 +1622,7 @@ Reading the live fleet page: four figures carried the note "Promoted from the 6-
 ## A credited link out to a map (2026-12-26, Claude build)
 
 The rebuild plan lists "Robotaxi Tracker service areas, with visible credit" for launch day. Nothing had been built, and Robotaxi Tracker's site offers no download of its areas that I could find. This is the smallest honest step: US city pages say the site draws no maps and link to the tracker's, with credit and with a sentence saying none of its figures are used here. It does not close the scope item; the owner decides whether the link is enough for launch.
+
+## Lane 24: the landscape table agrees with the scoreboard (2026-12-26, Claude build)
+
+Plan: `plans/lane-24-landscape-agrees.md`. Reading `/landscape` after the copy pass: the essay no longer contradicted the scoreboard, but the table under it still did, with Waymo at 500K weekly rides and 3,000 vehicles two clicks from a scoreboard saying 925,000 and 7,000. The cause is two readers of the same facts: the table read snapshots, the scoreboard reads snapshots and `disclosed_metrics`. The fix gives the table the scoreboard's reader for the three columns they share, instead of teaching the table a second way to pick the newest figure. Left alone on purpose and written down: the supervision strip, which still files Tesla as driverless from its `mixed` snapshot.

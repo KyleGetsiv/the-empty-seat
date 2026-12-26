@@ -17,6 +17,17 @@ import {
   QUALITY_LABEL,
   ROLE_LABEL,
 } from "@/lib/landscape-types";
+import type { Measure, ScoreboardCell } from "@/lib/scoreboard";
+import { landscapeFigure, type LandscapeFigure } from "@/lib/landscape-figures";
+
+type CellsBySlug = Record<string, Partial<Record<Measure, ScoreboardCell>>>;
+
+// A figure the scoreboard supplied with a date of its own: said under the
+// number, because the row's badge dates only the snapshot.
+function OwnDate({ f }: { f: LandscapeFigure }) {
+  if (!f.fromScoreboard || !f.asOf) return null;
+  return <span className="block text-[11px] leading-tight text-muted whitespace-nowrap">as of {fmtDate(f.asOf.slice(0, 10))}</span>;
+}
 
 function fmtInt(n: number | null): string | null {
   return n == null ? null : n.toLocaleString("en-US");
@@ -71,18 +82,17 @@ function Cell({
   );
 }
 
-export function OperatorTable({ programs }: { programs: LandscapeProgram[] }) {
+export function OperatorTable({ programs, scoreboardCells = {} }: { programs: LandscapeProgram[]; scoreboardCells?: CellsBySlug }) {
+  const fig = (p: LandscapeProgram, column: "cities" | "vehicles" | "weeklyRides") => landscapeFigure(column, p.snapshot, scoreboardCells[p.slug]);
   // Sort: driverless public first, then by weekly rides desc, then vehicles.
   const sorted = [...programs].sort((a, b) => {
-    const sa = a.snapshot;
-    const sb = b.snapshot;
-    const pa = (sa?.cities_serving_public ?? 0) > 0 ? 1 : 0;
-    const pb = (sb?.cities_serving_public ?? 0) > 0 ? 1 : 0;
+    const pa = (fig(a, "cities").value ?? 0) > 0 ? 1 : 0;
+    const pb = (fig(b, "cities").value ?? 0) > 0 ? 1 : 0;
     if (pa !== pb) return pb - pa;
-    const ra = sa?.weekly_rides ?? -1;
-    const rb = sb?.weekly_rides ?? -1;
+    const ra = fig(a, "weeklyRides").value ?? -1;
+    const rb = fig(b, "weeklyRides").value ?? -1;
     if (ra !== rb) return rb - ra;
-    return (sb?.vehicle_count ?? -1) - (sa?.vehicle_count ?? -1);
+    return (fig(b, "vehicles").value ?? -1) - (fig(a, "vehicles").value ?? -1);
   });
 
   return (
@@ -136,42 +146,52 @@ export function OperatorTable({ programs }: { programs: LandscapeProgram[] }) {
                   )}
                 </td>
                 <td className="py-4 px-3 text-right">
-                  {s ? (
-                    <Tooltip
-                      content={
-                        <>
-                          {s.cities_serving_public ?? 0} serving public riders
-                          {s.cities_operating_total != null &&
-                            s.cities_operating_total !== s.cities_serving_public && (
-                              <>
-                                ; {s.cities_operating_total} operating in total including
-                                employee-only or supervised markets
-                              </>
-                            )}
-                          .
-                        </>
-                      }
-                    >
-                      <span>
-                        <Cell value={fmtInt(s.cities_serving_public)} />
-                        {s.cities_operating_total != null &&
-                          s.cities_operating_total !== s.cities_serving_public && (
-                            <span className="text-muted text-xs"> / {s.cities_operating_total}</span>
-                          )}
-                      </span>
-                    </Tooltip>
-                  ) : (
-                    <Cell value={null} />
-                  )}
+                  {(() => {
+                    const cities = fig(p, "cities");
+                    if (cities.value === null) return <Cell value={null} />;
+                    // The snapshot's total is said beside a public count only
+                    // when it is still the larger number.
+                    const total = s?.cities_operating_total ?? null;
+                    const showTotal = total !== null && total > cities.value;
+                    return (
+                      <Tooltip
+                        content={
+                          <>
+                            {cities.value} serving public riders
+                            {showTotal && <>; {total} operating in total including employee-only or supervised markets</>}.
+                          </>
+                        }
+                      >
+                        <span>
+                          <Cell value={fmtInt(cities.value)} />
+                          {showTotal && <span className="text-muted text-xs"> / {total}</span>}
+                          <OwnDate f={cities} />
+                        </span>
+                      </Tooltip>
+                    );
+                  })()}
                 </td>
                 <td className="py-4 px-3 text-right">
-                  <Cell
-                    value={fmtInt(s?.vehicle_count ?? null)}
-                    approx={s?.disclosure_quality === "press_reported" || s?.disclosure_quality === "estimated"}
-                  />
+                  {(() => {
+                    const vehicles = fig(p, "vehicles");
+                    return (
+                      <>
+                        <Cell value={fmtInt(vehicles.value)} approx={vehicles.approx} />
+                        <OwnDate f={vehicles} />
+                      </>
+                    );
+                  })()}
                 </td>
                 <td className="py-4 px-3 text-right">
-                  <Cell value={fmtCompact(s?.weekly_rides ?? null)} />
+                  {(() => {
+                    const rides = fig(p, "weeklyRides");
+                    return (
+                      <>
+                        <Cell value={fmtCompact(rides.value)} />
+                        <OwnDate f={rides} />
+                      </>
+                    );
+                  })()}
                 </td>
                 <td className="py-4 px-3 text-right">
                   <Cell value={fmtCompact(s?.cumulative_rides ?? null)} />

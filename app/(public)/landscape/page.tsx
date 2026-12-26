@@ -4,6 +4,8 @@ import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { Term } from "@/components/ui/Term";
 import { getSiteContent } from "@/lib/site-content";
 import { ownerTextOrDraft } from "@/lib/methodology";
+import { getScoreboardLiveInput } from "@/lib/scoreboard-data";
+import type { ScoreboardOperatorInput } from "@/lib/scoreboard";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
 import {
   getLandscapePrograms,
@@ -49,6 +51,18 @@ export default async function LandscapePage() {
     ]);
   const hasPilotSeries = cpuc.some((s) => s.tier === "pilot");
 
+  // The table's cities, vehicles and weekly rides come from the scoreboard's
+  // own cells where it has one, so the two pages cannot say different things
+  // about an operator (lib/landscape-figures.ts). If the scoreboard cannot
+  // be read the table falls back to the snapshots, as it always did.
+  let scoreboardCells: Record<string, ScoreboardOperatorInput["cells"]> = {};
+  try {
+    const board = await getScoreboardLiveInput();
+    scoreboardCells = Object.fromEntries(board.ranked.map((o) => [o.slug, o.cells]));
+  } catch (err) {
+    console.error("[landscape] scoreboard figures unavailable; the table shows snapshots only", err);
+  }
+
   const allCities = [...waymoCities, ...competitorCities];
   const usCities = allCities.filter((c) => c.country === "US");
 
@@ -80,10 +94,11 @@ export default async function LandscapePage() {
           <Heading level={2}>The operators</Heading>
           <p className="mt-3 mb-10 text-muted text-base max-w-2xl">
             One row per program on the road. Cities counts public riders (with total operating
-            markets after the slash where they differ). Hover a disclosure badge for the reading&apos;s
-            provenance and source.
+            markets after the slash where they differ). Cities, vehicles and weekly rides are the
+            scoreboard&apos;s figures where it has one, dated beneath the number when newer than the
+            row. Hover a disclosure badge for the reading&apos;s provenance and source.
           </p>
-          <OperatorTable programs={programs} />
+          <OperatorTable programs={programs} scoreboardCells={scoreboardCells} />
         </Container>
       </section>
 

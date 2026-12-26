@@ -1002,6 +1002,14 @@ cascade to a child dynamic route (4.6a).
   scope item "Robotaxi Tracker service areas, with visible credit" is NOT
   built: no way to obtain the areas as data has been found, and the owner
   has not been asked to drop or keep the item.
+- DONE (lane 24): the landscape table's Cities, Vehicles and Weekly rides
+  are the scoreboard's cells where it has one (`landscapeFigure`,
+  `lib/landscape-figures.ts`; the page reads `getScoreboardLiveInput`),
+  dated beneath the number when newer than the row's snapshot. Unranked
+  operators and the Cumulative column still read the snapshot. OPEN: the
+  supervision strip still lists Tesla under "Driverless, public, paid"
+  and nobody under "Human is the legal driver", from the snapshot's
+  `mixed`; the Bay Area row is now marked human-driven in `cities`.
 - DONE (lane 18): `check-live-site.yml` reads the deployed site's public
   pages on demand and daily as the `site-check` job of `scrape-edgar.yml`
   (it has no schedule of its own, so it needs no job-health expectation), following links from seven fixed
