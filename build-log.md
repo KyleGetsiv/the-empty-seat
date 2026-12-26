@@ -1562,3 +1562,7 @@ Plan: `plans/lane-10-auto-review.md`, part 3, with the "as built" section added.
 - Order of writes: pending proposal, then `approve_proposed_metric`, then the `auto_applied` mark. Each failure leaves a true state: pending, or approved without the mark.
 - Undo removes the figure only when no approved earnings statement cites it.
 - The accuracy pass this module: Known gaps. Lane 8 was listed as in progress after part 2 merged; corrected in that module. The debt found on the live site (reviewer notes shown as caveats) is added.
+
+## Lane 14: owner-directed data fixes (2026-12-25, Claude build)
+
+Plan: `plans/lane-14-data-fixes.md`. The first read of the live site found research notes showing as public caveats on three fleet figures and a company summary that contradicted its own city rows. The owner asked for these to be fixed for him, and for the pending 925,000 Waymo rides proposal to be approved. No agent holds the production key, and there was no route for a text correction other than the admin screens. This adds one: a reviewed file, a script that can touch two text fields and press approve on one named pending proposal, and a manual workflow. Each operation says what it expects to find, so a fix written against Thursday's text cannot overwrite Friday's edit. The accuracy pass this module: Known gaps. The reviewer-notes item added in lane 10 part 3 is replaced by the route that fixes it and a standing rule about candidate notes.

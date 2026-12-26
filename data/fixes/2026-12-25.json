@@ -1,0 +1,51 @@
+{
+  "approved_by_owner_on": "2026-12-25",
+  "note": "First file of owner-directed corrections, from the first read of the live site on 2026-12-24. Four pieces of text shown to readers were wrong or were written to the reviewer, and one pending proposal is approved at the owner's request.",
+  "fixes": [
+    {
+      "op": "approve_proposal",
+      "program": "waymo-one",
+      "metric": "weekly_rides",
+      "value": 925000,
+      "as_of": "2026-12-22",
+      "why": "The owner said on 2026-12-24 to treat Waymo's 925,000 rides as paid rides, and on 2026-12-25 asked for the pending proposal to be approved for him."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "waymo-one",
+      "metric": "fleet_size",
+      "value": 7000,
+      "as_of": "2026-12-22",
+      "expect_contains": "proposed earlier in this batch",
+      "new_note": "A floor: the source says \"more than\" or similar, so the true figure is higher.",
+      "why": "The note ended with a remark to the reviewer about an earlier proposal, which was showing on the fleet page as a public caveat. Owner asked for the fix on 2026-12-25."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "pony-ai",
+      "metric": "fleet_size",
+      "value": 2768,
+      "as_of": "2026-09-30",
+      "expect_contains": "first dry run did not find it",
+      "new_note": "From the company's results release for the third quarter of 2026, furnished on Form 6-K on November 18, 2026.",
+      "why": "The note described how the quote was matched during research, which was showing on the scoreboard and fleet page as a public caveat. Owner asked for the fix on 2026-12-25."
+    },
+    {
+      "op": "set_metric_note",
+      "program": "weride",
+      "metric": "fleet_size",
+      "value": 2300,
+      "as_of": "2026-10-31",
+      "expect_contains": "Replace the Finviz copy",
+      "new_note": "A floor: the source says \"more than\" or similar, so the true figure is higher. Robotaxis only: the same release counts 4,100 autonomous vehicles of all kinds, which include buses, vans and sweepers. Read from a third party's copy of WeRide's results release.",
+      "why": "The note ended with an instruction to the reviewer, which was showing on the fleet page as a public caveat. Owner asked for the fix on 2026-12-25."
+    },
+    {
+      "op": "set_program_summary",
+      "program": "zoox",
+      "expect_contains": "free rides in SF and Austin",
+      "new_summary": "First paid rides August 10, 2026 in Las Vegas in a purpose-built vehicle with no steering wheel; a waitlist in San Francisco; employee-only riding in Austin and Miami; NHTSA exemption capped at 2,500 vehicles per year.",
+      "why": "The summary said free rides in SF and Austin, while the profile's own city rows, sourced on 2026-12-24, show a waitlist in San Francisco and employee-only riding in Austin. Owner asked for the fix on 2026-12-25."
+    }
+  ]
+}
