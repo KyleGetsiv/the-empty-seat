@@ -18,7 +18,7 @@ import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/C
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
-import { deepDiveFacts, type DeepDiveMilestone } from "@/lib/deep-dives";
+import { deepDiveFacts, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
@@ -40,7 +40,11 @@ const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&
 
 export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, milestones = [] }: OperatorDeepDiveProps) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
-  const groups = groupCitiesByStatus(profile.cities);
+  // Only a city record with a source, a date and a tier is grouped, counted
+  // or placed on the timeline. The rest are named apart, uncounted.
+  const sourcedCities = profile.cities.filter(hasStatusSource);
+  const unsourcedCities = profile.cities.filter((c) => !hasStatusSource(c));
+  const groups = groupCitiesByStatus(sourcedCities);
   const facts = deepDiveFacts(profile.name, profile.cities, figures.cells);
   const milesNote =
     profile.supervision && profile.supervision !== "driverless"
@@ -52,7 +56,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
   ].filter(Boolean);
   // The timeline needs a date to place a city. Cities without one are still
   // listed by status below it.
-  const dated: TimelineCity[] = profile.cities
+  const dated: TimelineCity[] = sourcedCities
     .filter((c) => c.launch_date !== null)
     .sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string))
     .map((c) => ({
@@ -114,7 +118,14 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
           </section>
         )}
 
-        <CityGroups groups={groups} />
+        <div>
+          <CityGroups groups={groups} />
+          {unsourcedCities.length > 0 && (
+            <p className="mt-4 max-w-2xl text-sm text-muted">
+              Not counted above, no source on file for the status: {unsourcedCities.map((c) => c.name).sort().join(", ")}.
+            </p>
+          )}
+        </div>
 
         {regulator}
 

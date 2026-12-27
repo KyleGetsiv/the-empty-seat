@@ -1734,3 +1734,5 @@ The first version typed its counts into the narrative drafts ("eight cities", "J
 Not built: a map on the new pages (most operators disclose no service areas), and milestones for the other three ranked operators.
 
 Fourth review finding on lane 34 (2026-12-27): the opening sentences counted every city row by status alone, sourced or not. The profile read now carries each row's status date, tier and source link; `deepDiveFacts` counts and names only rows with all three (the rule `lib/testing-cities.ts` already applies on the scoreboard), says how many it left out, and the page lists each counted record under the sentences with its date linked to its source and a tier word where the source is not the company.
+
+Fifth review, same lane: the gate now covers the whole page. Unsourced city records are left out of the status groups and the timeline and named in one line below them, and the "first carried riders" sentence is withheld whenever a left-out record is dated earlier or not dated.

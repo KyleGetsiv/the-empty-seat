@@ -147,6 +147,10 @@ const CITY_TIERS: readonly SourceTier[] = ["company_disclosed", "regulatory", "p
 // A city record may be counted in a sentence only with a source link, a
 // date and a known tier, the rule lib/testing-cities.ts applies to the
 // scoreboard's "testing in N more".
+export function hasStatusSource(c: FactCity): boolean {
+  return countable(c) !== null;
+}
+
 function countable(c: FactCity): CountedCity | null {
   const tier = CITY_TIERS.find((t) => t === c.status_source_tier);
   const url = c.status_source_url?.trim() ?? "";
@@ -193,7 +197,12 @@ export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells
   // Only sourced, dated, tiered records are counted or named.
   const sourced = cityRows.filter((c) => countable(c) !== null);
   const dated = sourced.filter((c) => c.launch_date).sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string));
-  if (dated.length > 0) lead.push(`${name} first carried riders in ${dated[0].name} in ${monthYear(dated[0].launch_date as string)}.`);
+  // "First" is a claim about every record. It is made only when no record
+  // left out for want of a source is dated earlier, or not dated at all.
+  const earliest = dated[0]?.launch_date as string | undefined;
+  const leftOut = cityRows.filter((c) => countable(c) === null && c.status !== "announced");
+  const firstIsSafe = earliest !== undefined && leftOut.every((c) => c.launch_date != null && c.launch_date > earliest);
+  if (firstIsSafe) lead.push(`${name} first carried riders in ${dated[0].name} in ${monthYear(earliest as string)}.`);
 
   const by = (status: string) => sourced.filter((c) => c.status === status);
   const open = by("public");
@@ -206,7 +215,7 @@ export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells
   if (by("waitlist").length > 0) parts.push(`runs a waitlist in ${cities(by("waitlist").length)}`);
   if (by("employee").length > 0) parts.push(`carries only employees in ${cities(by("employee").length)}`);
   if (parts.length > 0) lead.push(`By the city records on this page, it ${list(parts)}.`);
-  const counted = parts.length > 0 || dated.length > 0 ? [...open, ...by("waitlist"), ...by("employee")].map((c) => countable(c) as CountedCity) : [];
+  const counted = parts.length > 0 ? [...open, ...by("waitlist"), ...by("employee")].map((c) => countable(c) as CountedCity) : [];
   const uncounted = cityRows.filter((c) => ["public", "waitlist", "employee"].includes(c.status) && countable(c) === null).length;
   if (uncounted > 0) lead.push(`${count(uncounted).charAt(0).toUpperCase()}${count(uncounted).slice(1)} more city ${uncounted === 1 ? "record has" : "records have"} no source on file and ${uncounted === 1 ? "is" : "are"} not counted here.`);
 

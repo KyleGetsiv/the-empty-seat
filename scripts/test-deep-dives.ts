@@ -79,6 +79,11 @@ test("2. the page, from a profile: what is there is shown, what is not is left o
   for (const shown of ["Milestones", "Zoox begins charging fares in Las Vegas", "August 10, 2026", "Source: TechCrunch", "Partners", "Uber"]) assert.ok(withMore.includes(shown), shown);
   // A city with no launch date cannot be placed on the timeline, and a
   // profile with none has no timeline at all.
+  // A record with no status source is not grouped, counted or put on the
+  // timeline; it is named apart.
+  const partSourced = render({ profile: { ...profile, cities: [profile.cities[0], { ...profile.cities[1], status_source_url: null }] } });
+  assert.ok(partSourced.includes("Not counted above, no source on file for the status: Miami."));
+  assert.ok(!partSourced.includes("Employees only") && partSourced.includes("Open to the public"));
   const undated = render({ profile: { ...profile, cities: [profile.cities[1]] } });
   assert.ok(!undated.includes("When each city opened") && undated.includes("Miami"));
 });
@@ -194,9 +199,15 @@ test("8. counts, dates and statuses in the prose come from the rows, not from th
     ],
     { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none },
   );
-  assert.equal(mixed.lead[0], "Zoox first carried riders in Las Vegas in September 2025.");
-  assert.equal(mixed.lead[1], "By the city records on this page, it is open to the public in one city.");
-  assert.equal(mixed.lead[2], "Three more city records have no source on file and are not counted here.");
+  // An unsourced record dated earlier (San Francisco, January 2025) means the
+  // page cannot say where the operator went first, so it does not.
+  assert.equal(mixed.lead[0], "By the city records on this page, it is open to the public in one city.");
+  assert.equal(mixed.lead[1], "Three more city records have no source on file and are not counted here.");
+  assert.ok(!mixed.lead.some((l) => l.includes("first carried riders")));
+  const laterOnly = deepDiveFacts("Zoox", [{ name: "Las Vegas", status: "public", launch_date: "2025-09-10", ...src }, { name: "Austin", status: "employee", launch_date: "2026-03-01" }], { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none });
+  assert.equal(laterOnly.lead[0], "Zoox first carried riders in Las Vegas in September 2025.");
+  const undatedOut = deepDiveFacts("Zoox", [{ name: "Las Vegas", status: "public", launch_date: "2025-09-10", ...src }, { name: "Miami", status: "employee", launch_date: null }], { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none });
+  assert.ok(!undatedOut.lead.some((l) => l.includes("first carried riders")));
   assert.deepEqual(mixed.counted, [{ name: "Las Vegas", status: "public", asOf: "2026-11-09", tier: "press_reported", sourceUrl: "https://example.com/cities" }]);
   assert.equal(mixed.uncounted, 3);
   assert.equal(tesla.counted.length, 3);
