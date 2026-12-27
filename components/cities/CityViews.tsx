@@ -148,7 +148,7 @@ export function CityPageView({ page }: { page: CityPage }) {
       )}
       {page.country === "US" && (
         <p className="mt-6 max-w-2xl text-sm text-muted">
-          This site does not draw maps of where operators run. For one, see the{" "}
+          This page does not map where each operator runs within the city. For that, see the{" "}
           <a href={OUTSIDE_MAP.url} className="underline hover:text-foreground transition-colors" rel="noopener noreferrer" target="_blank">
             {OUTSIDE_MAP.name} service map
           </a>

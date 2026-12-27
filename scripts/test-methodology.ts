@@ -103,6 +103,22 @@ test("a figure's unit is not said twice when the label is the same word", () => 
   assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!, mention.quoteText)"));
 });
 
+test("the methodology says one thing about community data, and gives the pointer other pages promise", () => {
+  const m = COPY_DRAFTS.methodology_body;
+  // The evidence section describes the tier; it must not read as if a
+  // community figure is on the site while a later section says none is used.
+  assert.ok(m.includes("A community estimate, where one is shown, is there for context") && m.includes("None is shown today."));
+  assert.ok(!m.includes("A community estimate is displayed for context"));
+  assert.ok(m.includes("are not used for any figure on this site"));
+  // /waymo says twice that the methodology page has "a pointer to live
+  // community-tracked data". It had none (found 2026-12-26).
+  assert.ok(m.includes("[Robotaxi Tracker](https://robotaxitracker.com)"));
+  for (const f of ["components/sections/Operations.tsx", "components/operations/QuarterlyTripsChart.tsx"]) assert.ok(readFileSync(f, "utf8").includes("community-tracked"), f);
+  // The city page links the map and claims nothing of it.
+  const city = readFileSync("components/cities/CityViews.tsx", "utf8");
+  assert.ok(city.includes("This page does not map where each operator runs within the city.") && city.includes("are not used for any figure here"));
+});
+
 // --- money figures are not all dollars ---------------------------------------
 
 test("a money figure takes its currency from the stated unit, then from the quote, and never assumes dollars over the evidence", () => {

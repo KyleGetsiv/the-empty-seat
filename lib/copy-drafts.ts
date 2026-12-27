@@ -21,7 +21,7 @@ Every figure on the site carries one of four labels.
 - **Press.** A news organization reported it and no company or regulator document confirms it.
 - **Community.** A volunteer tracker estimated it.
 
-The labels are shown beside the number, and they change what the number is allowed to do. A community estimate is displayed for context and never decides which operator leads a scoreboard row. A press figure is used on the scoreboard only when no company or regulator figure exists for that cell. It carries its label there, and it can lead a row. On the fleet and city pages, press figures are listed apart from company figures and are left out of the ranking.
+The labels are shown beside the number, and they change what the number is allowed to do. A community estimate, where one is shown, is there for context and never decides which operator leads a scoreboard row. None is shown today. A press figure is used on the scoreboard only when no company or regulator figure exists for that cell. It carries its label there, and it can lead a row. On the fleet and city pages, press figures are listed apart from company figures and are left out of the ranking.
 
 ## The scoreboard
 
@@ -56,7 +56,7 @@ Everything else waits for review, including any disagreement between the two mod
 ## What is not here yet
 
 - **Regulator fleet and permit data.** State registration and permit records are not shown on the comparison pages yet. The Waymo deep dive uses California Public Utilities Commission quarterly filings for its trip data.
-- **Community vehicle counts.** Counts, fares and wait times from community trackers are not used.
+- **Community vehicle counts.** Counts, fares and wait times from community trackers are not used for any figure on this site. For live service maps and vehicle counts in the United States, see [Robotaxi Tracker](https://robotaxitracker.com), an independent community tracker. Its data is its own.
 
 ## Corrections
 
