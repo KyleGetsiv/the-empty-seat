@@ -53,10 +53,6 @@ export async function WhoIsAhead() {
   for (const [slug, line] of Object.entries(input.testing)) {
     cellBelow[slug] = { cities_live: (hasFigure) => <TestingLine line={line} hasLiveCount={hasFigure} /> };
   }
-  const allAsOf = input.ranked.every((op) =>
-    (Object.keys(op.cells) as Measure[]).every((m) => op.cells[m]?.value == null || input.asOfCells.includes(`${op.slug}:${m}`)),
-  );
-
   return (
     <Container className="py-16">
       <Heading level={1}>Who is ahead</Heading>
@@ -71,10 +67,8 @@ export async function WhoIsAhead() {
           {range.oldest === range.newest
             ? `Every figure below is dated ${formatDate(range.newest)}.`
             : `Figures below are dated between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`}{" "}
-          {!allAsOf &&
-            "A date marked \"as of\" is the figure's own; one marked \"recorded\" is when we entered it, and the disclosure behind it can be older. "}
-          {stale.length > 0 &&
-            `${stale.length} of them are more than ${STALE_AFTER_DAYS} days old and are marked. Each figure links to its source.`}
+          {"Each date links to the figure's source, and a figure is the company's own unless it says otherwise. Tap a number for its details. "}
+          {stale.length > 0 && `${stale.length} are more than ${STALE_AFTER_DAYS} days old and are marked "old".`}
         </p>
       )}
       <div className="mt-10">
@@ -91,6 +85,7 @@ export async function WhoIsAhead() {
           cellNotes={cellNotes}
           cellBelow={cellBelow}
           measureLabels={{ driverless_miles: AUTONOMOUS_MILES_LABEL }}
+          compact
         />
       </div>
       {input.withheld.length > 0 && (
@@ -101,7 +96,7 @@ export async function WhoIsAhead() {
       )}
       {input.emerging.length > 0 && (
         <p className="mt-10 max-w-2xl text-sm text-muted">
-          Not ranked yet, because too little is disclosed to compare: {input.emerging.map((e) => e.name).join(", ")}.
+          Not ranked yet: {input.emerging.map((e) => e.name).join(", ")}.
         </p>
       )}
       {/* TODO: user to replace with final copy */}

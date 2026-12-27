@@ -1694,3 +1694,15 @@ Not checked: widths below 500 pixels in a real browser, and the admin. The test 
 Plan: `plans/lane-31-quote-display.md`. Three things on `/earnings` and the profiles looked like errors and were not errors in the data. A verbatim clause taken from mid-sentence ("targeting full coverage of the core urban areas...") now opens with an ellipsis inside the quotation mark (`opensMidSentence`, `lib/prose.ts`). The kind chip follows the figure where the stored type is a money type or "other" (`chipTypeLabel`): "Revenue" no longer sits beside "$7,500,000,000 operating loss". And "20,000 rides cumulative trips" reads "20,000 cumulative trips".
 
 Display only. The stored type is still what the disclosure table counts, on purpose: changing a count needs the stored row changed, and that is review work. Completing these quotes backward from the stored filing, the way lane 15 completes them forward, was considered and left: the ellipsis is honest, and a new kind of write to approved quotes is not worth it for four of them.
+
+## Lane 32: simpler scoreboard cells (2026-12-27, Claude build)
+
+Plan: `plans/lane-32-scoreboard-cells.md`. The owner sent a screenshot of the homepage table and asked for everything under the number to be cut back: drop the Company and Press chips, drop most of the context.
+
+Dropping the Press mark outright would have broken the one rule the table leans on, that mixed evidence is labeled: Tesla's eight cities is a press figure beside company figures. Put to him as a choice, he kept a mark for anything that is not the company's own and dropped it for the rest, which is the better table: the label now appears only where it tells you something.
+
+A cell is two lines. The number carries what the note used to say in a sentence: `7,000+` for a floor, `~2,000,000` for a rounding. Those marks are read from the note's own opening words, which the refresh route writes, so a mark never appears without a reviewed note behind it. The date is the link to the source. Everything else is one tap away on the number, and printed in full on the operator's profile.
+
+Two things in the live site check had to move with it, or the change would have quietly weakened it: a cell that starts with `~` or ends in `+` is still a figure for the unsourced-figure rule, and the stale count reads "· old".
+
+The accuracy pass this module: the Components section was searched for the scoreboard. It had no entry for the scoreboard's cell at all, only a mention under the testing-cities notes; the new entry is the first.
