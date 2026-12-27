@@ -175,6 +175,11 @@ cascade to a child dynamic route (4.6a).
   scrolling, labeled, focusable region with a one-line "Scroll sideways"
   hint shown below the width at which the table fits. A new public table
   goes inside it; `scripts/test-phone-layout.ts` fails otherwise.
+- **MentionQuote** display rules (lane 31): a quote that opens
+  mid-sentence gets a leading ellipsis (`opensMidSentence`, `lib/prose.ts`);
+  the kind chip follows the figure's metric where the stored type is a
+  money type or "other" (`chipTypeLabel`). Display only; stored rows and
+  the disclosure table's counts are unchanged.
 - **Tooltip** (Radix, 8s auto-dismiss, mobile tap); **Metric** (value +
   info icon, tooltip with explanation/source/as-of); **Term** (dotted
   underline, glossary lookup by key).
