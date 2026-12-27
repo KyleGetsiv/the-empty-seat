@@ -9,8 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { OperatorDeepDive } from "@/components/deepdive/OperatorDeepDive";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { START_PAGES, visibleText } from "@/lib/checks/live-site";
-import { COPY_DRAFTS } from "@/lib/copy-drafts";
-import { DEEP_DIVES, DEEP_DIVE_COPY, deepDiveForCompany, deepDiveForProgram, quarterRowsFor } from "@/lib/deep-dives";
+import { COPY_DRAFTS, missingDraftKeys } from "@/lib/copy-drafts";
+import { DEEP_DIVES, DEEP_DIVE_COPY, deepDiveFacts, deepDiveForCompany, deepDiveForProgram, quarterRowsFor } from "@/lib/deep-dives";
 import type { CpucComparisonSeries } from "@/lib/landscape-types";
 import type { OperatorProfile } from "@/lib/operators";
 import { RANKED_PROGRAMS } from "@/lib/scoreboard-data";
@@ -66,7 +66,7 @@ test("1. three deep dives, each a ranked program with a page that exists", () =>
 
 test("2. the page, from a profile: what is there is shown, what is not is left out", () => {
   const out = render();
-  for (const shown of ["Deep dives", "Zoox", "part of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure."]) {
+  for (const shown of ["Deep dives", "Zoox", "part of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure.", "Zoox first carried riders in Las Vegas in September 2025.", "is open to the public in one city and carries only employees in one city", "Fleet size. No figure from the company or a regulator. The one shown is a press report.", "Paid rides. Not disclosed."]) {
     assert.ok(out.includes(shown), shown);
   }
   // Nothing on file: no heading with nothing under it.
@@ -142,11 +142,63 @@ test("6. the four drafts are real, marked, and free of em dashes", () => {
   for (const op of ["tesla", "zoox"] as const) {
     for (const key of [DEEP_DIVE_COPY[op].intro, DEEP_DIVE_COPY[op].gaps]) {
       const text = COPY_DRAFTS[key];
-      assert.ok(text.trim().length > 200, key);
+      assert.ok(text.trim().length > 150, key);
       assert.ok(!text.includes("\u2014"), key);
       assert.ok(src.includes(`// TODO: user to replace with final copy (edit via /admin/site-content/${key})`), key);
     }
   }
+});
+
+test("8. counts, dates and statuses in the prose come from the rows, not from the drafts", () => {
+  const none = { value: null, asOf: null, tier: null, sourceUrl: null };
+  const cell = (tier: "company_disclosed" | "press_reported" | "regulatory" | "community_tracked") => ({ value: 5, asOf: "2026-11-09", tier, sourceUrl: "https://example.com/x" });
+  const tesla = deepDiveFacts(
+    "Tesla Robotaxi",
+    [
+      { name: "Austin", status: "public", launch_date: "2025-06-22" },
+      { name: "San Francisco Bay Area", status: "public", launch_date: "2025-07-31", human_driver: true },
+      { name: "Dallas", status: "public", launch_date: "2026-04-18" },
+      { name: "Phoenix", status: "announced", launch_date: null },
+    ],
+    { fleet_size: none, cities_live: cell("press_reported"), driverless_miles: cell("company_disclosed"), paid_rides: none },
+  );
+  assert.deepEqual(tesla.lead, [
+    "Tesla Robotaxi first carried riders in Austin in June 2025.",
+    "By the city records on this page, it is open to the public in three cities (in San Francisco Bay Area a human drives every car).",
+    "Of the four scoreboard measures, the company or a regulator has disclosed one: cumulative miles.",
+  ]);
+  assert.deepEqual(tesla.gaps.map((g) => g.text), [
+    "**Fleet size.** Not disclosed.",
+    "**Cities live.** No figure from the company or a regulator. The one shown is a press report.",
+    "**Paid rides.** Not disclosed.",
+  ]);
+  // A corrected row corrects the sentence: one more public city, one fewer gap.
+  const later = deepDiveFacts("Tesla Robotaxi", [{ name: "Austin", status: "public", launch_date: "2025-06-22" }, { name: "Miami", status: "waitlist", launch_date: "2026-07-03" }], { fleet_size: cell("regulatory"), cities_live: cell("company_disclosed"), driverless_miles: cell("company_disclosed"), paid_rides: none });
+  assert.equal(later.lead[1], "By the city records on this page, it is open to the public in one city and runs a waitlist in one city.");
+  assert.equal(later.lead[2], "Of the four scoreboard measures, the company or a regulator has disclosed three: fleet size, cities live and cumulative miles.");
+  assert.deepEqual(later.gaps.map((g) => g.measure), ["paid_rides"]);
+  // Nothing on file: nothing is said about cities, and the gaps are all four.
+  const blank = deepDiveFacts("Nobody", [], { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none });
+  assert.deepEqual(blank.lead, ["None of the four scoreboard measures has been disclosed."]);
+  assert.equal(blank.gaps.length, 4);
+  assert.ok(deepDiveFacts("Z", [], { fleet_size: cell("community_tracked"), cities_live: none, driverless_miles: none, paid_rides: none }).lead[0].includes("come from elsewhere and are labeled"));
+  // The drafts hold no figure, date or count for a row to contradict.
+  for (const op of ["tesla", "zoox"] as const) {
+    for (const key of [DEEP_DIVE_COPY[op].intro, DEEP_DIVE_COPY[op].gaps]) {
+      assert.ok(!/\b(19|20)\d{2}\b|\b\d[\d,]*\b|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i.test(COPY_DRAFTS[key]), `${key} states a number or a year`);
+    }
+  }
+});
+
+test("9. a draft with no row can be found and saved in the admin", () => {
+  assert.deepEqual(missingDraftKeys(["methodology_body", "thesis_paragraphs", "landscape_intro", "landscape_china", "landscape_regulatory"]), ["deepdive_tesla_intro", "deepdive_tesla_gaps", "deepdive_zoox_intro", "deepdive_zoox_gaps"]);
+  assert.deepEqual(missingDraftKeys(Object.keys(COPY_DRAFTS)), []);
+  const index = readFileSync("app/admin/(protected)/site-content/page.tsx", "utf8");
+  assert.ok(index.includes("missingDraftKeys((rows ?? []).map((r) => r.key))"));
+  const editor = readFileSync("app/admin/(protected)/site-content/[key]/page.tsx", "utf8");
+  assert.ok(editor.includes("if (!row && draft === null) notFound();"), "an unknown key is still a 404");
+  assert.ok(editor.includes('.upsert({ key, markdown_body: formData.get("markdown_body") as string }, { onConflict: "key" })'));
+  for (const path of ["/tesla", "/zoox"]) assert.ok(editor.includes(`revalidatePath("${path}")`), path);
 });
 
 test("7. the site check starts from the new pages", () => {

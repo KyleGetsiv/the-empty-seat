@@ -84,30 +84,24 @@ const landscape_regulatory = `The most honest comparison available in the United
 
 The gap is enormous and the chart does not hide it: Waymo completed roughly 3.9 million California trips in the first quarter of 2026; Zoox completed about 23,000. But the shape of Zoox's line matters more than its level. Its monthly driverless trips doubled across that quarter, from 5,219 in January to 10,685 in March, before it had charged a single fare. Nuro's filings join the chart as they are published, and will show whether the Uber program follows that curve.`;
 
-// The deep dives (lane 34). Each states only what is on the page beneath it
-// or in an approved quote shown there.
+// The deep dives (lane 34). Framing only: no count, date or city status.
+// Those are written from the rows themselves (deepDiveFacts,
+// lib/deep-dives.ts), so a corrected row corrects the page (Codex review,
+// pull request 121).
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_tesla_intro)
-const deepdive_tesla_intro = `Tesla's Robotaxi service began in Austin in June 2025. By the press's count in November 2026 it runs with no one in the driver's seat in eight cities in Texas and Florida. In the San Francisco Bay Area a human drives every car, and that market is not counted as driverless anywhere on this site.
-
-Tesla is the hardest of the six ranked operators to measure. It publishes one figure that fits the scoreboard, cumulative miles, and rounds it. It gives no fleet total and no ride count. Most of what follows is what the company has said in its quarterly updates and what the press has counted.`;
+const deepdive_tesla_intro = `Tesla is the hardest of the ranked operators to measure. No state where it runs without a driver publishes trip data, and the company's own disclosures are few. Most of what follows is what Tesla has said in its quarterly updates and what the press has counted.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_tesla_gaps)
-const deepdive_tesla_gaps = `- **Fleet.** Tesla gives no total. It has spoken of single cities and single vehicle types, which are not a fleet size and are not ranked as one.
-- **Rides.** No weekly or cumulative ride count.
-- **Trips filed with a regulator.** None. In California, Tesla runs under a permit for chauffeured service, and the California Public Utilities Commission said in March 2026 that the person in the car is the driver, so Tesla files no trip, mileage or incident data there. Texas and Florida publish no comparable series.
+const deepdive_tesla_gaps = `Tesla files no trip data with any state. In California it runs under a permit for a conventional vehicle with a driver, not an autonomous vehicle permit, and the state's utilities commission has said it holds no authorization to carry the public in an autonomous vehicle. Texas and Florida publish no comparable series.
 
 A blank on this page is a finding. It means the operator has not said, and this site does not fill it with an estimate.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_zoox_intro)
-const deepdive_zoox_intro = `Zoox, owned by Amazon, runs a vehicle built only to be a robotaxi, with no steering wheel. It began carrying the public in Las Vegas in September 2025 and began charging fares there on August 10, 2026, after a federal exemption allowed it to. San Francisco is on a waitlist, and Austin and Miami carry employees only.
-
-Zoox is small and early, and it is measured better than its size would suggest, because California requires it to file the same quarterly data as Waymo. The company itself says little. None of Zoox's figures on the scoreboard comes from Zoox or Amazon: each is a press report, and is labeled as one.`;
+const deepdive_zoox_intro = `Zoox, owned by Amazon, runs a vehicle built only to be a robotaxi, with no steering wheel. It is small and early, and it is measured better than its size would suggest, because California requires it to file the same quarterly data as Waymo. The company itself says little.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_zoox_gaps)
-const deepdive_zoox_gaps = `- **Fleet.** No company figure. The figure shown is a press report.
-- **Rides.** No ride count from the company. The California filings above are the only trip counts on record, and they cover California alone, where Zoox may carry passengers but not charge them.
-- **Its own numbers in Amazon's results.** In Amazon's earnings releases Zoox appears as a few sentences of progress. The one figure among them is a count of cities where it operates, which includes cities where it is only testing.
+const deepdive_zoox_gaps = `The California filings on this page are the only trip counts on record, and they cover California alone, where Zoox may carry passengers but not charge them. In Amazon's earnings releases Zoox appears as a few sentences of progress, with no fleet, ride or revenue figure of its own.
 
 A blank on this page is a finding. It means the operator has not said, and this site does not fill it with an estimate.`;
 
@@ -126,4 +120,12 @@ export type DraftKey = keyof typeof COPY_DRAFTS;
 
 export function draftFor(key: string): string | null {
   return Object.prototype.hasOwnProperty.call(COPY_DRAFTS, key) ? COPY_DRAFTS[key as DraftKey] : null;
+}
+
+// Draft keys the database has no row for yet. The admin lists them and its
+// editor opens them, so a draft can be found and edited before it has ever
+// been saved (Codex review, pull request 121).
+export function missingDraftKeys(existing: readonly string[]): string[] {
+  const have = new Set(existing);
+  return Object.keys(COPY_DRAFTS).filter((k) => !have.has(k));
 }

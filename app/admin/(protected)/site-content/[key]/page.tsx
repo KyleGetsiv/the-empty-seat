@@ -15,20 +15,24 @@ export default async function EditSiteContentPage({
     .from("site_content")
     .select("key, markdown_body, updated_at")
     .eq("key", key)
-    .single();
+    .maybeSingle();
 
-  if (!row) notFound();
+  // A key the site shows a draft for may have no row yet (the deep dive
+  // drafts, lane 34). The editor opens on the draft and the first save
+  // creates the row. Any other unknown key is a 404.
+  const draft = draftFor(key);
+  if (!row && draft === null) notFound();
 
   // While the site shows a draft in place of this row's older text, the box
   // holds that draft, so saving publishes what was read and not the old text.
-  const editor = editorText(row, draftFor(key));
+  const editor = row ? editorText(row, draft) : { text: draft as string, isDraft: true };
 
   async function save(formData: FormData) {
     "use server";
+    // Creates the row on the first save of a draft that had none.
     const { error } = await supabaseAdmin
       .from("site_content")
-      .update({ markdown_body: formData.get("markdown_body") as string })
-      .eq("key", key);
+      .upsert({ key, markdown_body: formData.get("markdown_body") as string }, { onConflict: "key" });
 
     if (error) {
       console.error("[update site_content key]", error);
@@ -39,6 +43,8 @@ export default async function EditSiteContentPage({
     revalidatePath("/methodology");
     revalidatePath("/methodology/sources");
     revalidatePath("/waymo");
+    revalidatePath("/tesla");
+    revalidatePath("/zoox");
     revalidatePath("/landscape");
     revalidatePath("/earnings");
     redirect("/admin/site-content");
@@ -51,7 +57,7 @@ export default async function EditSiteContentPage({
           Site content
         </Link>
         <span className="text-gray-300">/</span>
-        <h1 className="text-2xl font-semibold text-gray-900 font-mono">{row.key}</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 font-mono">{key}</h1>
       </div>
 
       <form action={save} className="flex flex-col gap-4 bg-white border border-gray-200 rounded-lg p-6">
@@ -68,17 +74,20 @@ export default async function EditSiteContentPage({
         </div>
         {editor.isDraft && (
           <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            This is the draft the site is showing now. The text saved in the database is older and is
-            not shown anywhere. Save to make this text yours, with or without edits.
+            {row
+              ? "This is the draft the site is showing now. The text saved in the database is older and is not shown anywhere. Save to make this text yours, with or without edits."
+              : "This is the draft the site is showing now. Nothing is saved for this key yet. Save to make this text yours, with or without edits."}
           </p>
         )}
-        <p className="text-xs text-gray-400">
-          Last updated:{" "}
-          {new Date(row.updated_at).toLocaleString("en-US", {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-        </p>
+        {row && (
+          <p className="text-xs text-gray-400">
+            Last updated:{" "}
+            {new Date(row.updated_at).toLocaleString("en-US", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+        )}
         <div className="flex gap-3 pt-1">
           <button
             type="submit"

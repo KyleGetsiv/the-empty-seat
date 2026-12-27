@@ -18,7 +18,7 @@ A reader can open one page per operator that says, in order: what the operator i
 - `lib/deep-dives.ts`: the list of deep dives (`DEEP_DIVES`), the milestones read for one company, and the Zoox quarterly rows from the CPUC pilot-tier series already on file.
 - `components/deepdive/OperatorDeepDive.tsx`: one server component, built from the operator profile's data (`getOperatorProfile`), so the figures, cities, quotes and partners are the same rows the profile and the scoreboard show. Sections with nothing to show are left out, never padded.
 - `app/(public)/tesla/page.tsx`, `app/(public)/zoox/page.tsx`, `app/(public)/deep-dives/page.tsx`.
-- Narrative: four drafts in `lib/copy-drafts.ts` (`deepdive_tesla_intro`, `deepdive_tesla_gaps`, `deepdive_zoox_intro`, `deepdive_zoox_gaps`), marked as drafts, replaceable in Admin, Site content. Each states only what is on the page beneath it or in an approved quote.
+- Narrative in two parts (changed after Codex review of pull request 121). Counts, dates and city statuses are written from the rows by `deepDiveFacts` (`lib/deep-dives.ts`): when the operator first carried riders, how many cities are open, on a waitlist or employee-only, which measures are disclosed and which are not. Framing is four drafts in `lib/copy-drafts.ts` (`deepdive_tesla_intro`, `deepdive_tesla_gaps`, `deepdive_zoox_intro`, `deepdive_zoox_gaps`) that hold no number, date or status, marked as drafts and replaceable in Admin, Site content. The admin lists a draft that has no row yet and its editor creates the row on the first save.
 - Navigation: "Waymo" becomes "Deep dives" (`/deep-dives`). The homepage's closing line points there. An operator profile with a deep dive links to it.
 - Milestones belong to a company. `RecentMilestones` on `/waymo` and the `/milestones` index read Waymo's only: without this, the first Tesla milestone written by lane 35 would appear under "Key moments in Waymo's commercial history". The links from `/waymo` to the `/milestones` index are removed (owner's decision); a milestone's own page still opens from its card.
 - The live site check starts from the three new pages too.
@@ -41,3 +41,6 @@ Header: "Deep dives". `/deep-dives`: three entries. `/tesla` and `/zoox`: name, 
 5. `RecentMilestones` and the `/milestones` index filter by Waymo's company; `/waymo` no longer links to the index.
 6. Each new draft is marked and non-trivial; none contains an em dash.
 7. The site check's start pages include the three new routes.
+8. `deepDiveFacts` writes the lead sentences and the list of undisclosed measures from city rows and cells, and changes when they change; no draft contains a number or a year.
+9. A draft key with no row is listed in the admin and its editor saves with an upsert; an unknown key is still a 404.
+10. Each regulator quarter links to its filing; a quarter with no link is counted and not shown, in the table or the chart.

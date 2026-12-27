@@ -18,12 +18,13 @@ import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/C
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
-import type { DeepDiveMilestone } from "@/lib/deep-dives";
+import { deepDiveFacts, type DeepDiveMilestone } from "@/lib/deep-dives";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
   today: string;
-  // Markdown. The opening account, and the closing list of what is missing.
+  // Markdown, framing only. Counts, dates and statuses are written from the
+  // rows by deepDiveFacts and are not typed into these.
   intro: string;
   gaps: string;
   // A regulator's own data on this operator, with its heading and its
@@ -37,6 +38,7 @@ const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&
 export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, milestones = [] }: OperatorDeepDiveProps) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
   const groups = groupCitiesByStatus(profile.cities);
+  const facts = deepDiveFacts(profile.name, profile.cities, figures.cells);
   const milesNote =
     profile.supervision && profile.supervision !== "driverless"
       ? `Supervision: ${SUPERVISION_LABEL[profile.supervision].toLowerCase()}`
@@ -76,7 +78,10 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
         {ownership.length > 0 && <>{ownership.join(", ")}. </>}
         Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
       </p>
-      <MarkdownBody content={intro} className={`mt-8 ${PROSE}`} />
+      <div className={`mt-8 ${PROSE}`}>
+        {facts.lead.length > 0 && <p>{facts.lead.join(" ")}</p>}
+      </div>
+      <MarkdownBody content={intro} className={`mt-5 ${PROSE}`} />
 
       <div className="mt-16 space-y-20">
         <DisclosedFigures figures={figures} milesNote={milesNote} />
@@ -129,6 +134,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
           <h2 id="gaps-heading" className="font-serif text-2xl text-foreground">
             What {profile.name} does not disclose
           </h2>
+          {facts.gaps.length > 0 && <MarkdownBody content={facts.gaps.map((g) => `- ${g.text}`).join("\n")} className={`mt-6 ${PROSE}`} />}
           <MarkdownBody content={gaps} className={`mt-6 ${PROSE}`} />
         </section>
       </div>

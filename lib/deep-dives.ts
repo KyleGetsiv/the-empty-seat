@@ -6,6 +6,7 @@
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { CpucComparisonSeries } from "@/lib/landscape-types";
 import type { DraftKey } from "@/lib/copy-drafts";
+import { MEASURES, isDisclosed, type Measure, type ScoreboardCell, type SourceTier } from "@/lib/scoreboard";
 
 export interface DeepDive {
   key: "waymo" | "tesla" | "zoox";
@@ -112,4 +113,87 @@ export function quarterRowsFor(series: readonly CpucComparisonSeries[], key: str
     .filter((p) => /^https?:\/\/\S+$/i.test((p.source_url ?? "").trim()))
     .map((p) => ({ quarter: p.quarter, trips: p.trips, miles: p.vmt, sourceUrl: p.source_url!.trim() }));
   return { rows, withheld: sorted.length - rows.length };
+}
+
+// --- The facts a deep dive states in prose, from the rows -------------------
+// Counts, dates and statuses are never typed into the narrative. They are
+// written from the same rows the page shows, so correcting a row corrects
+// the sentence (AGENTS.md, derived copy).
+
+export interface FactCity {
+  name: string;
+  status: string;
+  launch_date: string | null;
+  human_driver?: boolean | null;
+}
+
+const MEASURE_WORDS: Record<Measure, string> = {
+  fleet_size: "fleet size",
+  cities_live: "cities live",
+  driverless_miles: "cumulative miles",
+  paid_rides: "paid rides",
+};
+
+const TIER_PHRASE: Record<SourceTier, string> = {
+  company_disclosed: "the company's own",
+  regulatory: "a regulator's",
+  press_reported: "a press report",
+  community_tracked: "a community estimate",
+};
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const count = (n: number) => NUMBER_WORDS[n] ?? String(n);
+const cities = (n: number) => `${count(n)} ${n === 1 ? "city" : "cities"}`;
+const list = (parts: string[]) => (parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+
+function monthYear(iso: string): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+export interface DeepDiveFacts {
+  // Sentences for the opening paragraph. Empty when there is nothing on file.
+  lead: string[];
+  // One line per measure the company or a regulator has not disclosed.
+  gaps: { measure: Measure; text: string }[];
+}
+
+export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells: Record<Measure, ScoreboardCell>): DeepDiveFacts {
+  const lead: string[] = [];
+  const dated = cityRows.filter((c) => c.launch_date).sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string));
+  if (dated.length > 0) lead.push(`${name} first carried riders in ${dated[0].name} in ${monthYear(dated[0].launch_date as string)}.`);
+
+  const by = (status: string) => cityRows.filter((c) => c.status === status);
+  const open = by("public");
+  const driven = open.filter((c) => c.human_driver === true);
+  const parts: string[] = [];
+  if (open.length > 0) {
+    const aside = driven.length === 0 ? "" : driven.length === open.length ? ", with a human driving every car" : ` (in ${list(driven.map((c) => c.name))} a human drives every car)`;
+    parts.push(`is open to the public in ${cities(open.length)}${aside}`);
+  }
+  if (by("waitlist").length > 0) parts.push(`runs a waitlist in ${cities(by("waitlist").length)}`);
+  if (by("employee").length > 0) parts.push(`carries only employees in ${cities(by("employee").length)}`);
+  if (parts.length > 0) lead.push(`By the city records on this page, it ${list(parts)}.`);
+
+  const disclosed = MEASURES.filter((m) => isDisclosed(cells[m]));
+  const shownOnly = MEASURES.filter((m) => cells[m].value !== null && !isDisclosed(cells[m]));
+  if (disclosed.length === 0) {
+    lead.push(
+      shownOnly.length > 0
+        ? `None of the four scoreboard measures has been disclosed by the company or a regulator; the figures shown come from elsewhere and are labeled.`
+        : `None of the four scoreboard measures has been disclosed.`,
+    );
+  } else {
+    lead.push(`Of the four scoreboard measures, the company or a regulator has disclosed ${count(disclosed.length)}: ${list(disclosed.map((m) => MEASURE_WORDS[m]))}.`);
+  }
+
+  const gaps = MEASURES.filter((m) => !isDisclosed(cells[m])).map((m) => {
+    const cell = cells[m];
+    const label = MEASURE_WORDS[m].charAt(0).toUpperCase() + MEASURE_WORDS[m].slice(1);
+    const text =
+      cell.value !== null && cell.tier
+        ? `**${label}.** No figure from the company or a regulator. The one shown is ${TIER_PHRASE[cell.tier]}.`
+        : `**${label}.** Not disclosed.`;
+    return { measure: m, text };
+  });
+  return { lead, gaps };
 }
