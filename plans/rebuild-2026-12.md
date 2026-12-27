@@ -1,6 +1,6 @@
 # Rebuild plan, December 2026
 
-Adopted 2026-12-21. Overrides `dev-plan.md` v3 wherever the two disagree. The working copy with the day-by-day schedule lives with the owner; this file holds what an agent needs in the repo: the locked decisions, the launch scope and the order of work.
+Adopted 2026-12-21. Overrides `dev-plan.md` v3 wherever the two disagree. Amended 2026-12-27 by `plans/roadmap-2027-01.md`, which wins on launch date, launch additions and the order of work after launch. The working copy with the day-by-day schedule lives with the owner; this file holds what an agent needs in the repo: the locked decisions, the launch scope and the order of work.
 
 ## Locked decisions
 
@@ -16,7 +16,7 @@ Adopted 2026-12-21. Overrides `dev-plan.md` v3 wherever the two disagree. The wo
 | Robotaxi Tracker | Service-area data now, with credit. Fleet counts only after its owner gives permission. |
 | Hosting | Free Vercel and Supabase plans to start. Upgrade if agent commits get no preview, or if a staging database is not possible on the free plan. |
 | Code review | The owner reads no code. CI plus review by the other model family gate every change. |
-| Launch | Monday 2027-01-04. Fallback Sunday 2027-01-10. |
+| Launch | Sunday 2027-01-10 (moved from Monday 2027-01-04 by the owner on 2026-12-27, to carry the launch additions in `plans/roadmap-2027-01.md`). Content freeze Friday 2027-01-08. |
 
 ## Launch scope
 
@@ -30,8 +30,9 @@ In on launch day:
 - City pages for the top five cities.
 - A credited link out to Robotaxi Tracker's map from US city pages. (Changed by the owner on 2026-12-26: the link is enough for launch. Drawn service areas move to after launch.)
 - `/admin/health` and a single review inbox.
+- Added 2026-12-27, detail in `plans/roadmap-2027-01.md`: a public changelog, a data download with a license and a citation block, a machine-readable layer (sitemap, robots, `llms.txt`, every figure in server-rendered HTML), and a subscribe box. The subscribe box ships at launch only if the custom domain and mailing address are in place by the freeze; otherwise in week 1.
 
-After launch, in order: remaining earnings companies; the Waymo implied standalone P&L; economics page and NHTSA crash-report data; Robotaxi Tracker fleet counts if permitted, and drawn service areas; email dispatch, valuation and outlook.
+After launch: the order of work is in `plans/roadmap-2027-01.md` (adopted 2026-12-27), which replaces the list that stood here. In short: feed and data-freshness page; remaining earnings companies, the monthly dispatch and the Texas DMV series; a disclosed unit economics table; the Waymo downloadable model and a guidance ledger. The interactive calculator, the valuation builder and a public API are cut.
 
 ## Order of work
 
