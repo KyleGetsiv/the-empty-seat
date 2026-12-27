@@ -35,8 +35,8 @@ const profile: OperatorProfile = {
   snapshot: null,
   metrics: [{ metric: "fleet_size", value: 105, as_of: "2026-08-15", source_tier: "press_reported", scope: "worldwide", notes: null, source_url: "https://example.com/fleet" }],
   cities: [
-    { name: "Las Vegas", country: "US", status: "public", launch_date: "2025-09-10", public_access_date: "2026-08-10", human_driver: false },
-    { name: "Miami", country: "US", status: "employee", launch_date: null, public_access_date: null, human_driver: false },
+    { name: "Las Vegas", country: "US", status: "public", launch_date: "2025-09-10", public_access_date: "2026-08-10", human_driver: false, status_as_of: "2026-08-10", status_source_tier: "press_reported", status_source_url: "https://example.com/lv" },
+    { name: "Miami", country: "US", status: "employee", launch_date: null, public_access_date: null, human_driver: false, status_as_of: "2026-04-29", status_source_tier: "company_disclosed", status_source_url: "https://example.com/mia" },
   ],
   mentions: [],
   mentionsTotal: 0,
@@ -66,7 +66,7 @@ test("1. three deep dives, each a ranked program with a page that exists", () =>
 
 test("2. the page, from a profile: what is there is shown, what is not is left out", () => {
   const out = render();
-  for (const shown of ["Deep dives", "Zoox", "part of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure.", "Zoox first carried riders in Las Vegas in September 2025.", "is open to the public in one city and carries only employees in one city", "Fleet size. No figure from the company or a regulator. The one shown is a press report.", "Paid rides. Not disclosed."]) {
+  for (const shown of ["Deep dives", "Zoox", "part of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure.", "Zoox first carried riders in Las Vegas in September 2025.", "is open to the public in one city and carries only employees in one city", "Fleet size. No figure from the company or a regulator. The one shown is a press report.", "Paid rides. Not disclosed.", "City records counted:", "Aug 10, 2026", "Apr 29, 2026"]) {
     assert.ok(out.includes(shown), shown);
   }
   // Nothing on file: no heading with nothing under it.
@@ -155,12 +155,13 @@ test("6. the four drafts are real, marked, and free of em dashes", () => {
 test("8. counts, dates and statuses in the prose come from the rows, not from the drafts", () => {
   const none = { value: null, asOf: null, tier: null, sourceUrl: null };
   const cell = (tier: "company_disclosed" | "press_reported" | "regulatory" | "community_tracked") => ({ value: 5, asOf: "2026-11-09", tier, sourceUrl: "https://example.com/x" });
+  const src = { status_as_of: "2026-11-09", status_source_tier: "press_reported", status_source_url: "https://example.com/cities" };
   const tesla = deepDiveFacts(
     "Tesla Robotaxi",
     [
-      { name: "Austin", status: "public", launch_date: "2025-06-22" },
-      { name: "San Francisco Bay Area", status: "public", launch_date: "2025-07-31", human_driver: true },
-      { name: "Dallas", status: "public", launch_date: "2026-04-18" },
+      { name: "Austin", status: "public", launch_date: "2025-06-22", ...src },
+      { name: "San Francisco Bay Area", status: "public", launch_date: "2025-07-31", human_driver: true, ...src },
+      { name: "Dallas", status: "public", launch_date: "2026-04-18", ...src },
       { name: "Phoenix", status: "announced", launch_date: null },
     ],
     { fleet_size: none, cities_live: cell("press_reported"), driverless_miles: cell("company_disclosed"), paid_rides: none },
@@ -176,10 +177,32 @@ test("8. counts, dates and statuses in the prose come from the rows, not from th
     "**Paid rides.** Not disclosed.",
   ]);
   // A corrected row corrects the sentence: one more public city, one fewer gap.
-  const later = deepDiveFacts("Tesla Robotaxi", [{ name: "Austin", status: "public", launch_date: "2025-06-22" }, { name: "Miami", status: "waitlist", launch_date: "2026-07-03" }], { fleet_size: cell("regulatory"), cities_live: cell("company_disclosed"), driverless_miles: cell("company_disclosed"), paid_rides: none });
+  const later = deepDiveFacts("Tesla Robotaxi", [{ name: "Austin", status: "public", launch_date: "2025-06-22", ...src }, { name: "Miami", status: "waitlist", launch_date: "2026-07-03", ...src }], { fleet_size: cell("regulatory"), cities_live: cell("company_disclosed"), driverless_miles: cell("company_disclosed"), paid_rides: none });
   assert.equal(later.lead[1], "By the city records on this page, it is open to the public in one city and runs a waitlist in one city.");
   assert.equal(later.lead[2], "Of the four scoreboard measures, the company or a regulator has disclosed three: fleet size, cities live and cumulative miles.");
   assert.deepEqual(later.gaps.map((g) => g.measure), ["paid_rides"]);
+  // A city record with no source, no date or an unknown tier is not counted
+  // or named; the page says how many were left out and shows what it counted.
+  const mixed = deepDiveFacts(
+    "Zoox",
+    [
+      { name: "Las Vegas", status: "public", launch_date: "2025-09-10", ...src },
+      { name: "San Francisco", status: "waitlist", launch_date: "2025-01-01" },
+      { name: "Austin", status: "employee", launch_date: null, ...src, status_source_url: null },
+      { name: "Miami", status: "employee", launch_date: null, ...src, status_source_tier: "rumor" },
+      { name: "Tokyo", status: "announced", launch_date: null },
+    ],
+    { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none },
+  );
+  assert.equal(mixed.lead[0], "Zoox first carried riders in Las Vegas in September 2025.");
+  assert.equal(mixed.lead[1], "By the city records on this page, it is open to the public in one city.");
+  assert.equal(mixed.lead[2], "Three more city records have no source on file and are not counted here.");
+  assert.deepEqual(mixed.counted, [{ name: "Las Vegas", status: "public", asOf: "2026-11-09", tier: "press_reported", sourceUrl: "https://example.com/cities" }]);
+  assert.equal(mixed.uncounted, 3);
+  assert.equal(tesla.counted.length, 3);
+  const view = readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8");
+  assert.ok(view.includes("City records counted:") && view.includes("href={c.sourceUrl}") && view.includes("CITY_TIER_WORD[c.tier]"));
+  assert.ok(readFileSync("lib/operators.ts", "utf8").includes("status_as_of, status_source_tier, status_source:sources(url)"));
   // Nothing on file: nothing is said about cities, and the gaps are all four.
   const blank = deepDiveFacts("Nobody", [], { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none });
   assert.deepEqual(blank.lead, ["None of the four scoreboard measures has been disclosed."]);

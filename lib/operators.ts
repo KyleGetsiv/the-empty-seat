@@ -47,6 +47,11 @@ export interface ProfileCity {
   public_access_date?: string | null;
   // A human driver is in every car of this service in this city (lane 17).
   human_driver?: boolean | null;
+  // Where the status comes from (lane 34). A sentence that counts cities
+  // counts only rows that carry all three.
+  status_as_of?: string | null;
+  status_source_tier?: string | null;
+  status_source_url?: string | null;
 }
 
 function formatMonth(iso: string): string {
@@ -287,7 +292,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     // predate the program column) belong to their company's program.
     supabase
       .from("cities")
-      .select("name, country, status, launch_date, public_access_date, human_driver")
+      .select("name, country, status, launch_date, public_access_date, human_driver, status_as_of, status_source_tier, status_source:sources(url)")
       .or(`program_id.eq.${programId},and(program_id.is.null,company_id.eq.${lead.id})`),
     supabase
       .from("operator_program_roles")
@@ -357,7 +362,10 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     supervision: snapshot?.supervision ?? null,
     snapshot,
     metrics: metricsByCompany.get(lead.id) ?? [],
-    cities: cities.data ?? [],
+    cities: (cities.data ?? []).map(({ status_source, ...c }) => ({
+      ...c,
+      status_source_url: (status_source as unknown as { url: string } | null)?.url ?? null,
+    })),
     mentions: selected.mentions,
     mentionsTotal: selected.total,
     partners: (roles.data ?? [])

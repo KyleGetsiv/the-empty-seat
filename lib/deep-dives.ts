@@ -127,6 +127,31 @@ export interface FactCity {
   status: string;
   launch_date: string | null;
   human_driver?: boolean | null;
+  status_as_of?: string | null;
+  status_source_tier?: string | null;
+  status_source_url?: string | null;
+}
+
+// A city record the opening sentences were counted from, shown under them
+// with its date, its tier and a link to its source.
+export interface CountedCity {
+  name: string;
+  status: string;
+  asOf: string;
+  tier: SourceTier;
+  sourceUrl: string;
+}
+
+const CITY_TIERS: readonly SourceTier[] = ["company_disclosed", "regulatory", "press_reported", "community_tracked"];
+
+// A city record may be counted in a sentence only with a source link, a
+// date and a known tier, the rule lib/testing-cities.ts applies to the
+// scoreboard's "testing in N more".
+function countable(c: FactCity): CountedCity | null {
+  const tier = CITY_TIERS.find((t) => t === c.status_source_tier);
+  const url = c.status_source_url?.trim() ?? "";
+  if (!tier || !/^https:\/\/\S+$/.test(url) || !/^\d{4}-\d{2}-\d{2}/.test(c.status_as_of ?? "")) return null;
+  return { name: c.name, status: c.status, asOf: (c.status_as_of as string).slice(0, 10), tier, sourceUrl: url };
 }
 
 const MEASURE_WORDS: Record<Measure, string> = {
@@ -157,14 +182,20 @@ export interface DeepDiveFacts {
   lead: string[];
   // One line per measure the company or a regulator has not disclosed.
   gaps: { measure: Measure; text: string }[];
+  // The city records behind the city sentences, in the order counted.
+  counted: CountedCity[];
+  // City records left out of those sentences for want of a source, a date or a tier.
+  uncounted: number;
 }
 
 export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells: Record<Measure, ScoreboardCell>): DeepDiveFacts {
   const lead: string[] = [];
-  const dated = cityRows.filter((c) => c.launch_date).sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string));
+  // Only sourced, dated, tiered records are counted or named.
+  const sourced = cityRows.filter((c) => countable(c) !== null);
+  const dated = sourced.filter((c) => c.launch_date).sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string));
   if (dated.length > 0) lead.push(`${name} first carried riders in ${dated[0].name} in ${monthYear(dated[0].launch_date as string)}.`);
 
-  const by = (status: string) => cityRows.filter((c) => c.status === status);
+  const by = (status: string) => sourced.filter((c) => c.status === status);
   const open = by("public");
   const driven = open.filter((c) => c.human_driver === true);
   const parts: string[] = [];
@@ -175,6 +206,9 @@ export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells
   if (by("waitlist").length > 0) parts.push(`runs a waitlist in ${cities(by("waitlist").length)}`);
   if (by("employee").length > 0) parts.push(`carries only employees in ${cities(by("employee").length)}`);
   if (parts.length > 0) lead.push(`By the city records on this page, it ${list(parts)}.`);
+  const counted = parts.length > 0 || dated.length > 0 ? [...open, ...by("waitlist"), ...by("employee")].map((c) => countable(c) as CountedCity) : [];
+  const uncounted = cityRows.filter((c) => ["public", "waitlist", "employee"].includes(c.status) && countable(c) === null).length;
+  if (uncounted > 0) lead.push(`${count(uncounted).charAt(0).toUpperCase()}${count(uncounted).slice(1)} more city ${uncounted === 1 ? "record has" : "records have"} no source on file and ${uncounted === 1 ? "is" : "are"} not counted here.`);
 
   const disclosed = MEASURES.filter((m) => isDisclosed(cells[m]));
   const shownOnly = MEASURES.filter((m) => cells[m].value !== null && !isDisclosed(cells[m]));
@@ -197,5 +231,5 @@ export function deepDiveFacts(name: string, cityRows: readonly FactCity[], cells
         : `**${label}.** Not disclosed.`;
     return { measure: m, text };
   });
-  return { lead, gaps };
+  return { lead, gaps, counted, uncounted };
 }

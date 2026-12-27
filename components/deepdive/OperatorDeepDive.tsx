@@ -33,6 +33,9 @@ export interface OperatorDeepDiveProps {
   milestones?: readonly DeepDiveMilestone[];
 }
 
+const CITY_TIER_WORD: Record<string, string> = { regulatory: "regulator", press_reported: "press", community_tracked: "community" };
+const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:space-y-3 [&_ul]:pl-5";
 
 export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, milestones = [] }: OperatorDeepDiveProps) {
@@ -81,6 +84,22 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
       <div className={`mt-8 ${PROSE}`}>
         {facts.lead.length > 0 && <p>{facts.lead.join(" ")}</p>}
       </div>
+      {facts.counted.length > 0 && (
+        <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
+          City records counted:{" "}
+          {facts.counted.map((c, i) => (
+            <span key={`${c.name}-${c.status}`}>
+              {i > 0 && "; "}
+              {c.name} (
+              <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                {shortDate(c.asOf)}
+              </a>
+              {c.tier !== "company_disclosed" && <> · {CITY_TIER_WORD[c.tier]}</>})
+            </span>
+          ))}
+          .
+        </p>
+      )}
       <MarkdownBody content={intro} className={`mt-5 ${PROSE}`} />
 
       <div className="mt-16 space-y-20">
