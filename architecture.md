@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 35, milestones for Tesla and Zoox
+Module: lane 37, a partner row through the fix route
 Date: 2026-12-27
-Commit: lane 35 work
+Commit: lane 37 work
 
 ---
 
@@ -1131,7 +1131,9 @@ cascade to a child dynamic route (4.6a).
   that showed as public caveats, Zoox's summary, Waymo's 925,000 rides).
   The route has grown since, each time on the owner's decision and each
   with its own pure decision function: `complete_mention_quote` (lane 15),
-  `add_snapshot` (lane 25), `add_milestone` (lane 35). The test that pins
+  `add_snapshot` (lane 25), `add_milestone` (lane 35), `add_partner`
+  (lane 37: one `operator_program_roles` row, citing a page already on
+  file, since that table has no source column). The test that pins
   what the script may write (`scripts/test-data-fixes.ts`) is the list of
   record; widen it only with a reason in the pull request.
 - STANDING RULE: a candidate's `notes` (`data/refresh/`) are published as

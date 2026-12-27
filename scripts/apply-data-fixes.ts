@@ -82,6 +82,23 @@ async function main() {
       console.log(`[fixes]   new row ${w.data[0].id}; the snapshot of ${f.supersedes.snapshot_date} is kept as history`);
       return "done";
     }
+    if (f.op === "add_partner") {
+      const partner = await db.from("companies").select("id").eq("slug", f.company).limit(1);
+      if (partner.error) return `read failed: ${partner.error.message}`;
+      const partnerId = partner.data?.[0]?.id as string | undefined;
+      if (!partnerId) return `no company "${f.company}" on file; this route does not create companies`;
+      // The page that states the partnership must already be a source here.
+      const cited = await db.from("sources").select("id").eq("url", f.source_url).limit(1);
+      if (cited.error) return `read failed: ${cited.error.message}`;
+      if (!cited.data?.length) return "the page cited for the partnership is not a source on file";
+      const roles = await db.from("operator_program_roles").select("role").eq("program_id", program.id).eq("company_id", partnerId);
+      if (roles.error || !roles.data) return `read failed: ${roles.error?.message ?? "no data"}`;
+      if (roles.data.some((r) => r.role === f.role)) return "already";
+      const w = await db.from("operator_program_roles").insert({ program_id: program.id, company_id: partnerId, role: f.role }).select("role");
+      if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row was not created"}`;
+      console.log(`[fixes]   ${f.company} is now listed as ${f.role} for ${f.program}`);
+      return "done";
+    }
     if (f.op === "add_milestone") {
       // A milestone belongs to the program's lead company.
       const rows = await db.from("milestones").select("event_date, headline").eq("company_id", program.lead_company_id);
