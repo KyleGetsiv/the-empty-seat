@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-27",
+  "note": "One approval. The owner asked on 2026-12-27 for a partial figure under Tesla's undisclosed fleet cell and chose 'more than 300 Cybercabs in Austin' from three candidates. It is a partial figure (plans/lane-33-partial-figure.md): stored as fleet_size_partial, shown as a small line under 'Not disclosed', never ranked or counted. Undo: Admin, Disclosed Metrics, delete the Tesla fleet_size_partial row dated 2026-10-10.",
+  "fixes": [
+    {
+      "op": "approve_proposal",
+      "program": "tesla-robotaxi",
+      "metric": "fleet_size_partial",
+      "value": 300,
+      "as_of": "2026-10-10",
+      "why": "Held because it is a press figure and a partial one. The owner chose this figure on 2026-12-27. The workflow found the quote word for word on The Motley Fool's page of 2026-10-15 (\"has grown eightfold in just 30 days, reaching more than 300 vehicles\"), which reports Tesla's own statement of 2026-10-10; Yahoo Finance carries the same report."
+    }
+  ]
+}
