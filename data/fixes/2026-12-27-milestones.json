@@ -1,0 +1,252 @@
+{
+  "approved_by_owner_on": "2026-12-27",
+  "note": "Fourteen milestones: eight for Tesla, six for Zoox. The owner asked on 2026-12-27 for sourced milestones for the two new deep dives, written live. Each is one dated event with one source that states it. Insert only: this route never edits or removes a milestone. Undo: Admin, Milestones, delete or unpublish the row.",
+  "fixes": [
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2025-06-22",
+      "headline": "Tesla begins Robotaxi rides in Austin, with an employee in the front seat",
+      "body": "Tesla started offering rides in Austin to invited customers, with an employee in the passenger seat who could take over. The monitors moved to the driver's seat in September 2025.",
+      "tags": [
+        "new_city",
+        "operations"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2025/12/15/tesla-starts-testing-robotaxis-in-austin-with-no-safety-driver",
+        "publisher": "TechCrunch",
+        "title": "Tesla starts testing robotaxis in Austin with no safety driver",
+        "published": "2025-12-15"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The article recounts the June 2025 start and the monitors' move in September; Reuters dates the first rides to June 22, 2025."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2025-07-31",
+      "headline": "Tesla starts a Bay Area ride service with human drivers",
+      "body": "Tesla began offering rides in the San Francisco Bay Area with a person driving each car. California's utilities commission said Tesla had not applied for authorization to carry the public in autonomous vehicles and could only transport people in a conventional vehicle with a driver.",
+      "tags": [
+        "new_city",
+        "operations"
+      ],
+      "source": {
+        "url": "https://abc7news.com/post/tesla-launches-robotaxi-service-bay-area-drivers-questions-surround-autonomous-permitting/17377400/",
+        "publisher": "ABC7 News (KGO)",
+        "title": "Tesla launches Robotaxi service in Bay Area with drivers, as questions surround AV permitting",
+        "published": "2025-07-31"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the launch, the drivers and the commission's statement."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-01-22",
+      "headline": "Tesla offers rides in Austin with no safety monitor in the car",
+      "body": "Tesla began giving public rides in Austin with no employee in the vehicle. It said it was starting with a few unsupervised cars mixed into a fleet that otherwise still carried monitors, and that the share would rise over time.",
+      "tags": [
+        "technology",
+        "operations"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2026/01/22/tesla-launches-robotaxi-rides-in-austin-with-no-human-safety-driver/",
+        "publisher": "TechCrunch",
+        "title": "Tesla launches robotaxi rides in Austin with no human safety driver",
+        "published": "2026-01-22"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the launch and the company's statement about the mix of vehicles."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-04-18",
+      "headline": "Tesla expands to Dallas and Houston",
+      "body": "Tesla said its Robotaxi service was rolling out in Dallas and Houston, its first expansion beyond Austin and the San Francisco Bay Area. The announcement gave no fleet size and no pricing.",
+      "tags": [
+        "new_city"
+      ],
+      "source": {
+        "url": "https://electrek.co/2026/04/18/tesla-robotaxi-launches-dallas-houston-small-geofences/",
+        "publisher": "Electrek",
+        "title": "Tesla launches 'Robotaxi' in Houston and Dallas with tiny geofences",
+        "published": "2026-04-18"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the announcement and what it left out."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-09-03",
+      "headline": "Tesla puts the Cybercab into service in Austin",
+      "body": "Tesla launched the Cybercab in Austin: a two-seat vehicle with no steering wheel or pedals that riders hail in the Robotaxi app. Tesla's third-quarter update gives September 3 as the first day of Cybercab rides.",
+      "tags": [
+        "technology",
+        "operations"
+      ],
+      "source": {
+        "url": "https://www.fox7austin.com/news/tesla-launches-cybercab-austin",
+        "publisher": "FOX 7 Austin",
+        "title": "Tesla launches Cybercab in Austin",
+        "published": "2026-09-03"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the launch and the vehicle; the date is also in Tesla's own quarterly update, quoted on the Tesla page."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-09-04",
+      "headline": "Federal regulators open an inquiry into how Tesla certified the Cybercab",
+      "body": "The National Highway Traffic Safety Administration opened an inquiry into Tesla's decision to put the Cybercab on public roads without a steering wheel or pedals. It examines the process and the data Tesla relied on when it certified the vehicle as meeting federal safety standards.",
+      "tags": [
+        "safety"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2026/09/04/feds-launch-investigation-into-teslas-cybercab-deployment/",
+        "publisher": "TechCrunch",
+        "title": "Feds launch investigation into Tesla's Cybercab deployment",
+        "published": "2026-09-04"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the date and the subject of the inquiry."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-10-10",
+      "headline": "Tesla is reported to have more than 300 Cybercabs running in Austin",
+      "body": "The Motley Fool reported Tesla's statement that its Cybercab fleet in Austin had grown eightfold in 30 days, to more than 300 vehicles. Tesla's own post is not on file here, so this is a press report. It covers one vehicle type in one city, and Tesla has not published a fleet total.",
+      "tags": [
+        "scale_metrics"
+      ],
+      "source": {
+        "url": "https://www.fool.com/investing/2026/10/15/teslas-cybercab-robotaxi-fleet-jumped-eightfold-in/",
+        "publisher": "The Motley Fool",
+        "title": "Tesla's Cybercab Robotaxi Fleet Jumped Eightfold in a Month to More Than 300 Vehicles in Austin, With Dallas Up Next",
+        "published": "2026-10-15"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The same source and figure as the partial fleet line on the scoreboard, verified on the page on 2026-12-27."
+    },
+    {
+      "op": "add_milestone",
+      "program": "tesla-robotaxi",
+      "event_date": "2026-11-09",
+      "headline": "Tesla's unsupervised service reaches eight cities with San Antonio",
+      "body": "A press report on Tesla's San Antonio launch counted eight cities with unsupervised service: Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio. The Bay Area, where a human drives, was not counted. Tesla has not published the count itself.",
+      "tags": [
+        "new_city",
+        "scale_metrics"
+      ],
+      "source": {
+        "url": "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
+        "publisher": "GCN",
+        "title": "Tesla launches unsupervised Robotaxi service in San Antonio",
+        "published": "2026-11-12"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The same source and count as the cities figure on the scoreboard, verified on the page on 2026-12-26."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2025-09-10",
+      "headline": "Zoox opens its Las Vegas service to the public, free of charge",
+      "body": "Any adult could now hail a Zoox robotaxi in Las Vegas through its app. Rides were free, with paid service to follow once regulators allowed it.",
+      "tags": [
+        "new_city",
+        "operations"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2025/09/10/zoox-opens-its-las-vegas-robotaxi-service-to-the-public",
+        "publisher": "TechCrunch",
+        "title": "Zoox opens its Las Vegas robotaxi service to the public",
+        "published": "2025-09-10"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the launch and that rides were free."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2026-03-11",
+      "headline": "Zoox and Uber agree to put Zoox robotaxis on the Uber app",
+      "body": "Zoox and Uber announced a multi-year partnership, Zoox's first with an outside ride-hailing platform. It was planned to start in Las Vegas in the summer of 2026 and in Los Angeles by the middle of 2027, with rides still offered in Zoox's own app.",
+      "tags": [
+        "partnership"
+      ],
+      "source": {
+        "url": "https://www.thestar.com.my/tech/tech-news/2026/03/11/zoox-and-uber-tie-up-to-deploy-robotaxis-on-ride-hailing-network",
+        "publisher": "Reuters (The Star)",
+        "title": "Zoox and Uber tie up to deploy robotaxis on ride-hailing network",
+        "published": "2026-03-11"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The Reuters report gives the partnership and its plan."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2026-07-08",
+      "headline": "Zoox recalls its driving software across all 105 vehicles",
+      "body": "Zoox filed a safety recall with federal regulators after an unoccupied robotaxi met heavy smoke that hid an active fire scene on June 20. By the recall report, it covers the automated driving software on 105 vehicles, and the remedy is a software update. No injuries were identified.",
+      "tags": [
+        "safety"
+      ],
+      "source": {
+        "url": "https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26E044-9233.pdf",
+        "publisher": "NHTSA",
+        "title": "Part 573 Safety Recall Report 26E044: Zoox automated driving system",
+        "published": "2026-07-08"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The recall report itself gives the date, the event, the count and the remedy."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2026-07-30",
+      "headline": "Federal regulators grant Zoox an exemption that lets it charge fares",
+      "body": "The National Highway Traffic Safety Administration issued Zoox a temporary exemption. As CNBC reported it, the exemption lets Zoox operate up to 2,500 vehicles a year for two years, under added oversight. Zoox called it the first commercial exemption for a purpose-built robotaxi and said paid rides would begin in Las Vegas.",
+      "tags": [
+        "operations",
+        "safety"
+      ],
+      "source": {
+        "url": "https://www.cnbc.com/2026/07/30/amazon-zoox-robotaxi-rides-las-vegas.html",
+        "publisher": "CNBC",
+        "title": "Amazon's Zoox to begin charging for rides in Las Vegas after clearing NHTSA hurdle",
+        "published": "2026-07-30"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the exemption, its terms and Zoox's statement."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2026-08-05",
+      "headline": "Zoox sets August 10 for its first paid rides",
+      "body": "Zoox announced that fares in Las Vegas would begin on Monday, August 10, 2026. Las Vegas is the first market where Zoox charges, after about eleven months of free public rides there.",
+      "tags": [
+        "operations",
+        "financial"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2026/08/05/zoox-to-start-charging-for-robotaxi-rides-in-las-vegas/",
+        "publisher": "TechCrunch",
+        "title": "Zoox to start charging for robotaxi rides in Las Vegas",
+        "published": "2026-08-05"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The source already on file for Zoox's figures gives the announcement and the date."
+    },
+    {
+      "op": "add_milestone",
+      "program": "zoox",
+      "event_date": "2026-11-16",
+      "headline": "Zoox robotaxis become available in the Uber app in Las Vegas",
+      "body": "Riders in Las Vegas could now be matched with a Zoox robotaxi through Uber, Zoox's first launch on an outside ride-hailing platform. Commercial service in Los Angeles, also planned with Uber, was put at 2027.",
+      "tags": [
+        "partnership"
+      ],
+      "source": {
+        "url": "https://techcrunch.com/2026/11/16/zoox-robotaxis-are-now-on-the-uber-app-in-las-vegas/",
+        "publisher": "TechCrunch",
+        "title": "Zoox robotaxis are now on the Uber app in Las Vegas",
+        "published": "2026-11-16"
+      },
+      "why": "The owner asked on 2026-12-27 for sourced milestones for the Tesla and Zoox deep dives, written live. The report gives the launch and the Los Angeles timing."
+    }
+  ]
+}

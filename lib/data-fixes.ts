@@ -15,7 +15,24 @@ export type FixOp =
   | { op: "set_program_summary"; program: string; expect_contains: string; new_summary: string; why: string }
   | { op: "approve_proposal"; program: string; metric: string; value: number; as_of: string; why: string }
   | { op: "complete_mention_quote"; program: string; quote_ends_with: string; why: string }
-  | AddSnapshotOp;
+  | AddSnapshotOp
+  | AddMilestoneOp;
+
+// A dated, sourced event in an operator's history (lane 35). Insert only:
+// a milestone is added, never edited or removed by this route. The owner
+// edits and deletes in the admin.
+export const MILESTONE_TAG_VALUES = ["new_city", "technology", "operations", "partnership", "international", "safety", "financial", "scale_metrics"] as const;
+
+export interface AddMilestoneOp {
+  op: "add_milestone";
+  program: string;
+  event_date: string;
+  headline: string;
+  body: string;
+  tags: string[];
+  source: { url: string; publisher: string; title: string; published: string };
+  why: string;
+}
 
 // A new dated reading for a program (lane 25). competitor_snapshots is a
 // history: a refresh adds a row and never edits an earlier one. A figure
@@ -91,13 +108,26 @@ export function fixProblems(f: unknown): string[] {
     need(typeof sup.snapshot_date === "string" && typeof o.snapshot_date === "string" && sup.snapshot_date < o.snapshot_date, "the new snapshot must be dated after the one it supersedes");
     const supFigs = (sup.figures ?? {}) as Record<string, unknown>;
     need(Object.keys(supFigs).length > 0 && Object.keys(supFigs).every((k) => (SNAPSHOT_FIGURES as readonly string[]).includes(k)), "supersedes.figures must state at least one figure of the latest row, to prove which row is meant");
+  } else if (o.op === "add_milestone") {
+    const today = new Date().toISOString().slice(0, 10);
+    need(typeof o.event_date === "string" && ISO.test(o.event_date) && o.event_date <= today, "event_date must be YYYY-MM-DD and not in the future");
+    need(typeof o.headline === "string" && o.headline.trim().length >= 12 && o.headline.trim().length <= 140, "headline must be 12 to 140 characters");
+    need(typeof o.body === "string" && o.body.trim().length >= 40 && o.body.trim().length <= 700, "body must be 40 to 700 characters");
+    const tags = Array.isArray(o.tags) ? (o.tags as unknown[]) : [];
+    need(tags.length >= 1 && tags.length <= 3 && tags.every((t) => (MILESTONE_TAG_VALUES as readonly unknown[]).includes(t)) && new Set(tags).size === tags.length, `tags must be one to three of ${MILESTONE_TAG_VALUES.join(", ")}`);
+    const src = (o.source ?? {}) as Record<string, unknown>;
+    need(typeof src.url === "string" && /^https:\/\/\S+$/.test(src.url), "source.url must be an https address");
+    need(text(src.publisher, 2) && text(src.title, 5), "source.publisher and source.title are required");
+    need(typeof src.published === "string" && ISO.test(src.published), "source.published must be YYYY-MM-DD");
+    // A report cannot predate what it reports by more than a day (time zones).
+    need(typeof src.published !== "string" || typeof o.event_date !== "string" || src.published >= shiftDay(o.event_date, -1), "the source is dated before the event it is cited for");
   } else if (o.op === "complete_mention_quote") {
     need(text(o.quote_ends_with, 40), "quote_ends_with must be the last 40 or more characters of the quote as it is stored");
     need(typeof o.quote_ends_with !== "string" || !/[%_\\]/.test(o.quote_ends_with), "quote_ends_with cannot contain %, _ or a backslash");
   } else if (o.op !== "approve_proposal") {
     p.push(`unknown op ${JSON.stringify(o.op)}`);
   }
-  for (const k of ["new_note", "new_summary"]) {
+  for (const k of ["new_note", "new_summary", "headline", "body"]) {
     const v = o[k];
     if (typeof v === "string") {
       need(!v.includes("\u2014"), `${k} has an em dash`);
@@ -105,6 +135,13 @@ export function fixProblems(f: unknown): string[] {
     }
   }
   return p;
+}
+
+function shiftDay(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 export function fileProblems(file: unknown): string[] {
@@ -193,6 +230,7 @@ export function describeFix(f: FixOp): string {
     const blank = SNAPSHOT_FIGURES.filter((k) => f.figures[k] === null && k in f.supersedes.figures && f.supersedes.figures[k] !== null);
     return `${f.program}: new snapshot ${f.snapshot_date} (${stated.join(", ")}${blank.length ? `; no longer stated: ${blank.join(", ")}` : ""})`;
   }
+  if (f.op === "add_milestone") return `${f.program}: milestone ${f.event_date} "${f.headline}"`;
   if (f.op === "complete_mention_quote") return `${f.program}: complete the quote ending "${f.quote_ends_with.slice(-40)}"`;
   return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of}${f.op === "approve_proposal" ? " (approve proposal)" : " (note)"}`;
 }
@@ -226,4 +264,20 @@ export function decideSnapshot(f: AddSnapshotOp, onFile: readonly SnapshotOnFile
     if (latest[k] !== f.supersedes.figures[k]) return { action: "refuse", reason: `the latest snapshot's ${k} is ${latest[k]}, not ${f.supersedes.figures[k]}` };
   }
   return { action: "insert" };
+}
+
+// --- add_milestone: decide, purely -------------------------------------------
+
+export interface MilestoneOnFile {
+  event_date: string;
+  headline: string;
+}
+
+const sameHeadline = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
+
+// Never an update and never a delete. A milestone with this date and this
+// headline already on file for the company means the fix has run; a
+// different headline on the same date is a different event and goes in.
+export function decideMilestone(f: AddMilestoneOp, onFile: readonly MilestoneOnFile[]): { action: "insert" } | { action: "already" } {
+  return onFile.some((m) => m.event_date === f.event_date && sameHeadline(m.headline, f.headline)) ? { action: "already" } : { action: "insert" };
 }

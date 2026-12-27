@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 34, Tesla and Zoox deep dives
+Module: lane 35, milestones for Tesla and Zoox
 Date: 2026-12-27
-Commit: lane 34 work
+Commit: lane 35 work
 
 ---
 
@@ -192,6 +192,16 @@ cascade to a child dynamic route (4.6a).
   sentence are in the number's tooltip. The operator profile does not
   pass `compact` and prints all of it. Do not add a line to the compact
   cell without the owner: he asked for it to be this short.
+- **Milestones by fix file** (lane 35): `add_milestone` in the fix
+  route inserts one dated, sourced event for a program's lead company,
+  published. Insert only; a matching date and headline means it has run.
+  The owner approved sourced milestones written live on 2026-12-27; he
+  edits and deletes in the admin. One event, one source that states it:
+  an event whose best source was a fan site was left out. OPEN: `milestones`
+  has no evidence-tier column, so a figure in a milestone is attributed
+  in its wording and by the publisher shown on its card. A column needs a
+  migration and the owner's merge. Milestone reads
+  filter by company since lane 34; do not write one before that is live.
 - **Partial figures** (lane 33): what is known of a figure that is not
   disclosed as a whole ("300+ Cybercabs in Austin"). Stored in
   `disclosed_metrics` under its own metric name, `fleet_size_partial`,
@@ -1119,6 +1129,11 @@ cascade to a child dynamic route (4.6a).
   still holding the expected text, or the operation is refused and the run
   fails. First file: `data/fixes/2026-12-25.json` (three reviewer notes
   that showed as public caveats, Zoox's summary, Waymo's 925,000 rides).
+  The route has grown since, each time on the owner's decision and each
+  with its own pure decision function: `complete_mention_quote` (lane 15),
+  `add_snapshot` (lane 25), `add_milestone` (lane 35). The test that pins
+  what the script may write (`scripts/test-data-fixes.ts`) is the list of
+  record; widen it only with a reason in the pull request.
 - STANDING RULE: a candidate's `notes` (`data/refresh/`) are published as
   the figure's caveat. Write them for readers.
 - DONE (lane 8): "Testing in N more" under a cities figure on the

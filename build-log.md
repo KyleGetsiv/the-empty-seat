@@ -1736,3 +1736,15 @@ Not built: a map on the new pages (most operators disclose no service areas), an
 Fourth review finding on lane 34 (2026-12-27): the opening sentences counted every city row by status alone, sourced or not. The profile read now carries each row's status date, tier and source link; `deepDiveFacts` counts and names only rows with all three (the rule `lib/testing-cities.ts` already applies on the scoreboard), says how many it left out, and the page lists each counted record under the sentences with its date linked to its source and a tier word where the source is not the company.
 
 Fifth review, same lane: the gate now covers the whole page. Unsourced city records are left out of the status groups and the timeline and named in one line below them, and the "first carried riders" sentence is withheld whenever a left-out record is dated earlier or not dated.
+
+## Lane 35: milestones for Tesla and Zoox (2026-12-27, Claude build)
+
+Plan: `plans/lane-35-milestones.md`. The owner approved sourced milestones written live while he was away. Until now every milestone was his own text.
+
+The route is the fix route with one more operation, `add_milestone`, on the pattern of `add_snapshot`: it inserts and does nothing else, and a second run finds its own rows. The rule that shaped the content is one event, one source that states it. Several events everyone "knows" did not make it, because the only pages that dated them were a fan site and an aggregator: Tesla's July 2026 Florida launches, Zoox's San Francisco waitlist, and Zoox's testing cities. They are still on the pages, in the companies' own quoted words.
+
+One date is not the obvious one. Zoox first charged fares on August 10, 2026, but the source on file is the August 5 announcement, and the validator refuses a source dated before the event it is cited for. The milestone is dated August 5 and says what was announced. Bending the rule for one row would have made it useless for the next.
+
+Found while researching, not changed: the cities table gives Tesla's Miami launch as May 2026; Tesla's own quarterly update says it launched in three Florida cities in July. Reported to the owner.
+
+The accuracy pass this module: the lane 14 entry in `architecture.md` said the fix route could do three things. It can do six. The entry now names the three added since and points to the test that pins the list.
