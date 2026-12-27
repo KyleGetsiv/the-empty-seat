@@ -23,6 +23,7 @@ function test(name: string, fn: () => void) {
 }
 
 interface Candidate {
+  partial?: string;
   program: string;
   measure: string;
   value: number;
@@ -72,7 +73,7 @@ test("numbersIn reads digits, separators, scales and number words", () => {
 test("there is at least one research file", () => assert.ok(files.length > 0));
 
 for (const file of files) {
-  const doc = JSON.parse(readFileSync(`data/refresh/${file}`, "utf8")) as { researched_on: string; candidates: Candidate[]; gaps: Gap[] };
+  const doc = JSON.parse(readFileSync(`data/refresh/${file}`, "utf8")) as { _about?: string; covers?: string; researched_on: string; candidates: Candidate[]; gaps: Gap[] };
   const cells = new Set<string>();
 
   test(`${file}: every candidate names a ranked program, a scoreboard measure, a source and a quote`, () => {
@@ -141,6 +142,20 @@ for (const file of files) {
       cells.add(key);
     }
   });
+
+  // A file is a full refresh of the scoreboard unless it says it covers
+  // only what it lists. Such a file must say why it exists, and may hold
+  // only partial figures (lane 33): a whole figure for a scoreboard cell
+  // belongs in a full refresh, where a missing cell has to be explained.
+  if (doc.covers !== undefined) {
+    test(`${file}: a file that covers only what it lists says why, and holds only partial figures`, () => {
+      assert.equal(doc.covers, "listed");
+      assert.ok((doc._about ?? "").trim().length >= 80, "_about must say what the file is for and who asked");
+      assert.ok(doc.candidates.length > 0);
+      for (const c of doc.candidates) assert.ok(typeof c.partial === "string" && c.partial.trim().length >= 3, `${c.program}/${c.measure}: only a partial figure may be filed outside a full refresh`);
+    });
+    continue;
+  }
 
   test(`${file}: every scoreboard cell has a candidate or an explained gap`, () => {
     const explained = new Set(doc.gaps.map((g) => `${g.program}:${g.measure}`));
