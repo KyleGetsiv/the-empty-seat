@@ -100,7 +100,7 @@ export default async function LandscapePage() {
             One row per program on the road. Cities counts public riders (with total operating
             markets after the slash where they differ). Cities, vehicles and weekly rides are the
             scoreboard&apos;s figures where it has one, dated beneath the number when newer than the
-            row. Hover a disclosure badge for the reading&apos;s provenance and source.
+            row. Tap or hover a disclosure badge for the reading&apos;s provenance and source.
           </p>
           <OperatorTable programs={programs} scoreboardCells={scoreboardCells} caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes} />
         </Container>

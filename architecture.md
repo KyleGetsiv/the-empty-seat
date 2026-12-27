@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 29, table reading column audit
+Module: lane 30, phone layout
 Date: 2026-12-26
-Commit: lane 29 work
+Commit: lane 30 work
 
 ---
 
@@ -139,12 +139,16 @@ cascade to a child dynamic route (4.6a).
 
 ### components/sections/
 
-- **PageShell:** async server component; sticky nav and footer with
+- **PageShell:** async server component; nav and footer with
   "Last updated" from `getGlobalLastUpdated()`. Nav links only routes
-  that exist (Thesis, Trajectory, Operations, Milestones, Landscape,
-  Earnings; Methodology as meta-link); planned sections are added as they
-  ship. Mobile renders the same list, horizontally scrollable: the old
-  `slice(0, 4)` silently hid whichever section shipped last (4.6a).
+  that exist (Scoreboard, Waymo, Landscape, Cities, Fleet, Earnings;
+  Methodology as a meta-link on desktop and in the footer). From `lg` up
+  the header is one pinned row. Below `lg` (lane 30) the links sit on
+  their own row under the title and wrap, so all of them are on screen,
+  and the header is not pinned. History, so it is not undone: a
+  `slice(0, 4)` hid whichever section shipped last (4.6a), and the single
+  scrolling row that replaced it hid the last two links on a phone with
+  nothing to say so (found 2026-12-26).
 - **ThesisHero:** hero with animated ride count (ThesisHeroCounter,
   client, Framer Motion). Prefers `getLatestDisclosedWeeklyRides()` over
   CPUC; caption reflects which. Serif pending state when both null.
@@ -167,6 +171,10 @@ cascade to a child dynamic route (4.6a).
 ### components/ui/
 
 - **Container, Prose, Heading, Button, Card:** design system primitives.
+- **WideTable** (lane 30): the wrapper for every public table. A
+  scrolling, labeled, focusable region with a one-line "Scroll sideways"
+  hint shown below the width at which the table fits. A new public table
+  goes inside it; `scripts/test-phone-layout.ts` fails otherwise.
 - **MentionQuote** display rules (lane 31): a quote that opens
   mid-sentence gets a leading ellipsis (`opensMidSentence`, `lib/prose.ts`);
   the kind chip follows the figure's metric where the stored type is a

@@ -26,9 +26,12 @@ export async function PageShell({ children }: PageShellProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm">
+      {/* Pinned only from lg up. On a phone the navigation sits on its own
+          row under the title, and a two-row pinned header would take a
+          seventh of the screen (plans/lane-30-phone-layout.md). */}
+      <header className="z-50 border-b border-border bg-background/95 backdrop-blur-sm lg:sticky lg:top-0">
         <Container>
-          <div className="flex h-14 items-center justify-between gap-8">
+          <div className="flex flex-col pt-3 lg:h-14 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:pt-0">
             <Link
               href="/"
               className="font-serif text-[1.0625rem] font-normal tracking-tight text-foreground hover:text-accent transition-colors whitespace-nowrap"
@@ -55,11 +58,13 @@ export async function PageShell({ children }: PageShellProps) {
                 Methodology
               </a>
             </nav>
-            {/* Mobile: same links, horizontally scrollable. Slicing to the
-                first four silently hid whichever section shipped last. */}
+            {/* Phone and tablet: the same links on their own row, wrapping.
+                Every link is on screen. Slicing to the first four silently
+                hid whichever section shipped last; one scrolling row hid
+                the last two with nothing to say so (found 2026-12-26). */}
             <nav
               aria-label="Mobile navigation"
-              className="lg:hidden flex items-center gap-4 overflow-x-auto text-sm"
+              className="lg:hidden flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 pb-3 text-sm"
             >
               {navLinks.map((link) => (
                 <a
