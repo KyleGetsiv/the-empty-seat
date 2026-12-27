@@ -1688,3 +1688,9 @@ Three things were wrong, and all three were the same kind of fault: content off 
 The header now puts the links on their own wrapping row below `lg`, and is pinned only from `lg` up: a pinned two-row header costs too much of a phone screen. The scoreboard already had the right table wrapper (a hint, and a labeled focusable region); it became `WideTable` and the other four tables use it. The accuracy pass this module: the PageShell entry in `architecture.md` still listed the Waymo-era links (Thesis, Trajectory, Operations); corrected.
 
 Not checked: widths below 500 pixels in a real browser, and the admin. The test reads the source, so it holds the structure, not the look.
+
+## Lane 31: earnings quotes that read wrongly on the page (2026-12-26, Claude build)
+
+Plan: `plans/lane-31-quote-display.md`. Three things on `/earnings` and the profiles looked like errors and were not errors in the data. A verbatim clause taken from mid-sentence ("targeting full coverage of the core urban areas...") now opens with an ellipsis inside the quotation mark (`opensMidSentence`, `lib/prose.ts`). The kind chip follows the figure where the stored type is a money type or "other" (`chipTypeLabel`): "Revenue" no longer sits beside "$7,500,000,000 operating loss". And "20,000 rides cumulative trips" reads "20,000 cumulative trips".
+
+Display only. The stored type is still what the disclosure table counts, on purpose: changing a count needs the stored row changed, and that is review work. Completing these quotes backward from the stored filing, the way lane 15 completes them forward, was considered and left: the ellipsis is honest, and a new kind of write to approved quotes is not worth it for four of them.

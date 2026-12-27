@@ -8,7 +8,8 @@
 // before it was written (4.4) and approved by a human (4.5). The card says so
 // implicitly by showing the speaker and the locator: the reader can check.
 
-import { mentionTypeLabel, figureWithLabel } from "@/lib/earnings-mentions";
+import { chipTypeLabel, figureWithLabel } from "@/lib/earnings-mentions";
+import { opensMidSentence } from "@/lib/prose";
 import type { PublicMention } from "@/lib/earnings-types";
 
 interface MentionQuoteProps {
@@ -27,13 +28,15 @@ export function MentionQuote({ mention, compact = false }: MentionQuoteProps) {
           compact ? "text-[1.0625rem] leading-[1.6]" : "text-[1.25rem] sm:text-[1.375rem] leading-[1.55]"
         }`}
       >
-        &ldquo;{mention.quoteText}&rdquo;
+        {/* A clause taken from mid-sentence is set off with an ellipsis;
+            the words after it are still the source's own. */}
+        &ldquo;{opensMidSentence(mention.quoteText) ? "\u2026 " : ""}{mention.quoteText}&rdquo;
       </blockquote>
 
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
         {mention.speaker && <cite className="not-italic font-medium text-foreground">{mention.speaker}</cite>}
         <span className="rounded-full border border-border px-2 py-0.5">
-          {mentionTypeLabel(mention.mentionType)}
+          {chipTypeLabel(mention.mentionType, hasMetric ? mention.metricSlug : null)}
         </span>
         {hasMetric && (
           <span

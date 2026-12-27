@@ -6,7 +6,7 @@ import { readFileSync } from "fs";
 import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
 import { publisherGroup, publisherNote } from "@/lib/sources-page";
-import { figureCurrency, figureWithLabel, formatMetricValue, storedUnit } from "@/lib/earnings-mentions";
+import { chipTypeLabel, figureCurrency, figureWithLabel, formatMetricValue, storedUnit } from "@/lib/earnings-mentions";
 import { toMention } from "@/lib/earnings-types";
 import { EXTRACTION_VERSION_ALL, WideExtractedMetricSchema } from "@/lib/extraction/schema";
 
@@ -102,6 +102,30 @@ test("a figure's unit is not said twice when the label is the same word", () => 
   assert.equal(figureWithLabel(5000000000, "USD", "other"), "$5,000,000,000");
   const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
   assert.ok(chip.includes("figureWithLabel(mention.metricValue!, mention.metricUnit, mention.metricSlug!, mention.quoteText)"));
+});
+
+test("lane 31: a ride and a trip are one word, and the kind chip agrees with the figure", () => {
+  assert.equal(figureWithLabel(20000, "rides", "cumulative_trips"), "20,000 cumulative trips");
+  assert.equal(figureWithLabel(4000000, "passenger trips", "cumulative_trips"), "4,000,000 cumulative trips");
+  assert.equal(figureWithLabel(925000, "paid rides", "weekly_rides"), "925,000 weekly rides");
+  // Not a ride or a trip: the unit stays.
+  assert.equal(figureWithLabel(21, "daily orders per vehicle", "weekly_rides"), "21 daily orders per vehicle weekly rides");
+  assert.equal(figureWithLabel(2768, "vehicles", "fleet_size"), "2,768 vehicles fleet size");
+
+  assert.equal(chipTypeLabel("revenue_reference", "operating_loss_usd"), "Operating loss");
+  assert.equal(chipTypeLabel("operating_loss", "revenue_usd"), "Revenue");
+  assert.equal(chipTypeLabel("other", "cumulative_trips"), "Rides");
+  assert.equal(chipTypeLabel("other", "fleet_size"), "Fleet");
+  // A type that says something the metric does not is kept.
+  assert.equal(chipTypeLabel("forward_guidance", "fleet_size"), "Guidance");
+  assert.equal(chipTypeLabel("strategic_commentary", "cities_count"), "Strategy");
+  // No figure, or a figure that is none of the measures: the stored type.
+  assert.equal(chipTypeLabel("revenue_reference", null), "Revenue");
+  assert.equal(chipTypeLabel("other", "other"), "Other");
+  assert.equal(chipTypeLabel("revenue_reference", "revenue_usd"), "Revenue");
+  const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
+  assert.ok(chip.includes("chipTypeLabel(mention.mentionType, hasMetric ? mention.metricSlug : null)"));
+  assert.ok(readFileSync("components/earnings/TableReading.tsx", "utf8").includes("chipTypeLabel(mention.mentionType, mention.metricSlug)"));
 });
 
 test("the sources page lists one publisher under one heading", () => {

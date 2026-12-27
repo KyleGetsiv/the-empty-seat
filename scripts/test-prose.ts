@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { isBareFragment, readsAsProse, shownAsQuote } from "@/lib/prose";
+import { isBareFragment, readsAsProse, shownAsQuote, opensMidSentence } from "@/lib/prose";
 import { isTableReading } from "@/lib/earnings-table";
 
 let failures = 0;
@@ -62,6 +62,27 @@ test("every public read of approved mentions applies the filter, and nothing is 
   assert.ok(!/\.delete\(|\.update\(/.test(readFileSync("lib/prose.ts", "utf8")));
   // The rule that holds a fragment back from approval by rule is the same function.
   assert.ok(readFileSync("lib/extraction/auto-publish.ts", "utf8").includes('export { readsAsProse } from "@/lib/prose";'));
+});
+
+test("lane 31: a quote that opens mid-sentence is known, so the page can set it off", () => {
+  for (const q of [
+    "third quarter, accounting for approximately 40% of total revenues.",
+    "targeting full coverage of the core urban areas of Abu Dhabi and Dubai by year-end.",
+    "our newer businesses, ranging from Grocery to Pharmacy to Amazon Leo to Zoox are progressing encouragingly.",
+    "\u201cexpansion accelerating in the Middle East, with a fleet of approximately 600 vehicles.",
+    "  (and the fleet grew)",
+  ]) assert.equal(opensMidSentence(q), true, q);
+  for (const q of [
+    "Waymo expanded to Denver.",
+    "\u201cWe now serve 15 cities.\u201d",
+    "2,768 vehicles were in the fleet at the end of the quarter.",
+    "iPhone revenue was not the subject of this call.",
+    "xAI and Tesla are separate companies.",
+    "",
+    "...",
+  ]) assert.equal(opensMidSentence(q), false, JSON.stringify(q));
+  const card = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
+  assert.ok(card.includes('{opensMidSentence(mention.quoteText) ? "\\u2026 " : ""}{mention.quoteText}'), "the ellipsis is added on the page; the quote itself is printed whole");
 });
 
 if (failures > 0) {

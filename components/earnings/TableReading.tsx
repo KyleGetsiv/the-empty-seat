@@ -16,7 +16,7 @@
 // stored row against the filing.
 
 import { parseTableReading, readingLabel } from "@/lib/earnings-table";
-import { mentionTypeLabel, metricLabel, formatMetricValue } from "@/lib/earnings-mentions";
+import { chipTypeLabel, metricLabel, formatMetricValue } from "@/lib/earnings-mentions";
 import type { PublicMention } from "@/lib/earnings-types";
 
 interface TableReadingProps {
@@ -36,7 +36,7 @@ export function TableReading({ mention, compact = false }: TableReadingProps) {
   return (
     <div className="border-l-2 border-border pl-4 sm:pl-5">
       <p className="text-xs uppercase tracking-wide text-muted">
-        {mentionTypeLabel(mention.mentionType)}
+        {chipTypeLabel(mention.mentionType, mention.metricSlug)}
         {mention.promoted && (
           <span className="ml-2 normal-case tracking-normal text-accent">published</span>
         )}
