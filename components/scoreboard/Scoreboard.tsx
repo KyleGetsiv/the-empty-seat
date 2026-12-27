@@ -82,6 +82,34 @@ function formatValue(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+// Whether a reviewed note says the figure is a floor or a rounding. The
+// refresh route opens such a note with these exact words (lib/refresh/
+// propose.ts), so this reads a reviewed statement, not a guess. A compact
+// cell writes a floor as 7,000+ and a rounding as ~2,000,000.
+export function figureBound(caveat: string | null | undefined): "floor" | "approximate" | null {
+  if (!caveat) return null;
+  if (/(?:^|[.;]\s+)A floor:/.test(caveat)) return "floor";
+  if (/(?:^|[.;]\s+)Approximate:/.test(caveat)) return "approximate";
+  return null;
+}
+
+export function formatBounded(value: number, caveat: string | null | undefined): string {
+  const bound = figureBound(caveat);
+  return `${bound === "approximate" ? "~" : ""}${formatValue(value)}${bound === "floor" ? "+" : ""}`;
+}
+
+// The one word a compact cell shows for a figure that is not the company's
+// own. A company figure shows none (plans/lane-32-scoreboard-cells.md).
+export const TIER_WORD: Record<SourceTier, string | null> = {
+  company_disclosed: null,
+  regulatory: "regulator",
+  press_reported: "press",
+  community_tracked: "community",
+};
+
+const STALE_SINCE = "No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than 100 days old.";
+const STALE_RECORDED = "This figure was recorded more than 100 days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.";
+
 export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
@@ -99,6 +127,7 @@ export function CellBody({
   caveat = null,
   staleSince = false,
   below = null,
+  compact = false,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
@@ -115,6 +144,10 @@ export function CellBody({
   // A separate, separately sourced fact shown under the cell, whether or
   // not the cell itself has a figure.
   below?: ReactNode;
+  // The scoreboard's two-line cell: the number, then the date as the link
+  // to the source. Everything else this component prints moves into the
+  // number's tooltip. The operator profile does not pass this.
+  compact?: boolean;
 }) {
   if (cell.value === null && below) {
     return (
@@ -135,6 +168,46 @@ export function CellBody({
     );
   }
   const tier = cell.tier ? TIER_LABEL[cell.tier] : null;
+  if (compact) {
+    const tierWord = cell.tier ? TIER_WORD[cell.tier] : null;
+    const date = cell.asOf ? formatDate(cell.asOf) : null;
+    return (
+      <div className="flex flex-col gap-1">
+        <Tooltip
+          content={
+            <span className="flex flex-col gap-1.5">
+              {tier && <span>{tier.explain}</span>}
+              {date && (
+                <span>
+                  {dateLabel.prefix.charAt(0).toUpperCase() + dateLabel.prefix.slice(1)} {date}.{dateLabel.explain ? ` ${dateLabel.explain}` : ""}
+                </span>
+              )}
+              {caveat && <span>{caveat}</span>}
+              {note && <span>{note}</span>}
+              {stale && <span>{staleSince ? STALE_SINCE : STALE_RECORDED}</span>}
+            </span>
+          }
+        >
+          <span className={`cursor-help tabular-nums text-lg ${isLeader ? "font-bold text-foreground" : "font-normal text-foreground"}`}>
+            {formatBounded(cell.value, caveat)}
+          </span>
+        </Tooltip>
+        <span className="flex flex-wrap items-baseline gap-x-1 text-xs text-muted">
+          {date &&
+            (cell.sourceUrl ? (
+              <a href={cell.sourceUrl} className="whitespace-nowrap underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
+                {date}
+              </a>
+            ) : (
+              <span className="whitespace-nowrap">{date}</span>
+            ))}
+          {tierWord && <span>· {tierWord}</span>}
+          {stale && <span className="text-foreground">· old</span>}
+        </span>
+        {below}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1">
       <span className={`tabular-nums text-lg ${isLeader ? "font-bold text-foreground" : "font-normal text-foreground"}`}>
@@ -182,11 +255,11 @@ export function CellBody({
       {stale && cell.asOf && (
         <span className="text-xs text-foreground">
           {staleSince ? (
-            <Tooltip content="No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than 100 days old.">
+            <Tooltip content={STALE_SINCE}>
               <span className="cursor-help border-b border-dotted border-foreground">No disclosure since {formatDate(cell.asOf)}</span>
             </Tooltip>
           ) : (
-            <Tooltip content="This figure was recorded more than 100 days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.">
+            <Tooltip content={STALE_RECORDED}>
               <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
             </Tooltip>
           )}
@@ -235,6 +308,8 @@ export interface ScoreboardProps {
   cellBelow?: Record<string, Partial<Record<Measure, (hasFigure: boolean) => ReactNode>>>;
   // Replaces a row's label and sub-label, with an optional explanation.
   measureLabels?: Partial<Record<Measure, { label: string; note: string; explain?: string }>>;
+  // Two-line cells: the number, then the date linking to the source.
+  compact?: boolean;
 }
 
 export function Scoreboard({
@@ -250,6 +325,7 @@ export function Scoreboard({
   cellNotes = {},
   cellBelow = {},
   measureLabels = {},
+  compact = false,
 }: ScoreboardProps) {
   const stale = new Set(staleCells);
   const withheld = new Set(withheldCells);
@@ -329,6 +405,7 @@ export function Scoreboard({
                     caveat={cellCaveats[c.slug]?.[row.measure] ?? null}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                     below={cellBelow[c.slug]?.[row.measure]?.(c.cell.value !== null) ?? null}
+                    compact={compact}
                   />
                 </td>
               ))}

@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 30, phone layout
-Date: 2026-12-26
-Commit: lane 30 work
+Module: lane 32, simpler scoreboard cells
+Date: 2026-12-27
+Commit: lane 32 work
 
 ---
 
@@ -171,6 +171,15 @@ cascade to a child dynamic route (4.6a).
 ### components/ui/
 
 - **Container, Prose, Heading, Button, Card:** design system primitives.
+- **Scoreboard cells** (lane 32, owner's decision 2026-12-27): on the
+  homepage `CellBody` runs `compact`: the number (`~` for a rounding, `+`
+  for a floor, read by `figureBound` from the reviewed note), then the
+  date as the link to the source, then "· press" (or regulator,
+  community) when the figure is not the company's and "· old" past 100
+  days. The tier's meaning, the date's meaning, the note and the stale
+  sentence are in the number's tooltip. The operator profile does not
+  pass `compact` and prints all of it. Do not add a line to the compact
+  cell without the owner: he asked for it to be this short.
 - **WideTable** (lane 30): the wrapper for every public table. A
   scrolling, labeled, focusable region with a one-line "Scroll sideways"
   hint shown below the width at which the table fits. A new public table

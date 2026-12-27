@@ -140,7 +140,9 @@ export function cutAtAbbreviation(page: string, html: string): Finding[] {
 // check would let one sourced cell cover for an unsourced one). On the
 // fleet page each row is one operator and the link is in its own column.
 const SOURCE_LINK = /<a\b[^>]*href="https?:\/\//i;
-const isFigure = (cellHtml: string) => /^[\d][\d,.]*(\s|$)/.test(visibleText(cellHtml));
+// "~2,000,000" and "7,000+" are figures too (lane 32): without the marks
+// here, a rounded or floor figure with no source would pass unseen.
+const isFigure = (cellHtml: string) => /^~?[\d][\d,.]*\+?(\s|$)/.test(visibleText(cellHtml));
 
 export function unsourcedFigures(page: string, html: string, scope: "cell" | "row"): Finding[] {
   const out: Finding[] = [];
@@ -160,7 +162,7 @@ export function unsourcedFigures(page: string, html: string, scope: "cell" | "ro
 export function warnings(page: string, html: string): Finding[] {
   const text = visibleText(html);
   const out: Finding[] = [];
-  const stale = (text.match(/May be out of date|No disclosure since/g) ?? []).length;
+  const stale = (text.match(/May be out of date|No disclosure since|\u00b7 old\b/g) ?? []).length;
   if (stale > 0) out.push({ page, kind: "warning", check: "stale figures", detail: `${stale} marked as possibly out of date` });
   // Our own copy never uses one; a company's verbatim quote may.
   const dash = text.indexOf("\u2014");
