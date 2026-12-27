@@ -83,7 +83,7 @@ test("the admin editor shows the draft the site is showing, so saving cannot put
   // What the page shows and what the editor holds are the same text, for every key.
   for (const key of Object.keys(COPY_DRAFTS)) assert.equal(editorText(old, draftFor(key)).text, ownerTextOrDraft(old, draftFor(key)!), key);
   const admin = readFileSync("app/admin/(protected)/site-content/[key]/page.tsx", "utf8");
-  assert.ok(admin.includes("const editor = editorText(row, draftFor(key));") && admin.includes("defaultValue={editor.text}"));
+  assert.ok(admin.includes("const editor = row ? editorText(row, draft) : { text: draft as string, isDraft: true };") && admin.includes("const draft = draftFor(key);") && admin.includes("defaultValue={editor.text}"));
   assert.ok(!admin.includes("defaultValue={row.markdown_body}"));
   for (const path of ["/waymo", "/landscape", "/methodology"]) assert.ok(admin.includes(`revalidatePath("${path}")`), path);
 });

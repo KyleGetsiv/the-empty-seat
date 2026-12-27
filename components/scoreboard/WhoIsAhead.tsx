@@ -109,9 +109,9 @@ export async function WhoIsAhead() {
       )}
       {/* TODO: user to replace with final copy */}
       <p className="mt-10 max-w-2xl text-sm text-muted">
-        Waymo is covered in more depth, with its ride volumes, cities and milestones over time, in the{" "}
-        <Link href="/waymo" className="underline underline-offset-2 hover:text-accent">
-          Waymo deep dive
+        Waymo, Tesla and Zoox are each covered in more depth, with their cities, filings and milestones over time, in the{" "}
+        <Link href="/deep-dives" className="underline underline-offset-2 hover:text-accent">
+          deep dives
         </Link>
         .
       </p>

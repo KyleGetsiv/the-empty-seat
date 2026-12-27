@@ -13,6 +13,9 @@ export function revalidateOperatorPages(): void {
   // The scoreboard is the homepage; the Waymo deep dive reads the same tables.
   revalidatePath("/");
   revalidatePath("/waymo");
+  // The Tesla and Zoox deep dives read the same figures, cities and milestones.
+  revalidatePath("/tesla");
+  revalidatePath("/zoox");
   revalidatePath("/operators/[slug]", "page");
   // The fleet comparison reads the same figures as the scoreboard.
   revalidatePath("/fleet");

@@ -173,7 +173,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       : Promise.resolve({ data: [] as never[] }),
     supabase
       .from("ride_estimates")
-      .select("period_start, period_end, rides_per_week, vehicle_miles_traveled, program:operator_programs(slug, display_name)")
+      .select("period_start, period_end, rides_per_week, vehicle_miles_traveled, program:operator_programs(slug, display_name), source:sources(url)")
       .eq("tier", "pilot")
       .order("period_start", { ascending: true }),
   ]);
@@ -207,6 +207,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       period_start: r.period_start,
       trips: (r.rides_per_week ?? 0) * 13,
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
+      source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
     });
     byProgram.set(p.slug, s);
   }

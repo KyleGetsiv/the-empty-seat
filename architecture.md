@@ -94,8 +94,11 @@ mutations.
 
 | path | renders | data |
 |------|---------|------|
-| / | ThesisHero, Thesis, KeyStats, NationalTrajectory, Operations, RecentMilestones | ride_estimates, disclosed_metrics, site_content, cities, milestones |
-| /milestones, /milestones/[id] | listing with tag chips; detail with source and annotation (404 for drafts) | milestones, sources |
+| / (lane 7) | WhoIsAhead: the scoreboard for the six ranked programs | competitor_snapshots, disclosed_metrics, cities |
+| /waymo | ThesisHero, Thesis, KeyStats, NationalTrajectory, Operations, RecentMilestones | ride_estimates, disclosed_metrics, site_content, cities, milestones |
+| /tesla, /zoox (lane 34) | OperatorDeepDive from the operator profile's data: intro, figures, city timeline, cities by status, regulator section (Zoox: CPUC chart and table), earnings quotes, milestones, partners, what is not disclosed | getOperatorProfile's reads, milestones, ride_estimates, site_content |
+| /deep-dives (lane 34) | index of the three deep dives; the header's "Deep dives" link | none (`DEEP_DIVES` in `lib/deep-dives.ts`) |
+| /milestones, /milestones/[id] | Waymo-only listing with tag chips, no longer linked from any page (owner's decision, 2026-12-27, until he rewrites it); detail with source and annotation (404 for drafts), which links back to its operator's deep dive | milestones, sources |
 | /methodology, /methodology/sources | methodology_body markdown; auto-generated source list by publisher | site_content, sources |
 | /landscape | intro, OperatorTable, SupervisionStrip, regulatory section (CpucComparisonChart + Tesla sidebar), US OperatorMap, China/export + world map, methodology | operator_programs, roles, competitor_snapshots, ride_estimates, cities, site_content |
 | /earnings (4.6a, 4.6b) | intro, derived corpus strip, DisclosurePosture matrix, filterable timeline grouped by fiscal period, extraction methodology section | earnings_events, approved waymo_mentions, site_content |
@@ -171,6 +174,15 @@ cascade to a child dynamic route (4.6a).
 ### components/ui/
 
 - **Container, Prose, Heading, Button, Card:** design system primitives.
+- **Deep dives** (lane 34): `/waymo` is its own page of sections;
+  `/tesla` and `/zoox` are `components/deepdive/OperatorDeepDive.tsx`
+  over `getOperatorProfile`, so a figure, city or quote there is the same
+  row the profile and scoreboard show. Narrative is four drafts in
+  `lib/copy-drafts.ts`. A section with nothing to show is left out.
+  MILESTONES BELONG TO A COMPANY: every read filters by `company_id`
+  (`getMilestonesForCompany`, `RecentMilestones`, the `/milestones`
+  index). An unfiltered read shows one operator's history under
+  another's name.
 - **Scoreboard cells** (lane 32, owner's decision 2026-12-27): on the
   homepage `CellBody` runs `compact`: the number (`~` for a rounding, `+`
   for a floor, read by `figureBound` from the reviewed note), then the

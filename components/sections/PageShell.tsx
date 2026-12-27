@@ -9,7 +9,7 @@ import { format } from "date-fns";
 // linking to a 404 is worse than not linking (3.5).
 const navLinks = [
   { label: "Scoreboard", href: "/" },
-  { label: "Waymo", href: "/waymo" },
+  { label: "Deep dives", href: "/deep-dives" },
   { label: "Landscape", href: "/landscape" },
   { label: "Cities", href: "/cities" },
   { label: "Fleet", href: "/fleet" },
