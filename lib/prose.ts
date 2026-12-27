@@ -38,3 +38,19 @@ export function isBareFragment(quote: string): boolean {
   const digits = (quote.match(/\d/g) ?? []).length;
   return words.length < 3 || digits >= letters;
 }
+
+// Does the quote open in the middle of a sentence? The model sometimes
+// takes only the clause that matters ("targeting full coverage of the core
+// urban areas of Abu Dhabi and Dubai by year-end."). It is verbatim, but
+// on the page a quotation that starts lowercase reads as a slip. The page
+// sets it off with a leading ellipsis, as print does; the stored quote is
+// not changed (plans/lane-31-quote-display.md).
+//
+// The first letter or digit decides. Product names that are lowercase on
+// purpose are not a clause.
+const LOWERCASE_NAMES = /^(?:iPhone|iPad|iOS|eBay|e-Palette|macOS|watchOS|visionOS|xAI|dba)\b/;
+
+export function opensMidSentence(quote: string): boolean {
+  const body = quote.replace(/^[^\p{L}\p{N}]+/u, "");
+  return /^\p{Ll}/u.test(body) && !LOWERCASE_NAMES.test(body);
+}

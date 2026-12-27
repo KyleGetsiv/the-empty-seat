@@ -1678,3 +1678,9 @@ Plan: `plans/lane-29-reading-audit.md`. Reading WeRide's profile on the second p
 Not done, on purpose: the WeRide reading is still published. Withdrawing an approved mention is a rejection, and the owner kept rejections for himself. The accuracy pass this module: the file structure appendix was checked against `.github/workflows`. It listed four workflows; there are fourteen. The appendix now lists all of them by how they start.
 
 Also fixed: `groupValues` dropped the closing bracket of a negative written "(49,645 )", so filing pages showed "(49,645".
+
+## Lane 31: earnings quotes that read wrongly on the page (2026-12-26, Claude build)
+
+Plan: `plans/lane-31-quote-display.md`. Three things on `/earnings` and the profiles looked like errors and were not errors in the data. A verbatim clause taken from mid-sentence ("targeting full coverage of the core urban areas...") now opens with an ellipsis inside the quotation mark (`opensMidSentence`, `lib/prose.ts`). The kind chip follows the figure where the stored type is a money type or "other" (`chipTypeLabel`): "Revenue" no longer sits beside "$7,500,000,000 operating loss". And "20,000 rides cumulative trips" reads "20,000 cumulative trips".
+
+Display only. The stored type is still what the disclosure table counts, on purpose: changing a count needs the stored row changed, and that is review work. Completing these quotes backward from the stored filing, the way lane 15 completes them forward, was considered and left: the ellipsis is honest, and a new kind of write to approved quotes is not worth it for four of them.
