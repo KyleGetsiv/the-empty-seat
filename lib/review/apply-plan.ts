@@ -184,6 +184,7 @@ const REASON_TEXT: Record<string, string> = {
   quote_unverified: "The quote could not be found word for word in the source.",
   tier_requires_review: "The source is not the company itself, so it is not published without you.",
   no_second_reading: "Only one model read this; there was no second reading to compare.",
+  partial_figure: "Covers only part of the measure (see Scope). It is shown as a small line under \"Not disclosed\", never as the figure, and never ranked.",
   metric_mismatch: "The two models disagree about which measure this is.",
   value_mismatch: "The two models read different numbers.",
   unit_mismatch: "The two models read different units.",

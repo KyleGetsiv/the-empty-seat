@@ -202,6 +202,57 @@ export function figuresForProgram(
   return { cells, withheld, datedAsOf, scopeNotes, caveats };
 }
 
+// What is known of a cell that has no figure: one city, one vehicle type.
+// Stored under its own metric name so it can never fill or rank the cell
+// (plans/lane-33-partial-figure.md).
+export const PARTIAL_METRIC_FOR_MEASURE: Partial<Record<Measure, string>> = { fleet_size: "fleet_size_partial" };
+
+export interface PartialLine {
+  value: number;
+  // What the number covers, as reviewed: "Cybercabs in Austin".
+  covers: string;
+  asOf: string;
+  tier: SourceTier;
+  sourceUrl: string;
+  notes: string | null;
+}
+
+// The newest sourced partial row per measure, and only for a measure whose
+// cell is empty: beside a real figure a partial one would only confuse.
+export function partialLines(
+  cells: Record<Measure, ScoreboardCell>,
+  metrics: readonly MetricForScoreboard[],
+): Partial<Record<Measure, PartialLine>> {
+  const out: Partial<Record<Measure, PartialLine>> = {};
+  for (const measure of MEASURES) {
+    const slug = PARTIAL_METRIC_FOR_MEASURE[measure];
+    if (!slug || cells[measure].value !== null) continue;
+    const best = metrics
+      .filter(
+        (m) =>
+          m.metric === slug &&
+          Number.isFinite(m.value) &&
+          m.value > 0 &&
+          /^https?:\/\/\S+$/i.test((m.source_url ?? "").trim()) &&
+          (SOURCE_TIERS as readonly string[]).includes(m.source_tier) &&
+          m.scope.trim() !== "" &&
+          m.scope.trim().toLowerCase() !== "worldwide",
+      )
+      .sort((a, b) => b.as_of.localeCompare(a.as_of))[0];
+    if (best) {
+      out[measure] = {
+        value: best.value,
+        covers: best.scope.trim(),
+        asOf: best.as_of.slice(0, 10),
+        tier: best.source_tier as SourceTier,
+        sourceUrl: best.source_url!.trim(),
+        notes: (best.notes ?? "").trim() || null,
+      };
+    }
+  }
+  return out;
+}
+
 export interface ScoreboardLiveInput {
   ranked: ScoreboardOperatorInput[];
   emerging: { slug: string; name: string }[];
@@ -219,6 +270,8 @@ export interface ScoreboardLiveInput {
   scopeNotes: Record<string, Partial<Record<Measure, string>>>;
   // Reviewed caveats by slug then measure.
   caveats: Record<string, Partial<Record<Measure, string>>>;
+  // Partial figures under an empty cell, by slug then measure.
+  partials: Record<string, Partial<Record<Measure, PartialLine>>>;
   // Sourced, dated, fresh test cities by ranked slug (lib/testing-cities.ts).
   // Filled by the database read; empty from the pure function.
   testing: Record<string, TestingLine>;
@@ -234,6 +287,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
   const asOfCells: string[] = [];
   const scopeNotes: Record<string, Partial<Record<Measure, string>>> = {};
   const caveats: Record<string, Partial<Record<Measure, string>>> = {};
+  const partials: Record<string, Partial<Record<Measure, PartialLine>>> = {};
 
   for (const slug of RANKED_PROGRAMS) {
     const p = bySlug.get(slug);
@@ -247,6 +301,8 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     for (const m of figures.datedAsOf) asOfCells.push(`${slug}:${m}`);
     if (Object.keys(figures.scopeNotes).length > 0) scopeNotes[slug] = figures.scopeNotes;
     if (Object.keys(figures.caveats).length > 0) caveats[slug] = figures.caveats;
+    const partial = partialLines(figures.cells, p.metrics ?? []);
+    if (Object.keys(partial).length > 0) partials[slug] = partial;
     supervision[slug] = p.snapshot?.supervision ?? null;
   }
   for (const slug of EMERGING_PROGRAMS) {
@@ -257,7 +313,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, testing: {} };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, partials, testing: {} };
 }
 
 function dayNumber(iso: string): number {
@@ -316,7 +372,7 @@ export async function readMetricsByCompany(
     .from("disclosed_metrics")
     .select("company_id, metric, value, as_of, source_tier, scope, notes, source:sources(url)")
     .in("company_id", [...companyIds])
-    .in("metric", Object.values(METRIC_FOR_MEASURE))
+    .in("metric", [...Object.values(METRIC_FOR_MEASURE), ...Object.values(PARTIAL_METRIC_FOR_MEASURE)])
     .order("as_of", { ascending: false });
   if (res.error) throw new Error(`scoreboard: disclosed_metrics read failed: ${res.error.message}`);
   for (const r of res.data ?? []) {

@@ -12,6 +12,7 @@ import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } fr
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 import { TestingLine } from "@/components/scoreboard/TestingLine";
+import { PartialLine } from "@/components/scoreboard/PartialLine";
 import type { ReactNode } from "react";
 
 function formatDate(iso: string): string {
@@ -52,6 +53,13 @@ export async function WhoIsAhead() {
   const cellBelow: Record<string, Partial<Record<Measure, (hasFigure: boolean) => ReactNode>>> = {};
   for (const [slug, line] of Object.entries(input.testing)) {
     cellBelow[slug] = { cities_live: (hasFigure) => <TestingLine line={line} hasLiveCount={hasFigure} /> };
+  }
+  // What is known of a figure that is not disclosed as a whole. Shown only
+  // under an empty cell; never the cell's figure (plans/lane-33).
+  for (const [slug, lines] of Object.entries(input.partials)) {
+    for (const [measure, line] of Object.entries(lines) as [Measure, NonNullable<(typeof lines)[Measure]>][]) {
+      cellBelow[slug] = { ...cellBelow[slug], [measure]: (hasFigure: boolean) => (hasFigure ? null : <PartialLine line={line} />) };
+    }
   }
   return (
     <Container className="py-16">

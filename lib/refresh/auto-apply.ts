@@ -32,7 +32,8 @@ export type AutoApplyReason =
   | "quote_states_another_date"
   | "rejected_before"
   | "rejection_history_unavailable"
-  | "source_not_the_operators_own";
+  | "source_not_the_operators_own"
+  | "partial_figure";
 
 // The candidate as the gate reads a figure. A candidate is researched as an
 // operator's own total that has already happened; the second model has to
@@ -145,6 +146,9 @@ export function decideAutoApply(input: AutoApplyInput): { apply: boolean; reason
   // parser that reads the regulator's own file, not through a researched
   // quote, and the publish gate sends any other tier to review.
   if (c.tier !== "company_disclosed") reasons.push("tier_requires_review");
+  // One city or one vehicle type is not the measure. It publishes only on
+  // the owner's approval, whatever else agrees (plans/lane-33).
+  if (c.partial !== undefined) reasons.push("partial_figure");
   if (input.standing !== "new") reasons.push("conflicts_with_published");
   if (c.conversion !== undefined || c.stated_value !== undefined) reasons.push("converted_figure");
   if (!sourceIsOperatorsOwn(c.url, input.companySlug)) reasons.push("source_not_the_operators_own");
