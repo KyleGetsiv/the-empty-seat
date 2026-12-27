@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixProblems, fixRunFailed } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -114,7 +114,9 @@ test("the script writes only three text fields and one kind of new row, approves
   // Widened on purpose by lane 25 (owner's decision of 2026-12-26): the
   // route may also insert a new snapshot and the source it cites. Still no
   // delete, no upsert, and no update beyond the three text fields.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "sources.insert.url", "waymo_mentions.update.quote_text"]);
+  // Widened again on purpose by lane 35 (owner's decision of 2026-12-27):
+  // the route may insert a milestone and the source it cites.
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "sources.insert.url", "sources.insert.url", "waymo_mentions.update.quote_text"]);
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
   const at = src.indexOf('update({ quote_text: p.quote })');
@@ -188,6 +190,73 @@ test("the new row goes in only over the latest row the fix names, and nothing on
   assert.deepEqual(decideSnapshot(f, [AUGUST, written]), { action: "already" });
   // A row for that date with other figures is never overwritten.
   assert.ok(JSON.stringify(decideSnapshot(f, [AUGUST, { ...written, vehicle_count: 40 }])).includes("never edits a row"));
+});
+
+// --- add_milestone (lane 35) ---------------------------------------------------
+
+const stone = (over: Record<string, unknown> = {}) => ({
+  op: "add_milestone",
+  program: "zoox",
+  event_date: "2026-07-30",
+  headline: "Federal regulators grant Zoox an exemption that lets it charge fares",
+  body: "The National Highway Traffic Safety Administration issued Zoox a temporary exemption that lets it operate up to 2,500 vehicles a year for two years.",
+  tags: ["operations", "safety"],
+  source: { url: "https://www.cnbc.com/2026/07/30/amazon-zoox-robotaxi-rides-las-vegas.html", publisher: "CNBC", title: "Amazon's Zoox to begin charging for rides in Las Vegas", published: "2026-07-30" },
+  why: "The owner asked on 2026-12-27 for sourced milestones, written live.",
+  ...over,
+});
+
+test("a milestone fix is one dated, sourced event, in words meant for a reader", () => {
+  assert.deepEqual(fixProblems(stone()), []);
+  const bad = (over: Record<string, unknown>, part: string) => assert.ok(fixProblems(stone(over)).some((m) => m.includes(part)), `${part}: ${JSON.stringify(fixProblems(stone(over)))}`);
+  bad({ event_date: "2099-01-01" }, "not in the future");
+  bad({ event_date: "July 30" }, "event_date must be");
+  bad({ headline: "Too short" }, "headline must be");
+  bad({ headline: "x".repeat(141) }, "headline must be");
+  bad({ body: "Too short." }, "body must be");
+  bad({ body: "x".repeat(701) }, "body must be");
+  bad({ tags: [] }, "tags must be");
+  bad({ tags: ["operations", "gossip"] }, "tags must be");
+  bad({ tags: ["safety", "safety"] }, "tags must be");
+  bad({ tags: ["new_city", "technology", "operations", "safety"] }, "tags must be");
+  bad({ source: { url: "http://example.com/x", publisher: "Example News", title: "A title", published: "2026-07-30" } }, "https address");
+  bad({ source: { url: "https://example.com/x", publisher: "", title: "A title", published: "2026-07-30" } }, "publisher and source.title");
+  bad({ source: { url: "https://example.com/x", publisher: "Example News", title: "A title", published: "yesterday" } }, "source.published");
+  // A report cannot be cited for something that happened after it, beyond a
+  // day of time-zone slack.
+  bad({ source: { url: "https://example.com/x", publisher: "Example News", title: "A title", published: "2026-07-28" } }, "dated before the event");
+  assert.deepEqual(fixProblems(stone({ source: { url: "https://example.com/x", publisher: "Example News", title: "A title", published: "2026-07-29" } })), []);
+  bad({ headline: "Zoox wins an exemption \u2014 and may charge fares" }, "em dash");
+  bad({ body: "The exemption allows 2,500 vehicles a year. TODO check the cap before publishing this entry." }, "note to the reviewer");
+  bad({ why: "short" }, "why must say");
+});
+
+test("a milestone goes in once, and another event on the same day still goes in", () => {
+  const f = stone() as never;
+  assert.deepEqual(decideMilestone(f, []), { action: "insert" });
+  assert.deepEqual(decideMilestone(f, [{ event_date: "2026-07-30", headline: "Federal regulators grant Zoox an exemption that lets it charge fares" }]), { action: "already" });
+  assert.deepEqual(decideMilestone(f, [{ event_date: "2026-07-30", headline: "  federal regulators grant  Zoox an exemption that lets it charge fares " }]), { action: "already" });
+  assert.deepEqual(decideMilestone(f, [{ event_date: "2026-07-30", headline: "Zoox opens a second depot in Las Vegas" }]), { action: "insert" });
+  assert.deepEqual(decideMilestone(f, [{ event_date: "2026-07-31", headline: "Federal regulators grant Zoox an exemption that lets it charge fares" }]), { action: "insert" });
+  assert.ok(describeFix(f).includes('milestone 2026-07-30 "Federal regulators'));
+});
+
+test("the script's milestone branch inserts for the lead company, published, and never edits a milestone", () => {
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "add_milestone") {');
+  const branch = src.slice(a, src.indexOf('if (f.op === "set_metric_note") {'));
+  assert.ok(a > 0 && branch.includes('.eq("company_id", program.lead_company_id)') && branch.includes("company_id: program.lead_company_id") && branch.includes("is_published: true"));
+  assert.ok(branch.indexOf("decideMilestone(f,") > 0 && branch.indexOf("decideMilestone(f,") < branch.indexOf(".insert("), "decided before anything is written");
+  assert.ok(!/milestones"\)\s*\.(update|delete|upsert)/.test(src));
+});
+
+test("the milestones file: only milestones, each valid, none twice", () => {
+  const file = JSON.parse(readFileSync("data/fixes/2026-12-27-milestones.json", "utf8")) as { fixes: { op: string; program: string; event_date: string; headline: string; source: { url: string } }[] };
+  assert.deepEqual(fileProblems(file), []);
+  assert.ok(file.fixes.length >= 12 && file.fixes.every((f) => f.op === "add_milestone"));
+  assert.deepEqual([...new Set(file.fixes.map((f) => f.program))].sort(), ["tesla-robotaxi", "zoox"]);
+  const keys = file.fixes.map((f) => `${f.program}|${f.event_date}|${f.headline.toLowerCase()}`);
+  assert.equal(new Set(keys).size, keys.length);
 });
 
 test("the script's snapshot branch inserts and never updates or deletes a snapshot", () => {

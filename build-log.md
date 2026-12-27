@@ -1718,3 +1718,15 @@ It goes through the proposal route like any figure, with one extra gate reason, 
 The source on file is the press report, not Tesla's post on X, which this site's fetcher cannot read and store; the tier is therefore press. The figure was two months old on the day it was entered, and Texas registrations had grown several times over since. That was put to the owner with the choice.
 
 The accuracy pass this module: `architecture.md` was searched for the reasons that hold a refresh figure from publishing by rule. It does not list them (the type in `lib/refresh/auto-apply.ts` is the list), so there was nothing to drift and nothing was changed.
+
+## Lane 35: milestones for Tesla and Zoox (2026-12-27, Claude build)
+
+Plan: `plans/lane-35-milestones.md`. The owner approved sourced milestones written live while he was away. Until now every milestone was his own text.
+
+The route is the fix route with one more operation, `add_milestone`, on the pattern of `add_snapshot`: it inserts and does nothing else, and a second run finds its own rows. The rule that shaped the content is one event, one source that states it. Several events everyone "knows" did not make it, because the only pages that dated them were a fan site and an aggregator: Tesla's July 2026 Florida launches, Zoox's San Francisco waitlist, and Zoox's testing cities. They are still on the pages, in the companies' own quoted words.
+
+One date is not the obvious one. Zoox first charged fares on August 10, 2026, but the source on file is the August 5 announcement, and the validator refuses a source dated before the event it is cited for. The milestone is dated August 5 and says what was announced. Bending the rule for one row would have made it useless for the next.
+
+Found while researching, not changed: the cities table gives Tesla's Miami launch as May 2026; Tesla's own quarterly update says it launched in three Florida cities in July. Reported to the owner.
+
+The accuracy pass this module: the lane 14 entry in `architecture.md` said the fix route could do three things. It can do six. The entry now names the three added since and points to the test that pins the list.

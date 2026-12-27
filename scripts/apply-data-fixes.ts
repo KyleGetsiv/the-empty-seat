@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideSnapshot, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -80,6 +80,27 @@ async function main() {
         .select("id");
       if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row was not created"}`;
       console.log(`[fixes]   new row ${w.data[0].id}; the snapshot of ${f.supersedes.snapshot_date} is kept as history`);
+      return "done";
+    }
+    if (f.op === "add_milestone") {
+      // A milestone belongs to the program's lead company.
+      const rows = await db.from("milestones").select("event_date, headline").eq("company_id", program.lead_company_id);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      if (decideMilestone(f, rows.data).action === "already") return "already";
+      const src = await db.from("sources").select("id").eq("url", f.source.url).limit(1);
+      if (src.error) return `read failed: ${src.error.message}`;
+      let milestoneSourceId = src.data?.[0]?.id as string | undefined;
+      if (!milestoneSourceId) {
+        const made = await db.from("sources").insert({ url: f.source.url, publisher: f.source.publisher, title: f.source.title, published_at: `${f.source.published}T00:00:00Z` }).select("id");
+        if (made.error || !made.data?.length) return `write failed: ${made.error?.message ?? "the source was not created"}`;
+        milestoneSourceId = made.data[0].id as string;
+      }
+      const w = await db
+        .from("milestones")
+        .insert({ company_id: program.lead_company_id, event_date: f.event_date, headline: f.headline.trim(), body: f.body.trim(), tags: f.tags, source_id: milestoneSourceId, is_published: true })
+        .select("id");
+      if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row was not created"}`;
+      console.log(`[fixes]   new milestone ${w.data[0].id}`);
       return "done";
     }
     if (f.op === "set_metric_note") {
