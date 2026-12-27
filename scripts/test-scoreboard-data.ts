@@ -366,7 +366,8 @@ test("the navigation links only to routes that exist, and to no homepage anchor"
   const fs = require("fs") as typeof import("fs");
   const shell = fs.readFileSync("components/sections/PageShell.tsx", "utf8");
   const hrefs = [...shell.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]).concat([...shell.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]));
-  assert.ok(hrefs.includes("/") && hrefs.includes("/waymo"));
+  // The Waymo page is reached through the deep dives index since lane 34.
+  assert.ok(hrefs.includes("/") && hrefs.includes("/deep-dives"));
   for (const href of new Set(hrefs)) {
     assert.ok(!href.includes("#"), `${href} points at a homepage section that moved`);
     if (href === "/") continue;

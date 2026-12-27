@@ -17,9 +17,14 @@ export default async function MilestonesPage({ searchParams }: Props) {
 
   const supabase = await createSupabaseServerClient();
 
+  // This page is Waymo's history (its copy says so). Milestones belong to a
+  // company; other operators' are on their own deep dives (lane 34).
+  const { data: waymo } = await supabase.from("companies").select("id").eq("slug", "waymo").single();
+
   let query = supabase
     .from("milestones")
     .select("id, event_date, headline, body, tags, kyle_annotation")
+    .eq("company_id", waymo?.id ?? "00000000-0000-0000-0000-000000000000")
     .eq("is_published", true)
     .order("event_date", { ascending: false });
 

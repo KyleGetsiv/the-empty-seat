@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { Prose } from "@/components/ui/Prose";
 import { tagLabel } from "@/lib/milestones/tags";
 import Link from "next/link";
+import { deepDiveForCompany } from "@/lib/deep-dives";
 
 export const revalidate = 3600;
 
@@ -22,7 +23,7 @@ export default async function MilestoneDetailPage({ params }: Props) {
 
   const { data: milestone } = await supabase
     .from("milestones")
-    .select("id, event_date, headline, body, tags, kyle_annotation, is_published, source_id")
+    .select("id, event_date, headline, body, tags, kyle_annotation, is_published, source_id, company:companies(slug)")
     .eq("id", id)
     .single();
 
@@ -44,14 +45,18 @@ export default async function MilestoneDetailPage({ params }: Props) {
     }
   }
 
+  const back = deepDiveForCompany((milestone.company as unknown as { slug: string } | null)?.slug);
+
   return (
     <article>
       <Container className="py-24 sm:py-32 max-w-3xl">
+        {/* Back to the operator this milestone belongs to, not to the
+            Waymo-only index (plans/lane-34-deep-dives.md). */}
         <Link
-          href="/milestones"
+          href={back ? back.href : "/deep-dives"}
           className="text-sm text-muted hover:text-foreground transition-colors"
         >
-          &larr; All milestones
+          &larr; {back ? `${back.name} deep dive` : "Deep dives"}
         </Link>
 
         <div className="mt-8 flex items-center gap-3 flex-wrap">
@@ -61,13 +66,9 @@ export default async function MilestoneDetailPage({ params }: Props) {
           {milestone.tags && milestone.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {(milestone.tags as string[]).map((tag) => (
-                <Link
-                  key={tag}
-                  href={`/milestones?tag=${tag}`}
-                  className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted hover:border-foreground hover:text-foreground transition-colors"
-                >
+                <span key={tag} className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted">
                   {tagLabel(tag)}
-                </Link>
+                </span>
               ))}
             </div>
           )}

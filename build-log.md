@@ -1718,3 +1718,21 @@ It goes through the proposal route like any figure, with one extra gate reason, 
 The source on file is the press report, not Tesla's post on X, which this site's fetcher cannot read and store; the tier is therefore press. The figure was two months old on the day it was entered, and Texas registrations had grown several times over since. That was put to the owner with the choice.
 
 The accuracy pass this module: `architecture.md` was searched for the reasons that hold a refresh figure from publishing by rule. It does not list them (the type in `lib/refresh/auto-apply.ts` is the list), so there was nothing to drift and nothing was changed.
+
+## Lane 34: Tesla and Zoox deep dives (2026-12-27, Claude build)
+
+Plan: `plans/lane-34-deep-dives.md`. The owner asked for a deep dive on Tesla and on Zoox "similar to Waymo's", on their own pages, behind one header link.
+
+Waymo's page is a stack of sections written when the site was only about Waymo; each reads its own tables and names Waymo in its copy. Copying that twice would have made three pages that drift apart. The new pages are one component over the operator profile's loader, so a figure, a city or a quote on a deep dive is the same row the profile and the scoreboard show, with the same labels and the same stale marks. What a deep dive adds to a profile is order and argument: an opening account, a city timeline, a regulator's own file where one exists, milestones, and a closing section on what is missing.
+
+Zoox has a regulator section because California makes it file. The chart is the landscape page's, with Waymo kept on it for scale, and the same quarters as a table. Tesla has none yet: no state it runs in publishes trip data, and the Texas register of driverless vehicles is lane 36.
+
+One thing had to be fixed first or lane 35 would have broken `/waymo`: milestones were read with no company. The table has had `company_id` since the first migration, and only Waymo had rows, so nothing showed it. The first Tesla milestone would have appeared under "Key moments in Waymo's commercial history". Every read now names the company, and a milestone's own page links back to its operator's deep dive.
+
+The first version typed its counts into the narrative drafts ("eight cities", "June 2025"). Codex's review caught it: a corrected city row could not correct the paragraph. The counts, dates and statuses are now written from the rows by `deepDiveFacts`, and the drafts are framing with no number in them, which a test holds. The same review found that the four new draft keys could not be opened in the admin, which looked up a row before it looked for a draft; the editor now opens a draft with no row and creates it on save. And each regulator quarter now links to its own filing, with any quarter lacking a link left out of both the table and the chart. The accuracy pass this module: the public routes table still gave `/` the Waymo sections, which moved to `/waymo` on 2026-12-22; corrected, with rows for the new pages.
+
+Not built: a map on the new pages (most operators disclose no service areas), and milestones for the other three ranked operators.
+
+Fourth review finding on lane 34 (2026-12-27): the opening sentences counted every city row by status alone, sourced or not. The profile read now carries each row's status date, tier and source link; `deepDiveFacts` counts and names only rows with all three (the rule `lib/testing-cities.ts` already applies on the scoreboard), says how many it left out, and the page lists each counted record under the sentences with its date linked to its source and a tier word where the source is not the company.
+
+Fifth review, same lane: the gate now covers the whole page. Unsourced city records are left out of the status groups and the timeline and named in one line below them, and the "first carried riders" sentence is withheld whenever a left-out record is dated earlier or not dated.

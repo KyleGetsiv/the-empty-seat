@@ -108,6 +108,8 @@ export interface CpucSeriesPoint {
   period_start: string;
   trips: number;
   vmt: number | null;
+  // The filing this quarter was read from, where the row names one.
+  source_url?: string | null;
 }
 
 export interface CpucComparisonSeries {

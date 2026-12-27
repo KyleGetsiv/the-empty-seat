@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { missingDraftKeys } from "@/lib/copy-drafts";
 
 const DISCLOSED_METRIC_PLACEHOLDER = `value: 500000
 as_of: 2026-03-26
@@ -73,6 +74,18 @@ export default async function SiteContentPage() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <Link href={`/admin/site-content/${r.key}`} className="text-blue-600 hover:underline">
+                    Edit
+                  </Link>
+                </td>
+              </tr>
+            ))}
+            {/* Drafts the site is showing that have never been saved. */}
+            {missingDraftKeys((rows ?? []).map((r) => r.key)).map((key) => (
+              <tr key={key} className="hover:bg-gray-50">
+                <td className="px-4 py-3 font-medium text-gray-900 font-mono">{key}</td>
+                <td className="px-4 py-3 text-amber-700">Draft on the site, not saved yet</td>
+                <td className="px-4 py-3 text-right">
+                  <Link href={`/admin/site-content/${key}`} className="text-blue-600 hover:underline">
                     Edit
                   </Link>
                 </td>
