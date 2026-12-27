@@ -20,6 +20,10 @@ Each entry is one event that its one source states. Where the best source for an
 
 Zoox's first paid rides were on August 10, 2026. The source on file is dated August 5 and announces them, so the milestone is dated August 5 and says what was announced.
 
+## Evidence (added after Codex review of pull request 122)
+
+The milestones table has no column for an evidence tier, and adding one is a migration the owner must merge. Until then a milestone that states a figure says in its own words who reported it ("The Motley Fool reported Tesla's statement that..."), and every card on a deep dive shows the publisher of its source (lane 34). A tier column is listed in `architecture.md` as open.
+
 ## What the owner should see
 
 `/tesla` and `/zoox`: a Milestones section, newest first, each entry opening to its source. `/waymo`: unchanged.

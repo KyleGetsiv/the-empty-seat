@@ -112,8 +112,8 @@
       "op": "add_milestone",
       "program": "tesla-robotaxi",
       "event_date": "2026-10-10",
-      "headline": "Tesla says more than 300 Cybercabs are running in Austin",
-      "body": "Tesla said its Cybercab fleet in Austin had grown eightfold in 30 days, to more than 300 vehicles. The figure covers one vehicle type in one city; Tesla has not published a fleet total.",
+      "headline": "Tesla is reported to have more than 300 Cybercabs running in Austin",
+      "body": "The Motley Fool reported Tesla's statement that its Cybercab fleet in Austin had grown eightfold in 30 days, to more than 300 vehicles. Tesla's own post is not on file here, so this is a press report. It covers one vehicle type in one city, and Tesla has not published a fleet total.",
       "tags": [
         "scale_metrics"
       ],
@@ -130,7 +130,7 @@
       "program": "tesla-robotaxi",
       "event_date": "2026-11-09",
       "headline": "Tesla's unsupervised service reaches eight cities with San Antonio",
-      "body": "A report on Tesla's San Antonio launch counted eight cities with unsupervised service: Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio. The Bay Area, where a human drives, was not counted.",
+      "body": "A press report on Tesla's San Antonio launch counted eight cities with unsupervised service: Austin, Houston, Fort Worth, Dallas, Miami, Orlando, Tampa and San Antonio. The Bay Area, where a human drives, was not counted. Tesla has not published the count itself.",
       "tags": [
         "new_city",
         "scale_metrics"
@@ -183,7 +183,7 @@
       "program": "zoox",
       "event_date": "2026-07-08",
       "headline": "Zoox recalls its driving software across all 105 vehicles",
-      "body": "Zoox filed a safety recall with federal regulators after an unoccupied robotaxi met heavy smoke that hid an active fire scene on June 20. The recall covers the automated driving software on 105 vehicles, and the remedy is a software update. No injuries were identified.",
+      "body": "Zoox filed a safety recall with federal regulators after an unoccupied robotaxi met heavy smoke that hid an active fire scene on June 20. By the recall report, it covers the automated driving software on 105 vehicles, and the remedy is a software update. No injuries were identified.",
       "tags": [
         "safety"
       ],
@@ -200,7 +200,7 @@
       "program": "zoox",
       "event_date": "2026-07-30",
       "headline": "Federal regulators grant Zoox an exemption that lets it charge fares",
-      "body": "The National Highway Traffic Safety Administration issued Zoox a temporary exemption that lets it operate up to 2,500 vehicles a year for two years, under added oversight. Zoox called it the first commercial exemption for a purpose-built robotaxi and said paid rides would begin in Las Vegas.",
+      "body": "The National Highway Traffic Safety Administration issued Zoox a temporary exemption. As CNBC reported it, the exemption lets Zoox operate up to 2,500 vehicles a year for two years, under added oversight. Zoox called it the first commercial exemption for a purpose-built robotaxi and said paid rides would begin in Las Vegas.",
       "tags": [
         "operations",
         "safety"

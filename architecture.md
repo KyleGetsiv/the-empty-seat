@@ -185,7 +185,10 @@ cascade to a child dynamic route (4.6a).
   published. Insert only; a matching date and headline means it has run.
   The owner approved sourced milestones written live on 2026-12-27; he
   edits and deletes in the admin. One event, one source that states it:
-  an event whose best source was a fan site was left out. Milestone reads
+  an event whose best source was a fan site was left out. OPEN: `milestones`
+  has no evidence-tier column, so a figure in a milestone is attributed
+  in its wording and by the publisher shown on its card. A column needs a
+  migration and the owner's merge. Milestone reads
   filter by company since lane 34; do not write one before that is live.
 - **Partial figures** (lane 33): what is known of a figure that is not
   disclosed as a whole ("300+ Cybercabs in Austin"). Stored in
