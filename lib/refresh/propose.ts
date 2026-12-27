@@ -13,7 +13,7 @@
 import { normalizeForMatch, passagesFromHtml } from "@/lib/extraction/text";
 import { checkQuote, validateDisclosedMetric, type DisclosedMetricRow } from "@/lib/review/apply-plan";
 import { MEASURES, type Measure } from "@/lib/scoreboard";
-import { METRIC_FOR_MEASURE } from "@/lib/scoreboard-data";
+import { METRIC_FOR_MEASURE, PARTIAL_METRIC_FOR_MEASURE } from "@/lib/scoreboard-data";
 
 export interface Candidate {
   program: string;
@@ -37,7 +37,15 @@ export interface Candidate {
   stated_value?: number;
   stated_unit?: string;
   conversion?: string;
+  // Set when the figure covers only part of the measure: one city, one
+  // vehicle type ("Cybercabs in Austin"). It is then stored under its own
+  // metric name and can never fill or rank the cell
+  // (plans/lane-33-partial-figure.md).
+  partial?: string;
 }
+
+// The metric a partial figure is stored under, by measure.
+export const PARTIAL_METRIC = PARTIAL_METRIC_FOR_MEASURE;
 
 // --- robots.txt -------------------------------------------------------------
 
@@ -236,14 +244,20 @@ export function buildProposal(c: Candidate, origin: string, model: string, today
   const noteProblems = publicNoteProblems(c);
   if (noteProblems.length > 0) return { ok: false, problems: noteProblems };
   if (!["exact_as_stated", "at_least", "approximate"].includes(c.bound)) return { ok: false, problems: [`Unknown bound "${c.bound}".`] };
+  let partial: string | null = null;
+  if (c.partial !== undefined) {
+    partial = typeof c.partial === "string" ? c.partial.trim() : "";
+    if (!PARTIAL_METRIC[c.measure as Measure]) return { ok: false, problems: [`A partial figure is not supported for "${c.measure}".`] };
+    if (partial.length < 3 || partial.length > 60 || partial.includes("\u2014")) return { ok: false, problems: ["partial must say in 3 to 60 characters what the figure covers, with no em dash."] };
+  }
   const checked = validateDisclosedMetric(
     {
-      metric: METRIC_FOR_MEASURE[c.measure as Measure],
+      metric: partial ? PARTIAL_METRIC[c.measure as Measure]! : METRIC_FOR_MEASURE[c.measure as Measure],
       value: c.value,
       as_of: c.as_of,
       attribution: c.attribution,
       source_tier: c.tier,
-      scope: "worldwide",
+      scope: partial ?? "worldwide",
       stated_by: c.publisher,
       notes: notesFor(c),
     },
@@ -254,6 +268,7 @@ export function buildProposal(c: Candidate, origin: string, model: string, today
   const reasons = ["no_second_reading"];
   if (c.tier !== "company_disclosed") reasons.push("tier_requires_review");
   if (published) reasons.push("conflicts_with_published");
+  if (partial) reasons.push("partial_figure");
   return {
     ok: true,
     proposal: {

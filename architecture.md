@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 32, simpler scoreboard cells
+Module: lane 33, partial figure under an empty cell
 Date: 2026-12-27
-Commit: lane 32 work
+Commit: lane 33 work
 
 ---
 
@@ -180,6 +180,17 @@ cascade to a child dynamic route (4.6a).
   sentence are in the number's tooltip. The operator profile does not
   pass `compact` and prints all of it. Do not add a line to the compact
   cell without the owner: he asked for it to be this short.
+- **Partial figures** (lane 33): what is known of a figure that is not
+  disclosed as a whole ("300+ Cybercabs in Austin"). Stored in
+  `disclosed_metrics` under its own metric name, `fleet_size_partial`,
+  with `scope` saying what it covers, so no reader that asks for
+  `fleet_size` can pick it up: it never fills, ranks or counts toward a
+  cell. Proposed with `Candidate.partial` (`lib/refresh/propose.ts`),
+  never published by rule (`partial_figure` in `decideAutoApply`), read by
+  `partialLines` (`lib/scoreboard-data.ts`) and shown by
+  `components/scoreboard/PartialLine.tsx` only under an empty cell. Do
+  not "simplify" this into a scoped `fleet_size` row: that publishes one
+  city's count as the operator's fleet.
 - **WideTable** (lane 30): the wrapper for every public table. A
   scrolling, labeled, focusable region with a one-line "Scroll sideways"
   hint shown below the width at which the table fits. A new public table

@@ -1706,3 +1706,15 @@ A cell is two lines. The number carries what the note used to say in a sentence:
 Two things in the live site check had to move with it, or the change would have quietly weakened it: a cell that starts with `~` or ends in `+` is still a figure for the unsourced-figure rule, and the stale count reads "· old".
 
 The accuracy pass this module: the Components section was searched for the scoreboard. It had no entry for the scoreboard's cell at all, only a mention under the testing-cities notes; the new entry is the first.
+
+## Lane 33: a partial figure under "Not disclosed" (2026-12-27, Claude build)
+
+Plan: `plans/lane-33-partial-figure.md`. The owner wanted Tesla's fleet cell to say what is known. He first remembered "4,000 in Austin"; no such figure exists. Three real ones do, and they count different things: Tesla's own statement of more than 300 Cybercabs in Austin (October 10), a board member's spoken 700 in Austin and about 1,000 in Dallas (November 30), and the Texas DMV registry's 2,862 authorized vehicles statewide (December 23). He chose Tesla's own.
+
+The easy way to store it is the wrong one. A `fleet_size` row scoped to "Cybercabs in Austin" would be taken by the scoreboard as Tesla's fleet, ranked, and counted as disclosed, which is the thing lane 25 removed the day before. So a partial figure has its own metric name. Every reader of `disclosed_metrics` was checked to filter by exact name before relying on that.
+
+It goes through the proposal route like any figure, with one extra gate reason, and is never published by rule: two models agreeing that a release says "300 Cybercabs in Austin" does not make it a fleet size.
+
+The source on file is the press report, not Tesla's post on X, which this site's fetcher cannot read and store; the tier is therefore press. The figure was two months old on the day it was entered, and Texas registrations had grown several times over since. That was put to the owner with the choice.
+
+The accuracy pass this module: `architecture.md` was searched for the reasons that hold a refresh figure from publishing by rule. It does not list them (the type in `lib/refresh/auto-apply.ts` is the list), so there was nothing to drift and nothing was changed.

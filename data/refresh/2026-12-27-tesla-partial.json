@@ -1,0 +1,25 @@
+{
+  "_about": "One partial figure, asked for by the owner on 2026-12-27: Tesla's fleet cell reads 'Not disclosed', and he wants what is known shown under it. Of three candidates he chose Tesla's own statement of more than 300 Cybercabs in Austin. It is stored as a partial figure (plans/lane-33-partial-figure.md): its own metric name, never the fleet cell, never ranked. Tesla made the statement from its Robotaxi account on X on 2026-10-10; that post cannot be fetched and stored by this site, so the source is The Motley Fool's report and the tier is press.",
+  "researched_on": "2026-12-27",
+  "candidates": [
+    {
+      "program": "tesla-robotaxi",
+      "measure": "fleet_size",
+      "partial": "Cybercabs in Austin",
+      "value": 300,
+      "unit": "vehicles",
+      "bound": "at_least",
+      "as_of": "2026-10-10",
+      "tier": "press_reported",
+      "attribution": "media",
+      "url": "https://www.fool.com/investing/2026/10/15/teslas-cybercab-robotaxi-fleet-jumped-eightfold-in/",
+      "publisher": "The Motley Fool",
+      "published": "2026-10-15",
+      "quote": "has grown eightfold in just 30 days, reaching more than 300 vehicles",
+      "quote_is_excerpt": true,
+      "notes": "Cybercabs in Austin only, as Tesla stated on October 10, 2026 and the press reported. Model Y robotaxis and Tesla's other cities are not counted, and Tesla gives no fleet total.",
+      "review_note": "Owner chose this figure on 2026-12-27 over the Texas DMV registry count and a board member's spoken figures. It is two months old; Texas registrations have grown several times over since."
+    }
+  ],
+  "gaps": []
+}
