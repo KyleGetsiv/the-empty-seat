@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { WideTable } from "@/components/ui/WideTable";
 import { cityDateLine } from "@/lib/operators";
 import { citySummary, sourceLine, unsourcedLine, unsourcedNote, type CityPage } from "@/lib/city-pages";
 
@@ -83,7 +84,7 @@ export function CityPageView({ page }: { page: CityPage }) {
       </p>
       <Heading level={1}>{page.name}</Heading>
       <p className="mt-4 max-w-2xl text-base text-foreground">{citySummary(page)}</p>
-      <div className="mt-10 overflow-x-auto">
+      <WideTable className="mt-10" label={`Operators in ${page.name}`} hint="Scroll sideways to see all 4 columns." fitsFrom="md">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
@@ -138,7 +139,7 @@ export function CityPageView({ page }: { page: CityPage }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
       {unsourced > 0 && (
         <p className="mt-6 max-w-2xl text-sm text-muted">
           {unsourcedLine(unsourced, page.operators.length)} An unsourced status is the site&apos;s own record and is not

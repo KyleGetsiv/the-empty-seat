@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { WideTable } from "@/components/ui/WideTable";
 import { TIER_LABEL, formatDate } from "@/components/scoreboard/Scoreboard";
 import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetSummary, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
 import { AS_OF_DATE_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
@@ -62,7 +63,7 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
         press have said, and they are ordered only among figures of the same kind.
       </p>
 
-      <div className="mt-10 overflow-x-auto">
+      <WideTable className="mt-10" label="Fleet size by operator" hint="Scroll sideways to see all 5 columns." fitsFrom="md">
         <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wider text-muted">
@@ -133,7 +134,7 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
 
       <section className="mt-14" aria-labelledby="fleet-history">
         <h2 id="fleet-history" className="font-serif text-2xl text-foreground">Every fleet figure on file</h2>

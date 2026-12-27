@@ -8,6 +8,7 @@
 // attribution principle.
 
 import { Tooltip } from "@/components/ui/Tooltip";
+import { WideTable } from "@/components/ui/WideTable";
 import { Term } from "@/components/ui/Term";
 import {
   type LandscapeProgram,
@@ -143,7 +144,7 @@ export function OperatorTable({
   });
 
   return (
-    <div className="overflow-x-auto -mx-4 sm:mx-0">
+    <WideTable regionClassName="-mx-4 sm:mx-0" label="Robotaxi operators, one row per program" hint="Scroll sideways to see all 7 columns." fitsFrom="lg">
       <table className="w-full min-w-[880px] text-sm border-collapse">
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
@@ -287,6 +288,6 @@ export function OperatorTable({
           })}
         </tbody>
       </table>
-    </div>
+    </WideTable>
   );
 }

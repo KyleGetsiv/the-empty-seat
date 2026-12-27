@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { WideTable } from "@/components/ui/WideTable";
 import type { Measure, Scoreboard as ScoreboardData, ScoreboardCell, SourceTier } from "@/lib/scoreboard";
 
 export const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
@@ -266,11 +267,7 @@ export function Scoreboard({
   };
 
   return (
-    <>
-    <p className="mb-2 text-xs text-muted lg:hidden">Scroll sideways to compare all {data.columns.length} operators.</p>
-    {/* A labeled, focusable region, so a keyboard user can scroll the table
-        sideways and a screen reader announces what the scrolling area is. */}
-    <div className="overflow-x-auto focus-visible:outline-accent" role="region" aria-label={caption} tabIndex={0}>
+    <WideTable label={caption} hint={`Scroll sideways to compare all ${data.columns.length} operators.`} fitsFrom="lg">
       <table className="w-full min-w-[44rem] border-separate border-spacing-0 text-left">
         {/* Read by screen readers; the page introduces the table for everyone else,
             and a visible caption is cut off when the table scrolls sideways. */}
@@ -339,7 +336,6 @@ export function Scoreboard({
           ))}
         </tbody>
       </table>
-    </div>
-    </>
+    </WideTable>
   );
 }
