@@ -5,6 +5,7 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { editorText, ownerHasEdited, ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS, draftFor } from "@/lib/copy-drafts";
+import { publisherGroup, publisherNote } from "@/lib/sources-page";
 import { chipTypeLabel, figureCurrency, figureWithLabel, formatMetricValue, storedUnit } from "@/lib/earnings-mentions";
 import { toMention } from "@/lib/earnings-types";
 import { EXTRACTION_VERSION_ALL, WideExtractedMetricSchema } from "@/lib/extraction/schema";
@@ -125,6 +126,24 @@ test("lane 31: a ride and a trip are one word, and the kind chip agrees with the
   const chip = readFileSync("components/earnings/MentionQuote.tsx", "utf8");
   assert.ok(chip.includes("chipTypeLabel(mention.mentionType, hasMetric ? mention.metricSlug : null)"));
   assert.ok(readFileSync("components/earnings/TableReading.tsx", "utf8").includes("chipTypeLabel(mention.mentionType, mention.metricSlug)"));
+});
+
+test("the sources page lists one publisher under one heading", () => {
+  assert.equal(publisherGroup("waymo.com"), "Waymo");
+  assert.equal(publisherGroup("Waymo"), "Waymo");
+  assert.equal(publisherGroup("Waymo Help"), "Waymo");
+  for (const p of ["Pony AI (GlobeNewswire)", "Pony AI Inc. (Form 6-K, exhibit 99.1)", "Pony.ai (PR Newswire)", "Pony AI (release of November 18, 2026, as carried by Finviz)"]) assert.equal(publisherGroup(p), "Pony.ai", p);
+  assert.equal(publisherGroup("Baidu, Inc. (PR Newswire release, Finviz copy)"), "Baidu");
+  assert.equal(publisherGroup("WeRide Inc. (GlobeNewswire release, Finviz copy)"), "WeRide");
+  assert.equal(publisherGroup("WeRide (release of February 6, 2026, as carried by Finviz)"), "WeRide");
+  assert.equal(publisherGroup("nhtsa.gov"), "NHTSA");
+  // Different publishers stay apart, and a name is otherwise left as typed.
+  for (const p of ["SEC EDGAR", "TechCrunch", "Uber and WeRide", "KSNV News 3 Las Vegas", "California Public Utilities Commission", "The Motley Fool", "Built In"]) assert.equal(publisherGroup(p), p);
+  // How the document reached us is kept, beside the entry.
+  assert.equal(publisherNote("Baidu, Inc. (PR Newswire release, Finviz copy)"), "PR Newswire release, Finviz copy");
+  assert.equal(publisherNote("Waymo"), null);
+  const page = readFileSync("app/(public)/methodology/sources/page.tsx", "utf8");
+  assert.ok(page.includes("publisherGroup(s.publisher)") && page.includes("publisherNote(s.publisher)"));
 });
 
 // --- money figures are not all dollars ---------------------------------------

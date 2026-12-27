@@ -3,6 +3,7 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
+import { publisherGroup, publisherNote } from "@/lib/sources-page";
 
 export const revalidate = 3600;
 
@@ -46,8 +47,10 @@ export default async function SourcesPage() {
   // Group by publisher
   const grouped: Record<string, SourceRow[]> = {};
   for (const s of sources) {
-    if (!grouped[s.publisher]) grouped[s.publisher] = [];
-    grouped[s.publisher].push(s);
+    // One heading per publisher, however the row spelled it.
+    const group = publisherGroup(s.publisher);
+    if (!grouped[group]) grouped[group] = [];
+    grouped[group].push(s);
   }
 
   // Sort publishers alphabetically
@@ -82,13 +85,16 @@ export default async function SourcesPage() {
               </h2>
               <ul className="flex flex-col gap-3">
                 {grouped[publisher].map((s) => (
-                  <li key={s.id} className="flex items-baseline justify-between gap-4">
+                  <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <a
                       href={s.url}
                       className="text-base text-foreground hover:text-accent transition-colors underline decoration-border hover:decoration-accent"
                     >
                       {s.title}
                     </a>
+                    {publisherNote(s.publisher) && !s.title.includes(publisherNote(s.publisher)!) && (
+                      <span className="text-sm text-muted">({publisherNote(s.publisher)})</span>
+                    )}
                     {s.published_at && (
                       <span className="text-sm text-muted tabular-nums shrink-0">
                         {formatPublishedAt(s.published_at)}
