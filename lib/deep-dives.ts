@@ -90,14 +90,26 @@ export interface RegulatorQuarter {
   quarter: string;
   trips: number;
   miles: number | null;
+  // The filing the quarter was read from. Every row shown has one.
+  sourceUrl: string;
+}
+
+export interface RegulatorQuarters {
+  rows: RegulatorQuarter[];
+  // Quarters on file with no source link. They are counted, not shown: a
+  // figure without its filing is not published (AGENTS.md).
+  withheld: number;
 }
 
 // One program's quarters from the CPUC series the landscape page already
-// reads (lib/landscape.ts), oldest first. Nothing from another program.
-export function quarterRowsFor(series: readonly CpucComparisonSeries[], key: string): RegulatorQuarter[] {
+// reads (lib/landscape.ts), oldest first. Nothing from another program, and
+// nothing without the link to its filing.
+export function quarterRowsFor(series: readonly CpucComparisonSeries[], key: string): RegulatorQuarters {
   const own = series.find((s) => s.key === key);
-  if (!own) return [];
-  return [...own.points]
-    .sort((a, b) => a.period_start.localeCompare(b.period_start))
-    .map((p) => ({ quarter: p.quarter, trips: p.trips, miles: p.vmt }));
+  if (!own) return { rows: [], withheld: 0 };
+  const sorted = [...own.points].sort((a, b) => a.period_start.localeCompare(b.period_start));
+  const rows = sorted
+    .filter((p) => /^https?:\/\/\S+$/i.test((p.source_url ?? "").trim()))
+    .map((p) => ({ quarter: p.quarter, trips: p.trips, miles: p.vmt, sourceUrl: p.source_url!.trim() }));
+  return { rows, withheld: sorted.length - rows.length };
 }

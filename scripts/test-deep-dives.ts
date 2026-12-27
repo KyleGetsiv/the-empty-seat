@@ -82,17 +82,31 @@ test("2. the page, from a profile: what is there is shown, what is not is left o
   assert.ok(!undated.includes("When each city opened") && undated.includes("Miami"));
 });
 
-test("3. one program's regulator quarters, in date order, and no one else's", () => {
+test("3. one program's regulator quarters, in date order, each with its filing, and no one else's", () => {
   const series: CpucComparisonSeries[] = [
     { key: "waymo", label: "Waymo (deployment tier)", tier: "deployment", points: [{ quarter: "Q1 2026", period_start: "2026-01-01", trips: 3900000, vmt: 1 }] },
     { key: "zoox", label: "Zoox (pilot tier)", tier: "pilot", points: [
-      { quarter: "Q2 2026", period_start: "2026-04-01", trips: 41000, vmt: null },
-      { quarter: "Q1 2026", period_start: "2026-01-01", trips: 23000, vmt: 61000.4 },
+      { quarter: "Q2 2026", period_start: "2026-04-01", trips: 41000, vmt: null, source_url: "https://www.cpuc.ca.gov/q2.zip" },
+      { quarter: "Q1 2026", period_start: "2026-01-01", trips: 23000, vmt: 61000.4, source_url: "https://www.cpuc.ca.gov/q1.zip" },
+      { quarter: "Q3 2026", period_start: "2026-07-01", trips: 50000, vmt: 1, source_url: null },
+      { quarter: "Q4 2025", period_start: "2025-10-01", trips: 9000, vmt: 1 },
+      { quarter: "Q3 2025", period_start: "2025-07-01", trips: 8000, vmt: 1, source_url: "see filing" },
     ] },
   ];
-  assert.deepEqual(quarterRowsFor(series, "zoox"), [{ quarter: "Q1 2026", trips: 23000, miles: 61000.4 }, { quarter: "Q2 2026", trips: 41000, miles: null }]);
-  assert.deepEqual(quarterRowsFor(series, "tesla-robotaxi"), []);
+  const zoox = quarterRowsFor(series, "zoox");
+  assert.deepEqual(zoox.rows, [
+    { quarter: "Q1 2026", trips: 23000, miles: 61000.4, sourceUrl: "https://www.cpuc.ca.gov/q1.zip" },
+    { quarter: "Q2 2026", trips: 41000, miles: null, sourceUrl: "https://www.cpuc.ca.gov/q2.zip" },
+  ]);
+  // A quarter with no link to its filing is counted and not shown.
+  assert.equal(zoox.withheld, 3);
+  assert.deepEqual(quarterRowsFor(series, "tesla-robotaxi"), { rows: [], withheld: 0 });
   assert.equal(series[1].points[0].quarter, "Q2 2026", "the input is not reordered");
+  const table = readFileSync("components/deepdive/RegulatorQuarters.tsx", "utf8");
+  assert.ok(table.includes("<a href={r.sourceUrl}") && table.includes("withheld > 0"));
+  const page = readFileSync("app/(public)/zoox/page.tsx", "utf8");
+  assert.ok(page.includes("listed.has(p.quarter)"), "the chart draws only the quarters the table lists");
+  assert.ok(readFileSync("lib/landscape.ts", "utf8").includes("source:sources(url)"));
 });
 
 test("4. the header links to the deep dives, and the index and the profile link on", () => {

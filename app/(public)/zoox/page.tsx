@@ -30,7 +30,13 @@ export default async function ZooxDeepDive() {
     getCpucComparison(),
     getMilestonesForCompany(profile.leadCompanyId),
   ]);
-  const rows = quarterRowsFor(series, "zoox");
+  const quarters = quarterRowsFor(series, "zoox");
+  // The chart draws only the quarters the table lists, so nothing is shown
+  // without its filing.
+  const listed = new Set(quarters.rows.map((r) => r.quarter));
+  const charted = series
+    .filter((s) => s.key === "zoox" || s.key === "waymo")
+    .map((s) => (s.key === "zoox" ? { ...s, points: s.points.filter((p) => listed.has(p.quarter)) } : s));
   return (
     <OperatorDeepDive
       profile={profile}
@@ -39,7 +45,7 @@ export default async function ZooxDeepDive() {
       gaps={ownerTextOrDraft(gaps, COPY_DRAFTS.deepdive_zoox_gaps)}
       milestones={milestones}
       regulator={
-        <RegulatorQuarters name="Zoox" series={series.filter((s) => s.key === "zoox" || s.key === "waymo")} rows={rows} note={REGULATOR_NOTE} />
+        <RegulatorQuarters name="Zoox" series={charted} rows={quarters.rows} withheld={quarters.withheld} note={REGULATOR_NOTE} />
       }
     />
   );

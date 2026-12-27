@@ -11,11 +11,14 @@ export function RegulatorQuarters({
   name,
   series,
   rows,
+  withheld = 0,
   note,
 }: {
   name: string;
   series: CpucComparisonSeries[];
   rows: readonly RegulatorQuarter[];
+  // Quarters on file that have no link to their filing, and so are not listed.
+  withheld?: number;
   // One paragraph on what the filings are and are not.
   note: string;
 }) {
@@ -41,7 +44,11 @@ export function RegulatorQuarters({
           <tbody>
             {rows.map((r) => (
               <tr key={r.quarter} className="border-b border-border">
-                <th scope="row" className="py-2 pr-4 font-normal text-foreground">{r.quarter}</th>
+                <th scope="row" className="py-2 pr-4 font-normal text-foreground">
+                  <a href={r.sourceUrl} className="underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
+                    {r.quarter}
+                  </a>
+                </th>
                 <td className="py-2 pr-4 text-right tabular-nums text-foreground">{r.trips.toLocaleString("en-US")}</td>
                 <td className="py-2 text-right tabular-nums text-foreground">{r.miles === null ? <span className="text-muted">not filed</span> : Math.round(r.miles).toLocaleString("en-US")}</td>
               </tr>
@@ -49,7 +56,10 @@ export function RegulatorQuarters({
           </tbody>
         </table>
       </WideTable>
-      <p className="mt-3 text-xs text-muted">California only. Source: quarterly data reports filed with the California Public Utilities Commission.</p>
+      <p className="mt-3 text-xs text-muted">
+        California only. Each quarter links to the filing it was read from, a quarterly data report to the California Public Utilities Commission.
+        {withheld > 0 && ` ${withheld} more ${withheld === 1 ? "quarter is" : "quarters are"} on file without a link to the filing and ${withheld === 1 ? "is" : "are"} not listed.`}
+      </p>
     </section>
   );
 }
