@@ -69,6 +69,8 @@ export interface DeepDiveMilestone {
   body: string | null;
   tags: string[] | null;
   kyle_annotation: string | null;
+  // Who published the source the milestone cites, shown on its card.
+  source_publisher?: string | null;
 }
 
 // A company's published milestones, newest first. Milestones belong to a
@@ -79,12 +81,12 @@ export async function getMilestonesForCompany(companyId: string | undefined): Pr
   const supabase = createSupabasePublicClient();
   const res = await supabase
     .from("milestones")
-    .select("id, event_date, headline, body, tags, kyle_annotation")
+    .select("id, event_date, headline, body, tags, kyle_annotation, source:sources(publisher)")
     .eq("company_id", companyId)
     .eq("is_published", true)
     .order("event_date", { ascending: false });
   if (res.error) throw new Error(`deep dive: milestones read failed: ${res.error.message}`);
-  return res.data ?? [];
+  return (res.data ?? []).map(({ source, ...m }) => ({ ...m, source_publisher: (source as unknown as { publisher: string } | null)?.publisher ?? null }));
 }
 
 export interface RegulatorQuarter {

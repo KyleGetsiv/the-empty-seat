@@ -72,10 +72,11 @@ test("2. the page, from a profile: what is there is shown, what is not is left o
   // Nothing on file: no heading with nothing under it.
   for (const absent of ["Milestones", "Partners", "What it has filed with a regulator"]) assert.ok(!out.includes(absent), absent);
   const withMore = render({
-    milestones: [{ id: "m1", event_date: "2026-08-10", headline: "Zoox begins charging fares in Las Vegas", body: "The first paid rides.", tags: null, kyle_annotation: null }],
+    milestones: [{ id: "m1", event_date: "2026-08-10", headline: "Zoox begins charging fares in Las Vegas", body: "The first paid rides.", tags: null, kyle_annotation: null, source_publisher: "TechCrunch" }],
     profile: { ...profile, partners: [{ name: "Uber", role: "network" as never }] },
   });
-  for (const shown of ["Milestones", "Zoox begins charging fares in Las Vegas", "August 10, 2026", "Partners", "Uber"]) assert.ok(withMore.includes(shown), shown);
+  // Each milestone names who published its source, on the card.
+  for (const shown of ["Milestones", "Zoox begins charging fares in Las Vegas", "August 10, 2026", "Source: TechCrunch", "Partners", "Uber"]) assert.ok(withMore.includes(shown), shown);
   // A city with no launch date cannot be placed on the timeline, and a
   // profile with none has no timeline at all.
   const undated = render({ profile: { ...profile, cities: [profile.cities[1]] } });
@@ -106,6 +107,7 @@ test("3. one program's regulator quarters, in date order, each with its filing, 
   assert.ok(table.includes("<a href={r.sourceUrl}") && table.includes("withheld > 0"));
   const page = readFileSync("app/(public)/zoox/page.tsx", "utf8");
   assert.ok(page.includes("listed.has(p.quarter)"), "the chart draws only the quarters the table lists");
+  assert.ok(page.includes('series.filter((s) => s.key === "zoox")') && !page.includes('s.key === "waymo"'), "no comparison line without its filings");
   assert.ok(readFileSync("lib/landscape.ts", "utf8").includes("source:sources(url)"));
 });
 
@@ -135,6 +137,7 @@ test("5. milestones are read by company, and /waymo no longer links to the stale
   assert.equal(deepDiveForCompany(null), null);
   const lib = readFileSync("lib/deep-dives.ts", "utf8");
   assert.ok(lib.includes('.eq("company_id", companyId)') && lib.includes('.eq("is_published", true)'));
+  assert.ok(lib.includes("source:sources(publisher)"));
 });
 
 test("6. the four drafts are real, marked, and free of em dashes", () => {

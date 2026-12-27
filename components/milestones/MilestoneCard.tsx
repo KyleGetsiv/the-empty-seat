@@ -8,6 +8,9 @@ export type MilestoneCardData = {
   body: string | null;
   tags: string[] | null;
   kyle_annotation: string | null;
+  // Who published the cited source. Shown when given, so a figure in the
+  // text is read as that publisher's report (Codex review, pull request 122).
+  source_publisher?: string | null;
 };
 
 function formatDate(iso: string): string {
@@ -53,6 +56,8 @@ export function MilestoneCard({ milestone, linked = true }: { milestone: Milesto
           {milestone.kyle_annotation}
         </p>
       )}
+
+      {milestone.source_publisher && <p className="text-xs text-muted">Source: {milestone.source_publisher}</p>}
     </article>
   );
 

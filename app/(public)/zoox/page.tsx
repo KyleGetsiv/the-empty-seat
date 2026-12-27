@@ -19,7 +19,7 @@ export const metadata = {
 
 // TODO: user to replace with final copy
 const REGULATOR_NOTE =
-  "California's utilities commission requires every permitted operator to file the same quarterly data. Zoox files in the pilot tier, which allows passengers but not fares; Waymo files in the deployment tier, which allows both, and is drawn here for scale. These are the only trip counts for Zoox that come from a regulator's own file.";
+  "California's utilities commission requires every permitted operator to file the same quarterly data. Zoox files in the pilot tier, which allows passengers but not fares. These are the only trip counts for Zoox that come from a regulator's own file.";
 
 export default async function ZooxDeepDive() {
   const profile = await getOperatorProfile("zoox");
@@ -31,12 +31,12 @@ export default async function ZooxDeepDive() {
     getMilestonesForCompany(profile.leadCompanyId),
   ]);
   const quarters = quarterRowsFor(series, "zoox");
-  // The chart draws only the quarters the table lists, so nothing is shown
-  // without its filing.
+  // The chart draws only Zoox's quarters, and only those the table lists, so
+  // every point on it has its filing linked beside it. Waymo's line, drawn
+  // for scale on the landscape page, is left off: its points carry no
+  // filing link through this loader (Codex review, pull request 121).
   const listed = new Set(quarters.rows.map((r) => r.quarter));
-  const charted = series
-    .filter((s) => s.key === "zoox" || s.key === "waymo")
-    .map((s) => (s.key === "zoox" ? { ...s, points: s.points.filter((p) => listed.has(p.quarter)) } : s));
+  const charted = series.filter((s) => s.key === "zoox").map((s) => ({ ...s, points: s.points.filter((p) => listed.has(p.quarter)) }));
   return (
     <OperatorDeepDive
       profile={profile}
