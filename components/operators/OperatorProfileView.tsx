@@ -10,6 +10,7 @@ import { DisclosedFigures } from "@/components/operators/DisclosedFigures";
 import { ProfileMentions } from "@/components/operators/ProfileMentions";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
+import { deepDiveForProgram } from "@/lib/deep-dives";
 
 export function OperatorProfileView({ profile, today }: { profile: OperatorProfile; today: string }) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
@@ -38,6 +39,13 @@ export function OperatorProfileView({ profile, today }: { profile: OperatorProfi
         Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
       </p>
       {profile.lead.statusSummary && <p className="mt-4 max-w-2xl text-foreground">{profile.lead.statusSummary}</p>}
+      {deepDiveForProgram(profile.slug) && (
+        <p className="mt-4 text-sm">
+          <Link href={deepDiveForProgram(profile.slug)!.href} className="text-accent underline underline-offset-2 hover:text-accent-hover">
+            Read the {deepDiveForProgram(profile.slug)!.name} deep dive
+          </Link>
+        </p>
+      )}
 
       <div className="mt-14 space-y-16">
         <DisclosedFigures figures={figures} milesNote={milesNote} />

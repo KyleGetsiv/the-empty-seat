@@ -1,0 +1,137 @@
+// A deep dive on one operator, from data already read. No clock and no data
+// access, so it renders the same from the database or from a fixture.
+// Spec: plans/lane-34-deep-dives.md.
+//
+// Built on the operator profile's data, so the figures, cities, quotes and
+// partners are the same rows the profile and the scoreboard show. A section
+// with nothing to show is left out, never padded.
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Container } from "@/components/ui/Container";
+import { Heading } from "@/components/ui/Heading";
+import { MarkdownBody } from "@/components/ui/MarkdownBody";
+import { CityGroups } from "@/components/operators/CityGroups";
+import { DisclosedFigures } from "@/components/operators/DisclosedFigures";
+import { ProfileMentions } from "@/components/operators/ProfileMentions";
+import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/CityLaunchTimeline";
+import { MilestoneCard } from "@/components/milestones/MilestoneCard";
+import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
+import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
+import type { DeepDiveMilestone } from "@/lib/deep-dives";
+
+export interface OperatorDeepDiveProps {
+  profile: OperatorProfile;
+  today: string;
+  // Markdown. The opening account, and the closing list of what is missing.
+  intro: string;
+  gaps: string;
+  // A regulator's own data on this operator, with its heading and its
+  // narrative. Null when no regulator publishes any.
+  regulator?: ReactNode;
+  milestones?: readonly DeepDiveMilestone[];
+}
+
+const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:space-y-3 [&_ul]:pl-5";
+
+export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, milestones = [] }: OperatorDeepDiveProps) {
+  const figures = profileFigures(profile.snapshot, today, profile.metrics);
+  const groups = groupCitiesByStatus(profile.cities);
+  const milesNote =
+    profile.supervision && profile.supervision !== "driverless"
+      ? `Supervision: ${SUPERVISION_LABEL[profile.supervision].toLowerCase()}`
+      : null;
+  const ownership = [
+    profile.lead.name !== profile.name ? profile.lead.name : null,
+    profile.lead.parent ? `part of ${profile.lead.parent}` : null,
+  ].filter(Boolean);
+  // The timeline needs a date to place a city. Cities without one are still
+  // listed by status below it.
+  const dated: TimelineCity[] = profile.cities
+    .filter((c) => c.launch_date !== null)
+    .sort((a, b) => (a.launch_date as string).localeCompare(b.launch_date as string))
+    .map((c) => ({
+      id: c.name,
+      name: c.name,
+      metro_area: null,
+      launch_date: c.launch_date as string,
+      public_access_date: c.public_access_date ?? null,
+      service_area_sq_mi: null,
+      status: c.status,
+      latitude: null,
+      longitude: null,
+    }));
+
+  return (
+    <Container className="py-16">
+      <p className="text-sm text-muted">
+        <Link href="/deep-dives" className="underline underline-offset-2 hover:text-accent">
+          Deep dives
+        </Link>
+      </p>
+      <Heading level={1} className="mt-3">
+        {profile.name}
+      </Heading>
+      <p className="mt-3 text-sm text-muted">
+        {ownership.length > 0 && <>{ownership.join(", ")}. </>}
+        Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
+      </p>
+      <MarkdownBody content={intro} className={`mt-8 ${PROSE}`} />
+
+      <div className="mt-16 space-y-20">
+        <DisclosedFigures figures={figures} milesNote={milesNote} />
+
+        {dated.length > 0 && (
+          <section aria-labelledby="where-heading">
+            <h2 id="where-heading" className="font-serif text-2xl text-foreground">
+              When each city opened
+            </h2>
+            <CityLaunchTimeline cities={dated} />
+          </section>
+        )}
+
+        <CityGroups groups={groups} />
+
+        {regulator}
+
+        <ProfileMentions mentions={profile.mentions} total={profile.mentionsTotal} />
+
+        {milestones.length > 0 && (
+          <section aria-labelledby="milestones-heading">
+            <h2 id="milestones-heading" className="font-serif text-2xl text-foreground">
+              Milestones
+            </h2>
+            <p className="mt-3 max-w-2xl text-sm text-muted">Dated events, newest first. Each opens to its source.</p>
+            <div className="mt-2">
+              {milestones.map((m) => (
+                <MilestoneCard key={m.id} milestone={m} linked />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {profile.partners.length > 0 && (
+          <section aria-labelledby="partners-heading">
+            <h2 id="partners-heading" className="font-serif text-2xl text-foreground">
+              Partners
+            </h2>
+            <ul className="mt-6 space-y-1.5 border-t border-border pt-6 text-sm">
+              {profile.partners.map((p) => (
+                <li key={`${p.name}-${p.role}`}>
+                  <span className="text-foreground">{p.name}</span> <span className="text-muted">({ROLE_LABEL[p.role] ?? p.role})</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="gaps-heading">
+          <h2 id="gaps-heading" className="font-serif text-2xl text-foreground">
+            What {profile.name} does not disclose
+          </h2>
+          <MarkdownBody content={gaps} className={`mt-6 ${PROSE}`} />
+        </section>
+      </div>
+    </Container>
+  );
+}

@@ -2,14 +2,20 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
-import Link from "next/link";
 
 export async function RecentMilestones() {
   const supabase = await createSupabaseServerClient();
 
+  // Milestones belong to a company. This section is Waymo's; without the
+  // company, another operator's milestone appears under Waymo's heading
+  // (plans/lane-34-deep-dives.md).
+  const { data: waymo } = await supabase.from("companies").select("id").eq("slug", "waymo").single();
+  if (!waymo) return null;
+
   const { data } = await supabase
     .from("milestones")
     .select("id, event_date, headline, body, tags, kyle_annotation")
+    .eq("company_id", waymo.id)
     .eq("is_published", true)
     .order("event_date", { ascending: false })
     .limit(5);
@@ -21,15 +27,7 @@ export async function RecentMilestones() {
   return (
     <section id="milestones" className="border-b border-border scroll-mt-20">
       <Container className="py-24 sm:py-32">
-        <div className="flex items-end justify-between gap-4">
-          <Heading level={2}>Milestones</Heading>
-          <Link
-            href="/milestones"
-            className="text-sm text-muted hover:text-foreground transition-colors whitespace-nowrap pb-1"
-          >
-            View all &rarr;
-          </Link>
-        </div>
+        <Heading level={2}>Milestones</Heading>
 
         {/* TODO: user to replace with section intro copy */}
         <p className="mt-3 text-muted text-base max-w-2xl">
@@ -42,14 +40,6 @@ export async function RecentMilestones() {
           ))}
         </div>
 
-        <div className="mt-4">
-          <Link
-            href="/milestones"
-            className="text-sm text-muted hover:text-foreground transition-colors"
-          >
-            View all milestones &rarr;
-          </Link>
-        </div>
       </Container>
     </section>
   );

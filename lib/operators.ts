@@ -237,6 +237,9 @@ export interface OperatorProfile {
   name: string;
   summary: string | null;
   lead: { name: string; parent: string | null; statusSummary: string | null };
+  // The lead company's id, for reads keyed by company (milestones). Absent
+  // in fixtures.
+  leadCompanyId?: string;
   supervision: Supervision | null;
   snapshot: SnapshotForScoreboard | null;
   // Per-figure rows for the lead company (the same read /scoreboard makes).
@@ -350,6 +353,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     name: program.data.display_name,
     summary: program.data.summary,
     lead: { name: lead.display_name, parent: lead.parent_company, statusSummary: lead.status_summary },
+    leadCompanyId: lead.id,
     supervision: snapshot?.supervision ?? null,
     snapshot,
     metrics: metricsByCompany.get(lead.id) ?? [],

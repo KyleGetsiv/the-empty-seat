@@ -184,7 +184,7 @@ export function internalLinks(html: string): string[] {
 }
 
 // Pages every run must visit. The rest are discovered from their links.
-export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo"] as const;
+export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/deep-dives", "/tesla", "/zoox"] as const;
 
 export function checkPage(page: string, status: number, html: string): Finding[] {
   if (status !== 200) return [{ page, kind: "error", check: "page did not load", detail: `HTTP ${status}` }];
