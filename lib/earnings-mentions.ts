@@ -162,6 +162,28 @@ export function mentionTypeLabel(mentionType: string): string {
   return MENTION_TYPE_LABELS[mentionType] ?? mentionType;
 }
 
+// The kind chip beside a figure. The model files a mention under one type
+// and reads a metric from it, and the two can disagree: "Revenue" beside
+// "$7,500,000,000 operating loss" (Alphabet's FY 2025 10-K, on the live
+// page 2026-12-26). Where the stored type is a money type or "other", the
+// metric knows better what the figure is. A type such as Guidance or
+// Strategy is kept: it says something the metric does not.
+const METRIC_KIND: Record<string, string> = {
+  revenue_usd: "revenue_reference",
+  operating_loss_usd: "operating_loss",
+  capex_usd: "capex",
+  weekly_rides: "ride_count",
+  cumulative_trips: "ride_count",
+  fleet_size: "fleet_size",
+  cities_count: "city_count",
+};
+const YIELDS_TO_METRIC = new Set(["revenue_reference", "operating_loss", "capex", "other"]);
+
+export function chipTypeLabel(mentionType: string, metricSlug: string | null | undefined): string {
+  const kind = metricSlug ? METRIC_KIND[metricSlug] : undefined;
+  return mentionTypeLabel(kind && YIELDS_TO_METRIC.has(mentionType) ? kind : mentionType);
+}
+
 export function metricLabel(metric: string): string {
   return METRIC_LABELS[metric] ?? metric.replace(/_/g, " ");
 }
@@ -177,7 +199,9 @@ export function figureWithLabel(value: number, unit: string | null | undefined, 
   if (metricSlug === "other" && unit && unit.trim() !== "") return formatMetricValue(value, unit, metricSlug, quote);
   const label = metricLabel(metricSlug);
   const words = label.toLowerCase().split(/\s+/);
-  const repeats = !!unit && words.includes(unit.trim().toLowerCase());
+  // "20,000 rides cumulative trips": a ride and a trip are one thing here.
+  const journeys = /\b(?:rides?|trips?)$/i;
+  const repeats = !!unit && (words.includes(unit.trim().toLowerCase()) || (journeys.test(unit.trim()) && journeys.test(label)));
   // A share of revenue is not a revenue figure: no label that calls it one.
   if (metricSlug.endsWith("_usd") && figureCurrency(unit, quote) === "percent") return formatMetricValue(value, unit, metricSlug, quote);
   return `${formatMetricValue(value, repeats ? null : unit, metricSlug, quote)} ${label}`;
