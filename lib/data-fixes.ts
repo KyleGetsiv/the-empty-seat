@@ -16,7 +16,25 @@ export type FixOp =
   | { op: "approve_proposal"; program: string; metric: string; value: number; as_of: string; why: string }
   | { op: "complete_mention_quote"; program: string; quote_ends_with: string; why: string }
   | AddSnapshotOp
-  | AddMilestoneOp;
+  | AddMilestoneOp
+  | AddPartnerOp;
+
+// A partner company on a program (lane 37): the ride-hailing network a
+// program's cars can be hailed on, and the like. Insert only. The table has
+// no source column, so the fix must name the page that states the
+// partnership, and that page must already be a source on this site.
+export const PARTNER_ROLES = ["av_developer", "vehicle_platform", "fleet_operator", "network"] as const;
+
+export interface AddPartnerOp {
+  op: "add_partner";
+  program: string;
+  // The partner company's slug in the companies table.
+  company: string;
+  role: (typeof PARTNER_ROLES)[number];
+  // A page already on file as a source that states the partnership.
+  source_url: string;
+  why: string;
+}
 
 // A dated, sourced event in an operator's history (lane 35). Insert only:
 // a milestone is added, never edited or removed by this route. The owner
@@ -108,6 +126,10 @@ export function fixProblems(f: unknown): string[] {
     need(typeof sup.snapshot_date === "string" && typeof o.snapshot_date === "string" && sup.snapshot_date < o.snapshot_date, "the new snapshot must be dated after the one it supersedes");
     const supFigs = (sup.figures ?? {}) as Record<string, unknown>;
     need(Object.keys(supFigs).length > 0 && Object.keys(supFigs).every((k) => (SNAPSHOT_FIGURES as readonly string[]).includes(k)), "supersedes.figures must state at least one figure of the latest row, to prove which row is meant");
+  } else if (o.op === "add_partner") {
+    need(typeof o.company === "string" && /^[a-z][a-z0-9-]*$/.test(o.company), "company must be the partner's slug");
+    need((PARTNER_ROLES as readonly unknown[]).includes(o.role), `role must be one of ${PARTNER_ROLES.join(", ")}`);
+    need(typeof o.source_url === "string" && /^https:\/\/\S+$/.test(o.source_url), "source_url must be the https address of a page on file that states the partnership");
   } else if (o.op === "add_milestone") {
     const today = new Date().toISOString().slice(0, 10);
     need(typeof o.event_date === "string" && ISO.test(o.event_date) && o.event_date <= today, "event_date must be YYYY-MM-DD and not in the future");
@@ -230,6 +252,7 @@ export function describeFix(f: FixOp): string {
     const blank = SNAPSHOT_FIGURES.filter((k) => f.figures[k] === null && k in f.supersedes.figures && f.supersedes.figures[k] !== null);
     return `${f.program}: new snapshot ${f.snapshot_date} (${stated.join(", ")}${blank.length ? `; no longer stated: ${blank.join(", ")}` : ""})`;
   }
+  if (f.op === "add_partner") return `${f.program}: partner ${f.company} (${f.role})`;
   if (f.op === "add_milestone") return `${f.program}: milestone ${f.event_date} "${f.headline}"`;
   if (f.op === "complete_mention_quote") return `${f.program}: complete the quote ending "${f.quote_ends_with.slice(-40)}"`;
   return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of}${f.op === "approve_proposal" ? " (approve proposal)" : " (note)"}`;

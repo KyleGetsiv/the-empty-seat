@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-27",
+  "note": "One partner row. The owner said yes on 2026-12-27 to listing Uber as a partner of Zoox. Zoox robotaxis have been available in the Uber app in Las Vegas since 2026-11-16; the page cited is already a source on this site (it carries Zoox's miles figure). Undo: Admin, Programs, Zoox, remove the Uber role.",
+  "fixes": [
+    {
+      "op": "add_partner",
+      "program": "zoox",
+      "company": "uber",
+      "role": "network",
+      "source_url": "https://news3lv.com/news/local/zoox-robotaxis-now-available-through-uber-in-las-vegas",
+      "why": "The Zoox profile said no partner companies were on record while its own quoted filings name Uber. The owner said yes on 2026-12-27 to adding the row. The cited page reports Zoox robotaxis becoming available through Uber in Las Vegas."
+    }
+  ]
+}

@@ -1748,3 +1748,7 @@ One date is not the obvious one. Zoox first charged fares on August 10, 2026, bu
 Found while researching, not changed: the cities table gives Tesla's Miami launch as May 2026; Tesla's own quarterly update says it launched in three Florida cities in July. Reported to the owner.
 
 The accuracy pass this module: the lane 14 entry in `architecture.md` said the fix route could do three things. It can do six. The entry now names the three added since and points to the test that pins the list.
+
+## Lane 37: a partner row through the fix route (2026-12-27, Claude build)
+
+Plan: `plans/lane-37-partner-role.md`. The Zoox profile said it had no partner companies, beside a quote from Amazon's own filing announcing an agreement with Uber. The owner said yes to the row. `add_partner` inserts one `operator_program_roles` row and nothing else. That table has no source column, so the operation insists the fix cite a page that is already a source here, and refuses if it is not; it is the nearest thing to a source the schema allows. No accuracy pass beyond the entry this lane touched: the lane is one operation and its test.

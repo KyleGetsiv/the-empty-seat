@@ -116,7 +116,8 @@ test("the script writes only three text fields and one kind of new row, approves
   // delete, no upsert, and no update beyond the three text fields.
   // Widened again on purpose by lane 35 (owner's decision of 2026-12-27):
   // the route may insert a milestone and the source it cites.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "sources.insert.url", "sources.insert.url", "waymo_mentions.update.quote_text"]);
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "sources.insert.url", "sources.insert.url", "waymo_mentions.update.quote_text"]);
+  // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
   const at = src.indexOf('update({ quote_text: p.quote })');
@@ -248,6 +249,25 @@ test("the script's milestone branch inserts for the lead company, published, and
   assert.ok(a > 0 && branch.includes('.eq("company_id", program.lead_company_id)') && branch.includes("company_id: program.lead_company_id") && branch.includes("is_published: true"));
   assert.ok(branch.indexOf("decideMilestone(f,") > 0 && branch.indexOf("decideMilestone(f,") < branch.indexOf(".insert("), "decided before anything is written");
   assert.ok(!/milestones"\)\s*\.(update|delete|upsert)/.test(src));
+});
+
+test("a partner fix names a company on file, a known role and a page on file that states it", () => {
+  const partner = (over: Record<string, unknown> = {}) => ({ op: "add_partner", program: "zoox", company: "uber", role: "network", source_url: "https://news3lv.com/news/local/zoox-robotaxis-now-available-through-uber-in-las-vegas", why: "The owner said yes on 2026-12-27 to a Zoox partner row for Uber.", ...over });
+  assert.deepEqual(fixProblems(partner()), []);
+  const bad = (over: Record<string, unknown>, part: string) => assert.ok(fixProblems(partner(over)).some((m) => m.includes(part)), part);
+  bad({ company: "Uber Technologies" }, "partner's slug");
+  bad({ role: "investor" }, "role must be one of");
+  bad({ source_url: "news3lv.com" }, "source_url must be");
+  assert.ok(describeFix(partner() as never).includes("partner uber (network)"));
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "add_partner") {');
+  const branch = src.slice(a, src.indexOf('if (f.op === "add_milestone") {'));
+  // It creates no company and no source, and refuses without the cited page on file.
+  assert.ok(a > 0 && branch.includes("this route does not create companies") && branch.includes("is not a source on file"));
+  assert.ok(!branch.includes('from("companies").insert') && !branch.includes('from("sources").insert'));
+  assert.ok(branch.indexOf('return "already"') < branch.indexOf(".insert("));
+  assert.ok(!/operator_program_roles"\)\s*\.(update|delete|upsert)/.test(src));
+  assert.deepEqual(fileProblems(JSON.parse(readFileSync("data/fixes/2026-12-27-zoox-partner.json", "utf8"))), []);
 });
 
 test("the milestones file: only milestones, each valid, none twice", () => {
