@@ -1678,3 +1678,13 @@ Plan: `plans/lane-29-reading-audit.md`. Reading WeRide's profile on the second p
 Not done, on purpose: the WeRide reading is still published. Withdrawing an approved mention is a rejection, and the owner kept rejections for himself. The accuracy pass this module: the file structure appendix was checked against `.github/workflows`. It listed four workflows; there are fourteen. The appendix now lists all of them by how they start.
 
 Also fixed: `groupValues` dropped the closing bracket of a negative written "(49,645 )", so filing pages showed "(49,645".
+
+## Lane 30: phone layout (2026-12-26, Claude build)
+
+Plan: `plans/lane-30-phone-layout.md`. The owner asked for a scrub of the site on a phone before he writes to Robotaxi Tracker's owner. Read at 500 pixels wide in the cloud browser, which is as narrow as it goes, and against the CSS for narrower screens.
+
+Three things were wrong, and all three were the same kind of fault: content off the edge of the screen with nothing to say it was there. The header's single scrolling row hid "Fleet" and "Earnings". Four tables scrolled sideways silently, so `/fleet` showed "company disclos" at the screen edge and `/landscape` showed three of seven columns. Two sentences said "hover".
+
+The header now puts the links on their own wrapping row below `lg`, and is pinned only from `lg` up: a pinned two-row header costs too much of a phone screen. The scoreboard already had the right table wrapper (a hint, and a labeled focusable region); it became `WideTable` and the other four tables use it. The accuracy pass this module: the PageShell entry in `architecture.md` still listed the Waymo-era links (Thesis, Trajectory, Operations); corrected.
+
+Not checked: widths below 500 pixels in a real browser, and the admin. The test reads the source, so it holds the structure, not the look.

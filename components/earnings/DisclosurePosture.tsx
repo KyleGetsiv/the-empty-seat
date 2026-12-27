@@ -12,6 +12,7 @@
 // Server component. No Recharts, no client JavaScript.
 
 import Link from "next/link";
+import { WideTable } from "@/components/ui/WideTable";
 import {
   buildPostureMatrix,
   maxCellCount,
@@ -83,7 +84,7 @@ export function DisclosurePosture({ events }: { events: PublicEarningsEvent[] })
         )}
       </p>
 
-      <div className="overflow-x-auto">
+      <WideTable label="What each company disclosed, by quarter" hint="Scroll sideways to see every quarter." fitsFrom="lg">
         <table className="w-full min-w-[44rem] border-collapse text-sm">
           <caption className="sr-only">
             Approved statements about Waymo by register and fiscal quarter
@@ -151,7 +152,7 @@ export function DisclosurePosture({ events }: { events: PublicEarningsEvent[] })
             </tr>
           </tfoot>
         </table>
-      </div>
+      </WideTable>
 
       {promoted.length > 0 && (
         <div className="mt-10">
@@ -195,7 +196,7 @@ export function DisclosurePosture({ events }: { events: PublicEarningsEvent[] })
             {i < arr.length - 1 ? "; " : ". "}
           </span>
         ))}
-        The grouping is an editorial choice; hover any cell for its unrounded breakdown. Counts are
+        The grouping is an editorial choice; on a computer, hover any cell for its unrounded breakdown. Counts are
         approved statements, not documents, so one filing can contribute several.
       </p>
     </>
