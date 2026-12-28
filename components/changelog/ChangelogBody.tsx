@@ -42,7 +42,9 @@ function Change({ entry }: { entry: ChangelogEntry }) {
           <span>{entry.what}</span>
         )}
         {": "}
-        {moved ? (
+        {entry.withheld ? (
+          <span>a figure with no source on file, so it is not shown</span>
+        ) : moved ? (
           <span className="tabular-nums">
             {entry.from} to {entry.to}
           </span>
@@ -56,8 +58,8 @@ function Change({ entry }: { entry: ChangelogEntry }) {
         <span className="text-muted">
           {entry.asOf && ` · as of ${entry.asOf}`}
           {entry.tier && ` · ${entry.tier}`}
-          {" · "}
-          {entry.sourceUrl ? (
+          {!entry.withheld && " · "}
+          {entry.withheld ? null : entry.sourceUrl ? (
             <a href={entry.sourceUrl} className={linkClass} rel="noopener noreferrer">
               source
             </a>

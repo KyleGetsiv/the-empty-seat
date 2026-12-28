@@ -42,6 +42,8 @@ Decided while writing 40b:
 - The page states the day the log began (2026-12-28 UTC, when 0023 reached production) and that nothing earlier is listed, so a short log is not read as "nothing ever changed". An empty log says so in a sentence.
 - Days are UTC, and the page says so.
 - The homepage reads the last 30 days of the log on each render. A failed read throws, like every other read on that page, and the last good render keeps serving.
+- **A figure with no source is listed and its numbers are withheld.** The admin snapshot editor allows an empty source, the trigger logs the change either way, and the scoreboard already refuses to show such a figure. The page says a figure changed and that it has no source on file; it prints no number. A city's status is not a figure and is still shown, marked "source not on file", as on the city pages. (Codex, on the first draft, which printed the numbers.)
+- **The scoreboard's mark has its own read**, of every figure change in the last 30 days, paged until a short page. The first draft took a slice of the page's newest 400 entries, so a quote backfill of 400 lines would have wiped the marks. If the window ever holds more than 50,000 figure changes the read throws and the last good render keeps serving. (Codex.)
 - The methodology version list lives in code (`lib/methodology-versions.ts`), not in the editable page text: a rule change is a code change, and its entry ships in the same pull request.
 
 **40b: the page.** `/changelog`, the footer link, the 30-day mark on the scoreboard and the methodology version line. Built after 40a is merged and applied, and it adds the table to `lib/supabase/types.ts`.
@@ -79,4 +81,6 @@ RLS on `audit_log`. Any existing trigger. Any published figure.
 10. Page text has no em dash.
 11. `/changelog` is in the sitemap list, the site check's start pages, the footer and the refresh helper.
 12. The methodology version list is newest first, each entry with a version, a date and at least one change, and the page renders the current version, the log and a link to `/changelog`.
+7b. An unsourced figure entry, a figure whose source row is gone and an unsourced snapshot correction each render the withheld sentence and none of their numbers; the same figure with its source renders in full.
+8c. The paging helper reads until a short page, reads one more after a page that is exactly full, and throws past its cap; the homepage calls the complete read and that read has no limit.
 8b. The cell renders "changed" only when told to; the scoreboard passes the key through; an undisclosed cell is never marked.

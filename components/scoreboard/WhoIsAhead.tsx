@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import { DatasetJsonLd } from "@/components/data/DatasetJsonLd";
 import { siteOrigin } from "@/lib/site";
 import { CHANGED_WITHIN_DAYS, changedCellKeys } from "@/lib/changelog";
-import { getChangelog } from "@/lib/changelog-data";
+import { getFigureChangesSince } from "@/lib/changelog-data";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -38,7 +38,7 @@ export async function WhoIsAhead() {
   const range = asOfRange(input.ranked);
   // Cells whose shown figure the change log wrote in the last 30 days.
   const now = new Date();
-  const log = await getChangelog({ since: new Date(now.getTime() - CHANGED_WITHIN_DAYS * 86_400_000), withEvents: false });
+  const log = await getFigureChangesSince(new Date(now.getTime() - CHANGED_WITHIN_DAYS * 86_400_000));
   const changed = changedCellKeys(log.rows, log.lookups, data, now);
 
   // The miles column holds each operator's own definition of autonomous

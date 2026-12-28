@@ -9,20 +9,27 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ChangelogBody, LOG_BEGAN } from "@/components/changelog/ChangelogBody";
 import { CellBody, Scoreboard } from "@/components/scoreboard/Scoreboard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
-import { buildChangelog, changedCellKeys, tierWordFor, type ChangeLookups, type ChangeRow } from "@/lib/changelog";
+import { FIGURE_FIELDS, buildChangelog, changedCellKeys, tierWordFor, type ChangeLookups, type ChangeRow } from "@/lib/changelog";
+import { PAGE_SIZE, readAllPages } from "@/lib/changelog-data";
 import { START_PAGES, checkPage, visibleText, warnings } from "@/lib/checks/live-site";
 import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
 import { buildScoreboard } from "@/lib/scoreboard";
 import { STATIC_ROUTES } from "@/lib/site-map";
 
 let failures = 0;
-function test(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (err) {
+const pending: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>) {
+  const pass = () => console.log(`ok    ${name}`);
+  const fail = (err: unknown) => {
     failures++;
     console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+  };
+  try {
+    const result = fn();
+    if (result instanceof Promise) pending.push(result.then(pass, fail));
+    else pass();
+  } catch (err) {
+    fail(err);
   }
 }
 
@@ -100,20 +107,31 @@ test("7. entries are newest first, each with old value, new value, date, tier an
   assert.ok(render(rows).includes('href="https://waymo.test/year"'));
 });
 
-test("7b. an entry with no source says so and renders no source link; missing lookups never throw", () => {
+test("7b. a figure with no source is listed and its numbers are withheld; missing lookups never throw", () => {
   const rows = [
-    row({ source_id: null, source_tier: "press_reported" }),
-    row({ source_id: "s-gone", company_id: "c-gone", kind: "removed", old_value: "12", new_value: null, subject: "cities_count" }),
-    row({ table_name: "competitor_snapshots", program_id: "p-gone", company_id: null, field: "vehicle_count", source_id: null, source_tier: "estimated" }),
+    // No source at all, a source that is gone, and an unsourced snapshot: the admin editor allows the last.
+    row({ source_id: null, source_tier: "press_reported", new_value: "4321" }),
+    row({ source_id: "s-gone", company_id: "c-gone", kind: "removed", old_value: "8765", new_value: null, subject: "cities_count" }),
+    row({ table_name: "competitor_snapshots", program_id: "p-gone", company_id: null, field: "vehicle_count", source_id: null, source_tier: "estimated", kind: "corrected", old_value: "1111", new_value: "2222" }),
+    // A city's status is not a figure: it is shown, and says its source is missing.
+    row({ table_name: "cities", subject: "Miami", field: "status", kind: "updated", old_value: "announced", new_value: "employee", source_id: null, source_tier: null, company_id: TESLA_CO }),
   ];
+  const days = buildChangelog(rows, lookups);
+  const figures = days[0].entries.filter((e) => e.what !== "Miami: status");
+  assert.equal(figures.length, 3);
+  for (const e of figures) assert.deepEqual([e.withheld, e.from, e.to, e.asOf], [true, null, null, null], e.what);
   const html = render(rows);
   const text = flat(html);
-  assert.equal((text.match(/source not on file/g) ?? []).length, 3);
+  assert.equal((text.match(/a figure with no source on file, so it is not shown/g) ?? []).length, 3);
+  for (const n of ["4321", "4,321", "8765", "8,765", "1111", "1,111", "2222", "2,222"]) assert.ok(!text.includes(n), `an unsourced figure (${n}) reached the page`);
+  assert.ok(text.includes("An operator no longer on file, Cities live: a figure with no source on file"));
+  assert.ok(text.includes("Tesla Robotaxi, Miami: status: announced to employees only"));
+  assert.equal((text.match(/source not on file/g) ?? []).length, 1, "only the city line says its source is missing");
   assert.ok(!html.includes(">source</a>"));
-  assert.ok(text.includes("An operator no longer on file, Cities live: was 12"));
-  assert.ok(text.includes("· press ·"));
-  assert.ok(text.includes("· community ·"));
+  // The same figure with its source is shown in full.
+  assert.ok(flat(render([row({ new_value: "4321" })])).includes("Fleet size: 4,321"));
   assert.equal(tierWordFor("earnings_disclosed"), "company");
+  assert.equal(tierWordFor("estimated"), "community");
   assert.equal(tierWordFor("something_new"), null);
   assert.equal(tierWordFor(null), null);
 });
@@ -175,6 +193,31 @@ test("8b. the cell says changed only when told to, and the scoreboard passes the
   assert.ok(!table(["waymo-one:paid_rides"]).includes("changed"), "an undisclosed cell is never marked");
 });
 
+test("8c. the scoreboard reads every figure change in the window, not the page's newest 400", async () => {
+  // Paging: a full page means there may be more; a short page ends it.
+  const data = Array.from({ length: 2500 }, (_, i) => i);
+  const calls: [number, number][] = [];
+  const all = await readAllPages(async (from, to) => {
+    calls.push([from, to]);
+    return data.slice(from, to + 1);
+  });
+  assert.equal(all.length, 2500);
+  assert.deepEqual(calls, [[0, 999], [1000, 1999], [2000, 2999]]);
+  assert.equal(PAGE_SIZE, 1000);
+  assert.deepEqual(await readAllPages(async () => [], 10), []);
+  assert.equal((await readAllPages(async (from, to) => data.slice(from, to + 1).filter((n) => n < 10), 10)).length, 10, "a page that is exactly full is followed by one more read");
+  // It refuses to mark the scoreboard from a partial read.
+  await assert.rejects(readAllPages(async (from, to) => Array.from({ length: to - from + 1 }, () => 0), 10, 3), /refusing to mark the scoreboard from a partial read/);
+  // The homepage uses the complete read, filtered to figure rows; the page keeps its limit.
+  const src = readFileSync("lib/changelog-data.ts", "utf8");
+  const fn = src.slice(src.indexOf("export async function getFigureChangesSince"));
+  for (const part of ['.in("table_name", ["disclosed_metrics", "competitor_snapshots"])', '.in("field", [...FIGURE_FIELDS])', '.neq("kind", "removed")', ".gte(\"changed_at\"", ".range(from, to)"]) assert.ok(fn.includes(part), part);
+  assert.ok(!fn.includes(".limit("), "the scoreboard's read must not be capped");
+  const home = readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");
+  assert.ok(home.includes("getFigureChangesSince(") && !home.includes("getChangelog("));
+  assert.deepEqual([...FIGURE_FIELDS], ["value", "vehicle_count", "cities_serving_public", "autonomous_miles_cumulative", "weekly_rides"]);
+});
+
 test("9. quotes approved for one document on one day are one line with a count and a link", () => {
   const m = (over: Partial<ChangeRow>) => row({ table_name: "waymo_mentions", subject: "mention", field: "review_status", new_value: "approved", as_of: null, source_id: null, source_tier: null, company_id: WAYMO_CO, earnings_event_id: "e-1", ...over });
   const rows = [m({}), m({}), m({}), m({ changed_at: "2026-12-29T01:00:00.000Z" }), m({ kind: "removed", old_value: "approved", new_value: null }), m({ earnings_event_id: "e-gone" }), m({ company_id: TESLA_CO }), row({})];
@@ -231,8 +274,10 @@ test("12. the methodology carries a version, a date and a log, newest first", ()
   assert.ok(page.includes("currentMethodologyVersion()") && page.includes('id="rule-changes"') && page.includes('href="/changelog"'));
 });
 
-if (failures > 0) {
-  console.error(`\n${failures} failed`);
-  process.exit(1);
-}
-console.log("\nall changelog tests passed");
+Promise.all(pending).then(() => {
+  if (failures > 0) {
+    console.error(`\n${failures} failed`);
+    process.exit(1);
+  }
+  console.log("\nall changelog tests passed");
+});

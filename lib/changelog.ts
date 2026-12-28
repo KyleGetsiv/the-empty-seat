@@ -54,6 +54,9 @@ export interface ChangelogEntry {
   asOf: string | null;
   tier: string | null;
   sourceUrl: string | null;
+  // A figure with no source on file: the change is listed, the numbers are
+  // not shown. The same rule that keeps the figure off the scoreboard.
+  withheld?: boolean;
 }
 
 export interface ChangelogDay {
@@ -128,6 +131,11 @@ function number(text: string | null): string | null {
   return Number.isFinite(n) && text.trim() !== "" ? n.toLocaleString("en-US") : text;
 }
 
+// The columns that hold a figure: disclosed_metrics.value and the four
+// scoreboard columns of a snapshot.
+export const FIGURE_FIELDS: readonly string[] = ["value", "vehicle_count", "cities_serving_public", "autonomous_miles_cumulative", "weekly_rides"];
+const FIGURE_FIELD_SET = new Set(FIGURE_FIELDS);
+
 const DATE_FIELDS = new Set(["as_of", "snapshot_date", "status_as_of"]);
 const SOURCE_FIELDS = new Set(["source_id", "status_source_id"]);
 
@@ -163,6 +171,11 @@ function entryFor(row: ChangeRow, lookups: ChangeLookups): ChangelogEntry {
   if (DATE_FIELDS.has(row.field)) return { ...base, what: `${label}: date`, from: row.old_value ? shortDate(row.old_value) : null, to: row.new_value ? shortDate(row.new_value) : null };
   if (SOURCE_FIELDS.has(row.field)) return { ...base, what: `${label}: source`, from: null, to: row.new_value ? "a new source" : "no source" };
   if (row.field === "source_tier") return { ...base, what: `${label}: who stated it`, from: tierWordFor(row.old_value) ?? row.old_value, to: tierWordFor(row.new_value) ?? row.new_value };
+  // A number is never shown without its source, here as on the scoreboard
+  // (snapshotToCells and pickMetric both drop an unsourced figure). The log
+  // table records the change either way; the page lists that it happened
+  // and withholds the values.
+  if (FIGURE_FIELD_SET.has(row.field) && !base.sourceUrl) return { ...base, what: label, from: null, to: null, asOf: null, withheld: true };
   return { ...base, what: label, from: number(row.old_value), to: number(row.new_value) };
 }
 
@@ -217,8 +230,6 @@ export function buildChangelog(rows: readonly ChangeRow[], lookups: ChangeLookup
 
 export const CHANGED_WITHIN_DAYS = 30;
 
-const FIGURE_FIELDS = new Set(["value", "vehicle_count", "cities_serving_public", "autonomous_miles_cumulative", "weekly_rides"]);
-
 // Scoreboard cells whose shown figure was written in the last 30 days, as
 // "slug:measure" keys. A cell is marked only when the log holds the very
 // figure the cell shows (same number, same date): an older reading added
@@ -227,7 +238,7 @@ export function changedCellKeys(rows: readonly ChangeRow[], lookups: ChangeLooku
   const since = now.getTime() - days * 86_400_000;
   const keys = new Set<string>();
   for (const row of rows) {
-    if (row.kind === "removed" || !FIGURE_FIELDS.has(row.field)) continue;
+    if (row.kind === "removed" || !FIGURE_FIELD_SET.has(row.field)) continue;
     const at = new Date(row.changed_at).getTime();
     if (!Number.isFinite(at) || at < since || at > now.getTime()) continue;
     const measure = SUBJECT_MEASURE[row.subject];

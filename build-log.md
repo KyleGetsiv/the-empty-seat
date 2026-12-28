@@ -1815,6 +1815,8 @@ Quotes are grouped per document, per company quoted about, per day. The first ve
 
 The plan said a changed cell gets a "new" mark. The word is "changed": a correction to a figure from August is not new. The mark is strict about what earns it. The log must hold the very figure the cell shows, same number and same date. Without that, entering an older reading late (a backfilled fleet count from October) would mark the cell while the figure a reader sees had not moved.
 
+Codex caught two things in the first draft. It printed the numbers of a figure that has no source: the admin snapshot editor allows an empty source, the trigger logs the change regardless, and the scoreboard withholds exactly those figures. The changelog would have been the one page where an unsourced number was public. It now lists that a figure changed, says it has no source on file, and shows no number. And the scoreboard's mark was computed from the page's newest 400 entries of every kind, so one earnings backfill would have erased every mark. The homepage now makes its own read: figure rows only, all of them in the window, paged, and it throws before it would mark the table from a partial read.
+
 The methodology's version and rule log live in code, not in the editable text. A rule change is a change to how the site behaves, which is a pull request, and the entry ships with it. Version 1.0 is dated the day the changelog began and says only that; I did not reconstruct earlier rule changes from memory of the plans.
 
 The accuracy pass this module: `architecture.md` said nothing reads `public_changes` and that it is not in the types file. Both stopped being true here.
