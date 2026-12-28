@@ -68,9 +68,8 @@ export default async function MethodologyPage() {
                 </Link>
               </dt>
               <dd className="mt-1 text-muted leading-relaxed">
-                How filings and call transcripts are ingested, how quotes are verified character by
-                character against the stored document, and what a human approves before anything is
-                published.
+                How filings and call transcripts are stored and searched, how each quote is checked
+                character by character against the stored document, and what is published by rule.
               </dd>
             </div>
             <div>

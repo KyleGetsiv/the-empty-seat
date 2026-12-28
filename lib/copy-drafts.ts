@@ -10,7 +10,7 @@
 import { STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
 
 // TODO: user to replace with final copy (edit via /admin/site-content/methodology_body)
-const methodology_body = `The Empty Seat tracks who is ahead in robotaxis. It compares operators on a small number of measures, shows where each figure comes from, and says how far each one can be trusted. Live maps and wait times are left to other sites. This one reconciles filings, earnings calls, company statements and press reports.
+const methodology_body = `The Empty Seat tracks who is ahead in robotaxis. It compares operators on a few measures, shows where each figure comes from, and says how far each can be trusted. It reconciles filings, earnings calls, company statements and press reports. Live maps and wait times are left to other sites.
 
 ## Four kinds of evidence
 
@@ -21,15 +21,15 @@ Every figure on the site carries one of four labels.
 - **Press.** A news organization reported it and no company or regulator document confirms it.
 - **Community.** A volunteer tracker estimated it.
 
-The labels are shown beside the number, and they change what the number is allowed to do. A community estimate, where one is shown, is there for context and never decides which operator leads a scoreboard row. None is shown today. A press figure is used on the scoreboard only when no company or regulator figure exists for that cell. It carries its label there, and it can lead a row. On the fleet and city pages, press figures are listed apart from company figures and are left out of the ranking.
+The label is shown beside the number, and it changes what the number is allowed to do. A community estimate, where one is shown, is there for context and never decides which operator leads a scoreboard row. None is shown today. A press figure is used on the scoreboard only when no company or regulator figure exists for that cell. It carries its label there, and it can lead a row. On the fleet and city pages, press figures are listed apart from company figures and are left out of the ranking.
 
 ## The scoreboard
 
-Six operators are compared on four measures: fleet size, cities open to public riders, cumulative autonomous miles, and paid rides per week. The highest figure in each row is bold. The operator that leads the most rows sits in the left column, with ties settled by paid rides. There is no blended score, because the four measures are different kinds of quantity and most operators disclose only some of them.
+Six operators are compared on four measures: fleet size, cities open to public riders, cumulative autonomous miles, and paid rides per week. The highest figure in each row is bold. The operator that leads the most rows sits in the left column, with ties settled by paid rides. There is no blended score. The four measures are different kinds of quantity, and most operators disclose only some of them.
 
 An empty cell reads "Not disclosed". That is a finding about the company, and it is left empty on purpose. Nothing is estimated to fill it.
 
-Each figure has a date. "As of" means the date the figure describes, as stated in its source. "Recorded" means only the date it was entered here, and the disclosure behind it may be older. A figure more than ${STALE_AFTER_DAYS} days old is marked.
+Each figure has a date. "As of" means the date the figure describes, as stated in its source. "Recorded" means only the date it was entered here, and the disclosure behind it can be older. A figure more than ${STALE_AFTER_DAYS} days old is marked.
 
 Operators count differently. One company's fleet is vehicles in service and another's is vehicles built. One company's miles are fully driverless and another's include a safety operator. Where a figure is a floor, an approximation, or narrower than the row's definition, a note beside it says so.
 
@@ -37,30 +37,34 @@ Operators count differently. One company's fleet is vehicles in service and anot
 
 A city is listed for an operator with one of five statuses: announced, waitlist, employee riders only, open to the public, or paused. Each status needs a source, a date and an evidence label before it is counted. City rankings count only statuses confirmed by a company or a regulator. Statuses known from the press are shown and labeled, and are left out of the count.
 
-Under a cities figure on the scoreboard, "Testing in N more" counts cities where the operator carries only its own employees. It is a separate fact with its own sources, and it does not change the cities figure or the ranking.
+Under a cities figure on the scoreboard, "Testing in N more" counts cities where the operator carries only its own employees. It is a separate fact with its own sources. It does not change the cities figure or the ranking.
 
 ## What the companies say
 
-Results releases, annual and quarterly filings, and earnings calls from eight companies are read in full. A quote appears only if it is found word for word in the stored copy of the document. A quote that cannot be found is dropped and counted. Documents that say nothing about robotaxis are listed too.
+Results releases, annual and quarterly filings, and earnings calls from eight companies are stored in full and searched for passages about robotaxi operators. A quote appears only if it is found word for word in the stored copy of the document. A quote that cannot be found is dropped and counted. Documents where no passage matched the search are listed too.
 
 ## What is published without a person
 
 Most of the site is reviewed by hand. Three things are published by rule.
 
 1. A quote from a company document that passes the word-for-word check.
-2. A company's own figure for one of the four scoreboard measures, when two AI models from different developers read the passage separately and agree on the operator, the quantity and the value, and the wording passes a set of checks. Those checks hold back a fleet that includes vehicles other than robotaxis, a count of cities that includes test cities, miles for a single period, and targets.
+2. A company's own figure for one of the four scoreboard measures, under two conditions. Two AI models from different developers read the passage separately and agree on the operator, the quantity and the value. The wording also passes a set of checks. The checks hold back a fleet that includes vehicles other than robotaxis, a count of cities that includes test cities, miles for a single period, and targets.
 3. Figures parsed by code from a regulator's own data file.
 
-Everything else waits for review, including any disagreement between the two models, any figure that conflicts with one already published, and anything from the press or a community tracker. Everything published by rule is logged and can be withdrawn.
+Everything else waits for review. That includes any disagreement between the two models, any figure that conflicts with one already published, and anything from the press or a community tracker. Everything published by rule is logged and can be withdrawn.
+
+## Regulator data
+
+Two regulator series are shown. California Public Utilities Commission quarterly filings give trip counts in California, on the Waymo and Zoox deep dives and the landscape page. The Texas Department of Motor Vehicles publishes how many vehicles each company has authorized. That count is shown beside fleet figures. It is not a fleet size and it never ranks.
 
 ## What is not here yet
 
-- **Regulator fleet and permit data.** State registration and permit records are not shown on the comparison pages yet. The Waymo deep dive uses California Public Utilities Commission quarterly filings for its trip data.
+- **Other regulator records.** No other state's registration or permit records are shown.
 - **Community vehicle counts.** Counts, fares and wait times from community trackers are not used for any figure on this site. For live service maps and vehicle counts in the United States, see [Robotaxi Tracker](https://robotaxitracker.com), an independent community tracker. Its data is its own.
 
 ## Corrections
 
-Every figure links to its source. If a number, a date or a label is wrong, write to the contact address at the foot of the page with the link, and it will be checked against the source and corrected.`;
+Every figure links to its source. If a number, a date or a label is wrong, write to the contact address at the foot of the page with the link. It will be checked against the source and corrected.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/thesis_paragraphs)
 const thesis_paragraphs = `Waymo discloses more than any other operator: a weekly ride count, a city list and quarterly trip filings in California. The sections below chart each over time and leave visible the stretches where the company said nothing.

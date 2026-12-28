@@ -49,8 +49,11 @@ export function words(text: string): number {
 // that is followed by a space and a capital or a quote. A stop inside a
 // number ("171.5%") or before a lower-case letter does not end one.
 export function sentences(text: string): string[] {
-  return plain(text)
-    .split(/(?<=[.!?])["')\]]?\s+(?=["'(\[]?[A-Z0-9])/)
+  // A heading or a list item is its own line, and so its own sentence: it
+  // has no full stop to end on and would otherwise run into the next one.
+  return text
+    .split(/\n+/)
+    .flatMap((line) => plain(line).split(/(?<=[.!?])["')\]]?\s+(?=["'(\[]?[A-Z0-9])/))
     .map((s) => s.trim())
     .filter((s) => s !== "");
 }

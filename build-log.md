@@ -1996,3 +1996,21 @@ Reading every sentence turned up five that were no longer true, which matters mo
 The checker read "Jaguar I-PACE" as a speaker. A hyphen beside the word now rules it out, with a test.
 
 Left for 42c: the methodology draft (its "What is not here yet" still says regulator data is not shown) and the two earnings drafts, one of which still says every quote is "checked again by a human before it was published".
+
+## Lane 42c: voice pass on the reference pages (2026-12-27, Claude build)
+
+Plan: `plans/lane-42-voice.md`. The last of three: the methodology draft, the two longer drafts on the earnings page, and the one-line states a document can be in.
+
+Most of this pull request is correction. These pages describe how the site works, and the site changed under them.
+
+- The methodology's "What is not here yet" said regulator records are not shown. Texas counts are. It has a short "Regulator data" section naming the two series that are shown and where, and the list of what is missing is now only what is missing.
+- The earnings method draft said "Quotes are approved by hand, one at a time" and that only paid rides and total trips publish by rule, never city or fleet counts. Since lanes 10 and 16, verified quotes publish by rule, and a company's figure for any of the four measures publishes when two models agree. The draft says that, in the methodology's own words, and links to it.
+- The Alphabet introduction said every quote was "checked again by a human before it was published". That sentence is gone.
+- A document that had not been read yet said nothing would publish "until a human has checked it". It says "Stored, not yet read."
+- A document with no matching passage said it had "no passage mentioning Waymo or Other Bets", on every filer's documents, including Tesla's and Baidu's. It says "No passage in this document matched the search", which is true of an old reading and a new one.
+
+The two earnings drafts moved from the page file to `lib/page-copy.ts` so the check can read them. They are shown only while the matching Site content row is empty, as before. If a row holds the old text, the live page still shows it: this pull request cannot and does not change what is stored.
+
+The checker treated a heading as the start of the next sentence, which inflated counts in the methodology. A heading or list item is now its own sentence.
+
+Left alone on purpose: the subscribe pages, the privacy lines and the data page's reading rules. Read against the guide, they were already short, had no speaker, and each said one thing.
