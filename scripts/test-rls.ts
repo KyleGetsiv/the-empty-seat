@@ -96,6 +96,45 @@ async function main() {
     }
     console.log(`   PASS: anon INSERT into ${table} refused by RLS`);
   }
+
+  // --- 4. The public change log (migration 0023) ---
+  // Through the API, as anon: the table answers, and a write is refused.
+  // Whether anon sees visible entries and not hidden ones is exercised in
+  // scripts/test-0023.sql, which can create both kinds; this script holds
+  // only the anon key and the table may be empty, so a check of that here
+  // would pass without testing anything.
+  console.log("\n4. Testing anon access to public_changes through the API...");
+  const log = await client.from("public_changes").select("id").limit(1);
+  if (log.error) {
+    console.error(`   FAIL: anon SELECT on public_changes errored (${log.error.code}): ${log.error.message}`);
+    process.exit(1);
+  }
+  console.log("   PASS: anon SELECT on public_changes is allowed");
+  const logWrite = await client
+    .from("public_changes")
+    .insert({ table_name: "cities", record_id: nowhere, subject: "rls-test", field: "status", kind: "added" });
+  if (!logWrite.error) {
+    console.error("   FAIL: anon INSERT into public_changes succeeded. Anyone could forge a changelog entry!");
+    process.exit(1);
+  }
+  if (logWrite.error.code !== "42501") {
+    console.error(`   FAIL: anon INSERT into public_changes failed for a reason other than RLS (code ${logWrite.error.code}): ${logWrite.error.message}`);
+    process.exit(1);
+  }
+  console.log("   PASS: anon INSERT into public_changes refused by RLS");
+  // With no update or delete policy these touch no rows; they must not error
+  // in a way that hides a success, and must not change anything.
+  const logHide = await client.from("public_changes").update({ hidden: true }).neq("id", nowhere).select("id");
+  if (logHide.data && logHide.data.length > 0) {
+    console.error(`   FAIL: anon UPDATE changed ${logHide.data.length} row(s) in public_changes`);
+    process.exit(1);
+  }
+  const logDelete = await client.from("public_changes").delete().neq("id", nowhere).select("id");
+  if (logDelete.data && logDelete.data.length > 0) {
+    console.error(`   FAIL: anon DELETE removed ${logDelete.data.length} row(s) from public_changes`);
+    process.exit(1);
+  }
+  console.log("   PASS: anon UPDATE and DELETE on public_changes change nothing");
 }
 
 main();

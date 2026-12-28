@@ -178,6 +178,30 @@ admin select and insert; written with the service role from GitHub
 Actions. No audit trigger, since the table is itself a log. Nothing
 writes to it yet.
 
+#### public_changes (0023)
+The public log behind `/changelog` (lane 40): one row per change a reader
+would name. Written only by four trigger functions, each naming the
+columns it copies, so nothing a trigger does not list can reach it.
+`table_name` is one of disclosed_metrics, competitor_snapshots, cities,
+waymo_mentions; `record_id` the row that changed; `subject` a metric slug,
+a city's name or 'mention'; `field` the column that moved; `old_value` and
+`new_value` as text; `as_of`, `source_id` and `source_tier` as stored on
+the row after the change; `kind` 'added' | 'updated' | 'corrected' |
+'removed'. A figure with a new value and a new date is 'updated'; a new
+value on the same date is 'corrected', and the date and source ride along
+on that entry. Snapshot entries use the disclosed_metrics slug for the
+same measure as `subject`, and `source_tier` holds the snapshot's
+`disclosure_quality` unmapped. A mention writes 'added' when it becomes
+approved and 'removed' when it stops being approved; the quote text is
+never copied. Gotchas: there are **no foreign keys** on purpose (a log row
+must never block the delete it describes), so `company_id`, `program_id`,
+`source_id` and `earnings_event_id` can point at rows that are gone, and
+every read must join leniently. `hidden` lets the owner take an entry out
+of public view without deleting it. RLS: anon reads rows where `hidden`
+is false; admin reads all; no insert, update or delete policy, so the API
+cannot write it. Not audited (it is a log). The table started empty on
+the day 0023 was applied; earlier history is in `audit_log` only.
+
 #### site_content
 Key/value store for admin-editable editorial copy, `key` is a text pk.
 No audit trigger (text pk; see CLAUDE.md audit trigger limitation).
