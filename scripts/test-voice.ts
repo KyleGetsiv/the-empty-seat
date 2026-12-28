@@ -13,7 +13,7 @@ import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
 import { summarizeCorpus } from "@/lib/earnings-public";
-import { PRESENCE_COPY, type PublicEarningsEvent } from "@/lib/earnings-types";
+import { PRESENCE_COPY, noPassagesNote, type PublicEarningsEvent } from "@/lib/earnings-types";
 import { fleetCounts, type FleetRow } from "@/lib/fleet-page";
 import { glossary } from "@/lib/glossary";
 import { EARNINGS_INTRO_DRAFT, EARNINGS_METHOD_DRAFT, PAGE_COPY, allPageCopy } from "@/lib/page-copy";
@@ -98,6 +98,11 @@ test("3. every fixed piece of page wording passes, by its kind", () => {
   clean(EARNINGS_INTRO_DRAFT, "long", "earnings intro draft");
   clean(EARNINGS_METHOD_DRAFT, "long", "earnings method draft");
   for (const [key, text] of Object.entries(PRESENCE_COPY)) clean(text, "line", `document state ${key}`);
+  // The provenance line names Waymo only for the reading that searched only
+  // for Waymo.
+  assert.equal(noPassagesNote(1), "no Waymo or Other Bets passages found in the document");
+  for (const v of [2, 5, 6, null]) assert.equal(noPassagesNote(v), "no passage in the document matched the search");
+  assert.ok(readFileSync("app/(public)/earnings/[slug]/page.tsx", "utf8").includes("? noPassagesNote(event.extractionVersion)"));
   // What the drafts say about how things are published matches the rule in
   // force: verified quotes by rule, figures when two models agree. Nothing
   // here claims a person checked every quote.

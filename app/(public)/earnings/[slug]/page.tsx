@@ -14,7 +14,7 @@ import {
 import { eventTypeLabel, eventTypeShort, formatEventDate } from "@/lib/earnings-mentions";
 import { isMixedSubject, joinNames } from "@/lib/earnings-types";
 import { SubjectTag } from "@/components/earnings/SubjectTag";
-import { PRESENCE_COPY } from "@/lib/earnings-types";
+import { PRESENCE_COPY, noPassagesNote } from "@/lib/earnings-types";
 import { partitionMentions, describeMentionMix } from "@/lib/earnings-table";
 
 export const revalidate = 3600;
@@ -175,7 +175,7 @@ export default async function EarningsEventPage({ params }: Props) {
         )}
 
         {/* Provenance. The extraction figures are the audit trail: a document
-            read in zero chunks contains no Waymo passages at all, which is a
+            read in zero chunks had no passage that matched the search, which is a
             different fact from a document that was read and yielded nothing. */}
         <div className="mt-16 border-t border-border pt-8">
           <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Provenance</h2>
@@ -213,7 +213,7 @@ export default async function EarningsEventPage({ params }: Props) {
                       {" "}
                       &middot;{" "}
                       {event.extractionChunks === 0
-                        ? "no Waymo or Other Bets passages found in the document"
+                        ? noPassagesNote(event.extractionVersion)
                         : `${event.extractionChunks} passage ${
                             event.extractionChunks === 1 ? "chunk" : "chunks"
                           } read`}
