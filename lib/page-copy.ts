@@ -31,7 +31,7 @@ export const PAGE_COPY = {
   },
   earnings: {
     heading: "What the companies say",
-    read: "Each document is read whole. Every statement about a robotaxi operator is quoted word for word and checked against the stored copy. A document that says nothing is listed too.",
+    read: "Each document is stored whole and searched for passages about a robotaxi operator. Every statement found is quoted word for word and checked against the stored copy. A document with none is listed too.",
     description: "Company filings and earnings calls, read for what they say about robotaxi operators. Every quote is checked word for word against the source.",
   },
   deepDives: {

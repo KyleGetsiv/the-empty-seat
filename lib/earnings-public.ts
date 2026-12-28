@@ -225,8 +225,8 @@ export interface EarningsCorpusStats {
   approvedMentions: number;
   promotedMetrics: number;
   awaitingReview: number;
-  // Read, with no passage about a robotaxi operator: the only state that
-  // supports saying a document is silent.
+  // Searched, with no passage matching the terms of that reading. An older
+  // reading searched for fewer operators, so this is not "says nothing".
   noRelevantPassages: number;
   // Read, with passages, and nothing published from them. Not silence.
   nothingPublished: number;

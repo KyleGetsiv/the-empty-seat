@@ -82,6 +82,10 @@ export interface FleetLead {
   shown: string;
   // "as of Dec 22, 2026" or "recorded Aug 15, 2026".
   dated: string;
+  // Who stands behind the figure. A regulator's count is not something the
+  // company stated, and the evidence column beside it says which it is
+  // (Codex review, pull request 140).
+  source: "company" | "regulator";
 }
 
 // The largest fleet a company or a regulator stands behind, and how many
@@ -89,7 +93,9 @@ export interface FleetLead {
 export function fleetTakeaway(lead: FleetLead | null, counts: { ranked: number; pressOnly: number; communityOnly: number; silent: number }): string {
   const total = counts.ranked + counts.pressOnly + counts.communityOnly + counts.silent;
   if (total > 0 && counts.silent === total) return "No operator has disclosed a fleet size.";
-  const first = lead ? `${lead.name} states the largest fleet: ${lead.shown} vehicles, ${lead.dated}.` : "No operator has a fleet figure from the company or a regulator.";
+  const first = lead
+    ? `${lead.name} has the largest fleet on file: ${lead.shown} vehicles (${lead.source}, ${lead.dated}).`
+    : "No operator has a fleet figure from the company or a regulator.";
   if (total === 0) return first;
   if (counts.ranked === total) return `${first} ${capital(share(total, total))} operators have a company or regulator figure.`;
   // One sentence, one shape: the verb is stated once and carried.
@@ -145,7 +151,10 @@ export function earningsTakeaway(stats: EarningsCounts): string {
         : `${num(stats.documentsWithMentions)} of ${docs} ${stats.documentsWithMentions === 1 ? "holds" : "hold"} ${said}.`;
   const has = (n: number) => (n === 1 ? "has" : "have");
   const parts: string[] = [];
-  if (stats.noRelevantPassages > 0) parts.push(`${countWord(stats.noRelevantPassages)} ${has(stats.noRelevantPassages)} no passage about them`);
+  // "Matched the search", not "says nothing": an older reading searched for
+  // fewer operators, so no match is a fact about the search (Codex review,
+  // pull request 140).
+  if (stats.noRelevantPassages > 0) parts.push(`${countWord(stats.noRelevantPassages)} ${has(stats.noRelevantPassages)} no passage that matched the search`);
   if (stats.nothingPublished > 0) parts.push(`${countWord(stats.nothingPublished)} ${stats.nothingPublished === 1 ? "was" : "were"} read and ${has(stats.nothingPublished)} nothing published`);
   if (stats.awaitingReview > 0) parts.push(`${countWord(stats.awaitingReview)} ${has(stats.awaitingReview)} not been read yet`);
   return parts.length > 0 ? `${first} ${capital(parts.join("; "))}.` : first;

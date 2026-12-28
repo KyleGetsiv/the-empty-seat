@@ -8,6 +8,7 @@ import { readFileSync } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ChangelogBody, recentKinds } from "@/components/changelog/ChangelogBody";
+import { fleetLead } from "@/components/fleet/FleetView";
 import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { visibleText } from "@/lib/checks/live-site";
 import { summarizeCorpus } from "@/lib/earnings-public";
@@ -103,15 +104,20 @@ test("4. the homepage's first sentences say who leads and who discloses, from th
 });
 
 test("5. the fleet, cities, earnings, changelog and data sentences follow their data", () => {
-  const lead = { name: "Waymo One", value: 7000, shown: "7,000+", dated: "as of Dec 22, 2026" };
-  assert.equal(fleetTakeaway(lead, { ranked: 3, pressOnly: 1, communityOnly: 0, silent: 2 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. Of six operators, three have a company or regulator figure, one only a press figure and two none.");
-  assert.equal(fleetTakeaway(lead, { ranked: 6, pressOnly: 0, communityOnly: 0, silent: 0 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. All six operators have a company or regulator figure.");
+  const lead = { name: "Waymo One", value: 7000, shown: "7,000+", dated: "as of Dec 22, 2026", source: "company" as const };
+  // A regulator's count is not put in the company's mouth.
+  assert.ok(fleetTakeaway({ ...lead, source: "regulator" }, { ranked: 1, pressOnly: 0, communityOnly: 0, silent: 0 }).startsWith("Waymo One has the largest fleet on file: 7,000+ vehicles (regulator, as of Dec 22, 2026)."));
+  const headed = (tier: string) => fleetLead([{ name: "Zoox", ranked: true, headline: { tier, value: 85, asOf: "2026-12-14", dated: true, note: null } } as unknown as FleetRow]);
+  assert.equal(headed("regulatory")?.source, "regulator");
+  assert.equal(headed("company_disclosed")?.source, "company");
+  assert.equal(fleetTakeaway(lead, { ranked: 3, pressOnly: 1, communityOnly: 0, silent: 2 }), "Waymo One has the largest fleet on file: 7,000+ vehicles (company, as of Dec 22, 2026). Of six operators, three have a company or regulator figure, one only a press figure and two none.");
+  assert.equal(fleetTakeaway(lead, { ranked: 6, pressOnly: 0, communityOnly: 0, silent: 0 }), "Waymo One has the largest fleet on file: 7,000+ vehicles (company, as of Dec 22, 2026). All six operators have a company or regulator figure.");
   assert.equal(fleetTakeaway(null, { ranked: 0, pressOnly: 1, communityOnly: 0, silent: 5 }), "No operator has a fleet figure from the company or a regulator. Of six operators, one has only a press figure and five none.");
   assert.equal(fleetTakeaway(null, { ranked: 0, pressOnly: 0, communityOnly: 0, silent: 6 }), "No operator has disclosed a fleet size.");
   assert.equal(fleetTakeaway(null, { ranked: 0, pressOnly: 0, communityOnly: 0, silent: 0 }), "No operator has a fleet figure from the company or a regulator.");
   // A community estimate is never called a press figure.
-  assert.equal(fleetTakeaway(lead, { ranked: 2, pressOnly: 1, communityOnly: 2, silent: 1 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. Of six operators, two have a company or regulator figure, one only a press figure, two only a community estimate and one none.");
-  assert.equal(fleetTakeaway(lead, { ranked: 1, pressOnly: 0, communityOnly: 1, silent: 0 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. Of two operators, one has a company or regulator figure and one only a community estimate.");
+  assert.equal(fleetTakeaway(lead, { ranked: 2, pressOnly: 1, communityOnly: 2, silent: 1 }), "Waymo One has the largest fleet on file: 7,000+ vehicles (company, as of Dec 22, 2026). Of six operators, two have a company or regulator figure, one only a press figure, two only a community estimate and one none.");
+  assert.equal(fleetTakeaway(lead, { ranked: 1, pressOnly: 0, communityOnly: 1, silent: 0 }), "Waymo One has the largest fleet on file: 7,000+ vehicles (company, as of Dec 22, 2026). Of two operators, one has a company or regulator figure and one only a community estimate.");
   const fleetRow = (tier: string | null, ranked: boolean) => ({ ranked, headline: tier === null ? null : { tier } }) as unknown as FleetRow;
   assert.deepEqual(
     fleetCounts([fleetRow("company_disclosed", true), fleetRow("regulatory", true), fleetRow("press_reported", false), fleetRow("community_tracked", false), fleetRow("community_tracked", false), fleetRow(null, false)]),
@@ -128,21 +134,24 @@ test("5. the fleet, cities, earnings, changelog and data sentences follow their 
   const corpus = (documentsWithMentions: number, approvedMentions: number, noRelevantPassages: number, nothingPublished: number, awaitingReview: number) => ({
     documents: documentsWithMentions + noRelevantPassages + nothingPublished + awaitingReview, documentsWithMentions, approvedMentions, noRelevantPassages, nothingPublished, awaitingReview,
   });
-  assert.equal(earningsTakeaway(corpus(41, 443, 27, 2, 0)), "41 of 70 documents hold 443 published statements about robotaxis. 27 have no passage about them; two were read and have nothing published.");
-  assert.equal(earningsTakeaway(corpus(41, 443, 27, 1, 1)), "41 of 70 documents hold 443 published statements about robotaxis. 27 have no passage about them; one was read and has nothing published; one has not been read yet.");
+  assert.equal(earningsTakeaway(corpus(41, 443, 27, 2, 0)), "41 of 70 documents hold 443 published statements about robotaxis. 27 have no passage that matched the search; two were read and have nothing published.");
+  assert.equal(earningsTakeaway(corpus(41, 443, 27, 1, 1)), "41 of 70 documents hold 443 published statements about robotaxis. 27 have no passage that matched the search; one was read and has nothing published; one has not been read yet.");
   assert.equal(earningsTakeaway(corpus(3, 5, 0, 0, 0)), "All 3 documents on file hold 5 published statements about robotaxis.");
   // The two cases the review named. One unread document is not "all say
   // something", and a document whose quotes were turned down is not silent.
   assert.equal(earningsTakeaway(corpus(0, 0, 0, 0, 1)), "No document on file has a published statement about robotaxis. One has not been read yet.");
   assert.equal(earningsTakeaway(corpus(1, 2, 0, 1, 0)), "1 of 2 documents holds 2 published statements about robotaxis. One was read and has nothing published.");
   assert.ok(!earningsTakeaway(corpus(1, 2, 0, 1, 0)).includes("no passage"));
+  // No sentence here says a document "says nothing": a search that found no
+  // match is all that is known.
+  assert.ok(!/say(s)? nothing|silent/.test(earningsTakeaway(corpus(41, 443, 27, 2, 3)) + PAGE_COPY.earnings.read));
   assert.equal(earningsTakeaway(corpus(1, 1, 0, 0, 0)), "The one document on file holds 1 published statement about robotaxis.");
   assert.equal(earningsTakeaway(corpus(0, 0, 0, 0, 0)), "No documents are on file yet.");
   // The counts come from each document's own state, with nothing left over.
   const ev = (presence: string, mentions: number) => ({ presence, mentions: Array(mentions).fill({ promoted: false }), eventDate: "2026-01-01", extractionModel: null }) as unknown as PublicEarningsEvent;
   const stats = summarizeCorpus([ev("has_mentions", 3), ev("no_relevant_passages", 0), ev("no_approved_mentions", 0), ev("awaiting_review", 0), ev("awaiting_review", 0)]);
   assert.deepEqual([stats.documents, stats.documentsWithMentions, stats.noRelevantPassages, stats.nothingPublished, stats.awaitingReview], [5, 1, 1, 1, 2]);
-  assert.equal(earningsTakeaway(stats), "1 of 5 documents holds 3 published statements about robotaxis. One has no passage about them; one was read and has nothing published; two have not been read yet.");
+  assert.equal(earningsTakeaway(stats), "1 of 5 documents holds 3 published statements about robotaxis. One has no passage that matched the search; one was read and has nothing published; two have not been read yet.");
 
   assert.equal(changelogTakeaway(Array(24).fill("New"), 30), "24 changes in the last 30 days: 24 new. None is a correction.");
   assert.equal(changelogTakeaway(["New", "New", "Correction", "Update", "Removed"], 30), "Five changes in the last 30 days: two new, one updated, one corrected, one removed.");
@@ -173,7 +182,7 @@ test("6. across a grid of inputs, every computed sentence stays inside the rules
     for (let pressOnly = 0; ranked + pressOnly <= 6; pressOnly++) {
       for (let communityOnly = 0; ranked + pressOnly + communityOnly <= 6; communityOnly++) {
         const silent = 6 - ranked - pressOnly - communityOnly;
-        const lead = ranked > 0 ? { name: "Baidu Apollo Go", value: 242334, shown: "242,334+", dated: "recorded Aug 15, 2026" } : null;
+        const lead = ranked > 0 ? { name: "Baidu Apollo Go", value: 242334, shown: "242,334+", dated: "recorded Aug 15, 2026", source: (pressOnly % 2 === 0 ? "company" : "regulator") as "company" | "regulator" } : null;
         clean(fleetTakeaway(lead, { ranked, pressOnly, communityOnly, silent }), "takeaway", `fleet ${ranked}/${pressOnly}/${communityOnly}/${silent}`);
         checked++;
       }

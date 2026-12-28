@@ -58,7 +58,7 @@ export function fleetLead(rows: readonly FleetRow[]): FleetLead | null {
   if (ranked.length === 0) return null;
   const top = ranked.reduce((a, b) => (b.headline!.value > a.headline!.value ? b : a));
   const f = top.headline!;
-  return { name: top.name, value: f.value, shown: formatBounded(f.value, f.note), dated: `${f.dated ? AS_OF_DATE_LABEL.prefix : RECORDED_DATE_LABEL.prefix} ${formatDate(f.asOf)}` };
+  return { name: top.name, value: f.value, shown: formatBounded(f.value, f.note), dated: `${f.dated ? AS_OF_DATE_LABEL.prefix : RECORDED_DATE_LABEL.prefix} ${formatDate(f.asOf)}`, source: f.tier === "regulatory" ? "regulator" : "company" };
 }
 
 export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: TexasMatrix | null }) {
