@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 42c, voice pass on the reference pages
-Date: 2026-12-27
-Commit: lane 42c work
+Module: lane 42d, voice pass follow-up from the live look
+Date: 2026-12-28
+Commit: lane 42d work
 
 ---
 

@@ -2016,3 +2016,7 @@ The checker treated a heading as the start of the next sentence, which inflated 
 Left alone on purpose: the subscribe pages, the privacy lines and the data page's reading rules. Read against the guide, they were already short, had no speaker, and each said one thing.
 
 Codex review of pull request 142: my fix for headings split on every line break, so a 30-word sentence wrapped onto two lines would have passed the 28-word limit. That loosened the check while fixing it. Headings and list items are now their own blocks, a blank line ends a paragraph, and a single line break inside a paragraph or list item is read as a space. A test wraps a 30-word sentence both ways and expects it to fail.
+
+## Lane 42d: one line found on the live look (2026-12-28, Claude build)
+
+After the three voice pull requests merged I read the changed pages in a browser. The headline of a Tesla document with nothing found now read "No passage in this document matched the search", and four lines below it the provenance still read "no Waymo or Other Bets passages found in the document". The same stale claim in a second place, which the first fix did not reach because it is a string inside the page and not the shared line. It is now one function: the first reading (schema v1) searched only for Waymo and Other Bets and still says so; every later reading says "no passage in the document matched the search".

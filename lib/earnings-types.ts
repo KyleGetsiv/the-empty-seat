@@ -106,6 +106,15 @@ export const PRESENCE_COPY: Record<Exclude<EventPresence, "has_mentions">, strin
   no_approved_mentions: "Reviewed. Nothing from this document is published.",
 };
 
+// The provenance line for a document read in zero passages. The first
+// reading (schema v1) searched only for Waymo and Other Bets, so it can say
+// so. Every later reading searched for every operator, and for those the
+// line names no company: on a Tesla or Baidu document "no Waymo passages"
+// was true and beside the point (found on the live site, 2026-12-28).
+export function noPassagesNote(extractionVersion: number | null): string {
+  return extractionVersion === 1 ? "no Waymo or Other Bets passages found in the document" : "no passage in the document matched the search";
+}
+
 type MetricJson = { metric?: string; value?: number; unit?: string; currency?: string | null; period?: string } | null;
 
 // A waymo_mentions row as the public pages show it. Lives here, not in
