@@ -91,7 +91,7 @@ export function TexasAuthorizedMatrix({ matrix }: { matrix: TexasMatrix | null }
       <p className="mt-2 max-w-2xl text-sm text-muted">{TX_EXPLAIN}</p>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         These counts are not part of the table above and are not ranked. Texas publishes them for every operator in its
-        program about every two weeks, which makes them one of the few numbers reported the same way for each company.
+        program about every two weeks. Few other numbers are reported the same way for each company.
       </p>
       <WideTable label="Vehicles authorized in Texas by company and report" hint={`Scroll sideways to see all ${columns} columns.`} fitsFrom="lg" className="mt-4">
         <table className="w-full border-collapse text-left text-sm">
@@ -130,7 +130,7 @@ export function TexasAuthorizedMatrix({ matrix }: { matrix: TexasMatrix | null }
         </table>
       </WideTable>
       <p className="mt-3 max-w-2xl text-xs text-muted">
-        {TX_SHORT} Source: Texas Department of Motor Vehicles, Company and Vehicle Summary Report; each date and
+        {TX_SHORT} Source: Texas Department of Motor Vehicles, Company and Vehicle Summary Report. Each date and
         each number links to its report. &quot;Not listed&quot; means the company was not in that report, not that its count was zero.
         {matrix.olderReports > 0 ? ` ${matrix.olderReports} older ${matrix.olderReports === 1 ? "report is" : "reports are"} on file and shown on each operator's page.` : ""}{" "}
         Trucking companies in the same reports are not tracked here.

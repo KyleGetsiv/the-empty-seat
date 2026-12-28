@@ -55,7 +55,9 @@ export function sentences(text: string): string[] {
     .filter((s) => s !== "");
 }
 
-const SPEAKER = /(?<![A-Za-z'’.])(I|We|we|Our|our|My|my|me|us)(?![A-Za-z'’])/;
+// "I-PACE" is a car and "U.S." a country, so a hyphen or a stop beside the
+// word rules it out.
+const SPEAKER = /(?<![A-Za-z'’.-])(I|We|we|Our|our|My|my|me|us)(?![A-Za-z'’-])/;
 
 // "It is not X, it is Y" and its relatives. A plain negation ("authorized,
 // not in service") is a label and is allowed; these are a turn of phrase.

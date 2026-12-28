@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 42a, the voice guide and page openings
+Module: lane 42b, voice pass on deep dives, landscape and small print
 Date: 2026-12-27
-Commit: lane 42a work
+Commit: lane 42b work
 
 ---
 
@@ -368,7 +368,9 @@ cascade to a child dynamic route (4.6a).
   `voice.ts` is the checker for the rules in `plans/voice.md` that can be
   stated exactly (no speaker, no listed word, no reversal, no dash as
   punctuation, no question, sentence and intro budgets). It cannot judge
-  quality. `components/ui/LinkedSentence.tsx` links one phrase of a
+  quality. Since lane 42b the check also covers the deep dive, Waymo and
+  landscape drafts in `copy-drafts.ts`, every glossary entry and the Texas
+  caveat. `components/ui/LinkedSentence.tsx` links one phrase of a
   `page-copy` sentence. Owner text in `site_content` still wins over any
   draft.
 

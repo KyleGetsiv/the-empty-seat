@@ -176,7 +176,8 @@ test("6. an operator's page lists its reports, each date a link, with the caveat
   const html = renderToStaticMarkup(createElement(TexasAuthorizedSeries, { name: "Tesla Robotaxi", series: texasSeries(TESLA_TX) }));
   const text = visibleText(html);
   assert.ok(text.includes("Authorized in Texas"));
-  assert.ok(text.indexOf("It is not the number in service and it is not a fleet size") < text.indexOf("Vehicles authorized"));
+  assert.ok(text.includes("It is not the number in service and not a fleet size."), "the caveat is present, so the order check below is not vacuous");
+  assert.ok(text.indexOf("It is not the number in service and not a fleet size.") < text.indexOf("Vehicles authorized"));
   for (const want of ["Dec 14, 2026", "2,295", "+989", "Oct 29, 2026", "1,080", "first report on file", "no change"]) assert.ok(text.includes(want), want);
   for (const d of ["10292026", "11162026", "12012026", "12142026"]) assert.ok(html.includes(`href="${REPORT(d)}"`), d);
   assert.equal((html.match(/<tr /g) ?? []).length, 5);
@@ -226,7 +227,7 @@ test("8. the comparison renders with every number linked, the caveat, and no cla
   const html = renderToStaticMarkup(createElement(TexasAuthorizedMatrix, { matrix: texasMatrix(MATRIX_ROWS) }));
   const text = visibleText(html);
   assert.ok(text.includes("Authorized in Texas, by company"));
-  assert.ok(text.includes("It is not the number in service and it is not a fleet size"));
+  assert.ok(text.includes("It is not the number in service and not a fleet size."));
   assert.ok(text.includes("are not ranked"));
   assert.ok(text.includes("not listed") && text.includes("not that its count was zero"));
   assert.ok(!text.includes("Rumor Co") && !text.includes("9,999") && !text.includes("Unsourced Co"));

@@ -112,9 +112,8 @@ export async function Operations() {
 
         {/* TODO: user to replace with timeline-to-chart transition copy */}
         <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
-          The timeline above shows when each city came online. The chart below tracks
-          California trip volume quarter by quarter from CPUC regulatory disclosures,
-          the most granular public view of Waymo&apos;s ride trajectory.
+          The chart below tracks California trip volume by quarter from CPUC filings, the most
+          detailed public record of Waymo&apos;s rides.
         </p>
 
         <QuarterlyTripsChart data={cpucChartData} />
@@ -122,16 +121,15 @@ export async function Operations() {
 
         {/* TODO: user to replace with chart-to-map transition copy */}
         <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
-          Each market occupies a distinct footprint. The map below shows service areas
-          at their current scale.
+          The map below shows each market&apos;s service area at its current scale.
         </p>
 
         <CoverageMapClient cities={mapCities} />
         <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
 
         <p className="mt-16 text-xs text-muted max-w-2xl leading-relaxed">
-          Quarterly figures sourced from California Public Utilities Commission filings.
-          See our{" "}
+          Quarterly figures are from California Public Utilities Commission filings.
+          See the{" "}
           <a
             href="/methodology"
             className="underline hover:text-foreground transition-colors"

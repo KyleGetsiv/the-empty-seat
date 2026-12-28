@@ -11,12 +11,15 @@ import { ChangelogBody, logYoungerThan, recentKinds } from "@/components/changel
 import { fleetLead } from "@/components/fleet/FleetView";
 import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { visibleText } from "@/lib/checks/live-site";
+import { COPY_DRAFTS } from "@/lib/copy-drafts";
 import { summarizeCorpus } from "@/lib/earnings-public";
 import type { PublicEarningsEvent } from "@/lib/earnings-types";
 import { fleetCounts, type FleetRow } from "@/lib/fleet-page";
+import { glossary } from "@/lib/glossary";
 import { PAGE_COPY, allPageCopy } from "@/lib/page-copy";
 import type { Scoreboard } from "@/lib/scoreboard";
 import { capital, changelogTakeaway, citiesTakeaway, countWord, dataTakeaway, earningsTakeaway, fleetTakeaway, nameList, scoreboardTakeaway } from "@/lib/takeaways";
+import { TX_EXPLAIN, TX_SHORT } from "@/lib/texas-authorized";
 import { LIMITS, UNUSED_WORDS, plain, sentences, voiceProblems, words, type CopyKind } from "@/lib/voice";
 
 let failures = 0;
@@ -38,6 +41,7 @@ test("1. the checker catches each rule it claims to, and passes plain sentences"
   clean("Authorized, not in service. The count is not a fleet size.", "line", "a label that prevents a misreading is allowed");
   clean("Zoox may carry passengers but not charge them.", "long", "permission");
   clean("Figures from the US and from May 2026 are listed.", "line", "the country and the month are not a speaker or a hedge");
+  clean("It powers the Jaguar I-PACE fleet in the U.S. today.", "line", "a car's name is not a speaker");
   // A speaker.
   flags("We read every filing.", "line", /speaker/);
   flags("Here is what I found.", "line", /speaker/);
@@ -78,6 +82,20 @@ test("3. every fixed piece of page wording passes, by its kind", () => {
     const kind: CopyKind = where.endsWith(".heading") ? "heading" : where.endsWith(".description") ? "description" : "line";
     clean(text, kind, where);
   }
+  // The long drafts the owner can replace are held to the sentence limit and
+  // the word rules. The methodology draft joins in lane 42c.
+  for (const [key, text] of Object.entries(COPY_DRAFTS)) {
+    if (key === "methodology_body") continue;
+    clean(text, "long", key);
+  }
+  // Glossary tooltips: the same rules, one entry at a time.
+  for (const [key, entry] of Object.entries(glossary)) {
+    clean(entry.shortDefinition, "long", `glossary ${key} (short)`);
+    if (entry.longDefinition) clean(entry.longDefinition, "long", `glossary ${key} (long)`);
+  }
+  // The Texas caveat and the small print that travels with it.
+  clean(TX_EXPLAIN, "long", "TX_EXPLAIN");
+  clean(TX_SHORT, "line", "TX_SHORT");
   // The file says its wording is a draft, so the owner can find it.
   assert.ok(readFileSync("lib/page-copy.ts", "utf8").includes("TODO: user to replace with final copy"));
 });
