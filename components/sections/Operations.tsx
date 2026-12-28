@@ -102,7 +102,20 @@ export async function Operations() {
           quarter, from California Public Utilities Commission filings.
         </p>
 
-        <CityLaunchTimeline cities={timelineCities} />
+        {/* The map comes first, above the list of cities by launch date
+            (owner's ask, 2026-12-28). */}
+        {/* TODO: user to replace with intro-to-map transition copy */}
+        <p className="mt-10 mb-8 text-muted text-base max-w-2xl">
+          The map below shows each market&apos;s service area at its current scale.
+          {announcedSentence(announced.length, outOfView)}
+        </p>
+
+        <CoverageMapClient cities={mapCities} />
+        <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
+
+        <div className="mt-6">
+          <CityLaunchTimeline cities={timelineCities} />
+        </div>
 
         {/* TODO: user to replace with timeline-to-chart transition copy */}
         <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
@@ -112,15 +125,6 @@ export async function Operations() {
 
         <QuarterlyTripsChart data={cpucChartData} />
         <QuarterlyTripsTable data={cpucChartData} />
-
-        {/* TODO: user to replace with chart-to-map transition copy */}
-        <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
-          The map below shows each market&apos;s service area at its current scale.
-          {announcedSentence(announced.length, outOfView)}
-        </p>
-
-        <CoverageMapClient cities={mapCities} />
-        <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
 
         <p className="mt-16 text-xs text-muted max-w-2xl leading-relaxed">
           Quarterly figures are from California Public Utilities Commission filings.

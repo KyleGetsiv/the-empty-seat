@@ -29,3 +29,12 @@ Not seen drawn: the cloud browser has no WebGL. A stand-in picture of the openin
 ## Tests
 
 `scripts/test-marker-spread.ts`; `MIN_TEST_FILES` 62.
+
+## Lane 46, the same day: the deep dive maps match
+
+Kyle: "Yeah i want them matched. Lets also get the maps above the list of cities in the deep dive pages."
+
+- The Waymo map and the Tesla and Zoox maps take the landscape map's marker sizes and its spreading, through one shared function, `spreadOnMap`. This replaces "Not done: the deep dive maps" above.
+- On the Waymo map, live and announced cities are spread as one set. Service areas stay at each city's true point and true size; zoomed in, a marker is back inside its area.
+- On `/waymo`, the map moves above the list of cities by launch date. The order is now map, its city list, the launch timeline, the California chart.
+- On `/tesla` and `/zoox` the map was already above both city lists ("When each city opened" and "Cities"). Nothing moved there. The small "City records counted" line in the opening is the sourcing for the sentence above it and stays where it is.

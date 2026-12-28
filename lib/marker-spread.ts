@@ -59,6 +59,32 @@ export function spreadOverlaps(points: readonly ScreenPoint[], gap: number): Scr
   return out;
 }
 
-// The landscape map's marker sizes, in pixels. A filled marker and a ringed
-// one are the same size across; the gap is one marker and a pixel of air.
-export const MARKER = { filled: 5, ringCore: 3.5, ringStroke: 1.5, halo: 7, gap: 11 } as const;
+// Every map's marker sizes, in pixels. A filled marker, a ringed one and a
+// thin-ringed one are the same size across; the gap is one marker and a pixel
+// of air.
+export const MARKER = { filled: 5, ringCore: 3.5, ringStroke: 1.5, thinCore: 4, thinStroke: 1, halo: 7, gap: 11 } as const;
+
+// The same, for a map: cities in, a longitude and latitude to draw each at.
+// The map's own project and unproject are passed in, so this stays pure. A
+// city that is not moved keeps its exact coordinates.
+export interface GeoPoint {
+  longitude: number;
+  latitude: number;
+}
+export function spreadOnMap(
+  cities: readonly GeoPoint[],
+  project: (at: [number, number]) => ScreenPoint,
+  unproject: (at: [number, number]) => { lng: number; lat: number },
+  gap: number = MARKER.gap,
+): [number, number][] {
+  const before = cities.map((c) => {
+    const p = project([c.longitude, c.latitude]);
+    return { x: p.x, y: p.y };
+  });
+  const after = spreadOverlaps(before, gap);
+  return cities.map((c, i) => {
+    if (after[i].x === before[i].x && after[i].y === before[i].y) return [c.longitude, c.latitude];
+    const at = unproject([after[i].x, after[i].y]);
+    return [at.lng, at.lat];
+  });
+}

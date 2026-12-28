@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { startMap } from "@/lib/map-unavailable";
+import { MARKER, spreadOnMap } from "@/lib/marker-spread";
 import { getCohortBucket } from "@/lib/cohorts";
 import { addStateFill } from "@/lib/state-fill-layer";
 import type { StateTier } from "@/lib/state-tiers";
@@ -150,50 +151,60 @@ export function CoverageMap({ cities, onTiers }: Props) {
       // bigger dot.
       const circlesPublic: GeoJSON.Feature[] = [];
       const circlesWaitlist: GeoJSON.Feature[] = [];
-      const cityPoints: GeoJSON.Feature[] = [];
-      const announcedPoints: GeoJSON.Feature[] = [];
 
-      for (const city of validCities) {
-        // Announced, not open: a hollow marker in a neutral ink. No cohort
-        // colour (there is no launch year) and no service area.
-        if (isAnnounced(city) || city.launch_date === null) {
-          announcedPoints.push({
-            type: "Feature",
-            geometry: { type: "Point", coordinates: [city.longitude, city.latitude] },
-            properties: { name: city.name, launch_date: null, service_area_sq_mi: null, status: city.status },
-          });
-          continue;
-        }
-        const cohort = getCohortBucket(city.launch_date);
-        const isPublic = city.status === "public";
-        const hasArea = city.service_area_sq_mi !== null;
-
-        const sharedProps = {
+      // The properties each city's marker and service area carry. Null for
+      // an announced city: a hollow marker in a neutral ink, with no cohort
+      // colour (there is no launch year) and no service area.
+      const liveProps = (city: MapCity) => {
+        if (isAnnounced(city) || city.launch_date === null) return null;
+        return {
           name: city.name,
           launch_date: city.launch_date,
           service_area_sq_mi: city.service_area_sq_mi,
           status: city.status,
-          cohortColor: cohort.color,
-          isPublic: isPublic ? 1 : 0,
+          cohortColor: getCohortBucket(city.launch_date).color,
+          isPublic: city.status === "public" ? 1 : 0,
         };
+      };
 
-        cityPoints.push({
+      // Service areas are drawn at their true place and true size.
+      for (const city of validCities) {
+        const props = liveProps(city);
+        if (!props || city.service_area_sq_mi === null) continue;
+        const area: GeoJSON.Feature = {
           type: "Feature",
-          geometry: { type: "Point", coordinates: [city.longitude, city.latitude] },
-          properties: sharedProps,
-        });
-
-        if (hasArea) {
-          const radiusM = sqMiToRadiusMeters(city.service_area_sq_mi!);
-          const feature: GeoJSON.Feature = {
-            type: "Feature",
-            geometry: circlePolygon(city.longitude, city.latitude, radiusM),
-            properties: sharedProps,
-          };
-          if (isPublic) circlesPublic.push(feature);
-          else circlesWaitlist.push(feature);
-        }
+          geometry: circlePolygon(city.longitude, city.latitude, sqMiToRadiusMeters(city.service_area_sq_mi)),
+          properties: props,
+        };
+        if (props.isPublic) circlesPublic.push(area);
+        else circlesWaitlist.push(area);
       }
+
+      // Markers that would overlap on screen are set side by side, as on the
+      // landscape map (lib/marker-spread.ts): live and announced cities
+      // together, in a fixed order, worked out again after each zoom. Zoomed
+      // in, each marker is back on its city and inside its service area.
+      const ordered = [...validCities].sort((a, b) => a.name.localeCompare(b.name));
+      const placedPoints = (): { live: GeoJSON.Feature[]; announced: GeoJSON.Feature[] } => {
+        const at = spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p));
+        const live: GeoJSON.Feature[] = [];
+        const announced: GeoJSON.Feature[] = [];
+        ordered.forEach((city, i) => {
+          const props = liveProps(city);
+          const geometry: GeoJSON.Point = { type: "Point", coordinates: at[i] };
+          if (props) live.push({ type: "Feature", geometry, properties: props });
+          else announced.push({ type: "Feature", geometry, properties: { name: city.name, launch_date: null, service_area_sq_mi: null, status: city.status } });
+        });
+        return { live, announced };
+      };
+      const first = placedPoints();
+      const cityPoints = first.live;
+      const announcedPoints = first.announced;
+      map.on("zoomend", () => {
+        const next = placedPoints();
+        (map.getSource("city-points") as mapboxgl.GeoJSONSource | undefined)?.setData(fc(next.live));
+        (map.getSource("announced-points") as mapboxgl.GeoJSONSource | undefined)?.setData(fc(next.announced));
+      });
 
       function fc(features: GeoJSON.Feature[]): GeoJSON.FeatureCollection {
         return { type: "FeatureCollection", features };
@@ -247,7 +258,7 @@ export function CoverageMap({ cities, onTiers }: Props) {
         type: "circle",
         source: "city-points",
         paint: {
-          "circle-radius": 9,
+          "circle-radius": MARKER.halo,
           "circle-color": "#FFFFFF",
           // Needed at national zoom to separate the dot from the state fill,
           // but at metro zoom it would punch a white hole in the middle of a
@@ -260,11 +271,11 @@ export function CoverageMap({ cities, onTiers }: Props) {
         type: "circle",
         source: "city-points",
         paint: {
-          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], 6.5, 5.5],
+          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], MARKER.filled, MARKER.ringCore],
           "circle-color": ["get", "cohortColor"],
           "circle-opacity": ["case", ["==", ["get", "isPublic"], 1], 1, 0.85],
           "circle-stroke-color": ["get", "cohortColor"],
-          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, 2],
+          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, MARKER.ringStroke],
         },
       });
 
@@ -276,10 +287,11 @@ export function CoverageMap({ cities, onTiers }: Props) {
         type: "circle",
         source: "announced-points",
         paint: {
-          "circle-radius": 4.5,
+          // A pixel smaller across than a live city's marker.
+          "circle-radius": MARKER.ringCore - 0.5,
           "circle-color": "#FFFFFF",
           "circle-stroke-color": "#6B6B6B",
-          "circle-stroke-width": 1.5,
+          "circle-stroke-width": MARKER.ringStroke,
         },
       });
 

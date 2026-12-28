@@ -15,7 +15,7 @@ import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
 import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers";
 import { programColor } from "@/lib/operator-colors";
-import { MARKER, spreadOverlaps } from "@/lib/marker-spread";
+import { MARKER, spreadOnMap } from "@/lib/marker-spread";
 
 interface Props {
   cities: LandscapeCity[];
@@ -90,17 +90,13 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
       // on every load: by program, then by city.
       const ordered = [...cities].sort((a, b) => a.program_slug.localeCompare(b.program_slug) || a.name.localeCompare(b.name));
       const placed = (): GeoJSON.FeatureCollection => {
-        const spots = spreadOverlaps(
-          ordered.map((c) => map.project([c.longitude, c.latitude])),
-          MARKER.gap,
-        );
+        const at = spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p));
         return {
           type: "FeatureCollection",
           features: ordered.map((c, i) => {
-            const at = map.unproject([spots[i].x, spots[i].y]);
             return {
               type: "Feature",
-              geometry: { type: "Point", coordinates: [at.lng, at.lat] },
+              geometry: { type: "Point", coordinates: at[i] },
               properties: {
                 name: c.name,
                 program: c.program_name,

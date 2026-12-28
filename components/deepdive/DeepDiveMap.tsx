@@ -14,6 +14,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HUMAN_DRIVER_INK, type DeepDiveMapCity } from "@/lib/deep-dive-map";
 import { startMap } from "@/lib/map-unavailable";
+import { MARKER, spreadOnMap } from "@/lib/marker-spread";
 import { addStateFill } from "@/lib/state-fill-layer";
 import type { StateTier } from "@/lib/state-tiers";
 
@@ -76,9 +77,16 @@ export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
         if (tiers) onTiers?.(tiers);
       });
 
-      const features: GeoJSON.Feature[] = cities.map((c) => ({
+      // Markers that would overlap on screen are set side by side, as on the
+      // landscape map (lib/marker-spread.ts), in a fixed order.
+      const ordered = [...cities].sort((a, b) => a.name.localeCompare(b.name));
+      const placed = (): GeoJSON.FeatureCollection => {
+        const at = spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p));
+        return { type: "FeatureCollection", features: ordered.map((c, i) => feature(c, at[i])) };
+      };
+      const feature = (c: DeepDiveMapCity, at: [number, number]): GeoJSON.Feature => ({
         type: "Feature",
-        geometry: { type: "Point", coordinates: [c.longitude, c.latitude] },
+        geometry: { type: "Point", coordinates: at },
         properties: {
           name: c.name,
           status: c.status,
@@ -89,21 +97,26 @@ export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
           isPublic: c.status === "public" ? 1 : 0,
           isAnnounced: c.status === "announced" ? 1 : 0,
         },
-      }));
+      });
 
-      map.addSource("cities", { type: "geojson", data: { type: "FeatureCollection", features } });
-      map.addLayer({ id: "city-halo", type: "circle", source: "cities", paint: { "circle-radius": 9, "circle-color": "#FFFFFF", "circle-opacity": 0.9 } });
+      map.addSource("cities", { type: "geojson", data: placed() });
+      // Overlap is a matter of pixels, so it is worked out again at each zoom.
+      map.on("zoomend", () => {
+        (map.getSource("cities") as mapboxgl.GeoJSONSource | undefined)?.setData(placed());
+      });
+      map.addLayer({ id: "city-halo", type: "circle", source: "cities", paint: { "circle-radius": MARKER.halo, "circle-color": "#FFFFFF", "circle-opacity": 0.9 } });
       map.addLayer({
         id: "city-dot",
         type: "circle",
         source: "cities",
         paint: {
-          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], 6.5, 5.5],
+          // The landscape map's sizes: each kind of marker is 10px across.
+          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], MARKER.filled, ["==", ["get", "isAnnounced"], 1], MARKER.thinCore, MARKER.ringCore],
           // The legend's three markers: filled for open to the public, a
           // thick ring for waitlist or employees only, a thin ring for announced.
           "circle-color": ["case", ["==", ["get", "isPublic"], 1], ["get", "color"], "#FAFAF7"],
           "circle-stroke-color": ["get", "color"],
-          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, ["==", ["get", "isAnnounced"], 1], 1, 2],
+          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, ["==", ["get", "isAnnounced"], 1], MARKER.thinStroke, MARKER.ringStroke],
         },
       });
 
