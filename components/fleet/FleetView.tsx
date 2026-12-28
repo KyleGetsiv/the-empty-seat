@@ -61,8 +61,13 @@ export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: Te
         and the kind of evidence it is.
       </p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        {fleetSummary(rows)} Regulator registrations are not shown yet: the figures here are what companies and the
-        press have said, and they are ordered only among figures of the same kind.
+        {fleetSummary(rows)} The figures in this table are what companies and the press have said, and they are
+        ordered only among figures of the same kind. A regulator&apos;s count of vehicles authorized in Texas is shown
+        separately{" "}
+        <a href="#texas-compare" className="underline underline-offset-2 hover:text-accent">
+          at the foot of this page
+        </a>
+        : it is not a fleet size and is not part of this table.
       </p>
 
       <WideTable className="mt-10" label="Fleet size by operator" hint="Scroll sideways to see all 5 columns." fitsFrom="md">

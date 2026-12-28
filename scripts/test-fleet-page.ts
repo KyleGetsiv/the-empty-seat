@@ -118,7 +118,9 @@ test("the page reads the scoreboard's own figures, is in the navigation, and is 
   assert.ok(readFileSync("components/sections/PageShell.tsx", "utf8").includes('{ label: "Fleet", href: "/fleet" }'));
   assert.ok(readFileSync("lib/revalidate-figures.ts", "utf8").includes('revalidatePath("/fleet")'));
   const view = readFileSync("components/fleet/FleetView.tsx", "utf8");
-  assert.ok(view.includes("Not disclosed") && view.includes("Regulator registrations are not shown yet"));
+  // Until lane 36b the page said regulator registrations were not shown. One regulator's
+  // count now is, in its own section, and the introduction says where and what it is not.
+  assert.ok(view.includes("Not disclosed") && view.includes("is shown") && view.includes("it is not a fleet size and is not part of this table"));
   assert.ok(!view.includes("\u2014") && !readFileSync("app/(public)/fleet/page.tsx", "utf8").includes("\u2014"), "no em dash in the page's copy");
 });
 

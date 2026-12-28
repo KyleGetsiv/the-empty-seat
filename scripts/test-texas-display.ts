@@ -241,6 +241,11 @@ test("8. the comparison renders with every number linked, the caveat, and no cla
   assert.ok(!html.includes("\u2014") && !/\b20\d{2}-\d{2}-\d{2}\b/.test(text));
   const fleet = readFileSync("components/fleet/FleetView.tsx", "utf8");
   assert.ok(fleet.includes("<TexasAuthorizedMatrix matrix={texas} />"));
+  // The page's introduction must not say regulator counts are absent while one sits below it
+  // (found on the live page, 2026-12-27), and it points to the section by its anchor.
+  assert.ok(!fleet.includes("Regulator registrations are not shown yet"));
+  assert.ok(fleet.includes('href="#texas-compare"') && html.includes('aria-labelledby="texas-compare"') && html.includes('id="texas-compare"'));
+  assert.ok(fleet.includes("it is not a fleet size and is not part of this table"));
   assert.ok(readFileSync("app/(public)/fleet/page.tsx", "utf8").includes("getTexasMatrix()"));
 });
 
