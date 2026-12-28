@@ -1880,3 +1880,5 @@ What I could not do: send a real email, or click a real link. There is no key an
 One number for the owner: Resend's free plan stops at 100 emails a day. If launch day brings more sign-ups than that, the rest are told to try again later. Nothing is lost, and the paid plan has no daily limit.
 
 Accuracy pass: the launch checklist said the subscribe box was "not started" and the key should be set "in Vercel and GitHub". It is built, and only Vercel needs the key; both lines are corrected.
+
+Codex review of pull request 137 found that the one-confirmation-an-hour rule was a read followed by a write: two sign-ups for one address arriving together both read "nothing sent lately" and both sent. On the free plan's 100 emails a day that is also a way to burn the allowance. The right to send is now claimed in the database in a single conditional update before the email goes, and given back if the send fails. The test fires five sign-ups at once and counts one email. Writing it showed my fake store allowed two rows for one address, which the real table refuses; the fake now behaves like the table.

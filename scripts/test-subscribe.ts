@@ -61,6 +61,8 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
   const rows: (Subscriber & { source_path: string | null; confirmed_at: string | null; unsubscribed_at: string | null })[] = [];
   const attempts: { hash: string; at: number }[] = [];
   const sent: EmailMessage[] = [];
+  const claims: string[] = [];
+  const keys: string[] = [];
   let clock = Date.UTC(2027, 0, 10, 12, 0, 0);
   const state = { failSend: opts.failSend ?? false };
   const store: SubscribeStore = {
@@ -78,17 +80,31 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
       return rows.find((r) => r.unsubscribe_token === t) ?? null;
     },
     async insertPending(email, sourcePath) {
+      // The table allows one row per address. The real store, on that
+      // refusal, returns the row the other request made.
+      const taken = rows.find((r) => r.email === email);
+      if (taken) return taken;
       const row = { id: `row-${rows.length + 1}`, email, status: "pending" as const, confirm_token: token(), unsubscribe_token: token(), confirmation_sent_at: null, source_path: sourcePath, confirmed_at: null, unsubscribed_at: null };
       rows.push(row);
       return row;
     },
     async reopen(id) {
       const row = rows.find((r) => r.id === id)!;
-      Object.assign(row, { status: "pending", confirm_token: token(), confirmation_sent_at: null, confirmed_at: null, unsubscribed_at: null });
+      if (row.status === "unsubscribed") Object.assign(row, { status: "pending", confirm_token: token(), confirmed_at: null, unsubscribed_at: null });
       return row;
     },
-    async markSent(id, at) {
-      rows.find((r) => r.id === id)!.confirmation_sent_at = at.toISOString();
+    // As the database does it: one step, no await between the test and the write.
+    async claimSend(id, at, notSince) {
+      const row = rows.find((r) => r.id === id)!;
+      if (row.status !== "pending") return false;
+      if (row.confirmation_sent_at !== null && new Date(row.confirmation_sent_at).getTime() >= notSince.getTime()) return false;
+      row.confirmation_sent_at = at.toISOString();
+      claims.push(id);
+      return true;
+    },
+    async releaseSend(id, at, previous) {
+      const row = rows.find((r) => r.id === id)!;
+      if (row.confirmation_sent_at === at.toISOString()) row.confirmation_sent_at = previous;
     },
     async confirm(id, at) {
       const row = rows.find((r) => r.id === id)!;
@@ -105,12 +121,15 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
     origin: ORIGIN,
     settings: opts.settings === undefined ? SETTINGS : opts.settings,
     now: () => new Date(clock),
-    send: async (m) => {
+    send: async (m, claim) => {
+      // A real send takes time; other requests run meanwhile.
+      await new Promise((r) => setTimeout(r, 1));
       if (state.failSend) throw new EmailSendError("the email service answered HTTP 429", 429);
       sent.push(m);
+      keys.push(claim);
     },
   };
-  return { deps, rows, attempts, sent, state, advance: (minutes: number) => (clock += minutes * 60 * 1000) };
+  return { deps, rows, attempts, sent, claims, keys, state, advance: (minutes: number) => (clock += minutes * 60 * 1000) };
 }
 
 const ask = (w: ReturnType<typeof world>, email: unknown, over: Partial<{ website: unknown; clientHash: string; sourcePath: string | null }> = {}) =>
@@ -299,6 +318,47 @@ test("8. a failed send is told to the person, records no send, and does not bloc
   assert.equal(w.sent.length, 1);
   assert.ok(readFileSync("app/(public)/subscribe/actions.ts", "utf8").includes('if (outcome.result === "send_failed") redirect("/subscribe?problem=later");'));
   assert.ok(SUBSCRIBE_PROBLEMS.later.includes("Nothing was sent."));
+});
+
+test("8b. sign-ups that arrive together for one address send one confirmation, whatever the hour", async () => {
+  // A new address, five requests at once from five clients.
+  const w = world();
+  const together = await Promise.all([1, 2, 3, 4, 5].map((i) => ask(w, "a@example.com", { clientHash: `client-${i}` })));
+  assert.equal(w.sent.length, 1, "one email");
+  assert.equal(w.rows.length, 1, "one row");
+  assert.equal(together.filter((r) => r.result === "accepted").length, 5, "and every caller gets the same answer");
+  assert.equal(together.filter((r) => r.result === "accepted" && r.sent).length, 1);
+  // A pending address whose last confirmation is just over an hour old: the
+  // case where both requests pass the first look. Still one email.
+  w.advance(RESEND_WINDOW_MINUTES + 1);
+  await Promise.all([ask(w, "a@example.com", { clientHash: "client-x" }), ask(w, "a@example.com", { clientHash: "client-y" })]);
+  assert.equal(w.sent.length, 2);
+  // Someone who left and asks again twice at once: one email, one new link.
+  await unsubscribe(w.rows[0].unsubscribe_token, w.deps);
+  w.advance(RESEND_WINDOW_MINUTES + 1);
+  await Promise.all([ask(w, "a@example.com", { clientHash: "client-p" }), ask(w, "a@example.com", { clientHash: "client-q" })]);
+  assert.equal(w.sent.length, 3);
+  assert.equal(w.rows[0].status, "pending");
+  // Leaving and coming back does not reset the hour.
+  await unsubscribe(w.rows[0].unsubscribe_token, w.deps);
+  w.advance(5);
+  assert.deepEqual(await ask(w, "a@example.com", { clientHash: "client-r" }), { result: "accepted", sent: false });
+  assert.equal(w.sent.length, 3);
+  // Each send carried its own claim, so the service can drop a repeat of one and never merges two.
+  assert.equal(new Set(w.keys).size, 3);
+  // A failed send gives the claim back; two at once that both fail leave nothing claimed.
+  const f = world({ failSend: true });
+  const failed = await Promise.all([ask(f, "b@example.com", { clientHash: "c1" }), ask(f, "b@example.com", { clientHash: "c2" })]);
+  assert.equal(failed.filter((r) => r.result === "send_failed").length, 1);
+  assert.equal(f.rows[0].confirmation_sent_at, null);
+  f.state.failSend = false;
+  assert.deepEqual(await ask(f, "b@example.com", { clientHash: "c3" }), { result: "accepted", sent: true });
+  // The real store claims with conditional updates, never read-then-write.
+  const store = readFileSync("lib/subscribe-store.ts", "utf8");
+  const claim = store.slice(store.indexOf("async claimSend("), store.indexOf("async releaseSend("));
+  assert.ok(claim.includes('.is("confirmation_sent_at", null).select("id")') && claim.includes('.lt("confirmation_sent_at", notSince.toISOString()).select("id")'));
+  assert.ok(!claim.includes(".select(COLUMNS)") && !/from\("subscribers"\)\.select/.test(claim), "the claim must not read first");
+  assert.ok(!store.includes("markSent"));
 });
 
 test("9. only real addresses are accepted, and nothing that could add a header or a second recipient", () => {

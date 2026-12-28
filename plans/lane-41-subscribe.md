@@ -43,7 +43,7 @@ Decided while writing 41a:
 
 **One answer for every sign-up.** A new address, a pending one inside the hour, a confirmed one and a filled trap field all land on the same "check your inbox" page. The action does not branch on whether an email went out.
 
-**Limits.** Five sign-ups an hour per client; one confirmation an hour per address. The client is a keyed hash of its network address (the key is a server secret, so the hash cannot be reversed by trying every address).
+**Limits.** Five sign-ups an hour per client; one confirmation an hour per address. The per-address limit is taken in the database in one conditional statement before anything is sent, so two sign-ups that arrive together send one email (Codex review, pull request 137). A failed send gives the claim back. Leaving and coming back does not reset the hour. The client is a keyed hash of its network address (the key is a server secret, so the hash cannot be reversed by trying every address).
 
 **Leaving always works.** The unsubscribe page, its action and the one-click route are not behind the switch. Leaving replaces the confirm token, so an old confirmation link cannot bring an address back. Someone who left and asks again gets a new link.
 
@@ -80,6 +80,7 @@ No email is sent to a subscriber other than the confirmation they asked for. Any
 7. With `SUBSCRIBE_OPEN` off, the form does not render and the action refuses.
 
 8. A failed send is told to the person, records no send and does not block trying again.
+8b. Sign-ups that arrive together for one address: one email, one row, the same answer to each; also for a pending address just past the hour, and for someone who left and came back.
 9. Address rules: what is accepted, and nothing that could add a header or a second recipient. Tokens. The source page.
 10. The sender: one request, the key in a header, and neither the key nor the address in any error.
 11. The form: one field, a button, a hidden trap; passes the site check.

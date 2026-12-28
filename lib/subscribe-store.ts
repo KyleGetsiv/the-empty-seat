@@ -76,7 +76,9 @@ export const subscribeStore: SubscribeStore = {
     return asSubscriber(res.data);
   },
   async reopen(id) {
-    const res = await supabaseAdmin.from("subscribers").update({ status: "pending", confirm_token: randomUUID(), confirmed_at: null, unsubscribed_at: null, confirmation_sent_at: null }).eq("id", id).eq("status", "unsubscribed").select(COLUMNS).maybeSingle();
+    // confirmation_sent_at is left as it is: the one-an-hour rule holds
+    // across leaving and coming back.
+    const res = await supabaseAdmin.from("subscribers").update({ status: "pending", confirm_token: randomUUID(), confirmed_at: null, unsubscribed_at: null }).eq("id", id).eq("status", "unsubscribed").select(COLUMNS).maybeSingle();
     if (res.error) throw new Error(`subscribe: reopen failed: ${res.error.message}`);
     if (res.data) return asSubscriber(res.data);
     // Someone else reopened it first. Use the row as it now stands.
@@ -84,9 +86,21 @@ export const subscribeStore: SubscribeStore = {
     if (now.error || !now.data) throw new Error(`subscribe: reopen found no row: ${now.error?.message ?? ""}`);
     return asSubscriber(now.data);
   },
-  async markSent(id, at) {
-    const res = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: at.toISOString() }).eq("id", id);
-    if (res.error) throw new Error(`subscribe: send not recorded: ${res.error.message}`);
+  // Two conditional updates, each one statement. Whichever request's update
+  // matches the row first wins; the other matches nothing, because the send
+  // time is by then neither empty nor older than the window.
+  async claimSend(id, at, notSince) {
+    const stamp = at.toISOString();
+    const fresh = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").is("confirmation_sent_at", null).select("id");
+    if (fresh.error) throw new Error(`subscribe: send not claimed: ${fresh.error.message}`);
+    if ((fresh.data ?? []).length === 1) return true;
+    const again = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").lt("confirmation_sent_at", notSince.toISOString()).select("id");
+    if (again.error) throw new Error(`subscribe: send not claimed: ${again.error.message}`);
+    return (again.data ?? []).length === 1;
+  },
+  async releaseSend(id, at, previous) {
+    const res = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: previous }).eq("id", id).eq("confirmation_sent_at", at.toISOString());
+    if (res.error) throw new Error(`subscribe: claim not released: ${res.error.message}`);
   },
   async confirm(id, at) {
     const res = await supabaseAdmin.from("subscribers").update({ status: "confirmed", confirmed_at: at.toISOString() }).eq("id", id).eq("status", "pending").select("id");
@@ -107,11 +121,11 @@ export function subscribeDeps(): SubscribeDeps {
     settings,
     origin: siteOrigin(),
     now: () => new Date(),
-    send: async (message: EmailMessage) => {
+    send: async (message: EmailMessage, claim: string) => {
       if (!settings) throw new Error("subscribe: not configured");
-      // One email per address per hour at the service too, whatever happens here.
-      const hour = Math.floor(Date.now() / (60 * 60 * 1000));
-      await sendWithResend(settings.apiKey, message, { idempotencyKey: `confirm-${createHmac("sha256", "confirm").update(message.to).digest("hex").slice(0, 32)}-${hour}` });
+      // The claim names this one send, so a retry of the same request is
+      // one email at the service too. A digest: the key holds no address.
+      await sendWithResend(settings.apiKey, message, { idempotencyKey: `confirm-${createHmac("sha256", "confirm").update(claim).digest("hex").slice(0, 40)}` });
     },
   };
 }

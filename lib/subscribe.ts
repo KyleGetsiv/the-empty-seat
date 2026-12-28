@@ -224,9 +224,18 @@ export interface SubscribeStore {
   findByConfirmToken(token: string): Promise<Subscriber | null>;
   findByUnsubscribeToken(token: string): Promise<Subscriber | null>;
   insertPending(email: string, sourcePath: string | null): Promise<Subscriber>;
-  // Back to pending with a new confirm token: someone who left and asks again.
+  // Back to pending with a new confirm token: someone who left and asks
+  // again. The time of the last confirmation is kept, so the one-an-hour
+  // rule still holds across leaving and coming back.
   reopen(id: string): Promise<Subscriber>;
-  markSent(id: string, at: Date): Promise<void>;
+  // Takes the right to send this address a confirmation now. One statement
+  // in the database: it sets the send time to `at` only if no confirmation
+  // was sent since `notSince`, and says whether it did. Of two requests
+  // that arrive together, exactly one gets true.
+  claimSend(id: string, at: Date, notSince: Date): Promise<boolean>;
+  // Gives the claim back after a failed send: the send time returns to what
+  // it was, but only if it still holds this claim's time.
+  releaseSend(id: string, at: Date, previous: string | null): Promise<void>;
   // Pending to confirmed. False when the row was not pending.
   confirm(id: string, at: Date): Promise<boolean>;
   // Any status to unsubscribed, and the confirm token is replaced so an old
@@ -236,7 +245,8 @@ export interface SubscribeStore {
 
 export interface SubscribeDeps {
   store: SubscribeStore;
-  send(message: EmailMessage): Promise<void>;
+  // `claim` names this one send. The same claim sent twice is one email.
+  send(message: EmailMessage, claim: string): Promise<void>;
   now(): Date;
   origin: string;
   settings: SubscribeSettings | null;
@@ -283,20 +293,30 @@ export async function requestSubscription(input: SubscribeInput, deps: Subscribe
   // Already on the list: nothing to do, and the answer does not say so.
   if (row?.status === "confirmed") return { result: "accepted", sent: false };
 
+  const notSince = new Date(now.getTime() - RESEND_WINDOW_MINUTES * 60 * 1000);
+  // A first look, to leave early without writing. It is not what enforces
+  // the limit: two requests can both pass it. The claim below is.
   const lastSent = row?.confirmation_sent_at ? new Date(row.confirmation_sent_at).getTime() : null;
-  if (lastSent !== null && now.getTime() - lastSent < RESEND_WINDOW_MINUTES * 60 * 1000) return { result: "accepted", sent: false };
+  if (lastSent !== null && lastSent >= notSince.getTime()) return { result: "accepted", sent: false };
 
   if (!row) row = await deps.store.insertPending(email, input.sourcePath);
   else if (row.status === "unsubscribed") row = await deps.store.reopen(row.id);
+  // The other request may have confirmed it in the meantime.
+  if (row.status === "confirmed") return { result: "accepted", sent: false };
+
+  // One confirmation per address per window, decided by the database in one
+  // statement before anything is sent (Codex review, pull request 137).
+  const previous = row.confirmation_sent_at;
+  if (!(await deps.store.claimSend(row.id, now, notSince))) return { result: "accepted", sent: false };
 
   try {
-    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: row }));
+    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: row }), `${row.id}:${now.toISOString()}`);
   } catch {
-    // The row stays pending with no send recorded, so trying again is not
-    // blocked by the window.
+    // Give the claim back, so trying again is not blocked by a send that
+    // never happened.
+    await deps.store.releaseSend(row.id, now, previous);
     return { result: "send_failed" };
   }
-  await deps.store.markSent(row.id, now);
   return { result: "accepted", sent: true };
 }
 
