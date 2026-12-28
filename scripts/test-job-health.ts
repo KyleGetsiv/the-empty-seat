@@ -149,7 +149,9 @@ async function main() {
   await test("an empty job_runs table gives no grace: every job is alerted", () => {
     const a = assessJobs([], JOB_EXPECTATIONS, NOW, null);
     assert.ok(a.jobs.every((j) => j.neverRun && !j.inFirstRunGrace));
-    assert.match(unhealthySummary(a) ?? "", /4 of 4/);
+    // Every job on the list, however many there are (five since the Texas DMV reader, lane 36).
+    assert.ok(JOB_EXPECTATIONS.length >= 5);
+    assert.ok((unhealthySummary(a) ?? "").includes(`${JOB_EXPECTATIONS.length} of ${JOB_EXPECTATIONS.length}`));
   });
 
   await test("the summary is silent when everything is healthy and names each job that is not", () => {
