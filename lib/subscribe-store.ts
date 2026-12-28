@@ -91,12 +91,14 @@ export const subscribeStore: SubscribeStore = {
   // time is by then neither empty nor older than the window.
   async claimSend(id, at, notSince) {
     const stamp = at.toISOString();
-    const fresh = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").is("confirmation_sent_at", null).select("id");
+    // Each update returns the row it wrote, so the caller emails the link
+    // the row holds at the claim and not one it read earlier.
+    const fresh = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").is("confirmation_sent_at", null).select(COLUMNS);
     if (fresh.error) throw new Error(`subscribe: send not claimed: ${fresh.error.message}`);
-    if ((fresh.data ?? []).length === 1) return true;
-    const again = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").lt("confirmation_sent_at", notSince.toISOString()).select("id");
+    if ((fresh.data ?? []).length === 1) return asSubscriber(fresh.data![0]);
+    const again = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: stamp }).eq("id", id).eq("status", "pending").lt("confirmation_sent_at", notSince.toISOString()).select(COLUMNS);
     if (again.error) throw new Error(`subscribe: send not claimed: ${again.error.message}`);
-    return (again.data ?? []).length === 1;
+    return (again.data ?? []).length === 1 ? asSubscriber(again.data![0]) : null;
   },
   async releaseSend(id, at, previous) {
     const res = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: previous }).eq("id", id).eq("confirmation_sent_at", at.toISOString());

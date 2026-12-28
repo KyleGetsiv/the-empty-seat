@@ -230,9 +230,11 @@ export interface SubscribeStore {
   reopen(id: string): Promise<Subscriber>;
   // Takes the right to send this address a confirmation now. One statement
   // in the database: it sets the send time to `at` only if no confirmation
-  // was sent since `notSince`, and says whether it did. Of two requests
-  // that arrive together, exactly one gets true.
-  claimSend(id: string, at: Date, notSince: Date): Promise<boolean>;
+  // was sent since `notSince`. Of two requests that arrive together,
+  // exactly one gets the row; the other gets null. The row returned is the
+  // row as that same statement left it, so the link emailed is the link the
+  // row holds at the moment of the claim, whatever was read earlier.
+  claimSend(id: string, at: Date, notSince: Date): Promise<Subscriber | null>;
   // Gives the claim back after a failed send: the send time returns to what
   // it was, but only if it still holds this claim's time.
   releaseSend(id: string, at: Date, previous: string | null): Promise<void>;
@@ -313,10 +315,14 @@ export async function requestSubscription(input: SubscribeInput, deps: Subscribe
   // One confirmation per address per window, decided by the database in one
   // statement before anything is sent (Codex review, pull request 137).
   const previous = row.confirmation_sent_at;
-  if (!(await deps.store.claimSend(row.id, now, notSince))) return { result: "accepted", sent: false };
+  const claimed = await deps.store.claimSend(row.id, now, notSince);
+  if (!claimed) return { result: "accepted", sent: false };
 
   try {
-    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: row }), sendIdentity(row, previous));
+    // Built from the claimed row, not the one read above: if the address
+    // left and signed up again in between, the row read above holds a dead
+    // link (Codex review, pull request 137, fourth round).
+    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: claimed }), sendIdentity(claimed, previous));
   } catch {
     // Give the claim back, so trying again is not blocked by a send that
     // never happened. If the send did happen and only its answer was lost

@@ -97,11 +97,12 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
     // As the database does it: one step, no await between the test and the write.
     async claimSend(id, at, notSince) {
       const row = rows.find((r) => r.id === id)!;
-      if (row.status !== "pending") return false;
-      if (row.confirmation_sent_at !== null && new Date(row.confirmation_sent_at).getTime() >= notSince.getTime()) return false;
+      if (row.status !== "pending") return null;
+      if (row.confirmation_sent_at !== null && new Date(row.confirmation_sent_at).getTime() >= notSince.getTime()) return null;
       row.confirmation_sent_at = at.toISOString();
       claims.push(id);
-      return true;
+      // The row as the statement left it, as a copy: what the database returns.
+      return { ...row };
     },
     async releaseSend(id, at, previous) {
       const row = rows.find((r) => r.id === id)!;
@@ -406,11 +407,34 @@ test("8b. sign-ups that arrive together for one address send one confirmation, w
   assert.notEqual(sendIdentity(r, null), sendIdentity(r, "2027-01-10T12:00:00.000Z"));
   assert.notEqual(sendIdentity(r, null), sendIdentity({ ...r, confirm_token: "t-2" }, null));
   assert.ok(!/now|Date/.test(sendIdentity.toString()));
+  // A sign-up reads a pending row; before it claims, the address leaves and
+  // comes back (a new link). The email that goes out must carry the link
+  // the row holds now, or the person gets a dead link and an hour's wait.
+  const swap = world();
+  await ask(swap, "d@example.com");
+  swap.advance(RESEND_WINDOW_MINUTES + 1);
+  const firstLink = swap.rows[0].confirm_token;
+  const realClaim = swap.deps.store.claimSend;
+  swap.deps.store.claimSend = async (id, at, notSince) => {
+    swap.deps.store.claimSend = realClaim;
+    await swap.deps.store.unsubscribe(id, at);
+    await swap.deps.store.reopen(id);
+    return realClaim(id, at, notSince);
+  };
+  assert.deepEqual(await ask(swap, "d@example.com", { clientHash: "client-s" }), { result: "accepted", sent: true });
+  const mailed = swap.sent[swap.sent.length - 1].text;
+  assert.notEqual(swap.rows[0].confirm_token, firstLink);
+  assert.ok(mailed.includes(swap.rows[0].confirm_token), "the email carries the link the row holds now");
+  assert.ok(!mailed.includes(firstLink), "and not the one that was replaced");
+  assert.equal(await confirmSubscription(swap.rows[0].confirm_token, swap.deps), "confirmed");
   // The real store claims with conditional updates, never read-then-write.
   const store = readFileSync("lib/subscribe-store.ts", "utf8");
   const claim = store.slice(store.indexOf("async claimSend("), store.indexOf("async releaseSend("));
-  assert.ok(claim.includes('.is("confirmation_sent_at", null).select("id")') && claim.includes('.lt("confirmation_sent_at", notSince.toISOString()).select("id")'));
-  assert.ok(!claim.includes(".select(COLUMNS)") && !/from\("subscribers"\)\.select/.test(claim), "the claim must not read first");
+  assert.ok(claim.includes('.is("confirmation_sent_at", null).select(COLUMNS)') && claim.includes('.lt("confirmation_sent_at", notSince.toISOString()).select(COLUMNS)'));
+  assert.ok(!/from\("subscribers"\)\.select/.test(claim), "the claim must not read first: the row it returns comes from the update itself");
+  // The email is built from the claimed row.
+  const logic = readFileSync("lib/subscribe.ts", "utf8");
+  assert.ok(logic.includes("confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: claimed })") && logic.includes("sendIdentity(claimed, previous)"));
   assert.ok(!store.includes("markSent"));
   // And the key it gives the service is a digest of that identity and the message: no address in it, no clock.
   const keyFn = store.slice(store.indexOf("export function idempotencyKey"), store.indexOf("// Counts for /admin/subscribers"));
