@@ -354,7 +354,7 @@ cascade to a child dynamic route (4.6a).
 ### lib/
 
 - **data-fixes.ts:** gains `set_source_title` and `decideSourceTitle`
-  (2026-12-27, waiting on the owner's yes): the fix route may correct the
+  (2026-12-27, approved by the owner that day): the fix route may correct the
   title a source is listed under, matched on the exact old title, and
   nothing else about a source.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.

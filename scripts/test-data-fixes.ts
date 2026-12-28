@@ -116,9 +116,10 @@ test("the script writes only four text fields and a few kinds of new row, approv
   // delete, no upsert, and no update beyond the three text fields.
   // Widened again on purpose by lane 35 (owner's decision of 2026-12-27):
   // the route may insert a milestone and the source it cites.
-  // Proposed widening, 2026-12-27, waiting on the owner's yes before it
-  // merges: the route may correct the title a source is listed under
-  // (sources.update.title), and nothing else about a source.
+  // Widened again on purpose (owner's approval of 2026-12-27, recorded in
+  // the project handoff as "real titles for the sources that read
+  // Publisher, date; needs a set_source_title op"): the route may correct
+  // the title a source is listed under, and nothing else about a source.
   assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text"]);
   // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored

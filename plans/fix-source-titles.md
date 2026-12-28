@@ -12,7 +12,7 @@ On `/methodology/sources`, in `/data/scoreboard.json` and in "Cite" blocks: head
 
 ## Needs the owner's yes
 
-**Yes: one thing.** The data fix route (`apply-data-fixes.yml`) may today change a note, a summary, a cut-off quote, and add a snapshot, a milestone or a partner. Each of those was added by the owner's decision. This adds one more thing it may write: the title a source is listed under. That widens a checked route, so it waits for the owner's yes before it merges.
+Given. The owner approved this on 2026-12-27: the project handoff lists "real titles for the sources that read Publisher, date; needs a `set_source_title` op" under work he approved. It widens what the data fix route (`apply-data-fixes.yml`) may write by one thing, the title a source is listed under, and each earlier widening of that route was likewise his decision.
 
 It cannot change a source's address, publisher or date, which source a figure cites, or any figure.
 
