@@ -15,7 +15,7 @@ import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
 import {
-  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, revenueTakeaway, ridesBetween, runRate,
+  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, fareCell, modelMillions, modelThousands, monthDay, statedDate, statedThousands, statementColumns, revenueTakeaway, ridesBetween, runRate,
   shortDay, showDollars, showFare, showRides, usableDisclosures, yearLabel, type RideDisclosure, type RideRow,
 } from "@/lib/waymo-revenue";
 
@@ -219,32 +219,100 @@ test("8. the opening sentences are one disclosed number, one assumption and one 
 
 const render = () => renderToStaticMarkup(createElement(RevenueBuild, { quarters: buildQuarters(SERIES), years: buildYears(buildQuarters(SERIES)), latest: SERIES[SERIES.length - 1] }));
 
-test("9. the page is in the HTML as text at the default fare, with each kind of number marked", () => {
+test("9. the build is laid out as a statement: a column for each period, a row for each line", () => {
+  const quarters = buildQuarters(SERIES);
+  const years = buildYears(quarters);
+  const columns = statementColumns(quarters, years);
+  // Oldest on the left, and each year's total straight after its last quarter.
+  assert.deepEqual(columns.map((c) => c.key), [
+    "2023-Q3", "2023-Q4", "2023", "2024-Q1", "2024-Q2", "2024-Q3", "2024-Q4", "2024", "2025-Q1", "2025-Q2", "2025-Q3", "2025-Q4", "2025", "2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4", "2026",
+  ]);
+  assert.deepEqual(columns.filter((c) => c.kind === "year").map((c) => [c.head, c.note]), [["2023", "from Aug 11"], ["2024", null], ["2025", null], ["2026", "to Dec 22"]]);
+  assert.deepEqual([columns[0].head, columns[0].note], ["Q3 2023", "from Aug 11"]);
+  assert.deepEqual([columns[16].head, columns[16].note], ["Q4 2026", "to Dec 22"]);
+  assert.deepEqual([columns[3].head, columns[3].note], ["Q1 2024", null]);
+  // A year's column is the sum of its quarters, and its pace is its rides over its own days.
+  for (const y of years) {
+    const col = columns.find((c) => c.key === String(y.year))!;
+    close(col.rides, quarters.filter((q) => q.year === y.year).reduce((sum, q) => sum + q.rides, 0));
+    close(col.averageWeeklyRides, y.rides / (y.days / 7));
+  }
+  assert.equal(years.find((y) => y.year === 2025)!.days, 365);
+  assert.equal(years.find((y) => y.year === 2024)!.days, 366);
+  // The stated counts sit in their quarters. A year's column repeats none of them.
+  assert.ok(columns.filter((c) => c.kind === "year").every((c) => c.disclosed.length === 0));
+  assert.equal(columns.reduce((n, c) => n + c.disclosed.length, 0), SERIES.length);
+  assert.deepEqual(statementColumns([], []), []);
+  // One unit down a row: rides in thousands, dollars in millions.
+  assert.equal(modelThousands(10_082_400), "10,082");
+  assert.equal(modelThousands(53_499), "53");
+  assert.equal(statedThousands(925_000), "925");
+  assert.equal(statedThousands(925_400), "925.4");
+  assert.equal(modelMillions(903_000), "0.9");
+  assert.equal(modelMillions(201_640_000), "201.6");
+  assert.equal(modelMillions(1_203_000_000), "1,203.0");
+  assert.equal(fareCell(20), "$20.00");
+  assert.equal(fareCell(17.5), "$17.50");
+  assert.equal(monthDay("2026-12-22"), "Dec 22");
+  // A count's date drops the year its column already gives, and keeps a year that differs.
+  assert.equal(statedDate("2026-12-22", 2026), "Dec 22");
+  assert.equal(statedDate("2026-01-01", 2025), "Jan 1, 2026");
+  // The case that needs it: the latest count is dated January 1, so it sits in the fourth quarter of the year before.
+  const newYear = statementColumns(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)]), buildYears(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)])));
+  const q4 = newYear.find((c) => c.key === "2025-Q4")!;
+  assert.deepEqual(q4.disclosed.map((d) => statedDate(d.asOf, q4.year)), ["Jan 1, 2026"]);
+  const q1 = newYear.find((c) => c.key === "2025-Q1")!;
+  assert.deepEqual(q1.disclosed.map((d) => statedDate(d.asOf, q1.year)), ["Jan 1"]);
+  const drawn = visibleText(renderToStaticMarkup(createElement(RevenueBuild, { quarters: buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)]), years: buildYears(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)])), latest: point("2026-01-01", 140_000) })));
+  assert.ok(drawn.includes("Jan 1, 2026"));
+});
+
+test("9b. the statement is in the HTML as text at the default fare, with each kind of number marked", () => {
   const html = render();
   const text = visibleText(html).replace(/\s+/g, " ");
+  const columns = statementColumns(buildQuarters(SERIES), buildYears(buildQuarters(SERIES)));
   assert.ok(text.includes("At $20 a ride, Waymo's latest disclosed pace of 925,000 paid rides a week comes to $962M a year."));
-  // Newest first, part quarters labelled, model values rounded.
-  assert.ok(text.indexOf("Q4 2026, to Dec 22") < text.indexOf("Q3 2026") && text.indexOf("Q3 2026") < text.indexOf("Q3 2023, from Aug 11"));
-  for (const want of ["2026, to Dec 22", "32.7M", "$654M", "2025", "14.7M", "$295M", "10.1M", "$202M", "861,000", "None in this quarter"]) assert.ok(text.includes(want), want);
-  // A disclosed count is a link to its source, opening in a new tab, with its date.
-  assert.match(html, /<a href="https:\/\/waymo\.com\/blog\/2026-12-22" target="_blank" rel="noopener noreferrer"[^>]*>925,000, Dec 22, 2026<\/a>/);
-  // Every model column says "model" in its heading, and the fare says "assumption".
-  assert.equal((html.match(/>model<\/span>/g) ?? []).length, 5);
+  // One table. Periods are its columns, oldest first; the build's lines are its rows, in the order of the arithmetic.
+  assert.equal((html.match(/<table/g) ?? []).length, 1);
+  assert.equal((html.match(/<th scope="col"/g) ?? []).length, columns.length + 1);
+  assert.equal((html.match(/<th scope="row"/g) ?? []).length, 5);
+  assert.equal((html.match(/<td/g) ?? []).length, 5 * columns.length);
+  assert.ok(text.indexOf("Q3 2023") < text.indexOf("Q4 2023") && text.indexOf("Q4 2023") < text.indexOf("Q1 2026") && text.indexOf("Q1 2026") < text.indexOf("Q4 2026"));
+  const rows = ["Weekly paid rides, stated", "Weekly paid rides, average", "Paid rides model", "Fare per paid ride assumption", "Revenue model"];
+  for (const [i, label] of rows.entries()) {
+    assert.ok(text.includes(label), label);
+    if (i > 0) assert.ok(text.indexOf(rows[i - 1]) < text.indexOf(label), `${rows[i - 1]} comes before ${label}`);
+  }
+  // The units are said once, and a part period says so under its heading.
+  assert.ok(text.includes(PAGE_COPY.waymoFinancials.units) && text.includes(PAGE_COPY.waymoFinancials.scrollHint));
+  assert.ok(text.includes("from Aug 11") && text.includes("to Dec 22"));
+  // Values seen on the live page at $20: Q4 2026 and the years 2025 and 2026, in millions; rides in thousands.
+  for (const want of ["201.6", "294.7", "654.3", "10,082", "14,735", "32,717", "861", "$20.00"]) assert.ok(text.includes(want), want);
+  // A stated count is a link to its source, opening in a new tab, with its date under it.
+  assert.match(html, /<a href="https:\/\/waymo\.com\/blog\/2026-12-22" target="_blank" rel="noopener noreferrer"[^>]*>925<span[^>]*>Dec 22<\/span><\/a>/);
+  // Every line says what kind of number it holds.
+  assert.equal((html.match(/>model<\/span>/g) ?? []).length, 3);
+  assert.equal((html.match(/>assumption<\/span>/g) ?? []).length, 1);
+  assert.equal((html.match(/>disclosed, with its date<\/span>/g) ?? []).length, 1);
   assert.ok(text.includes("Fare per paid ride, in dollars (assumption)"));
-  assert.ok(text.includes("disclosed, with its date"));
+  // The line names stay in view while the periods scroll, and the table opens at its latest period.
+  assert.equal((html.match(/<th scope="row" class="sticky left-0/g) ?? []).length, 5);
+  const src = readFileSync("components/waymo/RevenueBuild.tsx", "utf8");
+  assert.ok(src.includes("region.scrollLeft = region.scrollWidth") && src.includes('fitsFrom="never"'));
   // The fare is an input a reader can type in, labelled, with its note and its error line.
   assert.match(html, /<label for="fare"/);
-  assert.match(html, /<input id="fare"[^>]*inputMode="decimal"|<input[^>]*id="fare"/);
+  assert.match(html, /<input[^>]*id="fare"/);
   assert.ok(html.includes('aria-describedby="fare-note fare-problem"') && html.includes('id="fare-problem"') && html.includes('aria-live="polite"'));
   assert.ok(text.includes(PAGE_COPY.waymoFinancials.fareNote));
-  // A model value is never bold.
-  const src = readFileSync("components/waymo/RevenueBuild.tsx", "utf8");
+  // A model value is never bold. The one heavier weight is on the word "Revenue", a label.
   assert.ok(!/font-bold|font-semibold/.test(src));
-  // A fare that cannot be used leaves the tables on the last one that could.
+  assert.equal((src.match(/font-medium/g) ?? []).length, 2, "the fare box's label and the Revenue line's label");
+  assert.ok(src.includes("font-medium`}>\n                      Revenue <span"));
+  // A fare that cannot be used leaves the table on the last one that could.
   assert.ok(src.includes('if ("problem" in read) {') && src.indexOf("setProblem(read.problem);\n      return;") < src.indexOf("setFare(read.fare);"));
   // With nothing to build from, the page says so and draws no table.
-  const empty = visibleText(renderToStaticMarkup(createElement(RevenueBuild, { quarters: [], years: [], latest: null })));
-  assert.ok(empty.includes("there is nothing to build from") && !empty.includes("By quarter"));
+  const emptyHtml = renderToStaticMarkup(createElement(RevenueBuild, { quarters: [], years: [], latest: null }));
+  assert.ok(visibleText(emptyHtml).includes("there is nothing to build from") && !emptyHtml.includes("<table"));
 });
 
 test("10. the download names what is a model and what is an assumption in its columns", () => {

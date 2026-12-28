@@ -5,6 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
+import { programColor } from "@/lib/operator-colors";
 import { HUMAN_DRIVER_INK, cityPoint, deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel, type MapSourceCity } from "@/lib/deep-dive-map";
 import { computeStateTiers, supervisionCountsAsDriverless, type StatesFeatureCollection } from "@/lib/state-tiers";
 import { voiceProblems } from "@/lib/voice";
@@ -129,8 +130,8 @@ test("7. the map is built from markers only, and the profile read asks for the p
   assert.ok(client.includes("border: `2px solid ${ink}`") && client.includes("border: `1px solid ${ink}`"));
   assert.ok(readFileSync("lib/operators.ts", "utf8").includes("status_as_of, status_source_tier, latitude, longitude, status_source:sources(url)"));
   // The same ink the landscape map gives each operator.
-  const landscape = readFileSync("components/landscape/OperatorMap.tsx", "utf8");
-  assert.ok(landscape.includes(`"tesla-robotaxi": "${deepDiveInk("tesla-robotaxi")}"`) && landscape.includes(`zoox: "${deepDiveInk("zoox")}"`));
+  for (const slug of ["tesla-robotaxi", "zoox"]) assert.equal(deepDiveInk(slug), programColor(slug), slug);
+  assert.ok(readFileSync("components/landscape/OperatorMap.tsx", "utf8").includes('import { programColor } from "@/lib/operator-colors"'));
   // Both deep dives render through the one component that holds the map.
   for (const page of ["app/(public)/tesla/page.tsx", "app/(public)/zoox/page.tsx"]) assert.ok(readFileSync(page, "utf8").includes("<OperatorDeepDive"), page);
 });

@@ -47,6 +47,8 @@ export const PAGE_COPY = {
   },
   waymoFinancials: {
     heading: "Waymo revenue build",
+    units: "Rides in thousands. Dollars in millions, except the fare.",
+    scrollHint: "The latest period is on the right. Scroll sideways for earlier ones.",
     kinds: "Three kinds of number are on this page, and each is marked.",
     kindDisclosed: "Disclosed: a weekly count of paid rides that Waymo or Alphabet stated, linked to its source.",
     kindAssumption: "Assumption: the fare per paid ride. Waymo discloses none.",

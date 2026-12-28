@@ -20,8 +20,10 @@ Module: public visibility rule for table fragments (lib/prose.ts)
 Module: lane 43c, maps on the Tesla and Zoox deep dives
 
 Module: lane 43d, the Waymo revenue build (the first model on the site)
+
+Module: lane 44, the revenue build as a statement; one table of operator colors
 Date: 2026-12-28
-Commit: lane 43d work
+Commit: lane 44 work
 
 ---
 
@@ -360,6 +362,15 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **operator-colors.ts (lane 44, pure):** the one table of operator
+  colors, by program slug, each close to the operator's brand, with the
+  source of each and how sure it is in the file's header. `programColor`
+  for maps and legends, `companyColor` for the CPUC chart's company
+  keys, gray for an operator with no color. Used by
+  `components/landscape/OperatorMap.tsx`, its legend, the CPUC chart and
+  `deepDiveInk`. `colorDistance` (CIE Lab) backs a test that keeps every
+  pair 25 apart. The Waymo deep dive's own map and the state shading
+  stay on the site's navy.
 - **waymo-revenue.ts (lane 43d, pure) and waymo-revenue-data.ts (the one
   read):** the Waymo revenue build at `/waymo/financials`, the first and
   only model on the site. `usableDisclosures` keeps a weekly ride count
@@ -372,7 +383,12 @@ cascade to a child dynamic route (4.6a).
   cut that into calendar quarters and years, clipped to the disclosed
   span and flagged `whole` or not. `readFare` validates the reader's fare
   ($1 to $200, default $20, the owner's choice). The read filters by
-  Waymo's company id. `components/waymo/RevenueBuild.tsx` is a client
+  Waymo's company id. Since lane 44 the build is drawn as a statement:
+  `statementColumns` gives a column per quarter, oldest first, with each
+  year's total after its last quarter, and the component draws a row per
+  line (stated counts, average pace, rides, fare, revenue) with the line
+  names pinned and the table opened at its latest period.
+  `components/waymo/RevenueBuild.tsx` is a client
   component rendered on the server at the default fare, so every figure
   is in the HTML; typing a fare reworks the dollar columns in place. The
   CSV route beside the page is the build at the default fare. Rule

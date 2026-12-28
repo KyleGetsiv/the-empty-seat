@@ -12,6 +12,8 @@ import { ReactNode } from "react";
 const HIDE_FROM = {
   md: "md:hidden",
   lg: "lg:hidden",
+  // A table with a column per period never fits: the hint always shows.
+  never: "",
 } as const;
 
 interface WideTableProps {

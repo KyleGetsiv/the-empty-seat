@@ -6,7 +6,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { programColor } from "./OperatorMap";
+import { programColor } from "@/lib/operator-colors";
 import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import {
   STATE_TIER_COLORS,
