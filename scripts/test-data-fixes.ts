@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -108,7 +108,7 @@ test("a refused operation fails the run", () => {
   assert.equal(fixRunFailed(1), true);
 });
 
-test("the script writes only three text fields and one kind of new row, approves only through the owner's function, and holds no key in a dry run", () => {
+test("the script writes only four text fields and a few kinds of new row, approves only through the owner's function, and holds no key in a dry run", () => {
   const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
   const writes = [...src.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\(\{?\s*([a-z_]*)/g)].map((m) => `${m[1]}.${m[2]}.${m[3]}`);
   // Widened on purpose by lane 25 (owner's decision of 2026-12-26): the
@@ -116,7 +116,11 @@ test("the script writes only three text fields and one kind of new row, approves
   // delete, no upsert, and no update beyond the three text fields.
   // Widened again on purpose by lane 35 (owner's decision of 2026-12-27):
   // the route may insert a milestone and the source it cites.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "sources.insert.url", "sources.insert.url", "waymo_mentions.update.quote_text"]);
+  // Widened again on purpose (owner's approval of 2026-12-27, recorded in
+  // the project handoff as "real titles for the sources that read
+  // Publisher, date; needs a set_source_title op"): the route may correct
+  // the title a source is listed under, and nothing else about a source.
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text"]);
   // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
@@ -287,6 +291,84 @@ test("the script's snapshot branch inserts and never updates or deletes a snapsh
   assert.ok(branch.indexOf("decideSnapshot(f,") < branch.indexOf(".insert("), "decided before anything is written");
   assert.ok(!/competitor_snapshots"\)\s*\.(update|delete|upsert)/.test(src));
   assert.ok(describeFix(snap() as never).includes("no longer stated: vehicle_count"));
+});
+
+const title = (over: Record<string, unknown> = {}) => ({
+  op: "set_source_title",
+  url: "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
+  expect_title: "GCN, 2026-11-12",
+  new_title: "Tesla launches unsupervised robotaxi service in San Antonio, its 8th city",
+  why: "Filed under a placeholder where the page's headline belongs. Read from the page on 2026-12-27.",
+  ...over,
+});
+
+test("a source title fix names the source by address and old title, and the new title is a headline", () => {
+  assert.deepEqual(fixProblems(title()), []);
+  // It needs no program; every other fix still does.
+  assert.ok(fixProblems({ ...note, program: undefined }).includes("program is required"));
+  const bad = (over: Record<string, unknown>, re: RegExp) => assert.ok(fixProblems(title(over)).some((m) => re.test(m)), JSON.stringify(over));
+  bad({ url: "http://gcn.com/x" }, /https address/);
+  bad({ url: "gcn.com/x" }, /https address/);
+  bad({ expect_title: "" }, /whole title now on file/);
+  bad({ new_title: "Short" }, /8 to 300 characters/);
+  bad({ new_title: " Tesla launches a service " }, /no space at either end/);
+  bad({ new_title: "x".repeat(301) }, /8 to 300 characters/);
+  bad({ new_title: "GCN, 2026-11-12" }, /same as the title on file/);
+  // The placeholder form this fix exists to remove is not a title.
+  bad({ new_title: "Government Computer News, 2026-11-12" }, /date in database form/);
+  bad({ new_title: "Tesla launches service \u2014 its 8th city" }, /em dash/);
+  bad({ new_title: "Tesla launches service\nin San Antonio" }, /line break/);
+  bad({ new_title: "TODO find the real headline for this" }, /note to the reviewer/);
+  bad({ why: "fix" }, /why must say/);
+  assert.ok(describeFix(title() as never).includes('"GCN, 2026-11-12" becomes "Tesla launches'));
+});
+
+test("a source title is written only over the title the fix expects, on every row at that address", () => {
+  const next = "Tesla launches unsupervised robotaxi service in San Antonio, its 8th city";
+  const old = "GCN, 2026-11-12";
+  assert.deepEqual(decideSourceTitle([{ id: "a", title: old }], old, next), { action: "write", ids: ["a"] });
+  // The same page filed twice: both rows, or the one still to do.
+  assert.deepEqual(decideSourceTitle([{ id: "a", title: old }, { id: "b", title: old }], old, next), { action: "write", ids: ["a", "b"] });
+  assert.deepEqual(decideSourceTitle([{ id: "a", title: next }, { id: "b", title: old }], old, next), { action: "write", ids: ["b"] });
+  // Run twice: nothing to do.
+  assert.deepEqual(decideSourceTitle([{ id: "a", title: next }], old, next), { action: "already" });
+  // Someone has titled it since, or it is not on file: nothing is written.
+  const edited = decideSourceTitle([{ id: "a", title: "Tesla opens in San Antonio" }], old, next);
+  assert.ok(edited.action === "refuse" && edited.reason.includes('"Tesla opens in San Antonio"'));
+  assert.equal(decideSourceTitle([{ id: "a", title: old }, { id: "b", title: "Other" }], old, next).action, "refuse");
+  assert.equal(decideSourceTitle([{ id: "a", title: null }], old, next).action, "refuse");
+  assert.deepEqual(decideSourceTitle([], old, next), { action: "refuse", reason: "no source on file has this address" });
+  // Close is not the same: an exact match, not a substring.
+  assert.equal(decideSourceTitle([{ id: "a", title: "GCN, 2026-11-12 " }], old, next).action, "refuse");
+});
+
+test("the script's source branch changes the title and nothing else, and only while it holds the old one", () => {
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "set_source_title") {');
+  const branch = src.slice(a, src.indexOf("const program = bySlug.get(f.program);"));
+  assert.ok(a > 0 && branch.includes("decideSourceTitle(rows.data, f.expect_title, f.new_title)"));
+  assert.ok(branch.indexOf("decideSourceTitle(") < branch.indexOf(".update("), "decided before anything is written");
+  assert.ok(branch.includes('.update({ title: f.new_title }).in("id", d.ids).eq("title", f.expect_title)'));
+  assert.ok(!/\.(insert|delete|upsert)\(/.test(branch));
+  // No other route in the script edits or removes a source row.
+  assert.equal((src.match(/from\("sources"\)\.update\(/g) ?? []).length, 1);
+  assert.ok(!/from\("sources"\)\s*\.(delete|upsert)\(/.test(src));
+});
+
+test("the source titles file: only titles, each valid, no source twice, none still a placeholder", () => {
+  const file = JSON.parse(readFileSync("data/fixes/2026-12-27-source-titles.json", "utf8")) as { note: string; fixes: { op: string; url: string; expect_title: string; new_title: string }[] };
+  assert.deepEqual(fileProblems(file), []);
+  assert.equal(file.fixes.length, 10);
+  assert.ok(file.fixes.every((f) => f.op === "set_source_title"));
+  assert.equal(new Set(file.fixes.map((f) => f.url)).size, file.fixes.length);
+  for (const f of file.fixes) {
+    // What is being replaced is the placeholder: a name, then a date in database form.
+    assert.ok(/, \d{4}-\d{2}-\d{2}$/.test(f.expect_title), f.expect_title);
+    assert.ok(!/\d{4}-\d{2}-\d{2}/.test(f.new_title) && !f.new_title.includes("\u2014"), f.new_title);
+  }
+  // The one that could not be read is named, not guessed at.
+  assert.ok(file.note.includes("Drive Tesla Canada") && file.note.includes("could not be opened"));
+  assert.ok(!file.fixes.some((f) => f.url.includes("driveteslacanada")));
 });
 
 if (failures > 0) {

@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 40c, the changelog feed
+Module: fix, source titles
 Date: 2026-12-27
-Commit: lane 40c work
+Commit: source titles work
 
 ---
 
@@ -358,6 +358,10 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **data-fixes.ts:** gains `set_source_title` and `decideSourceTitle`
+  (2026-12-27, approved by the owner that day): the fix route may correct the
+  title a source is listed under, matched on the exact old title, and
+  nothing else about a source.
 - **changelog-feed.ts (lane 40c, pure):** `changelogAtom` turns the days
   `buildChangelog` returns into an Atom document (newest 100 entries).
   Served by `app/(public)/changelog/feed.xml/route.ts`, hourly, from the

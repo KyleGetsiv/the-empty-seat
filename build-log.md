@@ -1900,3 +1900,13 @@ The site check now reads the feed by name. A feed that stops parsing fails silen
 Accuracy pass: `lib/checks/live-site.ts` said the machine files were three; a test asserted "three files" by listing them. Both now list four.
 
 Codex review of pull request 135 found that the grouped line (quotes approved for one document on one day) took its feed id from the newest row in the group. Approve one more quote that afternoon and the id changes: every subscriber gets a second entry saying "2 quotes" beside the one saying "1 quote". The id is now made from what the line gathers. I had written "ids never change" in the plan and tested it against the site's address moving; I had not tested it against the data moving.
+
+## Fix: source titles that are placeholders (2026-12-27, Claude build)
+
+Plan: `plans/fix-source-titles.md`. Eleven sources on `/methodology/sources` read "Publisher, 2026-11-12". A script filed them that way when it had an address and a date and no headline, and nothing went back for the headline. Since lane 38 the same text is the title in every citation and in the data files, so it stopped being cosmetic.
+
+I read each page for its headline. Ten could be read. The eleventh (Drive Tesla Canada) would not open, and it keeps its placeholder: the address contains most of a headline, and a headline rebuilt from an address is a guess.
+
+Two of the ten have headlines too long to be a title (a four-clause results headline, and a headline with a second sentence). The WeRide one is titled as what it is plus its first clause, word for word. The Motley Fool one is given in full.
+
+The fix route could not do this. It can change a note or a summary; it had no way to touch a source. Every earlier widening of that route cites the owner's decision, and a test lists exactly what the script may write so that a new write cannot slip in. I first wrote this up as waiting on his yes, then found the yes already on file: the project handoff lists this work, operation included, under what he approved on December 27. The test's comment cites it.
