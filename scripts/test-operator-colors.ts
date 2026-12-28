@@ -32,7 +32,7 @@ function hsl(hex: string): { h: number; s: number; l: number } {
   return { h: h * 60, s, l };
 }
 
-test("1. the owner's asks of 2026-12-28: Waymo blue, Tesla's red kept, Uber black, Avride purple", () => {
+test("1. the owner's asks of 2026-12-28: Waymo blue, Tesla's red kept, Uber black, Avride purple, Zoox Amazon's orange", () => {
   assert.equal(programColor("tesla-robotaxi"), "#8A1E1E", "the red he said he likes, unchanged");
   assert.equal(programColor("uber-nuro-lucid"), "#000000");
   assert.equal(programColor("waymo-one"), "#0078FF", "Waymo's blue");
@@ -40,8 +40,10 @@ test("1. the owner's asks of 2026-12-28: Waymo blue, Tesla's red kept, Uber blac
   assert.ok(waymo.h > 195 && waymo.h < 225 && waymo.l >= 0.45, "a light blue, not the site's navy");
   const avride = hsl(programColor("avride"));
   assert.ok(avride.h > 260 && avride.h < 295 && avride.s > 0.4, "a purple");
-  const zoox = hsl(programColor("zoox"));
-  assert.ok(zoox.h > 150 && zoox.h < 175, "Zoox's green-teal");
+  // His second word the same day: Amazon's orange for Zoox, in place of the vehicle's green-teal.
+  assert.equal(programColor("zoox"), "#FF9900");
+  // DiDi is orange too. It is set redder, and the two stay well apart.
+  assert.ok(hsl(programColor("didi")).h < 20 && colorDistance(programColor("zoox"), programColor("didi")) >= 30);
 });
 
 test("2. every color is a full hex value, and an operator with none is gray", () => {

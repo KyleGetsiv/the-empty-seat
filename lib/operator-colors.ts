@@ -10,10 +10,10 @@
 //   waymo-one        Waymo's blue, #0078FF. Checked 2026-12-28 against two
 //                    brand-color listings; Waymo's trademark page names
 //                    "Waymo Blue" without a value.
-//   zoox             Zoox's logo is black or white only (its own logo guide).
-//                    This is the green-teal of its vehicle and website accent
-//                    (#64D5B3 on the site), deepened so a 6px marker reads on
-//                    a pale map.
+//   zoox             Amazon's orange, #FF9900, at the owner's word (2026-12-28):
+//                    Amazon owns Zoox. Zoox's own logo is black or white only
+//                    (its logo guide), and its vehicle is green-teal, which
+//                    this used for an hour before he chose the orange.
 //   tesla-robotaxi   The dark red in use since lane 28. Kept at the owner's word.
 //   uber-nuro-lucid  Uber's black.
 //   weride           WeRide's teal (#00C8C7 on a brand-color listing), deepened.
@@ -23,7 +23,8 @@
 //                    with darker blue accents; teal is taken by WeRide, which
 //                    runs in the same cities. No value was found.
 //   may-mobility     Green. From memory, not checked.
-//   didi             DiDi's orange. From memory, not checked.
+//   didi             DiDi's orange, from memory, not checked, and set a step
+//                    redder than it would be so it does not read as Zoox's.
 //   motional         Left gray: no color was confirmed.
 //
 // Two operators that share a city must be told apart at a glance, so a test
@@ -31,7 +32,7 @@
 
 export const PROGRAM_COLORS: Record<string, string> = {
   "waymo-one": "#0078FF",
-  zoox: "#1BAA80",
+  zoox: "#FF9900",
   "tesla-robotaxi": "#8A1E1E",
   "uber-nuro-lucid": "#000000",
   weride: "#0097AE",
@@ -39,7 +40,7 @@ export const PROGRAM_COLORS: Record<string, string> = {
   "apollo-go": "#2932E1",
   "pony-ai": "#1F3F8F",
   "may-mobility": "#4CAF32",
-  didi: "#FF7D41",
+  didi: "#F25C2A",
 };
 
 // An operator with no color of its own.
