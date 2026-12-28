@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 40a, the public change log (migration 0023)
+Module: lane 40b, the changelog page
 Date: 2026-12-27
-Commit: lane 40a work
+Commit: lane 40b work
 
 ---
 
@@ -38,8 +38,8 @@ because they are conventions, not reference.
   triggers on `disclosed_metrics`, `competitor_snapshots`, `cities` and
   `waymo_mentions`, beside the existing audit triggers. Anon may read
   entries that are not `hidden` and nothing may write it through the API.
-  It has no foreign keys by design. Nothing reads it until lane 40b; it is
-  not yet in `lib/supabase/types.ts`.
+  It has no foreign keys by design, so `lib/changelog-data.ts` reads names
+  and links in separate queries and never joins.
 - **RLS model:** public SELECT on all tables except `milestones`
   (published only for anon), `waymo_mentions` (approved only for anon,
   0012), `audit_log` (admin only) and the two closed tables from 0014,
@@ -113,6 +113,7 @@ mutations.
 | /data (lane 38) | what the data files hold, a table of their columns, the CC BY 4.0 license line and a citation with a copy button (`DataPageBody`) | the homepage's read (`getScoreboardExport` in `lib/data-export-data.ts`), plus `sources` titles by URL |
 | /data/scoreboard.csv, /data/scoreboard.json (lane 38) | route handlers, ISR 3600s: the scoreboard as one row per operator per measure, in the homepage's order, plus a row per partial figure. The JSON adds the license, the measures, the reading rules and the not-ranked list | same as /data |
 | /sitemap.xml, /robots.txt, /llms.txt (lane 39a) | `app/sitemap.ts` (every route in `STATIC_ROUTES`, the two data files, operator profiles, the top city pages, every earnings permalink), `app/robots.ts` (blocks everything until `SITE_PUBLIC` is `true`, then allows all but /admin and names the sitemap), `app/llms.txt/route.ts` (a plain-text guide: how to read a figure, the data files, the pages) | `lib/site-map.ts` (pure); slugs from `RANKED_PROGRAMS`, `getCityPages`, `getEarningsEventIndex` |
+| /changelog (lane 40b) | what changed, newest first, by UTC day: figures added, updated, corrected or removed, city statuses, and earnings quotes grouped per document (`ChangelogBody`); states the day the log began | `public_changes` (newest 400), `companies`, `operator_programs`, `sources` by id, the earnings event index |
 | /fleet (lane 13) | the scoreboard's fleet figure per ranked operator and every fleet figure on file | competitor_snapshots, disclosed_metrics, operator_programs |
 | /scoreboard (lane 1, 2026-12-22) | intro with a computed "figures date from X to Y" sentence, Scoreboard for the six ranked programs with stale markers and a supervision note on the miles row, unranked list of emerging programs. NOT the homepage and NOT in the nav until the snapshots are refreshed (lane 6) | latest competitor_snapshots per program, via lib/supabase/public.ts |
 | /operators/[slug] (lane 2, 2026-12-22) | one page per ranked program (six slugs, `dynamicParams = false`, anything else 404): header, the four scoreboard figures through the same cell the scoreboard renders, cities grouped by status, up to 10 approved earnings mentions about the lead company, partner roles. NOT in the nav; reached from the operator names on /scoreboard | lib/operators.ts via lib/supabase/public.ts |
@@ -362,6 +363,15 @@ cascade to a child dynamic route (4.6a).
   reading rules), `datasetCitation`, `LICENSE` (CC BY 4.0, the owner's
   decision of 2026-12-27). `getScoreboardExport()` makes the homepage's
   read and one read of `sources` by URL for titles.
+- **changelog.ts (lane 40b, pure) + changelog-data.ts:** `buildChangelog`
+  turns `public_changes` rows into days of entries; every lookup is
+  lenient because the log has no foreign keys. `changedCellKeys` returns
+  the scoreboard cells whose shown figure (same number, same date) the log
+  wrote in the last 30 days; `WhoIsAhead` passes them to `Scoreboard` as
+  `changedCells`, and the compact cell prints "changed".
+- **methodology-versions.ts (lane 40b):** the methodology's version and its
+  log of rule changes, newest first. A rule change adds an entry in the
+  pull request that makes it.
 - **site.ts (lane 38, 39a):** `siteOrigin()` and `isSitePublic()`, the one
   definition of each, used by the root layout, `proxy.ts`, `robots.ts`, the
   sitemap and the data files. Each variable is read by name, never through

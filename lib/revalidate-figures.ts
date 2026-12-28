@@ -28,4 +28,6 @@ export function revalidateOperatorPages(): void {
   revalidatePath("/data");
   revalidatePath("/data/scoreboard.csv");
   revalidatePath("/data/scoreboard.json");
+  // And the page that lists the change itself (lane 40).
+  revalidatePath("/changelog");
 }

@@ -1,0 +1,25 @@
+// lib/methodology-versions.ts
+// The methodology's version and the log of rule changes shown on
+// /methodology. A rule change (what counts as disclosed, how a figure is
+// chosen, what "old" means) gets a new entry here in the same pull request
+// that makes it. An edit to wording does not. Spec: plans/lane-40-changelog.md.
+
+export interface MethodologyVersion {
+  version: string;
+  date: string;
+  changes: string[];
+}
+
+// Newest first.
+export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
+  {
+    version: "1.0",
+    date: "2026-12-28",
+    // TODO: user to replace with final copy
+    changes: ["The first numbered version: the rules as they stood on the day the changelog began. Rule changes are listed here from this version on."],
+  },
+];
+
+export function currentMethodologyVersion(): MethodologyVersion {
+  return METHODOLOGY_VERSIONS[0];
+}

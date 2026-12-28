@@ -1802,3 +1802,21 @@ The migration was run against an in-memory Postgres (PGlite, installed outside t
 Nothing reads the table yet. Lane 40b builds the page once the owner has merged this and the production workflow has applied it. `lib/supabase/types.ts` gains the table in 40b.
 
 The accuracy pass this module: the RLS summary in `architecture.md` listed the tables with special rules and would have been wrong the moment this merged; `public_changes` is added there with its rule.
+
+## Lane 40b: the changelog page (2026-12-27, Claude build)
+
+Plan: `plans/lane-40-changelog.md`. The owner merged 0023 from his phone at 8:04pm Pacific; the production run applied it and the six row counts it checks did not move. This is the page that reads the table.
+
+The log is hours old and holds almost nothing, so the page had to be honest about being short. It names the day the log began and says nothing earlier is listed. An empty log is one sentence, not an empty page.
+
+`buildChangelog` is pure and takes lookups as plain maps. The table has no foreign keys, so there is nothing to join: the reader fetches companies, programs, sources and the earnings index separately, and an id that matches nothing leaves a blank ("an operator no longer on file", "source not on file"). A test feeds it ids that point nowhere.
+
+Quotes are grouped per document, per company quoted about, per day. The first version grouped per document only and labeled the line with the first row's company, which would have filed Tesla's quotes from an Uber call under whichever company happened to come first.
+
+The plan said a changed cell gets a "new" mark. The word is "changed": a correction to a figure from August is not new. The mark is strict about what earns it. The log must hold the very figure the cell shows, same number and same date. Without that, entering an older reading late (a backfilled fleet count from October) would mark the cell while the figure a reader sees had not moved.
+
+Codex caught two things in the first draft. It printed the numbers of a figure that has no source: the admin snapshot editor allows an empty source, the trigger logs the change regardless, and the scoreboard withholds exactly those figures. The changelog would have been the one page where an unsourced number was public. It now lists that a figure changed, says it has no source on file, and shows no number. And the scoreboard's mark was computed from the page's newest 400 entries of every kind, so one earnings backfill would have erased every mark. The homepage now makes its own read: figure rows only, all of them in the window, paged, and it throws before it would mark the table from a partial read.
+
+The methodology's version and rule log live in code, not in the editable text. A rule change is a change to how the site behaves, which is a pull request, and the entry ships with it. Version 1.0 is dated the day the changelog began and says only that; I did not reconstruct earlier rule changes from memory of the plans.
+
+The accuracy pass this module: `architecture.md` said nothing reads `public_changes` and that it is not in the types file. Both stopped being true here.

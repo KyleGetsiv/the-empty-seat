@@ -5,6 +5,8 @@ import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
+import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
+import { longDate } from "@/lib/changelog";
 
 export const revalidate = 3600;
 
@@ -32,6 +34,17 @@ export default async function MethodologyPage() {
     <section>
       <Container className="py-24 sm:py-32 max-w-3xl">
         <Heading level={1}>Methodology</Heading>
+        <p className="mt-3 text-sm text-muted">
+          Version {currentMethodologyVersion().version}, {longDate(currentMethodologyVersion().date)}.{" "}
+          <a href="#rule-changes" className="underline underline-offset-2 hover:text-accent">
+            Rule changes
+          </a>{" "}
+          are listed below, and changes to figures are in the{" "}
+          <Link href="/changelog" className="underline underline-offset-2 hover:text-accent">
+            changelog
+          </Link>
+          .
+        </p>
         <div className="mt-8">
           <MarkdownBody content={content} />
         </div>
@@ -86,6 +99,24 @@ export default async function MethodologyPage() {
               </dd>
             </div>
           </dl>
+        </div>
+
+        <div id="rule-changes" className="mt-16 scroll-mt-24 border-t border-border pt-8">
+          <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Rule changes</h2>
+          <ol className="mt-4 flex flex-col gap-4 text-sm">
+            {METHODOLOGY_VERSIONS.map((v) => (
+              <li key={v.version}>
+                <span className="font-medium text-foreground">
+                  Version {v.version}, {longDate(v.date)}
+                </span>
+                <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-muted leading-relaxed">
+                  {v.changes.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
         </div>
       </Container>
     </section>
