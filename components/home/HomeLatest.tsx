@@ -24,7 +24,7 @@ export async function HomeLatest() {
   return (
     <Container className="flex flex-col gap-16 pb-16">
       <LatestDisclosures items={disclosures} />
-      <LatestChanges items={changes} more={moreChanges(days, complete, changes.length)} />
+      <LatestChanges items={changes} more={moreChanges(days, complete, changes)} />
     </Container>
   );
 }
