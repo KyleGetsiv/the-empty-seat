@@ -102,8 +102,8 @@ export const subscribeStore: SubscribeStore = {
     const res = await supabaseAdmin.from("subscribers").update({ confirmation_sent_at: previous }).eq("id", id).eq("confirmation_sent_at", at.toISOString());
     if (res.error) throw new Error(`subscribe: claim not released: ${res.error.message}`);
   },
-  async confirm(id, at) {
-    const res = await supabaseAdmin.from("subscribers").update({ status: "confirmed", confirmed_at: at.toISOString() }).eq("id", id).eq("status", "pending").select("id");
+  async confirm(id, token, at) {
+    const res = await supabaseAdmin.from("subscribers").update({ status: "confirmed", confirmed_at: at.toISOString() }).eq("id", id).eq("confirm_token", token).eq("status", "pending").select("id");
     if (res.error) throw new Error(`subscribe: confirm failed: ${res.error.message}`);
     return (res.data ?? []).length === 1;
   },

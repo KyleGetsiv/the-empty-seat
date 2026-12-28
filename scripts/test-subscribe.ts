@@ -107,9 +107,9 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
       const row = rows.find((r) => r.id === id)!;
       if (row.confirmation_sent_at === at.toISOString()) row.confirmation_sent_at = previous;
     },
-    async confirm(id, at) {
+    async confirm(id, token, at) {
       const row = rows.find((r) => r.id === id)!;
-      if (row.status !== "pending") return false;
+      if (row.status !== "pending" || row.confirm_token !== token) return false;
       Object.assign(row, { status: "confirmed", confirmed_at: at.toISOString() });
       return true;
     },
@@ -225,6 +225,33 @@ test("4. the confirm token flips pending to confirmed once, and a second use is 
   assert.equal(await confirmSubscription("not-a-token", w.deps), "invalid");
   assert.equal(await confirmSubscription(undefined, w.deps), "invalid");
   assert.equal(w.sent.length, 1, "confirming sends nothing");
+});
+
+test("4b. a link replaced while its confirmation is in flight does not confirm the new sign-up", async () => {
+  const w = world();
+  await ask(w, "a@example.com");
+  const oldLink = w.rows[0].confirm_token;
+  const leave = w.rows[0].unsubscribe_token;
+  // The confirmation reads the row; before it writes, the address leaves and signs up again.
+  const read = w.deps.store.findByConfirmToken;
+  w.deps.store.findByConfirmToken = async (t) => {
+    const found = await read(t);
+    const snapshot = found ? { ...found } : null;
+    w.deps.store.findByConfirmToken = read;
+    await unsubscribe(leave, w.deps);
+    w.advance(RESEND_WINDOW_MINUTES + 1);
+    await ask(w, "a@example.com", { clientHash: "client-b" });
+    return snapshot;
+  };
+  assert.equal(await confirmSubscription(oldLink, w.deps), "invalid");
+  assert.equal(w.rows[0].status, "pending", "the new sign-up is still waiting for its own link");
+  assert.notEqual(w.rows[0].confirm_token, oldLink);
+  // Its own link works.
+  assert.equal(await confirmSubscription(w.rows[0].confirm_token, w.deps), "confirmed");
+  // The real store puts the token in the write's own condition.
+  const store = readFileSync("lib/subscribe-store.ts", "utf8");
+  const confirm = store.slice(store.indexOf("async confirm(id, token, at)"), store.indexOf("async unsubscribe("));
+  assert.ok(confirm.includes('.eq("id", id).eq("confirm_token", token).eq("status", "pending")'));
 });
 
 test("5. the unsubscribe token works with no login, at once, and an old confirm link cannot undo it", async () => {

@@ -236,8 +236,10 @@ export interface SubscribeStore {
   // Gives the claim back after a failed send: the send time returns to what
   // it was, but only if it still holds this claim's time.
   releaseSend(id: string, at: Date, previous: string | null): Promise<void>;
-  // Pending to confirmed. False when the row was not pending.
-  confirm(id: string, at: Date): Promise<boolean>;
+  // Pending to confirmed, in one statement that also requires the row to
+  // still hold this confirm token. False when it was not pending or the
+  // link has been replaced since it was read.
+  confirm(id: string, token: string, at: Date): Promise<boolean>;
   // Any status to unsubscribed, and the confirm token is replaced so an old
   // confirmation link cannot bring the address back.
   unsubscribe(id: string, at: Date): Promise<void>;
@@ -347,7 +349,11 @@ export async function confirmSubscription(token: unknown, deps: Pick<SubscribeDe
   // An unsubscribed row's token was replaced when it left, so it is not
   // found above. This guards the case anyway.
   if (row.status !== "pending") return "invalid";
-  return (await deps.store.confirm(row.id, deps.now())) ? "confirmed" : "invalid";
+  // The token is checked again in the write itself: if the address left and
+  // signed up again between the read above and this line, the link in hand
+  // is an old one and must not confirm the new sign-up (Codex review,
+  // pull request 137).
+  return (await deps.store.confirm(row.id, token, deps.now())) ? "confirmed" : "invalid";
 }
 
 // Leaving works with the box open or closed, with no login, from any email

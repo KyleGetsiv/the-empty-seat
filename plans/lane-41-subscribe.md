@@ -45,6 +45,8 @@ Decided while writing 41a:
 
 **Limits.** Five sign-ups an hour per client; one confirmation an hour per address. The per-address limit is taken in the database in one conditional statement before anything is sent, so two sign-ups that arrive together send one email (Codex review, pull request 137). A failed send gives the claim back. Each confirmation has an identity made from stored state (the row, its link, the send before it), passed to the email service as the idempotency key: if a send went out and only its answer was lost, the retry is the same confirmation and the service sends nothing more (Codex review, second round). Leaving and coming back does not reset the hour. The client is a keyed hash of its network address (the key is a server secret, so the hash cannot be reversed by trying every address).
 
+**A confirmation checks its link twice:** once when it reads the row, and again inside the write. If the address left and signed up again in between, the old link does not confirm the new sign-up (Codex review, third round).
+
 **Leaving always works.** The unsubscribe page, its action and the one-click route are not behind the switch. Leaving replaces the confirm token, so an old confirmation link cannot bring an address back. Someone who left and asks again gets a new link.
 
 **A failed send is said out loud.** If the email service refuses (the free plan stops at 100 emails a day), the person is told it did not go through and to try again; the row stays pending with no send recorded, so trying again is not blocked.
