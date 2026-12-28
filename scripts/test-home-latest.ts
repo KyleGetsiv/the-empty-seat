@@ -12,7 +12,7 @@ import { LatestDisclosures } from "@/components/home/LatestDisclosures";
 import type { ChangelogDay, ChangelogEntry } from "@/lib/changelog";
 import { checkPage, visibleText } from "@/lib/checks/live-site";
 import type { PublicEarningsEvent, PublicMention } from "@/lib/earnings-types";
-import { CHANGES_SHOWN, DISCLOSURES_PER_DOCUMENT, DISCLOSURES_SHOWN, latestChanges, latestDisclosures, moreChanges, statesFigure } from "@/lib/home-latest";
+import { CHANGES_SHOWN, DISCLOSURES_PER_DOCUMENT, DISCLOSURES_SHOWN, foldedCities, latestChanges, latestDisclosures, moreChanges, operatingFigure, statesFigure } from "@/lib/home-latest";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { voiceProblems } from "@/lib/voice";
 
@@ -47,6 +47,19 @@ test("1. a disclosure is a quote a number was read from; a statement with no num
   assert.equal(statesFigure({ metricSlug: "fleet_size", metricValue: 0 }), true);
 });
 
+test("1b. the list holds operating figures: fleet, cities, rides and miles, not revenue or capital spending", () => {
+  // Found on the first live look, 2026-12-28: two of five places went to WeRide's total revenue and Pony.ai's capex.
+  const f = (metricSlug: string | null, mentionType: string, metricValue: number | null = 5) => operatingFigure({ metricSlug, mentionType, metricValue });
+  for (const slug of ["fleet_size", "cities_count", "weekly_rides", "cumulative_trips", "autonomous_miles_cumulative"]) assert.equal(f(slug, "metric"), true, slug);
+  for (const slug of ["revenue_usd", "capex_usd", "operating_loss_usd"]) assert.equal(f(slug, "financial"), false, slug);
+  // A count of cities the model filed as "other" still counts, by the kind of mention it is.
+  assert.equal(f("other", "city_count"), true);
+  assert.equal(f("other", "strategy"), false);
+  assert.equal(f("fleet_size", "fleet_size", null), false, "no number, no figure");
+  const got = latestDisclosures([event("doc", "2026-11-20", [mention("rev", { metricSlug: "revenue_usd", mentionType: "financial" }), mention("fleet"), mention("capex", { metricSlug: "capex_usd", mentionType: "financial" })])]);
+  assert.deepEqual(got.map((d) => d.mention.id), ["fleet"]);
+});
+
 test("2. newest document first, at most two from one document, five in all", () => {
   assert.deepEqual([DISCLOSURES_SHOWN, DISCLOSURES_PER_DOCUMENT], [5, 2]);
   const events = [
@@ -63,7 +76,7 @@ test("2. newest document first, at most two from one document, five in all", () 
   assert.deepEqual(got.map((d) => d.mention.id), ["n2", "n1", "m1", "p1", "p2"]);
   assert.deepEqual(got.map((d) => d.href), ["/earnings/newest", "/earnings/newest", "/earnings/middle", "/earnings/older", "/earnings/older"]);
   assert.deepEqual([got[0].eventDate, got[0].filerName, got[0].eventType, got[0].fiscalPeriod], ["2026-10-27", "Pony.ai", "8-K", "Q3 2026"]);
-  assert.ok(got.every((d) => statesFigure(d.mention)));
+  assert.ok(got.every((d) => operatingFigure(d.mention)));
   // The input is not reordered, and the same input gives the same list.
   assert.equal(events[0].slug, "old");
   assert.deepEqual(latestDisclosures(events), got);
@@ -74,9 +87,10 @@ test("2. newest document first, at most two from one document, five in all", () 
   assert.deepEqual(tie.map((d) => d.mention.id), ["a", "b"]);
 });
 
-const entry = (id: string, over: Partial<ChangelogEntry> = {}): ChangelogEntry => ({ id, kind: "New", who: "Waymo", whoHref: "/operators/waymo-one", what: "Baltimore: status", whatHref: null, from: null, to: "announced", asOf: "Dec 22, 2026", tier: "company", sourceUrl: "https://waymo.com/rides/", ...over });
+const entry = (id: string, over: Partial<ChangelogEntry> = {}): ChangelogEntry => ({ id, kind: "New", who: "Tesla Robotaxi", whoHref: "/operators/tesla-robotaxi", what: `Figure ${id}`, whatHref: null, from: null, to: "2,295", asOf: "Dec 14, 2026", tier: "regulator", sourceUrl: "https://www.txdmv.gov/x.pdf", ...over });
+const city = (id: string, name: string, over: Partial<ChangelogEntry> = {}): ChangelogEntry => entry(id, { who: "Waymo", whoHref: "/operators/waymo-one", what: `${name}: status`, to: "announced", asOf: "Dec 28, 2026", tier: "company", sourceUrl: "https://waymo.com/rides/", ...over });
 const DAYS: ChangelogDay[] = [
-  { date: "2026-12-28", entries: [entry("a", { kind: "Update", what: "Rides per week", from: "500,000", to: "925,000" }), entry("b"), entry("c")] },
+  { date: "2026-12-28", entries: [entry("a", { kind: "Update", who: "Waymo", whoHref: "/operators/waymo-one", what: "Rides per week", from: "500,000", to: "925,000", tier: "company", sourceUrl: "https://waymo.com/blog/x" }), entry("b"), entry("c")] },
   { date: "2026-12-27", entries: [entry("d"), entry("e"), entry("f")] },
   { date: "2026-12-26", entries: [entry("g")] },
 ];
@@ -84,15 +98,44 @@ const DAYS: ChangelogDay[] = [
 test("3. the newest changelog lines, each with its day, and nothing from a day that may be cut short", () => {
   assert.equal(CHANGES_SHOWN, 5);
   const got = latestChanges(DAYS, true);
-  assert.deepEqual(got.map((c) => [c.entry.id, c.date]), [["a", "2026-12-28"], ["b", "2026-12-28"], ["c", "2026-12-28"], ["d", "2026-12-27"], ["e", "2026-12-27"]]);
-  assert.equal(moreChanges(DAYS, true, got.length), 2);
-  assert.equal(moreChanges(DAYS, true, 7), 0);
+  assert.deepEqual(got.map((c) => [c.entry.id, c.date, c.lines]), [["a", "2026-12-28", 1], ["b", "2026-12-28", 1], ["c", "2026-12-28", 1], ["d", "2026-12-27", 1], ["e", "2026-12-27", 1]]);
+  assert.equal(moreChanges(DAYS, true, got), 2);
+  assert.equal(moreChanges(DAYS, true, latestChanges(DAYS, true, 10)), 0);
   // A capped read: the oldest day may be missing lines, so it is not used, and no count of the rest is given.
   assert.deepEqual(latestChanges(DAYS, false, 10).map((c) => c.entry.id), ["a", "b", "c", "d", "e", "f"]);
-  assert.equal(moreChanges(DAYS, false, 5), null);
+  assert.equal(moreChanges(DAYS, false, got), null);
   assert.deepEqual(latestChanges([DAYS[0]], false), [], "one capped day is not trusted");
   assert.deepEqual(latestChanges([], true), []);
-  assert.equal(moreChanges([], true, 0), 0);
+  assert.equal(moreChanges([], true, []), 0);
+});
+
+// The day Waymo's fourteen announced cities were written, with other lines among them.
+const NAMES = ["Tokyo", "St. Louis", "Seattle", "Portland", "Pittsburgh", "Philadelphia", "New York", "New Orleans", "Minneapolis", "London", "Charlotte", "Chicago", "Boston", "Baltimore"];
+const BUSY: ChangelogDay[] = [
+  { date: "2026-12-28", entries: [...NAMES.slice(0, 6).map((n, i) => city(`w${i}`, n)), entry("tx1"), ...NAMES.slice(6).map((n, i) => city(`w${i + 6}`, n)), city("lv", "Las Vegas", { kind: "Update", from: "waitlist", to: "public" }), city("zx", "Austin", { who: "Zoox", to: "announced" })] },
+  { date: "2026-12-27", entries: [city("old", "Denver"), entry("tx2")] },
+];
+
+test("3b. cities that took the same status on one day are one line, so one run cannot fill the list", () => {
+  // Found on the first live look: all five lines were five of Waymo's fourteen announced cities.
+  const got = latestChanges(BUSY, true);
+  assert.deepEqual(got.map((c) => [c.entry.id, c.lines]), [["w0", 14], ["tx1", 1], ["lv", 1], ["zx", 1], ["old", 1]]);
+  assert.equal(foldedCities(got[0]), "Baltimore, Boston, Charlotte and 11 more");
+  assert.equal(got[0].alsoCities.length, 13);
+  // Not folded together: a different status, a different operator, a different day.
+  assert.deepEqual(got[2].alsoCities, []);
+  assert.deepEqual(got[3].alsoCities, []);
+  assert.deepEqual(got[4].alsoCities, [], "Denver was announced the day before and keeps its own line");
+  // The count of what is left is in changelog lines, not in lines shown here.
+  assert.equal(moreChanges(BUSY, true, got), 19 - 18);
+  // Two or three cities are named in full.
+  const pair = latestChanges([{ date: "2026-12-28", entries: [city("p1", "Tokyo"), city("p2", "London")] }], true);
+  assert.equal(foldedCities(pair[0]), "London and Tokyo");
+  // A different source, date or tier keeps a city on its own line: a folded line makes one claim.
+  const mixed = latestChanges([{ date: "2026-12-28", entries: [city("m1", "Tokyo"), city("m2", "London", { sourceUrl: "https://waymo.com/blog/london" }), city("m3", "Boston", { tier: "press" }), city("m4", "Chicago", { asOf: "Dec 20, 2026" })] }], true);
+  assert.deepEqual(mixed.map((c) => c.lines), [1, 1, 1, 1]);
+  // A figure line is never folded, even when two say the same thing.
+  assert.deepEqual(latestChanges([{ date: "2026-12-28", entries: [entry("f1"), entry("f2")] }], true).map((c) => c.lines), [1, 1]);
 });
 
 const DISCLOSURES = latestDisclosures([
@@ -103,7 +146,7 @@ const DISCLOSURES = latestDisclosures([
 test("4. the disclosures section: the operator, the date, the quote, the figure and the document", () => {
   const html = renderToStaticMarkup(createElement(LatestDisclosures, { items: DISCLOSURES }));
   const text = visibleText(html).replace(/\s+/g, " ");
-  assert.ok(text.includes("Latest disclosures"));
+  assert.ok(text.includes("Latest from earnings filings"));
   assert.ok(text.includes(PAGE_COPY.home.disclosuresRead) && text.includes(PAGE_COPY.home.disclosuresLimit));
   assert.ok(text.indexOf("Waymo · October 27, 2026") < text.indexOf("Pony.ai · August 12, 2026"), "newest first, each with who it is about and its date");
   assert.ok(text.includes("Waymo is now serving more than 925,000 paid rides each week.") && text.includes("Sundar Pichai"));
@@ -117,21 +160,30 @@ test("4. the disclosures section: the operator, the date, the quote, the figure 
   assert.equal(renderToStaticMarkup(createElement(LatestDisclosures, { items: [] })), "");
 });
 
-test("5. the changes section: the changelog's own line with its day, and a way to the rest", () => {
+test("5. the changes section: the changelog's own line with its day, a folded line for a run of cities, and a way to the rest", () => {
   const items = latestChanges(DAYS, true);
   const html = renderToStaticMarkup(createElement(LatestChanges, { items, more: 2 }));
   // Spans sit side by side in the markup; read as text, a space falls before the comma and the colon.
-  const text = visibleText(html).replace(/\s+/g, " ").replace(/ ([,:])/g, "$1");
+  const read = (h: string) => visibleText(h).replace(/\s+/g, " ").replace(/ ([,:])/g, "$1");
+  const text = read(html);
   assert.ok(text.includes("Latest changes") && text.includes(PAGE_COPY.home.changesRead));
   assert.ok(text.includes("Update · Dec 28, 2026") && text.includes("New · Dec 27, 2026"));
-  assert.ok(text.includes("Waymo, Rides per week: 500,000 to 925,000 · as of Dec 22, 2026 · company · source"), text);
+  assert.ok(text.includes("Waymo, Rides per week: 500,000 to 925,000 · as of Dec 14, 2026 · company · source"), text);
   assert.equal((html.match(/<li/g) ?? []).length, 5);
   // A source opens in a new tab, like every link that leaves the site.
-  assert.match(html, /<a href="https:\/\/waymo\.com\/rides\/" target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(html, /<a href="https:\/\/waymo\.com\/blog\/x" target="_blank"[^>]*rel="noopener noreferrer"/);
   assert.ok(html.includes('href="/changelog"') && text.includes("The full changelog, with 2 more"));
-  assert.ok(visibleText(renderToStaticMarkup(createElement(LatestChanges, { items, more: null }))).includes("The full changelog"));
-  assert.ok(!visibleText(renderToStaticMarkup(createElement(LatestChanges, { items, more: null }))).includes("changelog, with"));
+  assert.ok(!read(renderToStaticMarkup(createElement(LatestChanges, { items, more: null }))).includes("changelog, with"));
   assert.equal(renderToStaticMarkup(createElement(LatestChanges, { items: [], more: 0 })), "");
+  // The busy day: one line for the fourteen, naming three and counting the rest.
+  const busy = latestChanges(BUSY, true);
+  const busyHtml = renderToStaticMarkup(createElement(LatestChanges, { items: busy, more: moreChanges(BUSY, true, busy) }));
+  const busyText = read(busyHtml);
+  assert.ok(busyText.includes("New · Dec 28, 2026 Waymo, 14 cities: announced · Baltimore, Boston, Charlotte and 11 more · as of Dec 28, 2026 · company · source"), busyText);
+  assert.ok(busyText.includes("Waymo, Las Vegas: status: waitlist to public"), "a single city keeps the changelog's own line");
+  assert.equal((busyHtml.match(/<li/g) ?? []).length, 5);
+  assert.match(busyHtml, /<a href="https:\/\/waymo\.com\/rides\/" target="_blank" rel="noopener noreferrer"/);
+  assert.ok(busyText.includes("The full changelog, with 1 more"));
   // The changelog page still draws its lines with no date beside the kind.
   const body = readFileSync("components/changelog/ChangelogBody.tsx", "utf8");
   assert.ok(body.includes("export function Change({ entry, date }") && body.includes("<Change key={"));

@@ -2167,3 +2167,7 @@ Under the homepage's scoreboard: the five newest stated figures, each as its ver
 Looked at on a local fixture page at phone width before review. The rendered sections are run through the live site check's rules for `/` in a test.
 
 A first draft swallowed a failed read and left the list out. That is the quiet failure this project has been bitten by, so a failed read throws, as the rest of the homepage does.
+
+## Lane 49b: the two lists, tightened after the live look (2026-12-28, Claude build)
+
+Three things the first live look showed, none of which the tests could have: the lists were correct and not useful. Two of five disclosures were revenue and capex. The heading promised the latest disclosures while the list can only hold earnings documents, so Waymo's newest figures were absent. And all five changes were one run of fourteen announced cities. The list is operating figures only, the heading says where it draws from, and a run of cities that took the same status on one day is one line. Details in `plans/lane-49-home-latest.md`.

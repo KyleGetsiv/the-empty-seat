@@ -373,11 +373,12 @@ cascade to a child dynamic route (4.6a).
 ### lib/
 
 - **home-latest.ts (lane 49, pure):** the two lists under the homepage's
-  scoreboard. `latestDisclosures` picks the newest approved quotes a
-  number was read from out of `getEarningsTimeline()` (newest document
-  first, two per document, five in all); `latestChanges` takes the
-  newest lines of `buildChangelog`, skipping the oldest day of a capped
-  read. Drawn by `components/home/LatestDisclosures.tsx` (through
+  scoreboard. `latestDisclosures` picks the newest approved quotes that
+  state an operating figure (fleet, cities, rides, miles) out of
+  `getEarningsTimeline()`, newest document first, two per document, five
+  in all; `latestChanges` takes the newest lines of `buildChangelog`,
+  folding cities that took the same status on one day into one line and
+  skipping the oldest day of a capped read. Drawn by `components/home/LatestDisclosures.tsx` (through
   `components/earnings/Mention.tsx`) and `components/home/LatestChanges.tsx`
   (through `Change`, exported from `ChangelogBody`), loaded by
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
