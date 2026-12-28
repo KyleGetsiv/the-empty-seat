@@ -8,7 +8,7 @@ import { readFileSync } from "fs";
 import { voiceProblems } from "@/lib/voice";
 import { restLabel } from "@/lib/city-pages";
 import { tierForStatus } from "@/lib/state-tiers";
-import { ANNOUNCED_NOTE, announcedSentence, isAnnounced, outsideOpeningView, uniqueById, waymoMapCities, type WaymoCityRow } from "@/lib/waymo-map";
+import { ANNOUNCED_NOTE, announcedSentence, announcementConfirmed, isAnnounced, outsideOpeningView, uniqueById, waymoMapCities, type WaymoCityRow } from "@/lib/waymo-map";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -21,12 +21,13 @@ function test(name: string, fn: () => void) {
   }
 }
 
+const EVIDENCE = { status_source_id: "s1", status_as_of: "2026-12-28", status_source_tier: "company_disclosed" };
 const row = (over: Partial<WaymoCityRow> = {}): WaymoCityRow => ({ id: "c1", name: "Phoenix", launch_date: "2020-10-08", service_area_sq_mi: "315", status: "public", latitude: "33.4484", longitude: "-112.0740", ...over });
 
 test("1. a launched city and an announced city are both plotted; a row with no point or no date is not", () => {
   const out = waymoMapCities([
     row(),
-    row({ id: "c2", name: "Chicago", launch_date: null, service_area_sq_mi: null, status: "announced", latitude: 41.8781, longitude: -87.6298 }),
+    row({ id: "c2", name: "Chicago", launch_date: null, service_area_sq_mi: null, status: "announced", latitude: 41.8781, longitude: -87.6298, ...EVIDENCE }),
     row({ id: "c3", name: "No point", latitude: null }),
     row({ id: "c4", name: "No longitude", longitude: "" }),
     // Running, with no launch date on file: a gap in the record, left off as before.
@@ -39,11 +40,32 @@ test("1. a launched city and an announced city are both plotted; a row with no p
 });
 
 test("2. an announced city carries no launch date and no service area, whatever the row holds", () => {
-  const [c] = waymoMapCities([row({ name: "Boston", status: "announced", launch_date: "2027-06-01", service_area_sq_mi: 40, latitude: 42.36, longitude: -71.06 })]);
+  const [c] = waymoMapCities([row({ name: "Boston", status: "announced", launch_date: "2027-06-01", service_area_sq_mi: 40, latitude: 42.36, longitude: -71.06, ...EVIDENCE })]);
   assert.equal(c.launch_date, null, "a planned date is not a launch");
   assert.equal(c.service_area_sq_mi, null);
   assert.equal(isAnnounced(c), true);
   assert.equal(isAnnounced(row()), false);
+});
+
+test("2b. an announced city is drawn only when the company or a regulator stands behind the announcement", () => {
+  const announced = (over: Partial<WaymoCityRow>) => row({ name: "Boston", status: "announced", launch_date: null, service_area_sq_mi: null, latitude: 42.36, longitude: -71.06, ...over });
+  assert.equal(waymoMapCities([announced(EVIDENCE)]).length, 1);
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_source_tier: "regulatory" })]).length, 1);
+  // Typed into the admin with nothing behind it: not drawn, so not counted
+  // in the sentence above the map and not in the list under it.
+  assert.equal(waymoMapCities([announced({})]).length, 0);
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_source_id: null })]).length, 0, "no source");
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_as_of: null })]).length, 0, "no date");
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_source_tier: null })]).length, 0, "no tier");
+  // Known only from the press or a tracker: Waymo has not announced it.
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_source_tier: "press_reported" })]).length, 0);
+  assert.equal(waymoMapCities([announced({ ...EVIDENCE, status_source_tier: "community_tracked" })]).length, 0);
+  assert.equal(announcementConfirmed(EVIDENCE), true);
+  assert.equal(announcementConfirmed({}), false);
+  // A launched city is plotted as it always was, evidence or not.
+  assert.equal(waymoMapCities([row({})]).length, 1);
+  // The page asks the database for the three evidence fields.
+  assert.ok(readFileSync("components/sections/Operations.tsx", "utf8").includes("latitude, longitude, status_source_id, status_as_of, status_source_tier"));
 });
 
 test("3. an announced city gives its state the lightest shade and never a live one", () => {

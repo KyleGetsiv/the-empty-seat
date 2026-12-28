@@ -27,7 +27,7 @@ async function getWaymoCities() {
   const { data: cities } = await supabase
     .from("cities")
     .select(
-      "id, name, metro_area, launch_date, public_access_date, service_area_sq_mi, status, latitude, longitude"
+      "id, name, metro_area, launch_date, public_access_date, service_area_sq_mi, status, latitude, longitude, status_source_id, status_as_of, status_source_tier"
     )
     .eq("company_id", (company as { id: string }).id)
     // Announced cities have no launch date and sort last. The timeline

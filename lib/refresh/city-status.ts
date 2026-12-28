@@ -262,6 +262,31 @@ export function listUnderHeading(html: string, heading: string, item: string, no
   return false;
 }
 
+// One entry against one copy of its page: today's page, or the stored copy
+// a reader will be shown. Both go through this, so a heading that is
+// confirmed on the live page is confirmed the same way in the stored copy
+// (Codex review, pull request 145: the stored copy still went through the
+// shared quote check alone, which would have refused thirteen of fourteen
+// entries that share one source).
+export type PageCheck = { ok: true } | { ok: false; what: "quote"; why: string } | { ok: false; what: "list" };
+export function confirmOnPage(
+  html: string,
+  e: Pick<CityStatusEntry, "quote" | "list_item">,
+  normalize: (s: string) => string,
+  quoteCheck: (html: string, quote: string) => "verified" | { notVerified: string },
+): PageCheck {
+  const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalize);
+  if (!heading) {
+    const quote = quoteCheck(html, e.quote);
+    if (quote !== "verified") return { ok: false, what: "quote", why: quote.notVerified };
+  }
+  if (e.list_item !== undefined) {
+    const found = heading ? listUnderHeading(html, e.quote, e.list_item, normalize) : listItemFollows(html, e.quote, e.list_item, normalize);
+    if (!found) return { ok: false, what: "list" };
+  }
+  return { ok: true };
+}
+
 // Is `name` in `text` as whole words, in order?
 export function containsWholeName(text: string, name: string): boolean {
   const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

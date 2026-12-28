@@ -20,7 +20,7 @@ import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
 import { normalizeForMatch } from "@/lib/extraction/text";
-import { cityRunFailed, entryProblems, explainList, isHeadingQuote, listItemFollows, listUnderHeading, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
+import { cityRunFailed, confirmOnPage, entryProblems, explainList, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -88,19 +88,17 @@ async function main() {
       skip(`the page could not be fetched (${err instanceof Error ? err.message : String(err)})`);
       continue;
     }
-    // A list's own heading ("Up Next") is too short for the shared quote
-    // check. It is confirmed by the stricter list check below instead: the
-    // heading must be the whole text block directly above the list.
-    const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalizeForMatch);
-    if (!heading) {
-      const quote = quoteInPage(html, e.quote);
-      if (quote !== "verified") {
-        skip(`quote not confirmed: ${quote.notVerified} (${describePage(html)})`);
-        continue;
-      }
+    // The quote, and the list item when there is one, on today's page. A
+    // list's own heading ("Up Next") is too short for the shared quote
+    // check and is confirmed by the stricter heading check instead; the
+    // stored copy below goes through the same function.
+    const live = confirmOnPage(html, e, normalizeForMatch, quoteInPage);
+    if (!live.ok && live.what === "quote") {
+      skip(`quote not confirmed: ${live.why} (${describePage(html)})`);
+      continue;
     }
 
-    if (e.list_item !== undefined && !(heading ? listUnderHeading(html, e.quote, e.list_item, normalizeForMatch) : listItemFollows(html, e.quote, e.list_item, normalizeForMatch))) {
+    if (!live.ok) {
       if (!explained.has(e.url)) {
         explained.add(e.url);
         console.log(`[cities] list check on ${e.url}: ${explainList(html, e.quote, normalizeForMatch)}`);
@@ -157,12 +155,12 @@ async function main() {
         continue;
       }
       const storedHtml = await stored.data.text();
-      const inStored = quoteInPage(storedHtml, e.quote);
-      if (inStored !== "verified") {
-        skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.notVerified}`);
+      const inStored = confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage);
+      if (!inStored.ok && inStored.what === "quote") {
+        skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.why}`);
         continue;
       }
-      if (e.list_item !== undefined && !listItemFollows(storedHtml, e.quote, e.list_item, normalizeForMatch)) {
+      if (!inStored.ok) {
         skip(`"${e.list_item}" is in the list on the live page but not in the stored copy of this source`);
         continue;
       }

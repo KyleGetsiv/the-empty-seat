@@ -6,7 +6,7 @@
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
 import { checkQuote } from "@/lib/review/apply-plan";
-import { SHARED_QUOTE_MIN, isHeadingQuote, listUnderHeading, QUOTE_MIN, QUOTE_MIN_WITH_LIST, cityRunFailed, containsWholeName, entryProblems, placeProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { SHARED_QUOTE_MIN, confirmOnPage, isHeadingQuote, listUnderHeading, QUOTE_MIN, QUOTE_MIN_WITH_LIST, cityRunFailed, containsWholeName, entryProblems, placeProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -229,19 +229,27 @@ test("every committed status file is well-formed, and a company source is on the
 
 test("the script confirms the quote before it writes, creates a city only inside the create plan, and a dry run builds no database client", () => {
   const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
-  const verify = src.indexOf("quoteInPage(html, e.quote)");
+  const verify = src.indexOf("confirmOnPage(html, e, normalizeForMatch, quoteInPage)");
   assert.ok(verify > 0);
   for (const marker of ['.from("sources")', ".storage.from(STORAGE_BUCKET)", '.from("cities").update(']) {
     assert.ok(src.indexOf(marker) > verify, `${marker} must come after the quote check`);
   }
   // A source already on file is checked in its stored copy before it is reused.
   const reuse = src.slice(src.indexOf("if (existing.data[0]?.storage_key) {"), src.indexOf("} else {", src.indexOf("if (existing.data[0]?.storage_key) {")));
-  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(storedHtml, e.quote)"));
-  assert.ok(reuse.includes("listItemFollows(storedHtml, e.quote"), "and the list item, where one is claimed");
+  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)"));
+  // The list item, where one is claimed, is checked in the stored copy by
+  // the same function (its own test is further down), and a copy without
+  // it refuses the entry with its own message.
+  assert.ok(reuse.includes("is in the list on the live page but not in the stored copy of this source"), "and the list item, where one is claimed");
   assert.equal((reuse.match(/continue;/g) ?? []).length, 3, "an unreadable copy, or one without the quote or the list item, refuses the entry");
-  assert.ok(src.indexOf("quoteInPage(storedHtml, e.quote)") < src.indexOf('.from("cities").update('));
+  assert.ok(src.indexOf("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)") > 0 && src.indexOf("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)") < src.indexOf('.from("cities").update('));
   // On the live page too, before anything else happens.
-  assert.ok(src.indexOf("listItemFollows(html, e.quote") > verify && src.indexOf("listItemFollows(html, e.quote") < src.indexOf("if (!client) {"));
+  // The live check (quote and list item together, in confirmOnPage) comes
+  // before the dry run's early exit, and both of its refusals are handled.
+  assert.ok(verify < src.indexOf("if (!client) {"));
+  const liveBlock = src.slice(verify, src.indexOf("if (!client) {"));
+  assert.ok(liveBlock.includes("quote not confirmed:") && liveBlock.includes("is not in the list that follows the quote on the page"));
+  assert.equal((liveBlock.match(/continue;/g) ?? []).length, 2);
   // One insert into cities, inside the create branch, after the quote check
   // and after the plan; never an upsert.
   const inserts = [...src.matchAll(/\.from\("cities"\)\s*\.insert/g)];
@@ -368,11 +376,23 @@ test("a heading too short for the shared quote check is confirmed by a stricter 
   // A heading with text between it and the list does not head that list.
   assert.equal(listUnderHeading("<h3>Up Next</h3><p>Cities we left</p><ul><li>Chicago, IL</li></ul>", "Up Next", "Chicago, IL", norm), false);
   assert.equal(listUnderHeading(RIDES, "", "Chicago, IL", norm), false);
-  // The script uses the strict check for a heading and the shared check for everything else.
+  // One function decides for a copy of the page, and the script calls it
+  // for today's page and again for the stored copy.
+  const quoteCheck = (html: string, quote: string) => checkQuote(quote, [html.replace(/<[^>]+>/g, " ")], norm) as "verified" | { notVerified: string };
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next", list_item: "Chicago, IL" }, norm, quoteCheck), { ok: true });
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next", list_item: "Dallas, TX" }, norm, quoteCheck), { ok: false, what: "list" });
+  // A stored copy from before the city was listed does not confirm it.
+  const older = RIDES.replace("<li><button>Chicago, IL</button></li>", "");
+  assert.deepEqual(confirmOnPage(older, { quote: "Up Next", list_item: "Chicago, IL" }, norm, quoteCheck), { ok: false, what: "list" });
+  // A full sentence still goes through the shared check first, as before.
+  assert.deepEqual(confirmOnPage(FAQ, { quote: INTRO, list_item: "Denver" }, norm, quoteCheck), { ok: true });
+  assert.deepEqual(confirmOnPage("<p>Nothing here.</p>", { quote: INTRO, list_item: "Denver" }, norm, quoteCheck), { ok: false, what: "quote", why: "the quote does not appear word for word in the stored source document." });
+  // A short quote with no list is never let past the shared check.
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next" }, norm, quoteCheck), { ok: false, what: "quote", why: "the quote is too short to prove anything." });
   const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
-  assert.ok(src.includes("const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalizeForMatch);"));
-  assert.ok(src.includes("if (!heading) {\n      const quote = quoteInPage(html, e.quote);"));
-  assert.ok(src.includes("heading ? listUnderHeading(html, e.quote, e.list_item, normalizeForMatch) : listItemFollows(html, e.quote, e.list_item, normalizeForMatch)"));
+  assert.ok(src.includes("const live = confirmOnPage(html, e, normalizeForMatch, quoteInPage);"));
+  assert.ok(src.includes("const inStored = confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage);"));
+  assert.equal(src.split("quoteInPage(").length - 1, 0, "no check of a page goes around confirmOnPage");
 });
 
 test("a list item names its city across punctuation, and a short quote passes only as a list's heading", () => {

@@ -16,6 +16,23 @@ export interface WaymoCityRow {
   status: string;
   latitude: number | string | null;
   longitude: number | string | null;
+  // The evidence for the status. An announced city is drawn, counted and
+  // called "announced by Waymo" only when all three are present and the
+  // tier is the company's own or a regulator's.
+  status_source_id?: string | null;
+  status_as_of?: string | null;
+  status_source_tier?: string | null;
+}
+
+const CONFIRMED_TIERS = new Set(["company_disclosed", "regulatory"]);
+
+// Is this announced row backed by the company or a regulator? A row typed
+// into the admin with no source, no date or no tier is not, and neither is
+// one known only from the press: the page says "Waymo has announced", and
+// that needs Waymo, or a regulator, to have said so (Codex review, pull
+// request 145).
+export function announcementConfirmed(r: Pick<WaymoCityRow, "status_source_id" | "status_as_of" | "status_source_tier">): boolean {
+  return Boolean(r.status_source_id) && Boolean(r.status_as_of) && CONFIRMED_TIERS.has(r.status_source_tier ?? "");
 }
 
 export interface WaymoMapCity {
@@ -35,8 +52,8 @@ const num = (v: number | string | null): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-// A row is plotted when it has a point and either a launch date or the
-// status "announced". A row with no launch date and any other status says
+// A row is plotted when it has a point and either a launch date or a
+// confirmed "announced" status. A row with no launch date and any other status says
 // it is running without saying since when; that is a gap in the record and
 // it stays off the map, as before.
 export function waymoMapCities(rows: readonly WaymoCityRow[]): WaymoMapCity[] {
@@ -47,6 +64,8 @@ export function waymoMapCities(rows: readonly WaymoCityRow[]): WaymoMapCity[] {
     if (latitude === null || longitude === null) continue;
     const announced = r.status === "announced";
     if (r.launch_date === null && !announced) continue;
+    // An announcement nobody stands behind is left off, not drawn hollow.
+    if (announced && !announcementConfirmed(r)) continue;
     out.push({
       id: r.id,
       name: r.name,
