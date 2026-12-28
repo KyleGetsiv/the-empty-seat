@@ -30,4 +30,6 @@ export function revalidateOperatorPages(): void {
   revalidatePath("/data/scoreboard.json");
   // And the page that lists the change itself (lane 40).
   revalidatePath("/changelog");
+  // And its feed, which is the same rows in another form (lane 40c).
+  revalidatePath("/changelog/feed.xml");
 }

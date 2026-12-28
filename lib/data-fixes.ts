@@ -7,8 +7,9 @@
 // Every operation names the row by its facts and says what it expects to
 // find there. If the row is missing, is not the only match, or no longer
 // holds the expected text, nothing is written for that operation and the
-// run fails. A fix can change a note or a summary. It cannot change a
-// value, a date, a tier or a source.
+// run fails. A fix can change a note, a summary or the title a source is
+// listed under. It cannot change a value, a date, a tier, or which source a
+// figure cites.
 
 export type FixOp =
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
@@ -17,7 +18,22 @@ export type FixOp =
   | { op: "complete_mention_quote"; program: string; quote_ends_with: string; why: string }
   | AddSnapshotOp
   | AddMilestoneOp
-  | AddPartnerOp;
+  | AddPartnerOp
+  | SetSourceTitleOp;
+
+// The title a source is listed under (on /methodology/sources, in the data
+// files and in citations). Some sources were filed by a script with a
+// placeholder, "Publisher, 2026-11-12", where the page's own headline
+// belongs. This replaces the title and nothing else: not the address, the
+// publisher, the date, or anything that cites the source. It names the
+// source by its address and by the exact title it expects to find.
+export interface SetSourceTitleOp {
+  op: "set_source_title";
+  url: string;
+  expect_title: string;
+  new_title: string;
+  why: string;
+}
 
 // A partner company on a program (lane 37): the ride-hailing network a
 // program's cars can be hailed on, and the like. Insert only. The table has
@@ -93,7 +109,8 @@ export function fixProblems(f: unknown): string[] {
   const need = (ok: boolean, msg: string) => {
     if (!ok) p.push(msg);
   };
-  need(text(o.program, 2), "program is required");
+  // A source belongs to no program; every other fix names one.
+  if (o.op !== "set_source_title") need(text(o.program, 2), "program is required");
   need(text(o.why, 20), "why must say, in a sentence, what is wrong and who decided");
   if (o.op === "set_metric_note" || o.op === "approve_proposal") {
     need(text(o.metric, 2), "metric is required");
@@ -143,13 +160,22 @@ export function fixProblems(f: unknown): string[] {
     need(typeof src.published === "string" && ISO.test(src.published), "source.published must be YYYY-MM-DD");
     // A report cannot predate what it reports by more than a day (time zones).
     need(typeof src.published !== "string" || typeof o.event_date !== "string" || src.published >= shiftDay(o.event_date, -1), "the source is dated before the event it is cited for");
+  } else if (o.op === "set_source_title") {
+    need(typeof o.url === "string" && /^https:\/\/\S+$/.test(o.url), "url must be the source's https address, exactly as it is on file");
+    need(text(o.expect_title, 5), "expect_title must be the whole title now on file");
+    const next = typeof o.new_title === "string" ? o.new_title : "";
+    need(next.trim() === next && next.length >= 8 && next.length <= 300, "new_title must be 8 to 300 characters with no space at either end");
+    need(next !== o.expect_title, "new_title is the same as the title on file");
+    // The thing this fix exists to remove.
+    need(!/\b\d{4}-\d{2}-\d{2}\b/.test(next), "new_title holds a date in database form; a title is the page's own headline");
+    need(!/[\u0000-\u001f]/.test(next), "new_title holds a line break or control character");
   } else if (o.op === "complete_mention_quote") {
     need(text(o.quote_ends_with, 40), "quote_ends_with must be the last 40 or more characters of the quote as it is stored");
     need(typeof o.quote_ends_with !== "string" || !/[%_\\]/.test(o.quote_ends_with), "quote_ends_with cannot contain %, _ or a backslash");
   } else if (o.op !== "approve_proposal") {
     p.push(`unknown op ${JSON.stringify(o.op)}`);
   }
-  for (const k of ["new_note", "new_summary", "headline", "body"]) {
+  for (const k of ["new_note", "new_summary", "headline", "body", "new_title"]) {
     const v = o[k];
     if (typeof v === "string") {
       need(!v.includes("\u2014"), `${k} has an em dash`);
@@ -186,6 +212,21 @@ export function decideText(rows: readonly { current: string | null }[], expectCo
   if (current === next) return { action: "already" };
   if (!current.includes(expectContains)) return { action: "refuse", reason: "the row no longer holds the expected text; someone has edited it since this fix was written" };
   return { action: "write", before: current };
+}
+
+// What to do with a source's title, given every source row at that address.
+// The same page can be on file more than once (two scripts each filed it),
+// so every row is considered: each must hold the expected title or already
+// hold the new one. Anything else means someone has titled it since, and
+// nothing is written.
+export type TitleDecision = { action: "write"; ids: string[] } | { action: "already" } | { action: "refuse"; reason: string };
+
+export function decideSourceTitle(rows: readonly { id: string; title: string | null }[], expectTitle: string, next: string): TitleDecision {
+  if (rows.length === 0) return { action: "refuse", reason: "no source on file has this address" };
+  const other = rows.find((r) => r.title !== expectTitle && r.title !== next);
+  if (other) return { action: "refuse", reason: `the source is titled "${other.title ?? ""}", not the title this fix expects; someone has edited it since` };
+  const ids = rows.filter((r) => r.title === expectTitle).map((r) => r.id);
+  return ids.length === 0 ? { action: "already" } : { action: "write", ids };
 }
 
 // --- completing a quote that was cut at a line break ------------------------
@@ -246,6 +287,7 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 }
 
 export function describeFix(f: FixOp): string {
+  if (f.op === "set_source_title") return `source ${f.url}: title "${f.expect_title}" becomes "${f.new_title}"`;
   if (f.op === "set_program_summary") return `${f.program}: summary`;
   if (f.op === "add_snapshot") {
     const stated = SNAPSHOT_FIGURES.filter((k) => f.figures[k] !== null).map((k) => `${k} ${f.figures[k]}`);
