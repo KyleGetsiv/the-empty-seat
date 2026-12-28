@@ -3,6 +3,7 @@
 // Plan: plans/lane-38-data-download.md.
 
 import { strict as assert } from "assert";
+import { readFileSync } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DataPageBody, FIELD_NOTES } from "@/components/data/DataPageBody";
@@ -286,6 +287,17 @@ test("11. the site check fails a file that is empty, broken, or breaks the site'
   assert.deepEqual(kinds("/data/scoreboard.json", withRows((r) => { r.find((x) => x.status === "figure")!.source_url = null; })), ["figure without a source link"]);
   assert.deepEqual(kinds("/data/scoreboard.json", withRows((r) => { r.find((x) => x.status === "figure")!.date = null; })), ["figure without a date"]);
   assert.deepEqual(checkPage("/data/scoreboard.json", 500, "").map((f) => f.check), ["page did not load"]);
+});
+
+test("12. an admin edit that refreshes the homepage refreshes the page and both files", () => {
+  const src = readFileSync("lib/revalidate-figures.ts", "utf8");
+  for (const path of ["/", "/data", "/data/scoreboard.csv", "/data/scoreboard.json"]) {
+    assert.ok(src.includes(`revalidatePath("${path}")`), `${path} is not revalidated with the scoreboard`);
+  }
+  // The routes exist where the helper says they are, and refresh hourly like the homepage.
+  for (const file of ["app/(public)/data/page.tsx", "app/(public)/data/scoreboard.csv/route.ts", "app/(public)/data/scoreboard.json/route.ts"]) {
+    assert.ok(/export const revalidate = 3600;/.test(readFileSync(file, "utf8")), `${file} does not refresh hourly`);
+  }
 });
 
 if (failures > 0) {

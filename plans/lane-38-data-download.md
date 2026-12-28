@@ -62,6 +62,7 @@ Any scoreboard value, order, label or rule. The scoreboard's database reads. `AG
 7b. A note beginning with `=` is written as text, and a number is never prefixed.
 8. Every figure row in the JSON equals the matching cell in `buildScoreboard`'s output for the same input.
 9. The `/data` page text names the license and both files, and contains no em dash.
+9c. `revalidateOperatorPages` names `/data` and both files, and all three refresh hourly.
 9b. The live site check visits `/data` on every run and reads the two files as files: it passes the real ones, and fails a file that is empty, is not valid JSON, has no header row, writes a blank as a number, or shows a figure with no source link or no date.
 
 `scripts/test-citations.ts` (38b), no database:
