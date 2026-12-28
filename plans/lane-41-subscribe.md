@@ -43,7 +43,7 @@ Decided while writing 41a:
 
 **One answer for every sign-up.** A new address, a pending one inside the hour, a confirmed one and a filled trap field all land on the same "check your inbox" page. The action does not branch on whether an email went out.
 
-**Limits.** Five sign-ups an hour per client; one confirmation an hour per address. The per-address limit is taken in the database in one conditional statement before anything is sent, so two sign-ups that arrive together send one email (Codex review, pull request 137). A failed send gives the claim back. Leaving and coming back does not reset the hour. The client is a keyed hash of its network address (the key is a server secret, so the hash cannot be reversed by trying every address).
+**Limits.** Five sign-ups an hour per client; one confirmation an hour per address. The per-address limit is taken in the database in one conditional statement before anything is sent, so two sign-ups that arrive together send one email (Codex review, pull request 137). A failed send gives the claim back. Each confirmation has an identity made from stored state (the row, its link, the send before it), passed to the email service as the idempotency key: if a send went out and only its answer was lost, the retry is the same confirmation and the service sends nothing more (Codex review, second round). Leaving and coming back does not reset the hour. The client is a keyed hash of its network address (the key is a server secret, so the hash cannot be reversed by trying every address).
 
 **Leaving always works.** The unsubscribe page, its action and the one-click route are not behind the switch. Leaving replaces the confirm token, so an old confirmation link cannot bring an address back. Someone who left and asks again gets a new link.
 
@@ -56,6 +56,8 @@ Decided while writing 41a:
 **Privacy paragraph** on `/methodology#privacy`, shown with the form and only then. It says the site sets no advertising or tracking cookies; a test fails if an analytics package is ever added, so the paragraph is rewritten first.
 
 **Pages:** `/subscribe` (the form, and where a failed sign-up is explained), `/subscribe/sent`, `/subscribe/confirm`, `/subscribe/confirmed`, `/subscribe/unsubscribe`, `/subscribe/unsubscribed`. The first four are 404 while the box is closed. None is in the sitemap; when the box opens, `/subscribe` moves from the excluded list to the page list.
+
+**Not known until there is a key:** whether Resend replays a refusal for a repeated idempotency key (its docs are silent). If it does, a sign-up refused once would stay refused for up to a day; the fix would be to vary the key after a refusal.
 
 **To open it, the owner sets four things in Vercel and redeploys.** Then: sign up, confirm and unsubscribe once in a real browser on the real domain. That last check cannot be done before the domain exists and is on the launch checklist.
 
@@ -81,6 +83,7 @@ No email is sent to a subscriber other than the confirmation they asked for. Any
 
 8. A failed send is told to the person, records no send and does not block trying again.
 8b. Sign-ups that arrive together for one address: one email, one row, the same answer to each; also for a pending address just past the hour, and for someone who left and came back.
+8c. An email delivered whose answer is lost: the person is told it failed, retries, and still gets one email.
 9. Address rules: what is accepted, and nothing that could add a header or a second recipient. Tokens. The source page.
 10. The sender: one request, the key in a header, and neither the key nor the address in any error.
 11. The form: one field, a button, a hidden trap; passes the site check.

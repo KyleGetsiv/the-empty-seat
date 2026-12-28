@@ -121,13 +121,21 @@ export function subscribeDeps(): SubscribeDeps {
     settings,
     origin: siteOrigin(),
     now: () => new Date(),
-    send: async (message: EmailMessage, claim: string) => {
+    send: async (message: EmailMessage, identity: string) => {
       if (!settings) throw new Error("subscribe: not configured");
-      // The claim names this one send, so a retry of the same request is
-      // one email at the service too. A digest: the key holds no address.
-      await sendWithResend(settings.apiKey, message, { idempotencyKey: `confirm-${createHmac("sha256", "confirm").update(claim).digest("hex").slice(0, 40)}` });
+      await sendWithResend(settings.apiKey, message, { idempotencyKey: idempotencyKey(identity, message) });
     },
   };
+}
+
+// The key the email service dedupes on (it remembers a key for 24 hours and
+// does not send a second email for one it has already sent). A digest of
+// the send's identity, so it holds no address. The message is part of it:
+// the service refuses a key reused with different content, and a change to
+// the sender or the mailing address between two tries should be a new send,
+// not a refusal.
+export function idempotencyKey(identity: string, message: EmailMessage): string {
+  return `confirm-${createHmac("sha256", "subscribe-confirmation").update(identity).update("\n").update(message.from).update("\n").update(message.subject).update("\n").update(message.text).update("\n").update(message.html).digest("hex").slice(0, 48)}`;
 }
 
 // Counts for /admin/subscribers. Counts only: no address leaves the server.

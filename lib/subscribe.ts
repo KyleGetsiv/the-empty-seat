@@ -245,8 +245,12 @@ export interface SubscribeStore {
 
 export interface SubscribeDeps {
   store: SubscribeStore;
-  // `claim` names this one send. The same claim sent twice is one email.
-  send(message: EmailMessage, claim: string): Promise<void>;
+  // `identity` names the confirmation being sent: this address, this link,
+  // this window. The sender passes it to the email service as the
+  // idempotency key, so the same identity sent twice is one email. It stays
+  // the same across a retry after a failed or unanswered send, and changes
+  // once a send succeeds or the link is replaced.
+  send(message: EmailMessage, identity: string): Promise<void>;
   now(): Date;
   origin: string;
   settings: SubscribeSettings | null;
@@ -310,14 +314,25 @@ export async function requestSubscription(input: SubscribeInput, deps: Subscribe
   if (!(await deps.store.claimSend(row.id, now, notSince))) return { result: "accepted", sent: false };
 
   try {
-    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: row }), `${row.id}:${now.toISOString()}`);
+    await deps.send(confirmationEmail({ origin: deps.origin, settings: deps.settings, subscriber: row }), sendIdentity(row, previous));
   } catch {
     // Give the claim back, so trying again is not blocked by a send that
-    // never happened.
+    // never happened. If the send did happen and only its answer was lost
+    // (a timeout), the retry carries the same identity and the email
+    // service sends nothing more.
     await deps.store.releaseSend(row.id, now, previous);
     return { result: "send_failed" };
   }
   return { result: "accepted", sent: true };
+}
+
+// What one confirmation is: the row, the link in it, and the send it
+// follows. Built from stored state only, never from the clock, so a retry
+// of a send that failed (or whose answer never came back) names the same
+// confirmation. After a send succeeds the "previous send" moves on, and
+// after leaving the link is new, so the next one is a different identity.
+export function sendIdentity(row: Pick<Subscriber, "id" | "confirm_token">, previousSentAt: string | null): string {
+  return `${row.id}:${row.confirm_token}:${previousSentAt ?? "first"}`;
 }
 
 export type ConfirmOutcome = "confirmed" | "invalid" | "closed";

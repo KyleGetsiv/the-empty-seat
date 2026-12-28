@@ -22,6 +22,7 @@ import {
   isToken,
   normalizeEmail,
   requestSubscription,
+  sendIdentity,
   sourcePathFrom,
   subscribeMissing,
   subscribeSettings,
@@ -64,7 +65,7 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
   const claims: string[] = [];
   const keys: string[] = [];
   let clock = Date.UTC(2027, 0, 10, 12, 0, 0);
-  const state = { failSend: opts.failSend ?? false };
+  const state = { failSend: opts.failSend ?? false, loseAnswer: false };
   const store: SubscribeStore = {
     async recordAttempt(hash, since, now) {
       attempts.push({ hash, at: now.getTime() });
@@ -121,12 +122,18 @@ function world(opts: { settings?: SubscribeDeps["settings"]; failSend?: boolean 
     origin: ORIGIN,
     settings: opts.settings === undefined ? SETTINGS : opts.settings,
     now: () => new Date(clock),
-    send: async (m, claim) => {
+    // A sender that behaves like the email service: it remembers the
+    // identity of every email it has delivered and delivers each once.
+    send: async (m, identity) => {
       // A real send takes time; other requests run meanwhile.
       await new Promise((r) => setTimeout(r, 1));
       if (state.failSend) throw new EmailSendError("the email service answered HTTP 429", 429);
-      sent.push(m);
-      keys.push(claim);
+      if (!keys.includes(identity)) {
+        sent.push(m);
+        keys.push(identity);
+      }
+      // Delivered, and then the answer never arrives.
+      if (state.loseAnswer) throw new EmailSendError("the email service could not be reached", null);
     },
   };
   return { deps, rows, attempts, sent, claims, keys, state, advance: (minutes: number) => (clock += minutes * 60 * 1000) };
@@ -353,12 +360,35 @@ test("8b. sign-ups that arrive together for one address send one confirmation, w
   assert.equal(f.rows[0].confirmation_sent_at, null);
   f.state.failSend = false;
   assert.deepEqual(await ask(f, "b@example.com", { clientHash: "c3" }), { result: "accepted", sent: true });
+  // The email goes out and its answer is lost (a timeout). The person is
+  // told it failed and tries again a minute later: still one email, because
+  // the retry names the same confirmation.
+  const lost = world();
+  lost.state.loseAnswer = true;
+  assert.deepEqual(await ask(lost, "c@example.com"), { result: "send_failed" });
+  assert.equal(lost.sent.length, 1, "it was in fact delivered");
+  lost.state.loseAnswer = false;
+  lost.advance(1);
+  assert.deepEqual(await ask(lost, "c@example.com", { clientHash: "c2" }), { result: "accepted", sent: true });
+  lost.advance(1);
+  await ask(lost, "c@example.com", { clientHash: "c3" });
+  assert.equal(lost.sent.length, 1, "the retry did not send a second confirmation");
+  // The identity comes from stored state, not the clock: the same until a send succeeds, then new.
+  const r = { id: "row-1", confirm_token: "t-1" };
+  assert.equal(sendIdentity(r, null), sendIdentity(r, null));
+  assert.notEqual(sendIdentity(r, null), sendIdentity(r, "2027-01-10T12:00:00.000Z"));
+  assert.notEqual(sendIdentity(r, null), sendIdentity({ ...r, confirm_token: "t-2" }, null));
+  assert.ok(!/now|Date/.test(sendIdentity.toString()));
   // The real store claims with conditional updates, never read-then-write.
   const store = readFileSync("lib/subscribe-store.ts", "utf8");
   const claim = store.slice(store.indexOf("async claimSend("), store.indexOf("async releaseSend("));
   assert.ok(claim.includes('.is("confirmation_sent_at", null).select("id")') && claim.includes('.lt("confirmation_sent_at", notSince.toISOString()).select("id")'));
   assert.ok(!claim.includes(".select(COLUMNS)") && !/from\("subscribers"\)\.select/.test(claim), "the claim must not read first");
   assert.ok(!store.includes("markSent"));
+  // And the key it gives the service is a digest of that identity and the message: no address in it, no clock.
+  const keyFn = store.slice(store.indexOf("export function idempotencyKey"), store.indexOf("// Counts for /admin/subscribers"));
+  assert.ok(keyFn.includes(".update(identity)") && keyFn.includes(".update(message.text)") && !/Date|message\.to/.test(keyFn));
+  assert.ok(store.includes("idempotencyKey: idempotencyKey(identity, message)"));
 });
 
 test("9. only real addresses are accepted, and nothing that could add a header or a second recipient", () => {
