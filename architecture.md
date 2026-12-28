@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 38a, the data files
+Module: lane 39a, sitemap, robots, llms.txt and Dataset markup
 Date: 2026-12-27
-Commit: lane 38a work
+Commit: lane 39a work
 
 ---
 
@@ -106,6 +106,7 @@ mutations.
 | /cities, /cities/[slug] (lane 9) | city index ranked by confirmed operators; pages for the top five, computed on each render | cities with status source, date and tier |
 | /data (lane 38) | what the data files hold, a table of their columns, the CC BY 4.0 license line and a citation with a copy button (`DataPageBody`) | the homepage's read (`getScoreboardExport` in `lib/data-export-data.ts`), plus `sources` titles by URL |
 | /data/scoreboard.csv, /data/scoreboard.json (lane 38) | route handlers, ISR 3600s: the scoreboard as one row per operator per measure, in the homepage's order, plus a row per partial figure. The JSON adds the license, the measures, the reading rules and the not-ranked list | same as /data |
+| /sitemap.xml, /robots.txt, /llms.txt (lane 39a) | `app/sitemap.ts` (every route in `STATIC_ROUTES`, the two data files, operator profiles, the top city pages, every earnings permalink), `app/robots.ts` (blocks everything until `SITE_PUBLIC` is `true`, then allows all but /admin and names the sitemap), `app/llms.txt/route.ts` (a plain-text guide: how to read a figure, the data files, the pages) | `lib/site-map.ts` (pure); slugs from `RANKED_PROGRAMS`, `getCityPages`, `getEarningsEventIndex` |
 | /fleet (lane 13) | the scoreboard's fleet figure per ranked operator and every fleet figure on file | competitor_snapshots, disclosed_metrics, operator_programs |
 | /scoreboard (lane 1, 2026-12-22) | intro with a computed "figures date from X to Y" sentence, Scoreboard for the six ranked programs with stale markers and a supervision note on the miles row, unranked list of emerging programs. NOT the homepage and NOT in the nav until the snapshots are refreshed (lane 6) | latest competitor_snapshots per program, via lib/supabase/public.ts |
 | /operators/[slug] (lane 2, 2026-12-22) | one page per ranked program (six slugs, `dynamicParams = false`, anything else 404): header, the four scoreboard figures through the same cell the scoreboard renders, cities grouped by status, up to 10 approved earnings mentions about the lead company, partner roles. NOT in the nav; reached from the operator names on /scoreboard | lib/operators.ts via lib/supabase/public.ts |
@@ -355,9 +356,15 @@ cascade to a child dynamic route (4.6a).
   reading rules), `datasetCitation`, `LICENSE` (CC BY 4.0, the owner's
   decision of 2026-12-27). `getScoreboardExport()` makes the homepage's
   read and one read of `sources` by URL for titles.
-- **site.ts (lane 38):** `siteOrigin()` (moved from the root layout) and
-  `isSitePublic()`, the one definition of each. `proxy.ts` still reads
-  `SITE_PUBLIC` itself; lane 39 moves it.
+- **site.ts (lane 38, 39a):** `siteOrigin()` and `isSitePublic()`, the one
+  definition of each, used by the root layout, `proxy.ts`, `robots.ts`, the
+  sitemap and the data files. Each variable is read by name, never through
+  the `process.env` object, because `proxy.ts` depends on it.
+- **site-map.ts (lane 39a, pure):** `STATIC_ROUTES` (every public page
+  without a parameter; a test walks `app/` and fails on a page that is
+  neither listed nor in `EXCLUDED_ROUTES`), `sitemapEntries`,
+  `robotsRules`, `llmsText`, `datasetJsonLd`. `DatasetJsonLd`
+  (`components/data/`) renders the markup on `/` and `/data`.
 - **figure-bound.ts (lane 38):** `figureBound`, moved out of the scoreboard
   cell so the cell and the data files read one rule; the cell re-exports it.
 - **state-tiers.ts (client-safe) + state-fill-layer.ts:** the state fill.
@@ -601,7 +608,11 @@ cascade to a child dynamic route (4.6a).
 - **Public route layout (canonical):** `app/(public)/layout.tsx` wraps all
   `(public)` routes in PageShell; homepage at root is the exception.
 - **Discoverability gate:** `SITE_PUBLIC=true` lifts noindex; `proxy.ts`
-  sets `X-Robots-Tag` and root `generateMetadata` emits the `<meta>`.
+  sets `X-Robots-Tag`, root `generateMetadata` emits the `<meta>`, and
+  `robots.ts` blocks every crawler. All three ask `isSitePublic()` in
+  `lib/site.ts` (lane 39a); none reads the variable itself, and a test
+  holds that. `robots.ts` is built at deploy time, so opening the gate
+  takes the redeploy the launch checklist already calls for.
 - **The model's reading of a quote is evidence, not a draft (4.12):**
   promotion keys off `extracted_metric.metric`, with `mention_type` only as
   the fallback when the model named no quantity, because `ride_count` covers

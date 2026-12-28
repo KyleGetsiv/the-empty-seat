@@ -6,7 +6,7 @@
 //   SITE_URL=https://the-empty-seat.vercel.app npx tsx scripts/check-live-site.ts
 
 import { execFile } from "child_process";
-import { CHROME_FLAGS, START_PAGES, browserFindings, browserPassProblems, browserSample, checkPage, internalLinks, runFailed, summarize, type Finding } from "@/lib/checks/live-site";
+import { CHROME_FLAGS, MACHINE_FILES, START_PAGES, browserFindings, browserPassProblems, browserSample, checkPage, internalLinks, runFailed, summarize, type Finding } from "@/lib/checks/live-site";
 import { notifySlack } from "@/lib/notify";
 
 // Raised from 80 on 2026-12-26: the first runs stopped with pages unvisited.
@@ -20,7 +20,7 @@ async function main() {
   if (!/^https:\/\/[a-z0-9.-]+$/.test(base)) throw new Error("SITE_URL must be the site's https origin, with no path");
   const agent = process.env.SCRAPER_USER_AGENT ?? "TheEmptySeat/1.0 (site self-check)";
 
-  const queue: string[] = [...START_PAGES];
+  const queue: string[] = [...START_PAGES, ...MACHINE_FILES];
   const seen = new Set<string>(queue);
   const findings: Finding[] = [];
   let visited = 0;

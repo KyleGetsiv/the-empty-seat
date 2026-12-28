@@ -1,6 +1,7 @@
 // The data files and how to use them. Spec: plans/lane-38-data-download.md.
 
 import { DataPageBody } from "@/components/data/DataPageBody";
+import { DatasetJsonLd } from "@/components/data/DatasetJsonLd";
 import { datasetCitation } from "@/lib/data-export";
 import { getScoreboardExport } from "@/lib/data-export-data";
 
@@ -15,5 +16,10 @@ export const metadata = {
 
 export default async function DataPage() {
   const { rows, range, origin, generatedAt } = await getScoreboardExport();
-  return <DataPageBody rows={rows} range={range} citation={datasetCitation(range, origin)} generatedAt={generatedAt} />;
+  return (
+    <>
+      <DatasetJsonLd origin={origin} range={range} />
+      <DataPageBody rows={rows} range={range} citation={datasetCitation(range, origin)} generatedAt={generatedAt} />
+    </>
+  );
 }

@@ -299,9 +299,42 @@ export function dataFileFindings(page: string, body: string): Finding[] {
   return out;
 }
 
+// The files a crawler or a language model reads first (lane 39). No page
+// links to them, so the crawl is given them by name. Each has one job, and
+// each can go wrong without any page looking different.
+export const MACHINE_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt"] as const;
+
+export function isMachineFile(page: string): boolean {
+  return (MACHINE_FILES as readonly string[]).includes(page);
+}
+
+export function machineFileFindings(page: string, body: string): Finding[] {
+  const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
+  if (/<html\b|Application error|This page could not be found/i.test(body.slice(0, 2000))) return [bad("file is an error page", body.slice(0, 80))];
+  if (page === "/robots.txt") {
+    if (!/^user-agent:/im.test(body)) return [bad("robots.txt has no rules", body.slice(0, 80))];
+    const closed = /^disallow:\s*\/\s*$/im.test(body);
+    const sitemap = /^sitemap:\s*https:\/\/\S+\/sitemap\.xml\s*$/im.test(body);
+    // Open and closed are the only two states. Anything between (open with
+    // no sitemap, closed but naming one) means the switch is half thrown.
+    if (closed === sitemap) return [bad("robots.txt is neither open nor closed", closed ? "blocks everything and names a sitemap" : "allows crawling and names no sitemap")];
+    // A note while closed, so the run on launch day shows the switch moved.
+    return closed ? [{ page, kind: "warning", check: "site is closed to search engines", detail: "robots.txt blocks every crawler (expected until launch)" }] : [];
+  }
+  if (page === "/sitemap.xml") {
+    const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    if (!/<urlset\b/.test(body) || locs.length < 20) return [bad("sitemap is empty or short", `${locs.length} page(s) listed; at least 20 are expected`)];
+    const off = locs.find((l) => !/^https:\/\/[^/]+\//.test(l) || /localhost|\/admin|\/api\//.test(l));
+    return off ? [bad("sitemap lists an address it should not", off)] : [];
+  }
+  if (!body.startsWith("# The Empty Seat") || !body.includes("/data/scoreboard.json") || !body.includes("/methodology")) return [bad("llms.txt is missing its title, the data file or the methodology", body.slice(0, 80))];
+  return body.includes("\u2014") ? [{ page, kind: "warning", check: "em dash (fine only inside a company's quote)", detail: "in llms.txt" }] : [];
+}
+
 export function checkPage(page: string, status: number, html: string): Finding[] {
   if (status !== 200) return [{ page, kind: "error", check: "page did not load", detail: `HTTP ${status}` }];
   if (isDataFile(page)) return dataFileFindings(page, html);
+  if (isMachineFile(page)) return machineFileFindings(page, html);
   const tables = page === "/" ? unsourcedFigures(page, html, "cell") : page === "/fleet" ? unsourcedFigures(page, html, "row") : [];
   return [...textFindings(page, html), ...quoteFindings(page, html), ...cutAtAbbreviation(page, html), ...tables, ...warnings(page, html)];
 }
