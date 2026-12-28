@@ -2,6 +2,7 @@
 
 import { FleetView } from "@/components/fleet/FleetView";
 import { getFleetRows } from "@/lib/fleet-page";
+import { getTexasMatrix } from "@/lib/texas-authorized-data";
 
 export const revalidate = 3600;
 
@@ -12,5 +13,6 @@ export const metadata = {
 };
 
 export default async function FleetPage() {
-  return <FleetView rows={await getFleetRows()} />;
+  const [rows, texas] = await Promise.all([getFleetRows(), getTexasMatrix()]);
+  return <FleetView rows={rows} texas={texas} />;
 }

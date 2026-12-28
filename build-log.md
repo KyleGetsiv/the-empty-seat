@@ -1910,3 +1910,15 @@ I read each page for its headline. Ten could be read. The eleventh (Drive Tesla 
 Two of the ten have headlines too long to be a title (a four-clause results headline, and a headline with a second sentence). The WeRide one is titled as what it is plus its first clause, word for word. The Motley Fool one is given in full.
 
 The fix route could not do this. It can change a note or a summary; it had no way to touch a source. Every earlier widening of that route cites the owner's decision, and a test lists exactly what the script may write so that a new write cannot slip in. I first wrote this up as waiting on his yes, then found the yes already on file: the project handoff lists this work, operation included, under what he approved on December 27. The test's comment cites it.
+
+## Lane 36b: the Texas count on the pages (2026-12-27, Claude build)
+
+Plan: `plans/lane-36-texas-dmv.md`, part 36b. Built before the reader's first real run, against rows shaped like the four reports already published, because the reader's pull request was waiting on a merge and this was not.
+
+The figure is useful for exactly one reason: Texas counts every operator the same way, every two weeks. Tesla tells no one its fleet size; Texas says Tesla holds 2,295 authorizations and Waymo 1,535. The risk is the same fact: it is the easiest number on the site to misread as a fleet. So the caveat is one sentence in one constant, used by all three forms of the figure, and a test counts that it appears three times in the component.
+
+The owner chose "show both" under Tesla's fleet cell: the press figure (300+ Cybercabs in Austin) and the Texas count, each labeled. The scoreboard shows the Texas line only under an empty cell. The data files carry it for every operator that has one, Waymo included, as a row with its own status. That is a deliberate difference between the page and the files: a second number in a filled cell reads as a disagreement to a person, and a statused row does not to a program.
+
+On /fleet the comparison first had report links only in its header. The live check requires a source link in every row that holds a figure on that page, and it would have failed on the first deploy. Each number now links to its report, which is the site's rule anyway. The test strips the links and confirms the check then fails.
+
+The reader has since run (the evening of December 27): a dry run read all four published reports, each reconciling with its own totals and matching the counts read by hand earlier (Tesla 1,080, 1,306 and 2,295; Waymo 1,259, 1,321 and 1,535; Zoox 63, 63 and 85), and the real run then stored 24 figures, six companies in four reports. Not verified until this is deployed: these pages against those stored rows.

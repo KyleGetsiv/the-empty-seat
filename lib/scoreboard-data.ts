@@ -8,6 +8,8 @@
 // no snapshot is a column of them.
 
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { TX_METRIC } from "@/lib/scrapers/txdmv";
+import { texasLatest, type TexasPoint } from "@/lib/texas-authorized";
 import type { DisclosureQuality, Supervision } from "@/lib/landscape-types";
 import { testingCities, TESTING_STATUS, type TestingLine } from "@/lib/testing-cities";
 import { MEASURES, type Measure, type ScoreboardCell, type ScoreboardOperatorInput, type SourceTier } from "@/lib/scoreboard";
@@ -272,6 +274,11 @@ export interface ScoreboardLiveInput {
   caveats: Record<string, Partial<Record<Measure, string>>>;
   // Partial figures under an empty cell, by slug then measure.
   partials: Record<string, Partial<Record<Measure, PartialLine>>>;
+  // The newest Texas DMV count of authorized vehicles, by slug, for every
+  // ranked operator that has one, whether or not its fleet cell is empty.
+  // The scoreboard shows it only under an empty cell; the data files carry
+  // it for every operator. Never a fleet size (plans/lane-36-texas-dmv.md).
+  authorized: Record<string, TexasPoint>;
   // Sourced, dated, fresh test cities by ranked slug (lib/testing-cities.ts).
   // Filled by the database read; empty from the pure function.
   testing: Record<string, TestingLine>;
@@ -288,6 +295,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
   const scopeNotes: Record<string, Partial<Record<Measure, string>>> = {};
   const caveats: Record<string, Partial<Record<Measure, string>>> = {};
   const partials: Record<string, Partial<Record<Measure, PartialLine>>> = {};
+  const authorized: Record<string, TexasPoint> = {};
 
   for (const slug of RANKED_PROGRAMS) {
     const p = bySlug.get(slug);
@@ -303,6 +311,8 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     if (Object.keys(figures.caveats).length > 0) caveats[slug] = figures.caveats;
     const partial = partialLines(figures.cells, p.metrics ?? []);
     if (Object.keys(partial).length > 0) partials[slug] = partial;
+    const texas = texasLatest(p.metrics ?? []);
+    if (texas) authorized[slug] = texas;
     supervision[slug] = p.snapshot?.supervision ?? null;
   }
   for (const slug of EMERGING_PROGRAMS) {
@@ -313,7 +323,7 @@ export function programsToScoreboardInput(programs: readonly ProgramForScoreboar
     }
     emerging.push({ slug, name: p.display_name });
   }
-  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, partials, testing: {} };
+  return { ranked, emerging, supervision, missing, withheld, asOfCells, scopeNotes, caveats, partials, authorized, testing: {} };
 }
 
 function dayNumber(iso: string): number {
@@ -372,7 +382,9 @@ export async function readMetricsByCompany(
     .from("disclosed_metrics")
     .select("company_id, metric, value, as_of, source_tier, scope, notes, source:sources(url)")
     .in("company_id", [...companyIds])
-    .in("metric", [...Object.values(METRIC_FOR_MEASURE), ...Object.values(PARTIAL_METRIC_FOR_MEASURE)])
+    // The Texas DMV's authorized count rides along (lane 36b). It has its
+    // own metric name, so nothing that picks a cell's figure can pick it.
+    .in("metric", [...Object.values(METRIC_FOR_MEASURE), ...Object.values(PARTIAL_METRIC_FOR_MEASURE), TX_METRIC])
     .order("as_of", { ascending: false });
   if (res.error) throw new Error(`scoreboard: disclosed_metrics read failed: ${res.error.message}`);
   for (const r of res.data ?? []) {

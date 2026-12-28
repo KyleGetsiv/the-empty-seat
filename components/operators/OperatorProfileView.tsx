@@ -7,6 +7,8 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { CityGroups } from "@/components/operators/CityGroups";
 import { DisclosedFigures } from "@/components/operators/DisclosedFigures";
+import { TexasAuthorizedSeries } from "@/components/regulators/TexasAuthorized";
+import { texasSeries } from "@/lib/texas-authorized";
 import { ProfileMentions } from "@/components/operators/ProfileMentions";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
@@ -51,6 +53,7 @@ export function OperatorProfileView({ profile, today, origin }: { profile: Opera
 
       <div className="mt-14 space-y-16">
         <DisclosedFigures figures={figures} milesNote={milesNote} cite={origin ? { operator: profile.name, slug: profile.slug, origin } : null} />
+        <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
         <CityGroups groups={groups} />
         <ProfileMentions mentions={profile.mentions} total={profile.mentionsTotal} />
         <section aria-labelledby="partners-heading">

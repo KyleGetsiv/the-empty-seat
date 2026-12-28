@@ -8,6 +8,7 @@
 // figure the page does not, or miss one it does.
 
 import { figureBound } from "@/lib/figure-bound";
+import { TX_EXPLAIN } from "@/lib/texas-authorized";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { MEASURES, type Measure, type Scoreboard, type SourceTier } from "@/lib/scoreboard";
 import { staleCellKeys, STALE_AFTER_DAYS, type ScoreboardLiveInput } from "@/lib/scoreboard-data";
@@ -30,6 +31,9 @@ export const EXPORT_MEASURES: Record<Measure, { label: string; unit: string }> =
   paid_rides: { label: "Paid rides", unit: "rides per week" },
 };
 
+// What an "authorized" row covers, in the scope column.
+export const TX_EXPORT_SCOPE = "vehicles authorized in Texas (not vehicles in service)";
+
 export const TIER_NAME: Record<SourceTier, string> = {
   company_disclosed: "company",
   regulatory: "regulator",
@@ -40,7 +44,9 @@ export const TIER_NAME: Record<SourceTier, string> = {
 // "figure": a number is shown. "not disclosed": nothing on file. "withheld":
 // a number is on file with no source, so it is not shown. "partial": a number
 // that covers only part of the measure, shown under a "not disclosed" cell.
-export type ExportStatus = "figure" | "not disclosed" | "withheld" | "partial";
+// "authorized": a state regulator's count of vehicles a company has
+// authorized. Related to fleet size and not a fleet size (lane 36).
+export type ExportStatus = "figure" | "not disclosed" | "withheld" | "partial" | "authorized";
 
 export interface ExportRow {
   operator: string;
@@ -48,7 +54,7 @@ export interface ExportRow {
   measure: Measure;
   measure_label: string;
   status: ExportStatus;
-  // null unless status is "figure" or "partial". Never zero for a blank.
+  // null unless status is "figure", "partial" or "authorized". Never zero for a blank.
   value: number | null;
   // Whether the source gave a floor or a rounded number. null without a value.
   bound: "exact" | "floor" | "approximate" | null;
@@ -167,6 +173,29 @@ export function scoreboardExportRows(
           leads_row: false,
         });
       }
+
+      // The Texas DMV's count of authorized vehicles: its own row after the
+      // fleet rows, for every operator that has one. It never fills, ranks
+      // or leads the measure.
+      const texas = measure === "fleet_size" ? input.authorized[column.slug] : undefined;
+      if (texas) {
+        const source = sources.get(texas.sourceUrl);
+        rows.push({
+          ...blank(column.name, column.slug, measure, "authorized"),
+          value: texas.value,
+          bound: "exact",
+          scope: TX_EXPORT_SCOPE,
+          date: texas.asOf,
+          date_meaning: "as of",
+          source_tier: TIER_NAME.regulatory,
+          source_url: texas.sourceUrl,
+          source_title: source?.title ?? null,
+          source_publisher: source?.publisher ?? null,
+          note: TX_EXPLAIN,
+          older_than_100_days: null,
+          leads_row: false,
+        });
+      }
     }
   }
   return rows;
@@ -246,6 +275,7 @@ export function toExportDocument(
       "A row with status \"not disclosed\" has no value. It is never zero.",
       "A row with status \"withheld\" means a figure is on file without a source, so it is not shown.",
       "A row with status \"partial\" covers only what its scope says and does not stand for the whole measure.",
+      "A row with status \"authorized\" is a state regulator's count of vehicles a company has authorized. It is not vehicles in service and not a fleet size. It never leads a row.",
       "source_tier says who stated the figure: company, regulator, press or community. Only company and regulator figures count as disclosed.",
       "There is no blended score. leads_row marks the highest figure on each measure; community figures never lead.",
       "The measures are each operator's own definitions and are not like for like. Read the note on each row.",
