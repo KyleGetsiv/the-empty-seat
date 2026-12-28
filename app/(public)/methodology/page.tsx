@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Container } from "@/components/ui/Container";
+import { PRIVACY_LINES } from "@/lib/subscribe";
+import { isSubscribeOpen } from "@/lib/subscribe-env";
 import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { ownerTextOrDraft } from "@/lib/methodology";
@@ -100,6 +102,19 @@ export default async function MethodologyPage() {
             </div>
           </dl>
         </div>
+
+        {/* Shown with the subscribe box, and only then: it describes what
+            the box collects (lane 41). */}
+        {isSubscribeOpen() && (
+          <div id="privacy" className="mt-16 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Email and privacy</h2>
+            <div className="mt-4 flex flex-col gap-3 text-sm text-muted leading-relaxed">
+              {PRIVACY_LINES.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div id="rule-changes" className="mt-16 scroll-mt-24 border-t border-border pt-8">
           <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Rule changes</h2>

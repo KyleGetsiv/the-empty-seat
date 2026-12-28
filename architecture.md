@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 41a, the subscribers tables (migration 0024)
+Module: lane 41b, the subscribe box (hidden)
 Date: 2026-12-27
-Commit: lane 41a work
+Commit: lane 41b work
 
 ---
 
@@ -358,6 +358,17 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **subscribe.ts (lane 41b, pure), subscribe-env.ts, subscribe-store.ts
+  (server-only), email/resend.ts:** the subscribe box. `subscribe.ts`
+  holds every rule (settings, address check, the confirmation email,
+  `requestSubscription`, `confirmSubscription`, `unsubscribe`) with the
+  database, sender and clock passed in. `subscribe-env.ts` answers "is it
+  open?" without loading the service-role client (the footer of every page
+  asks). `subscribe-store.ts` is the only code that touches `subscribers`
+  and `subscribe_attempts`, with the service role. Form:
+  `components/subscribe/SubscribeForm.tsx` (no JavaScript), posted to
+  `app/(public)/subscribe/actions.ts`. One-click unsubscribe:
+  `app/api/unsubscribe/route.ts`. Counts: `/admin/subscribers`.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.
   `scoreboardExportRows(input, board, today, sources)` takes exactly what
   the homepage renders (`ScoreboardLiveInput` and `buildScoreboard`'s
@@ -608,6 +619,7 @@ cascade to a child dynamic route (4.6a).
 |---------|--------|---------|-------|
 | Supabase | live | NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY | linked project, RLS enabled; Storage bucket `scraped-raw` (private) holds raw scraped CSVs; Site URL = prod Vercel URL, Redirect URLs include localhost wildcard for dev magic links |
 | Mapbox | live | NEXT_PUBLIC_MAPBOX_TOKEN | CoverageMap (1.2.c) |
+| Resend | built, switched off (lane 41b) | RESEND_API_KEY, SUBSCRIBE_FROM, SUBSCRIBE_MAILING_ADDRESS, SUBSCRIBE_OPEN | confirmation email for the subscribe box, one HTTPS request, no package (`lib/email/resend.ts`). The form shows only when all four are set and SUBSCRIBE_OPEN is exactly `true`. Free plan: 100 emails a day. Set by the owner in Vercel; never in a chat |
 | Slack | live (prod) | SLACK_WEBHOOK_URL | production channel in Vercel; dev URL retained in .env.local |
 | Anthropic API | live (4.4) | ANTHROPIC_API_KEY, EXTRACTION_MODEL (optional), EXTRACTION_PRICE_IN/OUT (optional) | `@anthropic-ai/sdk`, tool-use extraction, default `claude-sonnet-5` |
 | Vercel Cron | live | CRON_SECRET, SCRAPER_USER_AGENT (fix(2.2), for scraper-health's HEAD to CPUC) | scraper-health daily; rotated in 1.6 |

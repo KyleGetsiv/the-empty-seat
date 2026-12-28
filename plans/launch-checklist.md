@@ -14,7 +14,7 @@ Owner:
 4. **Robotaxi Tracker.** Decided 2026-12-27: launch goes without community counts. Whether and when to write to Ethan is open; nothing is sent by an agent.
 5. **Click every page below** on a phone and on a laptop.
 6. **Domain and mailing address.** Choose and register the custom domain, and give a physical mailing address for the email footer. Both are needed for the subscribe box. If either is missing at the freeze, subscribe ships in week 1 and launch goes ahead.
-7. **Resend key.** Set it as a secret in Vercel and GitHub yourself. It never goes in a chat.
+7. **Resend key and the subscribe switch.** The subscribe box is built and hidden. To open it, set four things in Vercel (Settings, Environment Variables) yourself, then redeploy: `RESEND_API_KEY`, `SUBSCRIBE_FROM` (for example `The Empty Seat <hello@your-domain>`), `SUBSCRIBE_MAILING_ADDRESS`, and last `SUBSCRIBE_OPEN` = `true`. `/admin/subscribers` shows which are still missing. None of them goes in a chat. Then sign up, confirm and unsubscribe once on your phone. Resend's free plan sends 100 emails a day: on launch day, sign-up number 101 is told to try again later. Its paid plan has no daily limit.
 8. **Merge the migrations** the launch additions need. The changelog's (0023) was merged and applied on 2026-12-27. The subscribe box's (`subscribers`) is not written yet. Agents prepare them; you merge.
 9. **Two new public statements to read**, both drafts in the code: the license line and the citation on `/data`, and the first entry under "Rule changes" on `/methodology`.
 
@@ -23,7 +23,7 @@ Agents:
 10. Site check ("Check live site" in Actions) green on two consecutive days.
 11. `/admin/health` green for 48 hours.
 12. No open Codex finding on any merged or open pull request.
-13. The four launch additions. Built and live as of 2026-12-27: the data download (lane 38), the machine-readable layer (lane 39) and the changelog (lane 40). Not started: the subscribe box (lane 41), which waits on the domain, the mailing address and the Resend key.
+13. The four launch additions. Built and live as of 2026-12-27: the data download (lane 38), the machine-readable layer (lane 39) and the changelog (lane 40). Built and hidden: the subscribe box (lane 41), which opens when the domain, the mailing address and the Resend key exist (item 7).
 
 ## Pages to click
 

@@ -8,6 +8,7 @@ const navItems = [
   { label: "Review", href: "/admin/review" },
   { label: "Auto-published", href: "/admin/auto-published" },
   { label: "Health", href: "/admin/health" },
+  { label: "Subscribers", href: "/admin/subscribers" },
   { label: "Milestones", href: "/admin/milestones" },
   { label: "Earnings", href: "/admin/earnings" },
   { label: "Cities", href: "/admin/cities" },

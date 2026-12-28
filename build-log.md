@@ -1860,3 +1860,23 @@ The per-IP limit needs to remember clients, and remembering addresses to protect
 Tested the same way as 0023: all 23 earlier migrations in an in-memory Postgres, then this one twice, then the acceptance tests as the `anon` role and as a signed-in user against a real row, then with a stray policy added to confirm the test fails.
 
 The accuracy pass this module: `architecture.md` described two kinds of table, public-read and admin-gated. There are three now and it says so.
+
+## Lane 41b: the subscribe box, hidden (2026-12-27, Claude build)
+
+Plan: `plans/lane-41-subscribe.md`. The owner chose to have the box built now and kept hidden until his domain, mailing address and Resend key exist. This is that: a form in the footer of every page, a confirmation email, confirm and unsubscribe pages, a one-click unsubscribe address for mail programs, and a counts-only admin page. Nothing shows and nothing can send until four settings are in place.
+
+Every rule is in one file with no I/O (`lib/subscribe.ts`): the database, the sender and the clock are handed in. That is what let the plan's tests be written against behaviour (what row exists, what was sent, what the caller was told) instead of against mocks of a database client.
+
+Three decisions went past the plan.
+
+The plan said tokenized confirm and unsubscribe routes. A route that acts when its address is opened is acted on by every corporate mail scanner that opens links to check them. So both links open a page with one button, and the standard one-click header points at a separate address that only acts on a POST.
+
+The plan's switch was one setting. A switch thrown on a Sunday night before the key is saved would put a form on every page that fails for every visitor. The box is open only when the switch and everything a send needs are all present, and the admin page lists what is missing by name.
+
+The owner approved a Resend package. Sending one email is one HTTPS request, so there is no package.
+
+What I could not do: send a real email, or click a real link. There is no key and no domain. The tests cover the logic with a fake sender, and the Vercel preview proves it compiles. The first real proof is the owner signing up on his phone once the four settings exist, and the launch checklist says so. I also could not run a production build here (the font download is blocked in this environment), so the preview build is the build check.
+
+One number for the owner: Resend's free plan stops at 100 emails a day. If launch day brings more sign-ups than that, the rest are told to try again later. Nothing is lost, and the paid plan has no daily limit.
+
+Accuracy pass: the launch checklist said the subscribe box was "not started" and the key should be set "in Vercel and GitHub". It is built, and only Vercel needs the key; both lines are corrected.

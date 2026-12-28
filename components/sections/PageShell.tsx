@@ -1,7 +1,10 @@
 import { ReactNode } from "react";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
+import { subscribeAction } from "@/app/(public)/subscribe/actions";
+import { SubscribeForm } from "@/components/subscribe/SubscribeForm";
 import { getGlobalLastUpdated } from "@/lib/last-updated";
+import { isSubscribeOpen } from "@/lib/subscribe-env";
 import { format } from "date-fns";
 
 // Only routes that exist are linked. Planned sections (financials,
@@ -84,6 +87,12 @@ export async function PageShell({ children }: PageShellProps) {
 
       <footer className="mt-24 border-t border-border bg-surface">
         <Container className="py-12">
+          {/* Shown only when the box is switched on and can send (lane 41). */}
+          {isSubscribeOpen() && (
+            <div className="mb-10 border-b border-border pb-10">
+              <SubscribeForm idPrefix="footer" action={subscribeAction} />
+            </div>
+          )}
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-2">
               <p className="font-serif text-base text-foreground">

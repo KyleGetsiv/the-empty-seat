@@ -36,6 +36,12 @@ export const STATIC_ROUTES: readonly StaticRoute[] = [
 // Public pages deliberately left out, each with the reason.
 export const EXCLUDED_ROUTES: Record<string, string> = {
   "/scoreboard": "redirects to the homepage",
+  "/subscribe": "404 until the subscribe box is switched on (lane 41); add it to the list above when it opens",
+  "/subscribe/sent": "a step in signing up, not a page to find",
+  "/subscribe/confirm": "a step in signing up; opened from an email with a token",
+  "/subscribe/confirmed": "a step in signing up, not a page to find",
+  "/subscribe/unsubscribe": "opened from an email with a token",
+  "/subscribe/unsubscribed": "a step in leaving, not a page to find",
   "/milestones": "unlinked by the owner's decision of 2026-12-27 until it is rewritten",
   "/preview/scoreboard": "fixture data for judging layout; 404 in production",
 };
