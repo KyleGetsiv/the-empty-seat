@@ -128,10 +128,15 @@ export function figureLine(f: FleetFigure): string {
 
 // How many operators have a figure of each standing. The page's first
 // sentence is worded from these (lib/takeaways.ts).
-export function fleetCounts(rows: readonly FleetRow[]): { ranked: number; reportedOnly: number; silent: number } {
+// Press and community are counted apart: a volunteer's estimate is not a
+// news report, and the evidence column beside each figure says which it is
+// (Codex review, pull request 140).
+export function fleetCounts(rows: readonly FleetRow[]): { ranked: number; pressOnly: number; communityOnly: number; silent: number } {
+  const unranked = rows.filter((r) => r.headline !== null && !r.ranked);
   return {
     ranked: rows.filter((r) => r.ranked).length,
-    reportedOnly: rows.filter((r) => r.headline !== null && !r.ranked).length,
+    pressOnly: unranked.filter((r) => r.headline?.tier !== "community_tracked").length,
+    communityOnly: unranked.filter((r) => r.headline?.tier === "community_tracked").length,
     silent: rows.filter((r) => r.headline === null).length,
   };
 }

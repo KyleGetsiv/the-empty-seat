@@ -86,15 +86,21 @@ export interface FleetLead {
 
 // The largest fleet a company or a regulator stands behind, and how many
 // operators have one at all.
-export function fleetTakeaway(lead: FleetLead | null, counts: { ranked: number; reportedOnly: number; silent: number }): string {
-  const total = counts.ranked + counts.reportedOnly + counts.silent;
+export function fleetTakeaway(lead: FleetLead | null, counts: { ranked: number; pressOnly: number; communityOnly: number; silent: number }): string {
+  const total = counts.ranked + counts.pressOnly + counts.communityOnly + counts.silent;
+  if (total > 0 && counts.silent === total) return "No operator has disclosed a fleet size.";
   const first = lead ? `${lead.name} states the largest fleet: ${lead.shown} vehicles, ${lead.dated}.` : "No operator has a fleet figure from the company or a regulator.";
   if (total === 0) return first;
-  const parts: string[] = [];
-  if (lead) parts.push(`${share(counts.ranked, total)} operators have a figure from the company or a regulator`);
-  if (counts.reportedOnly > 0) parts.push(`${countWord(counts.reportedOnly)} ${counts.reportedOnly === 1 ? "has" : "have"} only a press figure`);
-  if (counts.silent > 0) parts.push(`${countWord(counts.silent)} ${counts.silent === 1 ? "has" : "have"} disclosed none`);
-  return parts.length > 0 ? `${first} ${capital(parts.join("; "))}.` : first;
+  if (counts.ranked === total) return `${first} ${capital(share(total, total))} operators have a company or regulator figure.`;
+  // One sentence, one shape: the verb is stated once and carried.
+  const kinds: [number, string][] = [
+    [counts.ranked, "a company or regulator figure"],
+    [counts.pressOnly, "only a press figure"],
+    [counts.communityOnly, "only a community estimate"],
+    [counts.silent, "none"],
+  ];
+  const parts = kinds.filter(([n]) => n > 0).map(([n, what], i) => `${countWord(n)} ${i === 0 ? `${n === 1 ? "has" : "have"} ` : ""}${what}`);
+  return `${first} Of ${countWord(total)} operators, ${nameList(parts)}.`;
 }
 
 // --- Cities -----------------------------------------------------------------
@@ -113,15 +119,36 @@ export function citiesTakeaway(cities: readonly { name: string; carrying: number
 
 // --- Earnings ---------------------------------------------------------------
 
-// How much of what was read says nothing, and how much the rest says.
-export function earningsTakeaway(stats: { documents: number; documentsWithMentions: number; approvedMentions: number; awaitingReview: number }): string {
-  if (stats.documents === 0) return "No documents have been read yet.";
-  // A document still waiting for review is not silent; it is not yet known.
-  const silent = Math.max(0, stats.documents - stats.documentsWithMentions - stats.awaitingReview);
-  const docs = stats.documents.toLocaleString("en-US");
-  const said = `${stats.approvedMentions.toLocaleString("en-US")} ${stats.approvedMentions === 1 ? "statement" : "statements"}`;
-  if (silent === 0) return `All ${docs} documents on file say something about robotaxis: ${said} in total.`;
-  return `${silent.toLocaleString("en-US")} of ${docs} documents say nothing about robotaxis. The rest hold ${said}.`;
+// How many documents hold published statements, and what is known about the
+// rest. Each count is one of the page's own document states, never a
+// remainder: a document that has not been read, or was read and has nothing
+// published, is not called silent (Codex review, pull request 140).
+export interface EarningsCounts {
+  documents: number;
+  documentsWithMentions: number;
+  approvedMentions: number;
+  noRelevantPassages: number;
+  nothingPublished: number;
+  awaitingReview: number;
+}
+
+export function earningsTakeaway(stats: EarningsCounts): string {
+  if (stats.documents === 0) return "No documents are on file yet.";
+  const num = (n: number) => n.toLocaleString("en-US");
+  const docs = `${num(stats.documents)} ${stats.documents === 1 ? "document" : "documents"}`;
+  const said = `${num(stats.approvedMentions)} published ${stats.approvedMentions === 1 ? "statement" : "statements"} about robotaxis`;
+  const first =
+    stats.documentsWithMentions === 0
+      ? `No document on file has a published statement about robotaxis.`
+      : stats.documentsWithMentions === stats.documents
+        ? `${stats.documents === 1 ? "The one document on file holds" : `All ${docs} on file hold`} ${said}.`
+        : `${num(stats.documentsWithMentions)} of ${docs} ${stats.documentsWithMentions === 1 ? "holds" : "hold"} ${said}.`;
+  const has = (n: number) => (n === 1 ? "has" : "have");
+  const parts: string[] = [];
+  if (stats.noRelevantPassages > 0) parts.push(`${countWord(stats.noRelevantPassages)} ${has(stats.noRelevantPassages)} no passage about them`);
+  if (stats.nothingPublished > 0) parts.push(`${countWord(stats.nothingPublished)} ${stats.nothingPublished === 1 ? "was" : "were"} read and ${has(stats.nothingPublished)} nothing published`);
+  if (stats.awaitingReview > 0) parts.push(`${countWord(stats.awaitingReview)} ${has(stats.awaitingReview)} not been read yet`);
+  return parts.length > 0 ? `${first} ${capital(parts.join("; "))}.` : first;
 }
 
 // --- Changelog --------------------------------------------------------------

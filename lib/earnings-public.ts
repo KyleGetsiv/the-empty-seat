@@ -225,6 +225,11 @@ export interface EarningsCorpusStats {
   approvedMentions: number;
   promotedMetrics: number;
   awaitingReview: number;
+  // Read, with no passage about a robotaxi operator: the only state that
+  // supports saying a document is silent.
+  noRelevantPassages: number;
+  // Read, with passages, and nothing published from them. Not silence.
+  nothingPublished: number;
   earliestDate: string | null;
   latestDate: string | null;
   models: string[];
@@ -238,6 +243,8 @@ export function summarizeCorpus(events: PublicEarningsEvent[]): EarningsCorpusSt
     approvedMentions: events.reduce((n, e) => n + e.mentions.length, 0),
     promotedMetrics: events.reduce((n, e) => n + e.mentions.filter((m) => m.promoted).length, 0),
     awaitingReview: events.filter((e) => e.presence === "awaiting_review").length,
+    noRelevantPassages: events.filter((e) => e.presence === "no_relevant_passages").length,
+    nothingPublished: events.filter((e) => e.presence === "no_approved_mentions").length,
     earliestDate: dates[0] ?? null,
     latestDate: dates[dates.length - 1] ?? null,
     models: [...new Set(events.map((e) => e.extractionModel).filter((m): m is string => Boolean(m)))].sort(),
