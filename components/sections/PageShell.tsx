@@ -102,6 +102,12 @@ export async function PageShell({ children }: PageShellProps) {
                 Methodology
               </a>
               <a
+                href="/data"
+                className="hover:text-foreground transition-colors"
+              >
+                Data
+              </a>
+              <a
                 href="mailto:getsivkyle@gmail.com"
                 className="hover:text-foreground transition-colors"
               >

@@ -16,7 +16,7 @@ An investor can take the scoreboard into a model or a memo with its sources atta
 
 `lib/data-export.ts`, pure, no I/O: turns the scoreboard input the homepage already builds (`getScoreboardLiveInput`, `buildScoreboard`) into export rows. One row per operator per measure, in the homepage's column and row order, plus one row for each partial figure shown under an undisclosed cell.
 
-Every row carries: operator, operator slug, measure, measure label, value, bound (exact, floor or approximate, read from the reviewed note by the same `figureBound` the cell uses), status (disclosed, not disclosed, withheld or partial), unit, date, what the date means (the figure's own as-of date, or the day it was recorded), source tier, source URL, source title, source publisher, scope, the reviewed note, whether the figure is older than 100 days, and whether it leads its row.
+Every row carries: operator, operator slug, measure, measure label, value, bound (exact, floor or approximate, read from the reviewed note by the same `figureBound` the cell uses), status (figure, not disclosed, withheld or partial), unit, date, what the date means (the figure's own as-of date, or the day it was recorded), source tier, source URL, source title, source publisher, scope, the reviewed note, whether the figure is older than 100 days, and whether it leads its row.
 
 Rules:
 - A cell with no figure is written "not disclosed" in the status column with an empty value. Never zero.
@@ -25,7 +25,10 @@ Rules:
 - Source titles come from one extra read of `sources` by URL. The scoreboard's own read is not changed.
 - The JSON file wraps the rows with: the generation time, the license, the site URL, the methodology URL, the measures and their labels, and the "not ranked yet" list.
 - The CSV has a header row and no comment lines, so it loads straight into a spreadsheet. The license and the generation time are stated on `/data` and in the JSON.
-- Both routes use the same hourly revalidation as the homepage, and the admin and fix routes that revalidate `/` also revalidate them, so a file never lags the page by more than the page lags the database.
+- Both routes use the same hourly revalidation as the homepage. A file and the page can therefore differ for up to an hour after a change. (Changed during the build: the first draft said the admin routes that revalidate `/` would also revalidate the files. The fix route, which makes most writes, revalidates nothing and relies on the hour, so wiring six admin pages would not have closed the gap.)
+- A text field that a spreadsheet would run as a formula (it starts with `=`, `+`, `-` or `@`) gets a leading apostrophe in the CSV. The JSON holds the text unchanged.
+
+The live site check (`lib/checks/live-site.ts`) follows the links on `/data` and would otherwise judge the files by the rules for a page, where every date in a file reads as a raw date. It gains rules for a data file instead, and `/data` joins the pages every run must visit.
 
 The citation block gives one plain-text citation: site name, page title, the range of figure dates, the URL. The copy button is the only client component.
 
@@ -56,8 +59,10 @@ Any scoreboard value, order, label or rule. The scoreboard's database reads. `AG
 5. A partial figure is its own row with status "partial" and its scope, and the figure's own row still says "not disclosed".
 6. A press figure carries the tier "press"; a company figure "company".
 7. A value with a comma or a quote in a note is escaped so the CSV parses back to the same rows.
+7b. A note beginning with `=` is written as text, and a number is never prefixed.
 8. Every figure row in the JSON equals the matching cell in `buildScoreboard`'s output for the same input.
 9. The `/data` page text names the license and both files, and contains no em dash.
+9b. The live site check visits `/data` on every run and reads the two files as files: it passes the real ones, and fails a file that is empty, is not valid JSON, has no header row, writes a blank as a number, or shows a figure with no source link or no date.
 
 `scripts/test-citations.ts` (38b), no database:
 10. A company figure's citation holds the operator, the measure, the number, "as of" and the date, the source URL and the permalink with the right anchor.

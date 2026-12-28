@@ -184,10 +184,49 @@ export function internalLinks(html: string): string[] {
 }
 
 // Pages every run must visit. The rest are discovered from their links.
-export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/deep-dives", "/tesla", "/zoox"] as const;
+export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/deep-dives", "/tesla", "/zoox", "/data"] as const;
+
+// The data files (lane 38) are linked from /data, so the crawl reaches
+// them. They are not pages: the page rules would misread them (every date
+// in a file is a raw date, by design). They get their own rules instead:
+// the file holds rows, no blank is written as a number, and no shown figure
+// lacks its source. The same rule the scoreboard's cells are held to.
+export function isDataFile(page: string): boolean {
+  return /\.(?:csv|json)$/.test(page);
+}
+
+export function dataFileFindings(page: string, body: string): Finding[] {
+  const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
+  if (/Application error|This page could not be found|Internal Server Error|<html\b/i.test(body.slice(0, 2000))) return [bad("data file is an error page", body.slice(0, 80))];
+  if (page.endsWith(".csv")) {
+    const lines = body.split(/\r?\n/).filter((l) => l !== "");
+    if (lines.length < 2) return [bad("data file is empty", `${lines.length} line(s)`)];
+    if (!/^operator,operator_slug,measure,/.test(lines[0])) return [bad("data file has no header row", lines[0].slice(0, 80))];
+    return [];
+  }
+  let doc: unknown;
+  try {
+    doc = JSON.parse(body);
+  } catch {
+    return [bad("data file is not valid JSON", body.slice(0, 80))];
+  }
+  const rows = (doc as { rows?: unknown }).rows;
+  if (!Array.isArray(rows) || rows.length === 0) return [bad("data file is empty", "no rows")];
+  const out: Finding[] = [];
+  for (const r of rows as Record<string, unknown>[]) {
+    const label = `${String(r.operator_slug)}:${String(r.measure)}`;
+    const shown = r.status === "figure" || r.status === "partial";
+    if (!shown && r.value !== null) out.push(bad("a blank cell holds a number", `${label} is "${String(r.status)}" with value ${String(r.value)}`));
+    if (shown && typeof r.value !== "number") out.push(bad("a figure row holds no number", label));
+    if (shown && !/^https?:\/\/\S+$/.test(String(r.source_url ?? ""))) out.push(bad("figure without a source link", label));
+    if (shown && !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date ?? ""))) out.push(bad("figure without a date", label));
+  }
+  return out;
+}
 
 export function checkPage(page: string, status: number, html: string): Finding[] {
   if (status !== 200) return [{ page, kind: "error", check: "page did not load", detail: `HTTP ${status}` }];
+  if (isDataFile(page)) return dataFileFindings(page, html);
   const tables = page === "/" ? unsourcedFigures(page, html, "cell") : page === "/fleet" ? unsourcedFigures(page, html, "row") : [];
   return [...textFindings(page, html), ...quoteFindings(page, html), ...cutAtAbbreviation(page, html), ...tables, ...warnings(page, html)];
 }
