@@ -45,6 +45,14 @@ The roadmap asks for two things under this heading: the files, and a copyable ci
 - Earnings permalink (`/earnings/[slug]`): a "Cite this" block in the provenance section: the filer, the document type and date, the document's own URL, then "quotes verified by The Empty Seat" and the permalink.
 - One pure function per citation in `lib/citations.ts`, so the wording is tested without rendering a page.
 
+Decided while writing 38b:
+- A press or community figure's citation says in words that the company did not state it. A citation gets pasted into a memo without the page around it, so the tier has to travel inside the sentence.
+- A citation carries every qualifier the page shows beside the figure: its scope ("covers US only"), the reviewed caveat in full, and the supervision note on a miles figure. Without them the copied sentence would claim more than the page does. (Codex, on the first draft, which used the caveat only for the + or ~ mark.)
+- A figure with no source is never cited, by the same rule that keeps it off the scoreboard.
+- The earnings citation says "quotes checked word for word against the source" only when the page shows at least one approved quote. A document with none is "listed", nothing more.
+- Dates in a citation are written out (December 22, 2026). The reader adds their own retrieval date.
+- The deep dive pages render the same figures component without an origin, so they show the anchors and no citation. A figure is cited from its operator page, which is the address the citation gives.
+
 ## Must not change
 
 Any scoreboard value, order, label or rule. The scoreboard's database reads. `AGENTS.md`.
@@ -73,3 +81,4 @@ Any scoreboard value, order, label or rule. The scoreboard's database reads. `AG
 14. The profile renders four anchors, and a "Cite" disclosure for each figure that has one, as `details` elements.
 15. An earnings permalink's citation holds the filer, the document type, the event date, the document URL and the permalink. A document with no approved quotes still gets one, worded without "quotes".
 16. No citation contains an em dash.
+11b. A scoped figure's citation says what it covers; a caveat that the source did not call the rides paid is in the paid rides citation in full; a floor note is both the mark and a sentence; nothing is added when there is nothing to add.

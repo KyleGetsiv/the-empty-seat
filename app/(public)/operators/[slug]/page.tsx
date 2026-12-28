@@ -2,6 +2,7 @@
 // Same sections for every operator; where one discloses little, the gaps
 // are the content. Reached from the operator names on the homepage scoreboard.
 
+import { siteOrigin } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { OperatorProfileView } from "@/components/operators/OperatorProfileView";
 import { getOperatorProfile } from "@/lib/operators";
@@ -34,5 +35,5 @@ export default async function OperatorProfilePage({ params }: Props) {
 
   // The day this page was rendered; ISR re-renders hourly.
   const today = new Date().toISOString().slice(0, 10);
-  return <OperatorProfileView profile={profile} today={today} />;
+  return <OperatorProfileView profile={profile} today={today} origin={siteOrigin()} />;
 }

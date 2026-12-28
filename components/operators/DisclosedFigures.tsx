@@ -6,8 +6,20 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { MEASURES, type Measure } from "@/lib/scoreboard";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 import { disclosedLine, type ProfileFigures } from "@/lib/operators";
+import { CiteDisclosure } from "@/components/ui/CiteDisclosure";
+import { FIGURE_ANCHOR, figureCitation } from "@/lib/citations";
 
-export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigures; milesNote: string | null }) {
+export function DisclosedFigures({
+  figures,
+  milesNote,
+  cite = null,
+}: {
+  figures: ProfileFigures;
+  milesNote: string | null;
+  // Who the figures belong to and where the page lives, for the citation
+  // under each figure. Absent, no citation is offered.
+  cite?: { operator: string; slug: string; origin: string } | null;
+}) {
   const labelFor = (m: Measure) => (m === "driverless_miles" ? AUTONOMOUS_MILES_LABEL : { ...MEASURE_LABEL[m], explain: undefined });
   return (
     <section aria-labelledby="figures-heading">
@@ -18,8 +30,19 @@ export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigur
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4">
         {MEASURES.map((m) => {
           const label = labelFor(m);
+          const citation = cite
+            ? figureCitation({
+                ...cite,
+                measure: m,
+                cell: figures.cells[m],
+                caveat: figures.caveats[m] ?? null,
+                datedAsOf: figures.datedAsOf.includes(m),
+                scope: figures.scopeNotes[m] ?? null,
+                note: m === "driverless_miles" ? milesNote : null,
+              })
+            : null;
           return (
-            <div key={m}>
+            <div key={m} id={FIGURE_ANCHOR[m]} className="scroll-mt-24">
               <dt>
                 <span className="block text-sm text-foreground">
                   {label.explain ? (
@@ -43,6 +66,7 @@ export function DisclosedFigures({ figures, milesNote }: { figures: ProfileFigur
                   staleSince={figures.datedAsOf.includes(m)}
                   caveat={figures.caveats[m] ?? null}
                 />
+                {citation && !figures.withheld.includes(m) && <CiteDisclosure citation={citation} />}
               </dd>
             </div>
           );
