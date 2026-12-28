@@ -2133,3 +2133,17 @@ Kyle's word on the offer at the end of lane 45. The Waymo map and the Tesla and 
 He also asked for the maps above the lists of cities on the deep dives. On `/waymo` the map was under the launch timeline and the California chart; it is now first in the Operations section. On `/tesla` and `/zoox` it was already above both city lists, so nothing moved.
 
 Still not seen drawn. The cloud browser has no WebGL.
+
+## Lane 47: the World view (2026-12-28, Claude build)
+
+Kyle asked whether the landscape map should cover places outside the United States, and offered country shading. Plan: `plans/lane-47-world-view.md`. His choices: one map with a switch, and the United States as one country on the World view.
+
+The landscape page now has one map with two views. World shades each country by the rule that shades a state, from the country code on each city row. The outlines are Natural Earth's, public domain, cut to 197 KB and fetched when the view opens.
+
+The marker rule changed on the way. Lane 45 gave every city its own marker and set overlapping ones on a ring. On a phone the World view puts forty United States cities in sixty pixels, and a ring of forty is wider than the country. Within a group each operator now gets one marker for its cities there. A first stand-in picture showed neighbouring groups' rings landing on each other, so groups are joined until no two markers touch. The second set of pictures, four cases, had none touching.
+
+Removed: the second map under "China and the export", replaced by a line that points to the World view.
+
+Still not seen drawn. The cloud browser has no WebGL.
+
+Review, round 1 (Codex, P1, taken in full). The first cut counted a "mixed" program as driverless in every country, as the state view does. Pony.ai is mixed: driverless in China, safety operators in Zagreb. Croatia came out "driverless, open to the public". Supervision is recorded per program, so nothing on file places a mixed program's driverless service in one country or another. On the World view only a program that is driverless in every market on record shades a country, and never in a human-driver city. The legend and the paragraph above the map say so. The state view is unchanged.

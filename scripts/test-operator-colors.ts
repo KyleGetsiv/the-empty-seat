@@ -77,7 +77,7 @@ test("4. one table, used by the landscape map, its legend, the CPUC chart and th
   // A human-driver city on a deep dive map is gray, so no operator's own color may be that gray.
   assert.equal(HUMAN_DRIVER_INK, FALLBACK_COLOR);
   const uses: Record<string, string> = {
-    "components/landscape/OperatorMap.tsx": "color: programColor(c.program_slug)",
+    "components/landscape/OperatorMap.tsx": "color: programColor(first.program_slug)",
     "components/landscape/OperatorMapClient.tsx": "backgroundColor: programColor(slug)",
     "components/landscape/CpucComparisonChart.tsx": "stroke={companyColor(s.key)}",
     "lib/deep-dive-map.ts": "PROGRAM_COLORS[programSlug]",
