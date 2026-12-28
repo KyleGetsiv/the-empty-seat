@@ -1786,3 +1786,19 @@ The live site check is given the three files by name, since no page links to the
 `llms.txt` is a convention, not a standard, and whether crawlers read it is not established. It is forty lines, built from the same list as the sitemap, and its rules section says the things a model most often gets wrong about this site: a blank is not a zero, there is no overall rank, a press figure is not a disclosure.
 
 The accuracy pass this module: `architecture.md` said `proxy.ts` "still reads `SITE_PUBLIC` itself". It no longer does, and the discoverability entry now names all three places and the one function.
+
+## Lane 40a: the public change log (2026-12-27, Claude build; the owner merges the migration)
+
+Plan: `plans/lane-40-changelog.md`. The changelog page needs something to read. `audit_log` has every change and cannot be it: it stores whole rows as JSON, including fields that were never public, and it is closed to the public on purpose. Migration 0023 adds `public_changes`, a narrow log written by four triggers that each name the columns they copy.
+
+The decision that took longest was foreign keys, and the answer is none. The first sketch gave the log a foreign key to `companies`. Deleting a company cascades to its figures; each figure's delete fires the trigger; the trigger writes a "removed" entry pointing at the company that is being deleted; the constraint fails and the delete with it. A log that can block the write it describes is worse than no log. The ids are plain columns, and the page will join leniently.
+
+What counts as one change follows what a reader would say, not what the row did. A new figure for a new date is one "updated" entry; the date and the source that moved with it are on that entry and do not add two more. A number changed under the same date is "corrected". A note edit writes nothing, since notes are shown in full on the page already and change often. For snapshots the plan first said insert only; Codex pointed out that the admin editor corrects snapshots in place and the scoreboard reads the corrected row, so updates are logged, one entry per figure that moved.
+
+`hidden` is the one column that is not a copy of something. The fix route and the tests will write entries nobody needs to read, and a slip corrected a minute later does not belong in public forever. The owner can hide an entry; nobody can delete or forge one through the API, and a test tries.
+
+The migration was run against an in-memory Postgres (PGlite, installed outside the repo, not a dependency) with all 22 migrations before it, then the acceptance tests, then twice more to check it is safe to rerun, then as the `anon` role to check what the public can do. Two mistakes in the first draft of the test surfaced there and not on staging: it assumed a seeded program, and it left that program behind.
+
+Nothing reads the table yet. Lane 40b builds the page once the owner has merged this and the production workflow has applied it. `lib/supabase/types.ts` gains the table in 40b.
+
+The accuracy pass this module: the RLS summary in `architecture.md` listed the tables with special rules and would have been wrong the moment this merged; `public_changes` is added there with its rule.

@@ -33,6 +33,19 @@ History: the table starts empty on the day the migration lands. A one-time backf
 
 On the page, mention entries are grouped by document and day ("Alphabet Q3 2026 call: 6 quotes published", linking to the document's permalink), so an earnings backfill does not bury the figure changes.
 
+## Two pull requests
+
+**40a: the table and its triggers** (migration 0023, `scripts/test-0023.sql`, the RLS test). The owner merges it. Nothing reads the table yet.
+
+**40b: the page.** `/changelog`, the footer link, the 30-day mark on the scoreboard and the methodology version line. Built after 40a is merged and applied, and it adds the table to `lib/supabase/types.ts`.
+
+Decided while writing 40a:
+- **No foreign keys on the log.** A log row must never block the write it describes. With a foreign key to `companies`, deleting a company would cascade to its figures, the trigger would write "removed" entries pointing at the company being deleted, and the delete would fail. The ids are plain columns and the page joins leniently.
+- **A `hidden` column.** The owner can hide an entry (a test row, a slip corrected within the minute) without deleting it. Anon reads only entries that are not hidden. This is the one thing in the table that is not a copy of a watched row.
+- **One entry per change a reader would name.** When a figure's value changes, its date and source ride along on that entry and do not add their own. A date or a source that changes alone gets its own entry.
+- **Snapshot subjects use the `disclosed_metrics` slugs** (`fleet_size`, `cities_count`, `autonomous_miles_cumulative`, `weekly_rides`), so the page reads both tables alike.
+- The migration was run, with all 22 before it and the tests below, against an in-memory Postgres before it went to staging. That is where two mistakes in the first draft of the test were caught.
+
 ## Needs the owner's yes
 
 The migration adds a table and a trigger; it drops, renames and loosens nothing. It still goes to the owner because he merges every migration. The pull request shows the SQL and one plain line on what it does to existing data: nothing.
@@ -43,7 +56,7 @@ RLS on `audit_log`. Any existing trigger. Any published figure.
 
 ## Acceptance tests
 
-A SQL test named for the migration (`scripts/test-00NN.sql`, the next free number) against staging, and `scripts/test-rls.ts` extended:
+`scripts/test-0023.sql` against staging, and `scripts/test-rls.ts` extended:
 1. Inserting a `disclosed_metrics` row writes one 'added' entry with the value, as-of date, tier and source.
 2. Updating `value` with the same `as_of` writes a 'corrected' entry with old and new values; with a new `as_of`, 'updated'.
 3. Updating only `notes` writes nothing.

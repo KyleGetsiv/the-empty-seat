@@ -96,6 +96,56 @@ async function main() {
     }
     console.log(`   PASS: anon INSERT into ${table} refused by RLS`);
   }
+
+  // --- 4. The public change log (migration 0023) ---
+  // Anon may read it and may not write it. audit_log, which it stands in
+  // for, stays closed.
+  console.log("\n4. Testing anon access to public_changes (read only) and audit_log (closed)...");
+  const log = await client.from("public_changes").select("id, hidden").limit(50);
+  if (log.error) {
+    console.error(`   FAIL: anon SELECT on public_changes errored (${log.error.code}): ${log.error.message}`);
+    process.exit(1);
+  }
+  if (log.data.some((r) => r.hidden)) {
+    console.error("   FAIL: anon can read a hidden entry in public_changes");
+    process.exit(1);
+  }
+  console.log(`   PASS: anon can read public_changes (${log.data.length} visible entries)`);
+  const logWrite = await client
+    .from("public_changes")
+    .insert({ table_name: "cities", record_id: nowhere, subject: "rls-test", field: "status", kind: "added" });
+  if (!logWrite.error) {
+    console.error("   FAIL: anon INSERT into public_changes succeeded. Anyone could forge a changelog entry!");
+    process.exit(1);
+  }
+  if (logWrite.error.code !== "42501") {
+    console.error(`   FAIL: anon INSERT into public_changes failed for a reason other than RLS (code ${logWrite.error.code}): ${logWrite.error.message}`);
+    process.exit(1);
+  }
+  console.log("   PASS: anon INSERT into public_changes refused by RLS");
+  // With no update or delete policy these touch no rows; they must not error
+  // in a way that hides a success, and must not change anything.
+  const logHide = await client.from("public_changes").update({ hidden: true }).neq("id", nowhere).select("id");
+  if (logHide.data && logHide.data.length > 0) {
+    console.error(`   FAIL: anon UPDATE changed ${logHide.data.length} row(s) in public_changes`);
+    process.exit(1);
+  }
+  const logDelete = await client.from("public_changes").delete().neq("id", nowhere).select("id");
+  if (logDelete.data && logDelete.data.length > 0) {
+    console.error(`   FAIL: anon DELETE removed ${logDelete.data.length} row(s) from public_changes`);
+    process.exit(1);
+  }
+  console.log("   PASS: anon UPDATE and DELETE on public_changes change nothing");
+  const audit = await client.from("audit_log").select("id").limit(1);
+  if (audit.error) {
+    console.error(`   FAIL: SELECT on audit_log errored (${audit.error.code}): ${audit.error.message}`);
+    process.exit(1);
+  }
+  if (audit.data.length > 0) {
+    console.error("   FAIL: anon can read rows from audit_log");
+    process.exit(1);
+  }
+  console.log("   PASS: anon sees no rows in audit_log");
 }
 
 main();

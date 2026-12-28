@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 39a, sitemap, robots, llms.txt and Dataset markup
+Module: lane 40a, the public change log (migration 0023)
 Date: 2026-12-27
-Commit: lane 39a work
+Commit: lane 40a work
 
 ---
 
@@ -34,6 +34,12 @@ because they are conventions, not reference.
 
 ### Cross-cutting schema notes
 
+- **Public change log (0023, lane 40a):** `public_changes` is written by
+  triggers on `disclosed_metrics`, `competitor_snapshots`, `cities` and
+  `waymo_mentions`, beside the existing audit triggers. Anon may read
+  entries that are not `hidden` and nothing may write it through the API.
+  It has no foreign keys by design. Nothing reads it until lane 40b; it is
+  not yet in `lib/supabase/types.ts`.
 - **RLS model:** public SELECT on all tables except `milestones`
   (published only for anon), `waymo_mentions` (approved only for anon,
   0012), `audit_log` (admin only) and the two closed tables from 0014,
