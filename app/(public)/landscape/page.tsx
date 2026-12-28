@@ -76,7 +76,7 @@ export default async function LandscapePage() {
   // safety operator or a human legal driver does not shade a state, so Tesla's
   // seven metros never read as driverless deployment. Waymo's own cities come
   // from getWaymoCitiesForMap under the 'waymo-one' slug and are covered by the
-  // Waymo One program's snapshot.
+  // Waymo program's snapshot.
   const supervisionByProgram = Object.fromEntries(
     programs.map((p) => [p.slug, p.snapshot?.supervision ?? null])
   );

@@ -432,6 +432,12 @@ test("the Waymo name file: one fix, valid, and the seed agrees so a re-seed does
   assert.deepEqual(file.fixes.map((f) => [f.op, f.program, f.expect_name, f.new_name]), [["set_program_name", "waymo-one", "Waymo One", "Waymo"]]);
   const seed = readFileSync("scripts/seed-operator-programs.ts", "utf8");
   assert.ok(seed.includes('slug: "waymo-one",') && seed.includes('display_name: "Waymo",') && !seed.includes('display_name: "Waymo One"'));
+  // No page writes the old name out itself: every one reads the program row.
+  // (Codex, round 1: the landscape map's Waymo rows carried the name as a literal.)
+  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+  for (const file of [...walk("app"), ...walk("components"), ...walk("lib")]) assert.ok(!readFileSync(file, "utf8").includes("Waymo One"), `${file} writes "Waymo One" out`);
+  const landscape = readFileSync("lib/landscape.ts", "utf8");
+  assert.ok(landscape.includes('.from("operator_programs").select("display_name").eq("slug", "waymo-one")') && landscape.includes("program_name: programName,"));
   // The address is unchanged: nothing in the app spells the old slug differently.
   assert.ok(readFileSync("lib/operator-colors.ts", "utf8").includes('"waymo-one": "#0078FF"'));
 });

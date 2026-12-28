@@ -2155,3 +2155,5 @@ Two asks. Plan: `plans/lane-48-popup-and-waymo-name.md`.
 The landscape map's popup leads with the operator in bold; the city is the line under it.
 
 "Waymo One" turned out to be written nowhere in the site's code: it is the display name on one program row. The fix route gets a new operation, `set_program_name`, guarded by the name it expects, and a one-fix file. The seed says "Waymo" as well. The slug stays `waymo-one`. The guard test listing the fix script's writes gains one entry.
+
+Review, round 1 (Codex, P1, fixed). One place did write the name out: the landscape map's Waymo rows are joined by company, not by program, and carried "Waymo One" as a literal. The map, its legend and the city list would have kept the old name after the fix. That helper reads the program row's display name now, and a test fails if any file under `app`, `components` or `lib` writes "Waymo One". My first search for the name was cut off at fifty lines and missed it.

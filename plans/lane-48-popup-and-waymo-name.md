@@ -12,7 +12,7 @@ On the landscape map the popup's first line is now the operator, bold and a size
 
 "Let's also just say Waymo, not waymo one, throughout the website."
 
-"Waymo One" is not written anywhere in the site's code. Every page reads it from one place, the program row's display name. So this is a data change, made through the fix route:
+"Waymo One" was written in one place in the site's code, the landscape map's Waymo rows, which now read the program row like everything else. Every page reads the name from one place, the program row's display name. So this is a data change, made through the fix route:
 
 - A new operation, `set_program_name`: the program by slug, the exact name it expects to find, the new name. It writes the display name and nothing else, and only while the row still holds the expected name. The slug is never touched, so `/operators/waymo-one` and every link stay as they are.
 - The file `data/fixes/2026-12-28-waymo-name.json` holds the one fix.

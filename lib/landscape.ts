@@ -127,6 +127,10 @@ export async function getWaymoCitiesForMap(): Promise<LandscapeCity[]> {
   const supabase = await createSupabaseServerClient();
   const { data: waymo } = await supabase.from("companies").select("id").eq("slug", "waymo").single();
   if (!waymo) return [];
+  // The name comes from the program row, like every other operator's, so a
+  // rename there reaches the map, its legend and the city list under it.
+  const { data: program } = await supabase.from("operator_programs").select("display_name").eq("slug", "waymo-one").maybeSingle();
+  const programName = program?.display_name ?? "Waymo";
   const { data } = await supabase
     .from("cities")
     .select("id, name, country, status, launch_date, latitude, longitude, notes")
@@ -136,7 +140,7 @@ export async function getWaymoCitiesForMap(): Promise<LandscapeCity[]> {
   return (data ?? []).map((c) => ({
     id: c.id,
     program_slug: "waymo-one",
-    program_name: "Waymo One",
+    program_name: programName,
     name: c.name,
     country: c.country,
     status: c.status,
