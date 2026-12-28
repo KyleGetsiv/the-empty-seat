@@ -94,12 +94,12 @@ test("a table row with no parsed figure still does not become a quote", () => {
 test("a silent event carries its presence sentence", () => {
   const h = cardHeadline(e([], "no_relevant_passages"));
   assert.equal(h.kind, "silent");
-  assert.ok(h.text.includes("no passage mentioning Waymo"));
+  assert.equal(h.text, "No passage in this document matched the search.");
 });
 
 test("an awaiting-review event does not claim Alphabet was silent", () => {
   const h = cardHeadline(e([], "awaiting_review"));
-  assert.ok(h.text.includes("not yet reviewed"));
+  assert.ok(h.text.includes("not yet read"));
 });
 
 test("long quotes truncate without a dangling space", () => {

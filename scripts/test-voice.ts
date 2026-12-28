@@ -13,10 +13,10 @@ import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
 import { summarizeCorpus } from "@/lib/earnings-public";
-import type { PublicEarningsEvent } from "@/lib/earnings-types";
+import { PRESENCE_COPY, type PublicEarningsEvent } from "@/lib/earnings-types";
 import { fleetCounts, type FleetRow } from "@/lib/fleet-page";
 import { glossary } from "@/lib/glossary";
-import { PAGE_COPY, allPageCopy } from "@/lib/page-copy";
+import { EARNINGS_INTRO_DRAFT, EARNINGS_METHOD_DRAFT, PAGE_COPY, allPageCopy } from "@/lib/page-copy";
 import type { Scoreboard } from "@/lib/scoreboard";
 import { capital, changelogTakeaway, citiesTakeaway, countWord, dataTakeaway, earningsTakeaway, fleetTakeaway, nameList, scoreboardTakeaway } from "@/lib/takeaways";
 import { TX_EXPLAIN, TX_SHORT } from "@/lib/texas-authorized";
@@ -70,6 +70,16 @@ test("1. the checker catches each rule it claims to, and passes plain sentences"
 test("2. counting words and sentences ignores markup and does not split inside a number", () => {
   assert.equal(words("**Company.** The [scoreboard](/) has 4 rows."), 6);
   assert.equal(plain("## The scoreboard\n\n- **Press.** A report."), "The scoreboard Press. A report.");
+  assert.deepEqual(sentences("## The scoreboard\n\nSix operators are compared.\n\n- **Press.** A report.\n- **Company.** A filing."), ["The scoreboard", "Six operators are compared.", "Press.", "A report.", "Company.", "A filing."]);
+  // A soft wrap inside a paragraph or a list item does not end a sentence,
+  // so wrapping a long sentence does not get it past the limit.
+  const thirty = Array.from({ length: 30 }, (_, i) => `word${i}`);
+  const wrapped = `${thirty.slice(0, 15).join(" ")}\n${thirty.slice(15).join(" ")}.`;
+  assert.equal(sentences(wrapped).length, 1);
+  assert.ok(voiceProblems(wrapped, "long").some((p) => p.includes("a sentence is 30 words")));
+  assert.ok(voiceProblems(`- ${thirty.slice(0, 15).join(" ")}\n  ${thirty.slice(15).join(" ")}.`, "long").some((p) => p.includes("a sentence is 30 words")));
+  assert.deepEqual(sentences("One line\nwraps here. Two.\n\nThree."), ["One line wraps here.", "Two.", "Three."]);
+  assert.deepEqual(sentences("## Heading\nBody starts here."), ["Heading", "Body starts here."]);
   assert.deepEqual(sentences("Revenue rose 171.5% in the quarter. It fell after."), ["Revenue rose 171.5% in the quarter.", "It fell after."]);
   assert.deepEqual(sentences('It is marked "old". Three are.'), ['It is marked "old".', "Three are."]);
   assert.equal(sentences("One sentence, no more").length, 1);
@@ -83,11 +93,18 @@ test("3. every fixed piece of page wording passes, by its kind", () => {
     clean(text, kind, where);
   }
   // The long drafts the owner can replace are held to the sentence limit and
-  // the word rules. The methodology draft joins in lane 42c.
-  for (const [key, text] of Object.entries(COPY_DRAFTS)) {
-    if (key === "methodology_body") continue;
-    clean(text, "long", key);
+  // the word rules.
+  for (const [key, text] of Object.entries(COPY_DRAFTS)) clean(text, "long", key);
+  clean(EARNINGS_INTRO_DRAFT, "long", "earnings intro draft");
+  clean(EARNINGS_METHOD_DRAFT, "long", "earnings method draft");
+  for (const [key, text] of Object.entries(PRESENCE_COPY)) clean(text, "line", `document state ${key}`);
+  // What the drafts say about how things are published matches the rule in
+  // force: verified quotes by rule, figures when two models agree. Nothing
+  // here claims a person checked every quote.
+  for (const text of [EARNINGS_INTRO_DRAFT, EARNINGS_METHOD_DRAFT, COPY_DRAFTS.methodology_body, ...Object.values(PRESENCE_COPY)]) {
+    assert.ok(!/by hand, one at a time|checked again by a human|until a human has checked/.test(text), text.slice(0, 60));
   }
+  assert.ok(COPY_DRAFTS.methodology_body.includes("Texas Department of Motor Vehicles") && !COPY_DRAFTS.methodology_body.includes("are not shown on the comparison pages yet"));
   // Glossary tooltips: the same rules, one entry at a time.
   for (const [key, entry] of Object.entries(glossary)) {
     clean(entry.shortDefinition, "long", `glossary ${key} (short)`);

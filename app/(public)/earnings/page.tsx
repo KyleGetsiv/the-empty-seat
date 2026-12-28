@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { PAGE_COPY } from "@/lib/page-copy";
+import { EARNINGS_INTRO_DRAFT, EARNINGS_METHOD_DRAFT, PAGE_COPY } from "@/lib/page-copy";
 import { earningsTakeaway } from "@/lib/takeaways";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
@@ -28,22 +28,10 @@ const INTRO_ALL_FALLBACK = PAGE_COPY.earnings.read;
 // The original introduction, about Alphabet and Waymo. Shown above the
 // Alphabet section.
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_intro)
-const INTRO_FALLBACK = `Alphabet does not report Waymo. There is no Waymo revenue line, no Waymo segment, no Waymo margin. What exists instead is a scatter of sentences: a number Sundar Pichai gives on a call, a clause in a 10-K risk factor, a figure in an Other Bets table that includes Waymo and six other businesses. Read one at a time they are anecdotes. Read in sequence they are the only first-party record of how fast this is going.
-
-This page is that sequence. Every Alphabet 10-K, 10-Q, earnings release, and earnings call since 2023 is ingested whole, read for passages that mention Waymo or Other Bets, and quoted. Nothing here is paraphrase. Every quote was checked character by character against the source document before it was stored, and checked again by a human before it was published.
-
-Documents where Alphabet said nothing about Waymo are listed too, and say so. That is the part most trackers leave out, and it is the part that makes the rest of the page mean anything.`;
+const INTRO_FALLBACK = EARNINGS_INTRO_DRAFT;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_methodology)
-const METHOD_FALLBACK = `**How a quote gets here.** Filings arrive from the SEC's own submissions API (10-K, 10-Q, and the 8-K earnings releases, which is where the segment tables live). Call transcripts arrive from published sitemaps, never by guessing URLs. Each document is stored whole so extraction can be re-run against the exact bytes that were read.
-
-**What the model does, and what it is not trusted to do.** The document is split into labeled passages, and only passages mentioning a robotaxi operator or the subject itself, plus one neighbor for context, are sent to the model. The model's job is to return quotes and point at the passage each came from. It is not trusted to transcribe: every returned quote is matched character by character against the passage it cites, and a quote that does not appear there verbatim is discarded and logged rather than corrected. Speaker names come from the transcript's own turn structure, not from the model.
-
-**What a human does.** Quotes are approved by hand, one at a time, so one bad item cannot carry a good one with it, and rejection is recorded rather than deleted. Where an approved quote carries a figure, approving it publishes that figure as a disclosed metric, which is how the numbers on the rest of this site acquire a named speaker and a dated primary source.
-
-**The one exception.** A company's own figure for paid rides or total trips is published without waiting for a person when two models from different developers, reading the passage separately, agree on the operator, the number, its unit and its period, and the quote verifies. City and fleet counts are never published this way.
-
-**What this page cannot tell you.** Companies choose what to say. A quarter of silence is a fact about a company's disclosure, not about the business, and the two should not be confused. Figures given on a call are not audited segment reporting. Where a quarter's transcript was never published, the document is absent rather than assumed.`;
+const METHOD_FALLBACK = EARNINGS_METHOD_DRAFT;
 
 export default async function EarningsPage() {
   const [events, introAll, intro, method] = await Promise.all([

@@ -91,8 +91,11 @@ export function presenceFor(
 // different claim about the document, and the difference is the point.
 export const PRESENCE_COPY: Record<Exclude<EventPresence, "has_mentions">, string> = {
   awaiting_review:
-    "Ingested, not yet reviewed. Nothing from this document is published until a human has checked it.",
-  no_relevant_passages: "This document contains no passage mentioning Waymo or Other Bets.",
+    "Stored, not yet read. Nothing from this document is published yet.",
+  // "Matched the search", not "mentions no operator": an older reading
+  // searched only for Waymo and Other Bets, a newer one for every operator,
+  // and this line has to be true of both (plans/voice.md, lane 42c).
+  no_relevant_passages: "No passage in this document matched the search.",
   // Deliberately does not say "nothing survived review". That would claim
   // statements were extracted and then rejected, and this page cannot tell
   // that apart from nothing having been extracted at all: earnings_events

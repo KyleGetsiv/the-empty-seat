@@ -53,6 +53,24 @@ export const PAGE_COPY = {
   },
 } as const;
 
+// The two longer drafts on the earnings page. Each is shown only while the
+// site_content row of the same name is empty; the owner's text wins.
+// TODO: user to replace with final copy (edit via /admin/site-content/earnings_intro)
+export const EARNINGS_INTRO_DRAFT = `Alphabet does not report Waymo: no revenue line, no segment, no margin. What exists is a scatter of sentences. A number Sundar Pichai gives on a call. A clause in a 10-K risk factor. A figure in an Other Bets table that includes Waymo and six other businesses. Read in sequence, they are the only first-party record of Waymo's pace.
+
+This section is that sequence. Every Alphabet 10-K, 10-Q, earnings release and earnings call since 2023 is stored whole, searched for passages that mention Waymo or Other Bets, and quoted. Nothing here is paraphrase. Every quote was checked character by character against the source document before it was stored.
+
+Documents where no passage matched are listed too, and say so.`;
+
+// TODO: user to replace with final copy (edit via /admin/site-content/earnings_methodology)
+export const EARNINGS_METHOD_DRAFT = `**How a quote gets here.** Filings arrive from the SEC's own submissions API: the 10-K, the 10-Q, and the 8-K earnings releases, where the segment tables live. Call transcripts arrive from published sitemaps, never by guessing URLs. Each document is stored whole, so extraction can be run again on the exact bytes that were read.
+
+**What the model does, and what it is not trusted to do.** The document is split into labeled passages. Only passages that mention a robotaxi operator or the subject itself, plus one neighbor for context, are sent to the model. The model returns quotes and points at the passage each came from. It is not trusted to transcribe. Every returned quote is matched character by character against the passage it cites. A quote that does not appear there word for word is discarded and logged, never corrected. Speaker names come from the transcript's own turn structure, not from the model.
+
+**What is published by rule.** A quote that passes the word-for-word check is published without waiting for a person. A company's own figure for one of the four scoreboard measures is published under two conditions. Two AI models from different developers read the passage separately and agree, and the wording passes a set of checks. Everything else waits for review, including any disagreement between the two models and any figure that conflicts with one already published. Everything published by rule is logged and can be withdrawn. The [methodology](/methodology) has the rule in full.
+
+**What this page cannot tell you.** Companies choose what to say. A quarter of silence is a fact about a company's disclosure, not about its business. Figures given on a call are not audited segment reporting. Where a quarter's transcript was never published, the document is absent, not assumed.`;
+
 // Every string, with where it is from, for the voice check.
 export function allPageCopy(): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [];

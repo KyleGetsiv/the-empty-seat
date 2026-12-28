@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 42b, voice pass on deep dives, landscape and small print
+Module: lane 42c, voice pass on the reference pages
 Date: 2026-12-27
-Commit: lane 42b work
+Commit: lane 42c work
 
 ---
 
@@ -370,7 +370,9 @@ cascade to a child dynamic route (4.6a).
   punctuation, no question, sentence and intro budgets). It cannot judge
   quality. Since lane 42b the check also covers the deep dive, Waymo and
   landscape drafts in `copy-drafts.ts`, every glossary entry and the Texas
-  caveat. `components/ui/LinkedSentence.tsx` links one phrase of a
+  caveat, and since lane 42c the methodology draft, the two earnings
+  drafts (now in `page-copy.ts`) and the document-state lines.
+  `components/ui/LinkedSentence.tsx` links one phrase of a
   `page-copy` sentence. Owner text in `site_content` still wins over any
   draft.
 
