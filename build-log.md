@@ -1928,3 +1928,31 @@ The reader has since run (the evening of December 27): a dry run read all four p
 Found by looking at the live `/fleet` page after lane 36b deployed. The page's introduction still read "Regulator registrations are not shown yet", three screens above a new table of exactly that. Lane 36b added the section and did not reread the page it was adding to. The sentence now says the regulator's count is shown separately at the foot of the page, links to it, and says it is not a fleet size and not part of the table. The older fleet test had pinned the old sentence word for word, which is how a stale line survives a green test run; it now pins the new claim.
 
 Checked on the same visit, with real data: the homepage shows both lines under Tesla's fleet cell (300+ Cybercabs in Austin, press; 2,295 authorized in Texas, regulator), Tesla is still "1 of 4 disclosed", and the `/fleet` comparison matches the reader's log for all six companies in all four reports.
+
+## Lane 41b: the subscribe box, hidden (2026-12-27, Claude build)
+
+Plan: `plans/lane-41-subscribe.md`. The owner chose to have the box built now and kept hidden until his domain, mailing address and Resend key exist. This is that: a form in the footer of every page, a confirmation email, confirm and unsubscribe pages, a one-click unsubscribe address for mail programs, and a counts-only admin page. Nothing shows and nothing can send until four settings are in place.
+
+Every rule is in one file with no I/O (`lib/subscribe.ts`): the database, the sender and the clock are handed in. That is what let the plan's tests be written against behaviour (what row exists, what was sent, what the caller was told) instead of against mocks of a database client.
+
+Three decisions went past the plan.
+
+The plan said tokenized confirm and unsubscribe routes. A route that acts when its address is opened is acted on by every corporate mail scanner that opens links to check them. So both links open a page with one button, and the standard one-click header points at a separate address that only acts on a POST.
+
+The plan's switch was one setting. A switch thrown on a Sunday night before the key is saved would put a form on every page that fails for every visitor. The box is open only when the switch and everything a send needs are all present, and the admin page lists what is missing by name.
+
+The owner approved a Resend package. Sending one email is one HTTPS request, so there is no package.
+
+What I could not do: send a real email, or click a real link. There is no key and no domain. The tests cover the logic with a fake sender, and the Vercel preview proves it compiles. The first real proof is the owner signing up on his phone once the four settings exist, and the launch checklist says so. I also could not run a production build here (the font download is blocked in this environment), so the preview build is the build check.
+
+One number for the owner: Resend's free plan stops at 100 emails a day. If launch day brings more sign-ups than that, the rest are told to try again later. Nothing is lost, and the paid plan has no daily limit.
+
+Accuracy pass: the launch checklist said the subscribe box was "not started" and the key should be set "in Vercel and GitHub". It is built, and only Vercel needs the key; both lines are corrected.
+
+Codex review of pull request 137 found that the one-confirmation-an-hour rule was a read followed by a write: two sign-ups for one address arriving together both read "nothing sent lately" and both sent. On the free plan's 100 emails a day that is also a way to burn the allowance. The right to send is now claimed in the database in a single conditional update before the email goes, and given back if the send fails. The test fires five sign-ups at once and counts one email. Writing it showed my fake store allowed two rows for one address, which the real table refuses; the fake now behaves like the table.
+
+Second round on pull request 137. Giving the claim back after a failed send was right when the send was refused and wrong when it was merely unanswered: a timeout after the service had accepted the email, then a retry with a new key, is two emails. The key was built from the clock. It is now built from what is stored (the row, its link, the send before it), so a retry names the same confirmation and the service drops it, and the key changes only when a send succeeds or the link is replaced. This rests on Resend's documented behaviour: a key is remembered for 24 hours and an email already sent under it is not sent again. Its docs do not say what happens to a key whose first request was refused. If the service were to replay that refusal, a person refused once (say, past the daily limit) would stay refused under that key for up to a day. That cannot be tested without a key, so it is on the list for the owner's first real sign-up: one refused send, then a retry.
+
+Third round on pull request 137: the confirm step read the row by its token and then wrote by its id. Leave and sign up again inside that gap and the old link confirms the new sign-up. The token is now part of the write's own condition. Three rounds, one lesson each time: on this table every rule has to be in the statement that writes, because a rule checked in a read before it is only true for the moment of the read.
+
+Fourth round: the claim was atomic, but the email was still built from the row read before it. I had noticed that gap while auditing after round three and judged it harmless, which was wrong: the person gets a dead link and cannot ask for another for an hour. The claim now returns the row it wrote and the email is built from that.
