@@ -1761,7 +1761,7 @@ The files are built from the homepage's own input and nothing else. `scoreboardE
 
 Three choices worth knowing. A blank is a status, not a value: "not disclosed" and "withheld" rows carry no number, and a test checks that nothing blank is ever zero, in the rows, the CSV and the JSON. A partial figure (Tesla's Cybercabs in Austin) is its own row straight after the empty one, as on the page, so a spreadsheet sum of the fleet column cannot pick it up as Tesla's fleet without the reader choosing to. And the status of a shown number is "figure", not "disclosed", because a press figure is shown and is not a disclosure by this site's own definition.
 
-The plan's first draft said the admin routes that revalidate the homepage would also revalidate the files. They do not, and the plan now says why: the fix route makes most writes and revalidates nothing, so the page and the files both wait for the hour. They can differ from each other for up to that long.
+The files refresh with the homepage. `revalidateOperatorPages`, which every admin action that changes a figure already calls, now names `/data` and both files. I missed that helper on the first pass and wrote in the plan that wiring revalidation would mean touching six admin pages; it meant three lines in one. A write through the fix route revalidates nothing anywhere, so after one the page and the files each wait for the hour.
 
 The live site check follows every link, so it would have fetched the two files and judged them as pages. It now knows a data file and holds it to the site's own rules: rows present, no blank written as a number, no shown figure without a source link and a date. `/data` joined the pages every run must visit.
 

@@ -22,4 +22,10 @@ export function revalidateOperatorPages(): void {
   // City pages read the cities table the admin edits.
   revalidatePath("/cities");
   revalidatePath("/cities/[slug]", "page");
+  // The data files are the scoreboard in another form (lane 38). Without
+  // these a corrected figure would stay in the files for up to an hour
+  // after it left the page.
+  revalidatePath("/data");
+  revalidatePath("/data/scoreboard.csv");
+  revalidatePath("/data/scoreboard.json");
 }

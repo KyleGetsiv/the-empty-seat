@@ -25,7 +25,7 @@ Rules:
 - Source titles come from one extra read of `sources` by URL. The scoreboard's own read is not changed.
 - The JSON file wraps the rows with: the generation time, the license, the site URL, the methodology URL, the measures and their labels, and the "not ranked yet" list.
 - The CSV has a header row and no comment lines, so it loads straight into a spreadsheet. The license and the generation time are stated on `/data` and in the JSON.
-- Both routes use the same hourly revalidation as the homepage. A file and the page can therefore differ for up to an hour after a change. (Changed during the build: the first draft said the admin routes that revalidate `/` would also revalidate the files. The fix route, which makes most writes, revalidates nothing and relies on the hour, so wiring six admin pages would not have closed the gap.)
+- Both routes use the same hourly revalidation as the homepage, and `revalidateOperatorPages` (`lib/revalidate-figures.ts`), which every admin action that changes a figure already calls, revalidates `/data` and both files too. A write through the fix route revalidates nothing, here or on the homepage, so after one the page and the files each wait for the hour and can differ from each other until both have refreshed.
 - A text field that a spreadsheet would run as a formula (it starts with `=`, `+`, `-` or `@`) gets a leading apostrophe in the CSV. The JSON holds the text unchanged.
 
 The live site check (`lib/checks/live-site.ts`) follows the links on `/data` and would otherwise judge the files by the rules for a page, where every date in a file reads as a raw date. It gains rules for a data file instead, and `/data` joins the pages every run must visit.
