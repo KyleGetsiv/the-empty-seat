@@ -89,18 +89,21 @@ export interface FleetLead {
 }
 
 // The largest fleet a company or a regulator stands behind, and how many
-// operators have one at all.
+// operators have one at all. Press and community figures are never ordered
+// against these, and a larger one can be on the same page, so the sentence
+// says which figures it is the largest among (Codex review, pull request 140).
 export function fleetTakeaway(lead: FleetLead | null, counts: { ranked: number; pressOnly: number; communityOnly: number; silent: number }): string {
   const total = counts.ranked + counts.pressOnly + counts.communityOnly + counts.silent;
   if (total > 0 && counts.silent === total) return "No operator has disclosed a fleet size.";
   const first = lead
-    ? `${lead.name} has the largest fleet on file: ${lead.shown} vehicles (${lead.source}, ${lead.dated}).`
+    ? `Among company and regulator figures, ${lead.name}'s fleet is the largest: ${lead.shown} vehicles (${lead.source}, ${lead.dated}).`
     : "No operator has a fleet figure from the company or a regulator.";
   if (total === 0) return first;
   if (counts.ranked === total) return `${first} ${capital(share(total, total))} operators have a company or regulator figure.`;
   // One sentence, one shape: the verb is stated once and carried.
   const kinds: [number, string][] = [
-    [counts.ranked, "a company or regulator figure"],
+    // The opening sentence has just named the kind, so "such a figure".
+    [counts.ranked, lead ? "such a figure" : "a company or regulator figure"],
     [counts.pressOnly, "only a press figure"],
     [counts.communityOnly, "only a community estimate"],
     [counts.silent, "none"],
@@ -111,15 +114,18 @@ export function fleetTakeaway(lead: FleetLead | null, counts: { ranked: number; 
 
 // --- Cities -----------------------------------------------------------------
 
-// The city, or cities, where the most operators carry public riders.
+// The city, or cities, where the most operators carry public riders. The
+// count is the page's ranking count: statuses a company or a regulator
+// confirms, with no human driver. The sentence says "confirmed" so it claims
+// no more than that count does.
 export function citiesTakeaway(cities: readonly { name: string; carrying: number }[]): string {
   if (cities.length === 0) return "No cities are on record yet.";
   const most = Math.max(...cities.map((c) => c.carrying));
   if (most === 0) return "No city has an operator confirmed as carrying public riders.";
   const top = cities.filter((c) => c.carrying === most).map((c) => c.name);
-  const riders = `${countWord(most)} ${most === 1 ? "operator" : "operators"} carrying public riders`;
+  const riders = `${countWord(most)} ${most === 1 ? "operator" : "operators"} confirmed as carrying public riders`;
   if (top.length === 1) return `${top[0]} has the most: ${riders}.`;
-  if (top.length <= 3) return `${nameList(top)} each have ${riders}, the most of any city.`;
+  if (top.length === 2) return `${nameList(top)} each have ${riders}, the most of any city.`;
   return `${capital(countWord(top.length))} cities each have ${riders}, the most of any city.`;
 }
 
@@ -162,20 +168,23 @@ export function earningsTakeaway(stats: EarningsCounts): string {
 
 // --- Changelog --------------------------------------------------------------
 
-// What moved in the window, by kind.
-export function changelogTakeaway(kinds: readonly string[], days: number): string {
-  if (kinds.length === 0) return `Nothing has changed in the last ${days} days.`;
+// What the log holds for the window, by kind. "Logged", because edits to
+// notes and wording are not logged. sinceStart: the log is younger than the
+// window, so the count covers only the days since it began and says so.
+export function changelogTakeaway(kinds: readonly string[], days: number, sinceStart = false): string {
+  const span = sinceStart ? "since the log began" : `in the last ${days} days`;
+  if (kinds.length === 0) return `No change has been logged ${span}.`;
   const count = (k: string) => kinds.filter((x) => x === k).length;
   const n = kinds.length;
   const parts = [
     [count("New"), "new"],
-    [count("Update"), n === 1 ? "an update" : "updated"],
+    [count("Update"), "updated"],
     [count("Correction"), "corrected"],
     [count("Removed"), "removed"],
   ] as const;
   const listed = parts.filter(([k]) => k > 0).map(([k, word]) => `${countWord(k)} ${word}`);
   const corrections = count("Correction") === 0 && n > 1 ? " None is a correction." : "";
-  return `${capital(countWord(n))} ${n === 1 ? "change" : "changes"} in the last ${days} days: ${listed.join(", ")}.${corrections}`;
+  return `${capital(countWord(n))} ${n === 1 ? "change" : "changes"} logged ${span}: ${listed.join(", ")}.${corrections}`;
 }
 
 // --- Data -------------------------------------------------------------------
@@ -183,5 +192,5 @@ export function changelogTakeaway(kinds: readonly string[], days: number): strin
 export function dataTakeaway(rows: readonly { status: string }[], operators: number): string {
   const figures = rows.filter((r) => r.status === "figure").length;
   const blank = rows.filter((r) => r.status === "not disclosed").length;
-  return `The scoreboard as two files: ${countWord(operators)} operators, ${countWord(figures)} figures, ${countWord(blank)} blanks. Each figure has its date, who stated it and a link to the source.`;
+  return `The scoreboard as two files: ${countWord(operators)} operators, ${countWord(figures)} figures and ${countWord(blank)} cells marked not disclosed. Each figure has its date, who stated it and a link to the source.`;
 }

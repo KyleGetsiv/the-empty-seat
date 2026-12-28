@@ -82,6 +82,12 @@ export function recentKinds(days: readonly ChangelogDay[], today: string, window
   return days.filter((d) => new Date(`${d.date}T00:00:00Z`).getTime() >= from && d.date <= today).flatMap((d) => d.entries.map((e) => e.kind));
 }
 
+// True while the log is younger than the window: a count "in the last 30
+// days" would then cover days the log did not exist.
+export function logYoungerThan(today: string, window = CHANGED_WITHIN_DAYS): boolean {
+  return new Date(`${today}T00:00:00Z`).getTime() - new Date(`${LOG_BEGAN}T00:00:00Z`).getTime() < window * 86_400_000;
+}
+
 // today: the day the page is rendered, for the count in the first sentence.
 // Left out, it is the newest day in the log, so a fixture renders the same
 // on any day.
@@ -91,8 +97,9 @@ export function ChangelogBody({ days, truncated, today = days[0]?.date ?? LOG_BE
     <Container className="py-16">
       <Heading level={1}>{PAGE_COPY.changelog.heading}</Heading>
       {/* The first sentence is computed from the entries below (plans/voice.md).
-          When the page holds only the newest of a longer log, no count is given. */}
-      {!truncated && <p className="mt-4 max-w-2xl text-base text-foreground">{changelogTakeaway(recentKinds(days, today), CHANGED_WITHIN_DAYS)}</p>}
+          When the page holds only the newest of a longer log, no count is given.
+          An empty log has its own line further down. */}
+      {!truncated && total > 0 && <p className="mt-4 max-w-2xl text-base text-foreground">{changelogTakeaway(recentKinds(days, today), CHANGED_WITHIN_DAYS, logYoungerThan(today))}</p>}
       <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.changelog.read}</p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
         The log began on {longDate(LOG_BEGAN)}. {PAGE_COPY.changelog.limits} The{" "}
