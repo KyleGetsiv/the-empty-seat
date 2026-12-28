@@ -98,19 +98,18 @@ async function main() {
   }
 
   // --- 4. The public change log (migration 0023) ---
-  // Anon may read it and may not write it. audit_log, which it stands in
-  // for, stays closed.
-  console.log("\n4. Testing anon access to public_changes (read only) and audit_log (closed)...");
-  const log = await client.from("public_changes").select("id, hidden").limit(50);
+  // Through the API, as anon: the table answers, and a write is refused.
+  // Whether anon sees visible entries and not hidden ones is exercised in
+  // scripts/test-0023.sql, which can create both kinds; this script holds
+  // only the anon key and the table may be empty, so a check of that here
+  // would pass without testing anything.
+  console.log("\n4. Testing anon access to public_changes through the API...");
+  const log = await client.from("public_changes").select("id").limit(1);
   if (log.error) {
     console.error(`   FAIL: anon SELECT on public_changes errored (${log.error.code}): ${log.error.message}`);
     process.exit(1);
   }
-  if (log.data.some((r) => r.hidden)) {
-    console.error("   FAIL: anon can read a hidden entry in public_changes");
-    process.exit(1);
-  }
-  console.log(`   PASS: anon can read public_changes (${log.data.length} visible entries)`);
+  console.log("   PASS: anon SELECT on public_changes is allowed");
   const logWrite = await client
     .from("public_changes")
     .insert({ table_name: "cities", record_id: nowhere, subject: "rls-test", field: "status", kind: "added" });
@@ -136,16 +135,6 @@ async function main() {
     process.exit(1);
   }
   console.log("   PASS: anon UPDATE and DELETE on public_changes change nothing");
-  const audit = await client.from("audit_log").select("id").limit(1);
-  if (audit.error) {
-    console.error(`   FAIL: SELECT on audit_log errored (${audit.error.code}): ${audit.error.message}`);
-    process.exit(1);
-  }
-  if (audit.data.length > 0) {
-    console.error("   FAIL: anon can read rows from audit_log");
-    process.exit(1);
-  }
-  console.log("   PASS: anon sees no rows in audit_log");
 }
 
 main();

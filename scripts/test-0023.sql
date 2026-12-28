@@ -22,6 +22,8 @@ declare
   v_count    int;
   v_row      public_changes%rowtype;
   v_audit    int;
+  v_visible  uuid;
+  v_hidden   uuid;
 begin
   select id into v_company from companies order by slug limit 1;
   if v_company is null then
@@ -159,6 +161,48 @@ begin
   delete from sources where id in (v_source, v_source2);
   select count(*) into v_count from public_changes where record_id in (v_city, v_snap) and kind = 'removed';
   if v_count < 2 then raise exception 'test-0023: deleting a city and a snapshot did not log removals'; end if;
+
+  -- 4. What the public can do, exercised as the anon role and not read from
+  -- the catalog: a policy written the wrong way round (using (hidden)) would
+  -- pass a check that only looks for the word.
+  insert into public_changes (table_name, record_id, subject, field, new_value, kind)
+    values ('cities', gen_random_uuid(), 'test-0023 visible', 'status', 'public', 'added') returning id into v_visible;
+  insert into public_changes (table_name, record_id, subject, field, new_value, kind, hidden)
+    values ('cities', gen_random_uuid(), 'test-0023 hidden', 'status', 'public', 'added', true) returning id into v_hidden;
+
+  set local role anon;
+  select count(*) into v_count from public_changes where id = v_visible;
+  if v_count <> 1 then raise exception 'test-0023 (4): anon cannot read a visible entry'; end if;
+  select count(*) into v_count from public_changes where id = v_hidden;
+  if v_count <> 0 then raise exception 'test-0023 (4): anon can read a hidden entry'; end if;
+  select count(*) into v_count from public_changes where subject like 'test-0023 %';
+  if v_count <> 1 then raise exception 'test-0023 (4): anon sees % of the two fixture entries, expected exactly the visible one', v_count; end if;
+  begin
+    insert into public_changes (table_name, record_id, subject, field, kind)
+      values ('cities', gen_random_uuid(), 'test-0023 forged', 'status', 'added');
+    raise exception 'test-0023 (4): anon inserted a changelog entry';
+  exception when insufficient_privilege then
+    null; -- refused by RLS, as it must be
+  end;
+  update public_changes set hidden = false where id = v_hidden;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'test-0023 (4): anon unhid an entry'; end if;
+  update public_changes set hidden = true where id = v_visible;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'test-0023 (4): anon hid an entry'; end if;
+  delete from public_changes where id = v_visible;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'test-0023 (4): anon deleted an entry'; end if;
+  -- audit_log holds rows by now (this test has written dozens) and anon sees none.
+  select count(*) into v_count from audit_log;
+  if v_count <> 0 then raise exception 'test-0023 (4): anon can read % row(s) of audit_log', v_count; end if;
+  reset role;
+
+  -- Back as the owner: both fixtures are as they were, and audit_log is not empty.
+  select count(*) into v_count from public_changes where (id = v_visible and not hidden) or (id = v_hidden and hidden);
+  if v_count <> 2 then raise exception 'test-0023 (4): a fixture entry was changed by anon'; end if;
+  select count(*) into v_count from audit_log;
+  if v_count = 0 then raise exception 'test-0023 (4): audit_log is empty, so "anon sees none" proved nothing'; end if;
 
   -- The existing audit trigger still fires beside the new one.
   select count(*) into v_audit from audit_log where record_id = v_metric;

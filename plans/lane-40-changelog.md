@@ -60,7 +60,7 @@ RLS on `audit_log`. Any existing trigger. Any published figure.
 1. Inserting a `disclosed_metrics` row writes one 'added' entry with the value, as-of date, tier and source.
 2. Updating `value` with the same `as_of` writes a 'corrected' entry with old and new values; with a new `as_of`, 'updated'.
 3. Updating only `notes` writes nothing.
-4. Anon can read `public_changes` and cannot read `audit_log`. Anon cannot insert, update or delete in `public_changes`.
+4. As the `anon` role, against a visible and a hidden entry the test creates: anon reads exactly the visible one, is refused an insert, changes nothing with an update or a delete, and reads no row of `audit_log` (which the test first shows is not empty). Exercised on real rows, because a policy written the wrong way round would pass a check that only reads the catalog.
 5. Deleting a watched row writes a 'removed' entry.
 5b. Updating `weekly_rides` on an existing `competitor_snapshots` row writes one 'corrected' entry with the old and new values; updating its `source_id` alone writes one entry for the source; updating a column that is not watched writes nothing.
 6. A mention moving from pending to approved writes one 'added' entry with its event and subject company and no quote text; an edit to an approved mention that leaves it approved writes nothing; moving it to rejected writes 'removed'.
