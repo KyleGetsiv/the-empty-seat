@@ -7,7 +7,7 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { JOB_EXPECTATIONS } from "@/lib/job-health";
 import { pdfTextItems, type PdfTextItem } from "@/lib/scrapers/pdf-text";
-import { TX_METRIC, TX_NOTE, TxReportError, companySlugFor, parseTxReport, planTxMetrics, reportLinks, reportTitle, type TxMetricRow } from "@/lib/scrapers/txdmv";
+import { TX_METRIC, TX_NOTE, TxReportError, archiveKey, companySlugFor, isFinished, parseTxReport, planTxMetrics, reportLinks, reportTitle, type TxMetricRow } from "@/lib/scrapers/txdmv";
 import { linksToRead, runTxdmvScrape, type TxDb, type TxDeps } from "@/lib/scrapers/txdmv-run";
 
 let failures = 0;
@@ -239,24 +239,57 @@ test("8. the plan writes a regulator figure per tracked company, as its own metr
 const PAGE = (dates: string[]) => dates.map((d) => `<a href="/sites/default/files/body-files/AV_Program_Report_${d}.pdf">r</a>`).join("");
 const URL_FOR = (d: string) => `https://www.txdmv.gov/sites/default/files/body-files/AV_Program_Report_${d}.pdf`;
 
-function fakes(over: Partial<TxDeps> & { known?: string[]; stored?: Map<string, number> } = {}) {
+// A fake database that keeps state across runs, so "run it again" is tested
+// the way it happens: sources, their archive link and finished stamp, and
+// the figures.
+interface FakeState {
+  stored: Map<string, number>;
+  sources: Map<string, { id: string; storageKey: string | null; finished: boolean }>;
+  archived: string[];
+}
+const newState = (): FakeState => ({ stored: new Map(), sources: new Map(), archived: [] });
+
+function fakes(over: Partial<TxDeps> & { known?: string[]; stored?: Map<string, number>; state?: FakeState; failWrite?: (row: TxMetricRow) => boolean; failArchive?: boolean; failFinish?: boolean } = {}) {
   const written: TxMetricRow[] = [];
   const sources: string[] = [];
   const fetched: string[] = [];
-  const stored = over.stored ?? new Map<string, number>();
+  const steps: string[] = [];
+  const state = over.state ?? newState();
+  if (over.stored) state.stored = over.stored;
+  for (const url of over.known ?? []) state.sources.set(url, { id: `src:${url.slice(-12)}`, storageKey: "txdmv/x.pdf", finished: true });
+  const stored = state.stored;
   const db: TxDb = {
     companyIds: async () => COMPANY_IDS,
-    knownSourceUrls: async () => new Set(over.known ?? []),
-    ensureSource: async (url) => {
+    finishedReportUrls: async (urls) => new Set(urls.filter((u) => state.sources.get(u)?.finished)),
+    archiveReport: async (url, bytes) => {
+      if (over.failArchive) throw new Error("storage upload failed: bucket is full");
+      steps.push(`archive ${url.slice(-12)}`);
+      const storageKey = archiveKey(url, String(bytes.length).padStart(12, "0"));
+      state.archived.push(storageKey);
+      return { storageKey, contentHash: String(bytes.length) };
+    },
+    ensureSource: async (url, _title, _asOf, archive) => {
+      steps.push(`source ${url.slice(-12)}`);
       sources.push(url);
-      return `src:${url.slice(-12)}`;
+      const had = state.sources.get(url);
+      const id = had?.id ?? `src:${url.slice(-12)}`;
+      // A changed archive makes the report unfinished again.
+      state.sources.set(url, { id, storageKey: archive.storageKey, finished: had?.storageKey === archive.storageKey ? had.finished : false });
+      return id;
     },
     upsertMetric: async (row) => {
+      if (over.failWrite?.(row)) throw new Error("disclosed_metrics insert failed: connection reset");
+      steps.push(`figure ${row.company_id} ${row.as_of}`);
       written.push(row);
       const key = `${row.company_id}:${row.as_of}`;
       const before = stored.get(key);
       stored.set(key, row.value);
       return before === undefined ? "inserted" : before === row.value ? "unchanged" : "updated";
+    },
+    markFinished: async (sourceId) => {
+      if (over.failFinish) throw new Error("sources update failed: timeout");
+      steps.push(`finished ${sourceId.slice(-12)}`);
+      for (const s of state.sources.values()) if (s.id === sourceId) s.finished = true;
     },
   };
   const deps: TxDeps = {
@@ -271,7 +304,7 @@ function fakes(over: Partial<TxDeps> & { known?: string[]; stored?: Map<string, 
     log: () => {},
     ...over,
   };
-  return { deps, written, sources, fetched, stored };
+  return { deps, written, sources, fetched, stored, state, steps };
 }
 
 test("9. a run reads every report not on file and writes each tracked company's figure", async () => {
@@ -343,6 +376,92 @@ test("12. what goes wrong is reported and nothing is written from it", async () 
   assert.deepEqual(junk.written, []);
 });
 
+test("12b. the file is kept before anything is published from it, and linked from the source", async () => {
+  const f = fakes({ fetchProgramPage: async () => ({ html: PAGE(["12142026"]) }) });
+  const r = await runTxdmvScrape(f.deps);
+  assert.deepEqual(r.errors, []);
+  // Archive, then the source row, then figures, then the finished stamp.
+  assert.equal(f.steps[0], "archive 12142026.pdf");
+  assert.equal(f.steps[1], "source 12142026.pdf");
+  assert.ok(f.steps.slice(2, -1).every((s) => s.startsWith("figure ")) && f.steps.length === 7);
+  assert.equal(f.steps[f.steps.length - 1], "finished 12142026.pdf");
+  const source = f.state.sources.get(URL_FOR("12142026"))!;
+  assert.ok(source.storageKey?.startsWith("txdmv/AV_Program_Report_12142026-") && source.storageKey.endsWith(".pdf"));
+  assert.deepEqual(f.state.archived, [source.storageKey]);
+  // No copy, no figures.
+  const none = fakes({ failArchive: true, fetchProgramPage: async () => ({ html: PAGE(["12142026"]) }) });
+  const failed = await runTxdmvScrape(none.deps);
+  assert.deepEqual(none.written, []);
+  assert.deepEqual(none.sources, []);
+  assert.ok(failed.errors[0].includes("not archived, so nothing was written from it"));
+  // A report that cannot be read is still kept, so the reader can be fixed and run again.
+  const bad = fakes({ fetchProgramPage: async () => ({ html: PAGE(["12142026"]) }), fetchReport: async () => ({ bytes: makePdf(layout({ totalVehicles: "5,000" })) }) });
+  await runTxdmvScrape(bad.deps);
+  assert.equal(bad.state.archived.length, 1);
+  assert.deepEqual(bad.written, []);
+  // A dry run keeps nothing.
+  const dry = fakes({ dryRun: true });
+  await runTxdmvScrape(dry.deps);
+  assert.deepEqual(dry.state.archived, []);
+  assert.deepEqual(dry.steps, []);
+  // The key carries the hash, so a replaced file does not overwrite the copy earlier figures came from.
+  assert.equal(archiveKey(URL_FOR("12142026"), "abcdef0123456789"), "txdmv/AV_Program_Report_12142026-abcdef012345.pdf");
+  assert.notEqual(archiveKey(URL_FOR("12142026"), "a".repeat(64)), archiveKey(URL_FOR("12142026"), "b".repeat(64)));
+  assert.equal(archiveKey("https://www.txdmv.gov/x/../we ird%2F.pdf", "0".repeat(64)).includes("/", 6), false);
+});
+
+test("12c. a report whose figures did not all get written is read again on the next run", async () => {
+  // Two reports to backfill. In the older one, the second company's write fails.
+  const state = newState();
+  let failing = true;
+  const failWrite = (row: TxMetricRow) => failing && row.as_of === "2026-10-29" && row.company_id === "id-waymo";
+  const first = fakes({ state, failWrite });
+  const r1 = await runTxdmvScrape(first.deps);
+  assert.equal(r1.errors.length, 1);
+  assert.ok(r1.errors[0].includes("a figure was not written (2026-10-29)"));
+  // The other companies in that report were still written, and the newer report is whole.
+  assert.equal(state.stored.get("id-tesla:2026-10-29"), 1080);
+  assert.equal(state.stored.has("id-waymo:2026-10-29"), false);
+  assert.equal(state.stored.get("id-waymo:2026-12-14"), 1535);
+  assert.equal(state.sources.get(URL_FOR("10292026"))!.finished, false);
+  assert.equal(state.sources.get(URL_FOR("12142026"))!.finished, true);
+  // Next run: the older report is not skipped for having a source row.
+  failing = false;
+  const second = fakes({ state, failWrite });
+  const r2 = await runTxdmvScrape(second.deps);
+  assert.deepEqual(r2.errors, []);
+  assert.deepEqual(second.fetched, [URL_FOR("10292026"), URL_FOR("12142026")]);
+  assert.equal(state.stored.get("id-waymo:2026-10-29"), 1535);
+  assert.equal(r2.rowsChanged, 1, "only the missing figure is new");
+  assert.equal(state.sources.get(URL_FOR("10292026"))!.finished, true);
+  // And once finished it is left alone.
+  const third = fakes({ state });
+  await runTxdmvScrape(third.deps);
+  assert.deepEqual(third.fetched, [URL_FOR("12142026")]);
+});
+
+test("12d. finished means archived by this reader and stamped; nothing less", async () => {
+  assert.equal(isFinished({ storage_key: "txdmv/AV_Program_Report_12142026-abc.pdf", scraped_at: "2026-12-28T00:00:00Z" }), true);
+  assert.equal(isFinished({ storage_key: "txdmv/AV_Program_Report_12142026-abc.pdf", scraped_at: null }), false);
+  // A source row made by hand for the same address, or by another reader.
+  assert.equal(isFinished({ storage_key: null, scraped_at: "2026-12-28T00:00:00Z" }), false);
+  assert.equal(isFinished({ storage_key: "cpuc/x", scraped_at: "2026-12-28T00:00:00Z" }), false);
+  // The stamp failing is reported, and the report is read again.
+  const state = newState();
+  const r = await runTxdmvScrape(fakes({ state, failFinish: true, fetchProgramPage: async () => ({ html: PAGE(["10292026", "12142026"]) }) }).deps);
+  assert.equal(r.errors.length, 2);
+  assert.ok(r.errors.every((e) => e.includes("not marked finished")));
+  assert.deepEqual((await runTxdmvScrape(fakes({ state }).deps)).errors, []);
+  // Two rows for one company: that company's figure is missing, so the report stays unfinished and keeps saying so.
+  const doubled = newState();
+  const twoRows = async () => ({ bytes: makePdf(layout({ rows: [...DEC_14, ["Waymo Texas Holdings LLC", 5]] })) });
+  const one = fakes({ state: doubled, fetchProgramPage: async () => ({ html: PAGE(["12142026"]) }), fetchReport: twoRows });
+  const out = await runTxdmvScrape(one.deps);
+  assert.ok(out.errors[0].includes("two report rows match one company"));
+  assert.equal(doubled.sources.get(URL_FOR("12142026"))!.finished, false);
+  assert.equal(doubled.stored.get("id-tesla:2026-12-14"), 2295, "the other companies are still written");
+});
+
 test("13. the job is scheduled, recorded and watched", () => {
   const wf = readFileSync(".github/workflows/scrape-txdmv.yml", "utf8");
   assert.ok(wf.includes("cron: '23 14 * * 2,5'") && wf.includes("workflow_dispatch") && wf.includes("dry_run"));
@@ -351,6 +470,9 @@ test("13. the job is scheduled, recorded and watched", () => {
   assert.ok(runner.includes('recordRun("scrape-txdmv"'));
   assert.ok(runner.includes("fetchAllowed(TXDMV_PROGRAM_URL") && runner.includes("fetchBytesAllowed("), "both fetches go through the robots and wait rules");
   assert.ok(runner.includes('"%PDF-"'));
+  // The runner archives to the shared private bucket and decides "finished" with the tested rule.
+  assert.ok(runner.includes('const STORAGE_BUCKET = "scraped-raw"') && runner.includes("public: false") && runner.includes("isFinished(s)"));
+  assert.ok(!/scraped_at: new Date\(\)\.toISOString\(\)[^}]*storage_key/.test(runner), "a new source row is not stamped finished when it is created");
   const exp = JOB_EXPECTATIONS.find((j) => j.job === "scrape-txdmv")!;
   assert.ok(exp && exp.cadenceHours >= 4 * 24 && exp.toleratedEmptyRuns === 0);
 });

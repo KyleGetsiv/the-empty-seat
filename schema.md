@@ -123,6 +123,10 @@ Automated Motor Vehicle Authorization Program: `scope` 'Texas',
 regulator. It is an authorization count, not vehicles in service and not a
 fleet size; no reader may treat it as `fleet_size`. Written only by
 `scripts/run-scraper-txdmv.ts`, one row per company per report date.
+Its `sources` row holds the archived PDF (`storage_key` under `txdmv/` in
+the `scraped-raw` bucket, `content_hash` its SHA-256). For these rows
+`scraped_at` is set only after every figure from the report is written:
+it is the reader's "finished" mark, and a row without it is read again.
 
 #### earnings_events, waymo_mentions (0012, module 4.1)
 `event_type` (0019) also accepts `6-K` and `20-F`, the forms foreign filers

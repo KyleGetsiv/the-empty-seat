@@ -276,3 +276,20 @@ export function reportTitle(asOf: string): string {
   const d = new Date(`${asOf}T00:00:00Z`);
   return `Automated Motor Vehicle Authorization Program: Company and Vehicle Summary Report, data as of ${d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
 }
+
+// Where a report's bytes are kept in Storage. The hash is in the name, so
+// if the state replaces a file under the same address, the copy the earlier
+// figures came from is not overwritten.
+export const ARCHIVE_PREFIX = "txdmv/";
+
+export function archiveKey(reportUrl: string, contentHash: string): string {
+  const file = (reportUrl.split("/").pop() ?? "report.pdf").replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.pdf$/i, "");
+  return `${ARCHIVE_PREFIX}${file}-${contentHash.slice(0, 12)}.pdf`;
+}
+
+// A report is finished when this reader archived it and stamped the source
+// row after writing the last figure. A source row alone is not enough: it
+// is created before the figures, and a run can stop between the two.
+export function isFinished(source: { storage_key: string | null; scraped_at: string | null }): boolean {
+  return !!source.scraped_at && !!source.storage_key && source.storage_key.startsWith(ARCHIVE_PREFIX);
+}

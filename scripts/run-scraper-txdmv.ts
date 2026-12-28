@@ -5,16 +5,19 @@
 // Requires: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // Plan: plans/lane-36-texas-dmv.md.
 
+import { createHash } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { recordRun, type RunOutcome } from "@/lib/job-runs";
 import { fetchAllowed, fetchBytesAllowed } from "@/lib/refresh/polite-fetch";
 import { pdfTextItems } from "@/lib/scrapers/pdf-text";
-import { TXDMV_PROGRAM_URL, TXDMV_PUBLISHER, TX_METRIC } from "@/lib/scrapers/txdmv";
+import { TXDMV_PROGRAM_URL, TXDMV_PUBLISHER, TX_METRIC, archiveKey, isFinished } from "@/lib/scrapers/txdmv";
 import { runTxdmvScrape, type TxDb, type TxRunResult } from "@/lib/scrapers/txdmv-run";
 
 const dryRun = process.env.DRY_RUN === "1" || process.env.DRY_RUN === "true";
 const userAgent = process.env.SCRAPER_USER_AGENT ?? "TheEmptySeat/1.0";
+// The same private bucket as every other reader's raw files.
+const STORAGE_BUCKET = "scraped-raw";
 
 function db(): TxDb {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -27,22 +30,50 @@ function db(): TxDb {
       if (error) throw new Error(`companies read failed: ${error.message}`);
       return new Map((data ?? []).map((c) => [c.slug, c.id]));
     },
-    async knownSourceUrls(urls) {
-      const { data, error } = await client.from("sources").select("url").in("url", [...urls]);
+    // Finished means: this reader archived the file (its storage key is
+    // under txdmv/) and stamped the row after the last figure was written.
+    // A source row someone made by hand for the same address is not that.
+    async finishedReportUrls(urls) {
+      const { data, error } = await client.from("sources").select("url, storage_key, scraped_at").in("url", [...urls]);
       if (error) throw new Error(`sources read failed: ${error.message}`);
-      return new Set((data ?? []).map((s) => s.url));
+      return new Set((data ?? []).filter((s) => isFinished(s)).map((s) => s.url));
     },
-    async ensureSource(sourceUrl, title, asOf) {
-      const found = await client.from("sources").select("id").eq("url", sourceUrl).maybeSingle();
+    async archiveReport(reportUrl, bytes) {
+      const contentHash = createHash("sha256").update(bytes).digest("hex");
+      const storageKey = archiveKey(reportUrl, contentHash);
+      const made = await client.storage.createBucket(STORAGE_BUCKET, { public: false });
+      if (made.error && !/already exists/i.test(made.error.message)) throw new Error(`storage bucket: ${made.error.message}`);
+      const put = await client.storage.from(STORAGE_BUCKET).upload(storageKey, bytes.slice().buffer as ArrayBuffer, { contentType: "application/pdf", upsert: true });
+      if (put.error) throw new Error(`storage upload failed: ${put.error.message}`);
+      return { storageKey, contentHash };
+    },
+    async ensureSource(sourceUrl, title, asOf, archive) {
+      const found = await client.from("sources").select("id, storage_key, content_hash").eq("url", sourceUrl).maybeSingle();
       if (found.error) throw new Error(`sources read failed: ${found.error.message}`);
-      if (found.data) return found.data.id;
-      const made = await client
-        .from("sources")
-        .insert({ url: sourceUrl, title, publisher: TXDMV_PUBLISHER, published_at: `${asOf}T00:00:00Z`, scraped_at: new Date().toISOString() })
-        .select("id")
-        .single();
-      if (made.error || !made.data) throw new Error(`could not create the source row: ${made.error?.message}`);
-      return made.data.id;
+      if (!found.data) {
+        // No scraped_at yet: that stamp is what marks the report finished.
+        const made = await client
+          .from("sources")
+          .insert({ url: sourceUrl, title, publisher: TXDMV_PUBLISHER, published_at: `${asOf}T00:00:00Z`, storage_key: archive.storageKey, content_hash: archive.contentHash })
+          .select("id")
+          .single();
+        if (made.error || !made.data) throw new Error(`could not create the source row: ${made.error?.message}`);
+        return made.data.id;
+      }
+      if (found.data.storage_key !== archive.storageKey || found.data.content_hash !== archive.contentHash) {
+        // First archive for a row that had none, or the state replaced the
+        // file. The row points at the copy the figures now come from, and
+        // is unfinished again until they are written.
+        const linked = await client.from("sources").update({ storage_key: archive.storageKey, content_hash: archive.contentHash, scraped_at: null }).eq("id", found.data.id).select("id");
+        if (linked.error) throw new Error(`could not link the archive: ${linked.error.message}`);
+        if (!linked.data || linked.data.length === 0) throw new Error("linking the archive matched no source row");
+      }
+      return found.data.id;
+    },
+    async markFinished(sourceId) {
+      const done = await client.from("sources").update({ scraped_at: new Date().toISOString() }).eq("id", sourceId).select("id");
+      if (done.error) throw new Error(`sources update failed: ${done.error.message}`);
+      if (!done.data || done.data.length === 0) throw new Error("marking the report finished matched no source row");
     },
     async upsertMetric(row) {
       const found = await client.from("disclosed_metrics").select("id, value, source_id, source_tier").eq("company_id", row.company_id).eq("metric", TX_METRIC).eq("as_of", row.as_of).maybeSingle();

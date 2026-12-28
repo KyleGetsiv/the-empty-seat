@@ -33,7 +33,9 @@ So:
   - `parseTxReport`: every number in the right-hand column is a row; every piece of text in the left-hand column belongs to the number nearest to it in height. That handles a company name that wraps onto two lines with its count set between them, which the December 14 report has.
   - **The report's own totals are the gate.** A reading is accepted only if the rows found number the stated total of companies and add up to the stated total of vehicles. A report that does not reconcile is refused whole.
   - `companySlugFor`: a report row is matched to a company by a word only that company's name holds. Tracked: Tesla Robotaxi, Waymo, Zoox, Avride, May Mobility, Nuro. The trucking operators are not stored. A name matching two companies is not guessed at, and two rows matching one company are neither summed nor picked between.
-- `lib/scrapers/txdmv-run.ts`: one run, with everything it touches passed in, so the whole run is tested with fakes. It reads every report not yet on file, and the newest again in case it was restated. No source row is created for a report that was not read.
+- `lib/scrapers/txdmv-run.ts`: one run, with everything it touches passed in, so the whole run is tested with fakes. It reads every report not yet finished, and the newest again in case it was restated. No source row is created for a report that was not read.
+- **The file is kept first** (Codex review, pull request 134; `AGENTS.md`: raw documents go to Storage so extraction can be re-run). Each PDF is saved to the private `scraped-raw` bucket under `txdmv/`, with its hash in the name so a file the state replaces does not overwrite the copy earlier figures came from. The source row carries the storage key and the hash before any figure is written. If the file cannot be saved, nothing is written from it. A report that cannot be read is still saved.
+- **Finished is its own state** (same review). A source row is created before the figures, so its existence cannot mean the figures are in. A report is finished when this reader archived it and stamped the source row (`scraped_at`) after the last figure was written. A failed write, or two report rows matching one company, leaves it unfinished and it is read again on the next run.
 - `scripts/run-scraper-txdmv.ts` and `.github/workflows/scrape-txdmv.yml`: Tuesdays and Fridays, and on demand with a dry run that reads, prints and writes nothing. Both fetches go through the same robots.txt and two-second rules as every other fetch here (`fetchBytesAllowed`, added to `lib/refresh/polite-fetch.ts`).
 - Heartbeat `scrape-txdmv` in `job_runs`, watched by `lib/job-health.ts`.
 
@@ -67,4 +69,7 @@ Already given: a PDF package (`pdfjs-dist`), and the series itself. Nothing else
 10. Reports on file are skipped except the newest; an unchanged figure is not a change; a restated one is.
 11. A dry run writes nothing and creates no source row.
 12. Failures: page not loading, page listing nothing, one report not downloading (the other is still read), a report that does not add up (nothing written, no source row), a file that is not a PDF.
+12b. Order: archive, source row linked to the archive, figures, finished stamp. No archive, no figures. An unreadable report is still archived. A dry run archives nothing.
+12c. Two reports to backfill, one company's write fails in the older one: the others are written, the report stays unfinished, the next run reads it again and writes only the missing figure, and the run after that leaves it alone.
+12d. Finished needs both this reader's archive and the stamp; a hand-made source row for the same address does not count. A failed stamp is reported and retried.
 13. The workflow, the heartbeat name and the health expectation exist and agree.

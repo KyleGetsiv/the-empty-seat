@@ -1862,3 +1862,11 @@ The number is not a fleet size and the code does not let it become one. It is it
 I could not download the PDF from this environment. I read the December 14 report in a browser, and the test builds real PDF bytes laid out like it (wrapped name included) and reads them back through the same library. The first real proof is the dry run: the workflow can read and print without writing, and the plan says to compare that log with the four reports before the first real run.
 
 The accuracy pass this module: `lib/job-health.ts` said its job names are the workflow file names; `scrape-txdmv` follows that, and a test now holds the workflow, the heartbeat name and the health entry together.
+
+Codex review of pull request 134 found two things, both right.
+
+The first draft threw the PDF away after reading it. `AGENTS.md` says raw documents go to Storage so extraction can be re-run, and for this source it matters more than for most: the state replaces these files, so without a copy a published figure could not be checked against the document it came from. Each file is now saved before anything is read from it, the source row links the copy, and the key carries the file's hash so a replaced report does not overwrite the old one.
+
+The second: "which reports are done" was answered by "which have a source row", and the source row is written before the figures. A write failing halfway left a report that looked done forever, with a company missing from it. Finished is now a mark of its own, set after the last figure. The test replays Codex's case: two reports, one write fails, and the next run goes back for it.
+
+I had treated the reconcile check as the whole safety story. It protects what is read. It said nothing about what happens after.
