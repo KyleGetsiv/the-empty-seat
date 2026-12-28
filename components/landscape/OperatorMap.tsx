@@ -14,26 +14,7 @@ import { startMap } from "@/lib/map-unavailable";
 import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
 import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers";
-
-// Editorial palette: accent for Waymo, muted distinct hues for others.
-const PROGRAM_COLORS: Record<string, string> = {
-  "waymo-one": "#1E3A5F",
-  zoox: "#7A4A1E",
-  "tesla-robotaxi": "#8A1E1E",
-  "uber-nuro-lucid": "#1E6B4F",
-  "apollo-go": "#5A3A7A",
-  "pony-ai": "#8A6A1E",
-  weride: "#1E6B7A",
-  avride: "#6B6B6B",
-  "may-mobility": "#6B6B6B",
-  motional: "#6B6B6B",
-  didi: "#6B6B6B",
-};
-const FALLBACK = "#6B6B6B";
-
-export function programColor(slug: string): string {
-  return PROGRAM_COLORS[slug] ?? FALLBACK;
-}
+import { programColor } from "@/lib/operator-colors";
 
 interface Props {
   cities: LandscapeCity[];

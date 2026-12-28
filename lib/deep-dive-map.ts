@@ -8,6 +8,7 @@
 // a marker is a point for a city, and no size is claimed.
 
 import { hasStatusSource, type FactCity } from "./deep-dives";
+import { PROGRAM_COLORS } from "./operator-colors";
 
 export interface MapSourceCity extends FactCity {
   country: string;
@@ -136,8 +137,7 @@ export function deepDiveMapLine(name: string, data: DeepDiveMapData): string {
 }
 
 // One ink per operator, the same as the landscape map uses for it.
-const INK: Record<string, string> = { "tesla-robotaxi": "#8A1E1E", zoox: "#7A4A1E", "waymo-one": "#1E3A5F" };
 export const HUMAN_DRIVER_INK = "#6B6B6B";
 export function deepDiveInk(programSlug: string): string {
-  return INK[programSlug] ?? "#1E3A5F";
+  return PROGRAM_COLORS[programSlug] ?? "#1E3A5F";
 }

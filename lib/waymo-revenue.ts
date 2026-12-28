@@ -203,6 +203,8 @@ export interface YearBuild {
   whole: boolean;
   from: string;
   to: string;
+  // Days the year's quarters cover, for the year's average weekly pace.
+  days: number;
 }
 
 export function buildYears(quarters: readonly QuarterBuild[]): YearBuild[] {
@@ -216,7 +218,61 @@ export function buildYears(quarters: readonly QuarterBuild[]): YearBuild[] {
       whole: qs.length === 4 && qs.every((q) => q.whole),
       from: qs[0].from,
       to: qs[qs.length - 1].to,
+      days: qs.reduce((sum, q) => sum + q.days, 0),
     }));
+}
+
+// --- the build laid out as a statement ---------------------------------------
+// One column per period, oldest on the left, each year's total after its last
+// quarter: the layout of an income statement in a model. The rows are the
+// page's to draw; this decides only the columns and what each holds.
+
+export interface StatementColumn {
+  key: string;
+  kind: "quarter" | "year";
+  // "Q4 2026" or "2026", and "to Dec 22" under it when the period is a part one.
+  head: string;
+  note: string | null;
+  // Counts stated in the period. Empty for a year: its quarters carry them.
+  disclosed: readonly RideDisclosure[];
+  // Model values.
+  averageWeeklyRides: number;
+  rides: number;
+}
+
+const headAndNote = (label: string): { head: string; note: string | null } => {
+  const cut = label.indexOf(", ");
+  return cut < 0 ? { head: label, note: null } : { head: label.slice(0, cut), note: label.slice(cut + 2) };
+};
+
+export function statementColumns(quarters: readonly QuarterBuild[], years: readonly YearBuild[]): StatementColumn[] {
+  const out: StatementColumn[] = [];
+  for (const [i, q] of quarters.entries()) {
+    out.push({ key: q.key, kind: "quarter", ...headAndNote(quarterLabel(q)), disclosed: q.disclosed, averageWeeklyRides: q.averageWeeklyRides, rides: q.rides });
+    const yearEnds = i === quarters.length - 1 || quarters[i + 1].year !== q.year;
+    const y = yearEnds ? years.find((x) => x.year === q.year) : undefined;
+    if (y) out.push({ key: `${y.year}`, kind: "year", ...headAndNote(yearLabel(y)), disclosed: [], averageWeeklyRides: y.days > 0 ? y.rides / (y.days / 7) : 0, rides: y.rides });
+  }
+  return out;
+}
+
+// A statement keeps one unit down a row. Rides are in thousands and dollars
+// in millions, and the table says so once. A model value is rounded to the
+// unit; a stated count is never rounded past one decimal.
+export function modelThousands(n: number): string {
+  return Math.round(n / 1000).toLocaleString("en-US");
+}
+export function statedThousands(n: number): string {
+  return (n / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+export function modelMillions(n: number): string {
+  return (n / 1_000_000).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+export function fareCell(fare: number): string {
+  return `$${fare.toFixed(2)}`;
+}
+export function monthDay(iso: string): string {
+  return shortDay(iso).replace(/, \d{4}$/, "");
 }
 
 // The fare a reader typed, or why it cannot be used.

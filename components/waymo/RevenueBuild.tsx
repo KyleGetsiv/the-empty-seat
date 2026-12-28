@@ -5,23 +5,27 @@
 // in the browser, typing a fare reworks the dollar columns in place.
 // Spec: plans/lane-43-maps-and-financials.md (43d).
 //
+// Laid out as a statement: a column for each quarter, each year's total after
+// its last quarter, a row for each line of the build (owner's ask, 2026-12-28).
+//
 // Three kinds of number, kept visibly apart: a disclosed count is a link to
-// its source; the fare is an input; a model value sits in a column headed
+// its source; the fare is an input; a model value sits on a line marked
 // "model" and is never bold.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WideTable } from "@/components/ui/WideTable";
 import { PAGE_COPY } from "@/lib/page-copy";
 import {
   DEFAULT_FARE,
-  quarterLabel,
+  fareCell,
+  modelMillions,
+  modelThousands,
+  monthDay,
   readFare,
   revenueTakeaway,
-  shortDay,
-  showDollars,
   showFare,
-  showRides,
-  yearLabel,
+  statedThousands,
+  statementColumns,
   type QuarterBuild,
   type RideDisclosure,
   type YearBuild,
@@ -33,10 +37,22 @@ interface Props {
   latest: RideDisclosure | null;
 }
 
-const head = "border-b border-border text-left text-xs uppercase tracking-wide text-muted";
-const th = "py-2 pr-4 font-normal align-bottom";
-const tag = "block text-[10px] normal-case tracking-normal text-muted";
-const cell = "py-2 pr-4 align-top tabular-nums text-foreground";
+// The statement's cells. The line names stay in view while the periods
+// scroll under them; a year's column is tinted to set it off from its
+// quarters; the last line is ruled above and twice below, as a statement's
+// total is. No value is bold: every figure in the body but the stated counts
+// is a model value.
+// On a phone the line names take 8rem and each period 4.25rem, so three periods show at once.
+const stub = "sticky left-0 z-10 w-32 min-w-32 max-w-32 bg-background py-2 pr-2 text-left font-normal text-foreground sm:w-56 sm:min-w-56 sm:max-w-56";
+const num = "min-w-[4.25rem] px-2 py-2 text-right text-foreground sm:min-w-[4.75rem] sm:px-3";
+const line = "border-b border-border";
+const total = "border-b-4 border-double border-t border-foreground";
+const yearTint = "bg-foreground/[0.04]";
+// Small lines carry a whole-pixel line height. A fractional row height makes
+// the pinned label column and the scrolling cells round differently, and the
+// rules between rows then step by a pixel where they meet.
+const tag = "block text-[10px] leading-4 text-muted";
+const small = "block text-[11px] leading-4 text-muted";
 const link = "underline decoration-border underline-offset-2 hover:text-accent";
 
 export function RevenueBuild({ quarters, years, latest }: Props) {
@@ -56,8 +72,20 @@ export function RevenueBuild({ quarters, years, latest }: Props) {
     setFare(read.fare);
   }
 
-  const newestFirst = [...quarters].reverse();
-  const yearsNewestFirst = [...years].reverse();
+  const columns = statementColumns(quarters, years);
+
+  // Oldest on the left, as a statement reads, so the latest period starts
+  // off screen on a phone. Open the table at its right edge.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const region = scroller.current?.querySelector<HTMLElement>('[role="region"]');
+    if (!region) return;
+    // After the first paint, when the table has its final width.
+    const frame = requestAnimationFrame(() => {
+      region.scrollLeft = region.scrollWidth;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return (
     <div>
@@ -96,89 +124,96 @@ export function RevenueBuild({ quarters, years, latest }: Props) {
         </p>
       </div>
 
-      {years.length > 0 && (
-        <section className="mt-12" aria-labelledby="by-year">
-          <h2 id="by-year" className="font-serif text-2xl text-foreground">
-            By year
+      {columns.length > 0 && (
+        <section className="mt-12" aria-labelledby="statement">
+          <h2 id="statement" className="font-serif text-2xl text-foreground">
+            By quarter and year
           </h2>
-          <WideTable className="mt-4" label="Waymo revenue build by year" hint="Scroll sideways to see all 3 columns." fitsFrom="md">
-            <table className="w-full min-w-[20rem] max-w-2xl border-collapse text-sm">
-              <caption className="sr-only">Waymo paid rides and ride revenue by year, both model values, at {showFare(fare)} a ride</caption>
-              <thead>
-                <tr className={head}>
-                  <th scope="col" className={th}>Year</th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Paid rides <span className={tag}>model</span>
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Revenue at {showFare(fare)} <span className={tag}>model</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {yearsNewestFirst.map((y) => (
-                  <tr key={y.year} className="border-b border-border">
-                    <th scope="row" className="py-2 pr-4 text-left font-normal text-foreground">{yearLabel(y)}</th>
-                    <td className={`${cell} text-right`}>{showRides(y.rides)}</td>
-                    <td className={`${cell} text-right`}>{showDollars(y.rides * fare)}</td>
+          <p className="mt-2 text-xs text-muted">{PAGE_COPY.waymoFinancials.units}</p>
+          <div ref={scroller}>
+            <WideTable className="mt-3" label="Waymo revenue build, a column for each quarter and year" hint={PAGE_COPY.waymoFinancials.scrollHint} fitsFrom="never">
+              <table className="w-max min-w-full border-separate border-spacing-0 text-sm tabular-nums">
+                <caption className="sr-only">
+                  Waymo revenue build at {showFare(fare)} a ride. Each column is a quarter or a year, oldest first. Each row is a line of the build: the weekly counts as stated, then the model values worked out from them, then
+                  the fare, then revenue.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={`${stub} border-b border-foreground align-bottom text-xs font-normal text-muted`}>
+                      <span className="sr-only">Line</span>
+                    </th>
+                    {columns.map((c) => (
+                      <th key={c.key} scope="col" className={`${num} border-b border-foreground align-bottom font-normal text-foreground ${c.kind === "year" ? yearTint : ""}`}>
+                        <span className="block whitespace-nowrap">{c.head}</span>
+                        <span className={`${small} min-h-4 whitespace-nowrap`}>{c.note ?? ""}</span>
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </WideTable>
-        </section>
-      )}
-
-      {quarters.length > 0 && (
-        <section className="mt-12" aria-labelledby="by-quarter">
-          <h2 id="by-quarter" className="font-serif text-2xl text-foreground">
-            By quarter
-          </h2>
-          <WideTable className="mt-4" label="Waymo revenue build by quarter" hint="Scroll sideways to see all 5 columns." fitsFrom="lg">
-            <table className="w-full min-w-[40rem] border-collapse text-sm">
-              <caption className="sr-only">Waymo revenue build by quarter: the disclosed weekly counts, and the model values worked out from them at {showFare(fare)} a ride</caption>
-              <thead>
-                <tr className={head}>
-                  <th scope="col" className={th}>Quarter</th>
-                  <th scope="col" className={th}>
-                    Paid rides a week <span className={tag}>disclosed, with its date</span>
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Paid rides a week, average <span className={tag}>model</span>
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Paid rides <span className={tag}>model</span>
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Revenue at {showFare(fare)} <span className={tag}>model</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {newestFirst.map((q) => (
-                  <tr key={q.key} className="border-b border-border">
-                    <th scope="row" className="py-2 pr-4 text-left align-top font-normal text-foreground">{quarterLabel(q)}</th>
-                    <td className="py-2 pr-4 align-top text-foreground">
-                      {q.disclosed.length === 0 ? (
-                        <span className="text-muted">None in this quarter</span>
-                      ) : (
-                        <span className="flex flex-col gap-1">
-                          {q.disclosed.map((d, i) => (
-                            <a key={`${d.asOf}-${i}`} href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={`tabular-nums ${link}`}>
-                              {d.weeklyRides.toLocaleString("en-US")}, {shortDay(d.asOf)}
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" className={`${stub} ${line} align-top`}>
+                      Weekly paid rides, stated <span className={tag}>disclosed, with its date</span>
+                    </th>
+                    {columns.map((c) => (
+                      <td key={c.key} className={`${num} ${line} align-top ${c.kind === "year" ? yearTint : ""}`}>
+                        {c.disclosed.length === 0 ? (
+                          <span className="sr-only">{c.kind === "year" ? "See its quarters" : "None stated"}</span>
+                        ) : (
+                          c.disclosed.map((d, i) => (
+                            <a key={`${d.asOf}-${i}`} href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={`block ${link}`}>
+                              {statedThousands(d.weeklyRides)}
+                              <span className={small}>{monthDay(d.asOf)}</span>
                             </a>
-                          ))}
-                        </span>
-                      )}
-                    </td>
-                    <td className={`${cell} text-right`}>{showRides(q.averageWeeklyRides)}</td>
-                    <td className={`${cell} text-right`}>{showRides(q.rides)}</td>
-                    <td className={`${cell} text-right`}>{showDollars(q.rides * fare)}</td>
+                          ))
+                        )}
+                      </td>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </WideTable>
+                  <tr>
+                    <th scope="row" className={`${stub} ${line}`}>
+                      Weekly paid rides, average <span className={tag}>model</span>
+                    </th>
+                    {columns.map((c) => (
+                      <td key={c.key} className={`${num} ${line} ${c.kind === "year" ? yearTint : ""}`}>
+                        {modelThousands(c.averageWeeklyRides)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={`${stub} ${line}`}>
+                      Paid rides <span className={tag}>model</span>
+                    </th>
+                    {columns.map((c) => (
+                      <td key={c.key} className={`${num} ${line} ${c.kind === "year" ? yearTint : ""}`}>
+                        {modelThousands(c.rides)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={`${stub} ${line}`}>
+                      Fare per paid ride <span className={tag}>assumption</span>
+                    </th>
+                    {columns.map((c) => (
+                      <td key={c.key} className={`${num} ${line} ${c.kind === "year" ? yearTint : ""}`}>
+                        {fareCell(fare)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={`${stub} ${total} font-medium`}>
+                      Revenue <span className={`${tag} font-normal`}>model</span>
+                    </th>
+                    {columns.map((c) => (
+                      <td key={c.key} className={`${num} ${total} ${c.kind === "year" ? yearTint : ""}`}>
+                        {modelMillions(c.rides * fare)}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </WideTable>
+          </div>
         </section>
       )}
     </div>

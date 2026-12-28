@@ -17,12 +17,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { CpucComparisonSeries } from "@/lib/landscape-types";
+import { companyColor } from "@/lib/operator-colors";
 
-const COLORS: Record<string, string> = {
-  waymo: "#1E3A5F",
-  zoox: "#7A4A1E",
-  "uber-nuro-lucid": "#1E6B4F",
-};
 
 function fmt(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
@@ -91,10 +87,10 @@ export function CpucComparisonChart({ series }: { series: CpucComparisonSeries[]
                 key={s.key}
                 type="monotone"
                 dataKey={s.key}
-                stroke={COLORS[s.key] ?? "#6B6B6B"}
+                stroke={companyColor(s.key)}
                 strokeWidth={2}
                 strokeDasharray={s.tier === "pilot" ? "5 4" : undefined}
-                dot={{ r: 4, fill: COLORS[s.key] ?? "#6B6B6B", strokeWidth: 0 }}
+                dot={{ r: 4, fill: companyColor(s.key), strokeWidth: 0 }}
                 connectNulls
                 isAnimationActive={false}
               />
