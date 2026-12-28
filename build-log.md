@@ -2117,3 +2117,11 @@ Review, round 1 (Codex, one finding, fixed). The date under a stated count dropp
 ## Lane 44b: Zoox in Amazon's orange (2026-12-28, Claude build)
 
 Kyle's word after seeing the palette. Zoox moves from its vehicle's green-teal to Amazon's orange, `#FF9900`, on the landscape map, its legend, the CPUC chart and the Zoox deep dive map. DiDi was 28 from it in CIE Lab, inside the test's limit but close to the eye, so DiDi moves a step redder, to `#F25C2A`, 35 apart. DiDi's color was from memory either way.
+
+## Lane 45: the landscape map (2026-12-28, Claude build)
+
+Three asks from Kyle. Plan: `plans/lane-45-landscape-map.md`.
+
+The map is the first section of `/landscape` after the opening, and the gap above it is smaller. Its markers are a little smaller. And no marker hides another: Waymo was under Tesla's marker in the Bay Area because both rows carry the same point, and at the opening zoom San Jose is seven pixels from San Francisco. Markers that would overlap on screen are now set side by side, or on a ring when there are three or more, and worked out again after each zoom.
+
+Checked without a map: the function is pure and tested, and a stand-in picture of the opening view, drawn from the same function with the cities at their real coordinates, showed every operator in the Bay Area, Las Vegas, Dallas, Austin and Miami. The real map has still not been seen drawn.

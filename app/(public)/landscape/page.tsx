@@ -85,7 +85,7 @@ export default async function LandscapePage() {
   return (
     <>
       <section className="border-b border-border">
-        <Container className="py-24 sm:py-32 max-w-3xl">
+        <Container className="pt-24 pb-12 sm:pt-32 sm:pb-16 max-w-3xl">
           <Heading level={1}>The landscape</Heading>
           <p className="mt-3 text-muted text-base">
             Who is operating robotaxis, at what scale, and how well it is documented.
@@ -93,6 +93,27 @@ export default async function LandscapePage() {
           <div className="mt-10">
             <MarkdownBody content={ownerTextOrDraft(intro, COPY_DRAFTS.landscape_intro)} />
           </div>
+        </Container>
+      </section>
+
+      <section id="map" className="border-b border-border scroll-mt-20">
+        <Container className="pt-12 pb-20 sm:pt-16 sm:pb-24">
+          <Heading level={2}>Where they operate</Heading>
+          <p className="mt-3 mb-8 text-muted text-base max-w-2xl">
+            United States deployments by operator. Solid markers are public service, ringed
+            markers are employee-only or waitlisted, and hollow markers are announced. Service
+            areas are not drawn because most operators do not disclose them. State shading marks
+            the most advanced driverless service each state has reached. A program running with a
+            safety operator or a human legal driver leaves the state unshaded, however many
+            markets it has entered. Markers that would overlap are set side by side, so a marker
+            can sit a little off its city.
+          </p>
+          <OperatorMapClient
+            cities={usCities}
+            region="us"
+            supervisionByProgram={supervisionByProgram}
+          />
+          <MapCityList cities={usCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
         </Container>
       </section>
 
@@ -150,26 +171,6 @@ export default async function LandscapePage() {
               off one axis here.
             </p>
           </aside>
-        </Container>
-      </section>
-
-      <section id="map" className="border-b border-border scroll-mt-20">
-        <Container className="py-20 sm:py-24">
-          <Heading level={2}>Where they operate</Heading>
-          <p className="mt-3 mb-8 text-muted text-base max-w-2xl">
-            United States deployments by operator. Solid markers are public service, ringed
-            markers are employee-only or waitlisted, and hollow markers are announced. Service
-            areas are not drawn because most operators do not disclose them. State shading marks
-            the most advanced driverless service each state has reached. A program running with a
-            safety operator or a human legal driver leaves the state unshaded, however many
-            markets it has entered.
-          </p>
-          <OperatorMapClient
-            cities={usCities}
-            region="us"
-            supervisionByProgram={supervisionByProgram}
-          />
-          <MapCityList cities={usCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
         </Container>
       </section>
 

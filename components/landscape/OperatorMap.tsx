@@ -15,6 +15,7 @@ import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
 import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers";
 import { programColor } from "@/lib/operator-colors";
+import { MARKER, spreadOverlaps } from "@/lib/marker-spread";
 
 interface Props {
   cities: LandscapeCity[];
@@ -84,21 +85,41 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         });
       }
 
-      const features: GeoJSON.Feature[] = cities.map((c) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [c.longitude, c.latitude] },
-        properties: {
-          name: c.name,
-          program: c.program_name,
-          status: c.status,
-          color: programColor(c.program_slug),
-          notes: c.notes ?? "",
-          isPublic: c.status === "public" ? 1 : 0,
-          isAnnounced: c.status === "announced" ? 1 : 0,
-        },
-      }));
+      // Markers that would overlap on screen are set side by side
+      // (lib/marker-spread.ts). In a fixed order, so the picture is the same
+      // on every load: by program, then by city.
+      const ordered = [...cities].sort((a, b) => a.program_slug.localeCompare(b.program_slug) || a.name.localeCompare(b.name));
+      const placed = (): GeoJSON.FeatureCollection => {
+        const spots = spreadOverlaps(
+          ordered.map((c) => map.project([c.longitude, c.latitude])),
+          MARKER.gap,
+        );
+        return {
+          type: "FeatureCollection",
+          features: ordered.map((c, i) => {
+            const at = map.unproject([spots[i].x, spots[i].y]);
+            return {
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [at.lng, at.lat] },
+              properties: {
+                name: c.name,
+                program: c.program_name,
+                status: c.status,
+                color: programColor(c.program_slug),
+                notes: c.notes ?? "",
+                isPublic: c.status === "public" ? 1 : 0,
+                isAnnounced: c.status === "announced" ? 1 : 0,
+              },
+            };
+          }),
+        };
+      };
 
-      map.addSource("ops", { type: "geojson", data: { type: "FeatureCollection", features } });
+      map.addSource("ops", { type: "geojson", data: placed() });
+      // Overlap is a matter of pixels, so it is worked out again at each zoom.
+      map.on("zoomend", () => {
+        (map.getSource("ops") as mapboxgl.GeoJSONSource | undefined)?.setData(placed());
+      });
 
       // Public: solid dot. Employee/waitlist: dot with white ring. Announced: hollow.
       map.addLayer({
@@ -106,7 +127,7 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         type: "circle",
         source: "ops",
         paint: {
-          "circle-radius": 9,
+          "circle-radius": MARKER.halo,
           "circle-color": "#FFFFFF",
           "circle-opacity": 0.9,
         },
@@ -116,10 +137,10 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         type: "circle",
         source: "ops",
         paint: {
-          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], 6.5, 5.5],
+          "circle-radius": ["case", ["==", ["get", "isPublic"], 1], MARKER.filled, MARKER.ringCore],
           "circle-color": ["case", ["==", ["get", "isAnnounced"], 1], "#FAFAF7", ["get", "color"]],
           "circle-stroke-color": ["get", "color"],
-          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, 2],
+          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, MARKER.ringStroke],
           "circle-opacity": ["case", ["==", ["get", "isPublic"], 1], 1, 0.85],
         },
       });
