@@ -1834,3 +1834,15 @@ The scoreboard cell was left alone. It is the most tested component on the site 
 A withheld figure is never cited and the test checks that its number appears nowhere in the rendered page. A document with no approved quotes is cited as "listed", not as "quotes checked", because nothing was.
 
 The accuracy pass this module: nothing found wrong; the scoreboard's intro already said each date links to its source, which is still true.
+
+## Lane 39b: figures in the page as text (2026-12-27, Claude build)
+
+Plan: `plans/lane-39-machine-readable.md`, the second half. Three charts and two maps draw in the browser, so what they show was in no page's HTML: a reader without JavaScript, a screen reader and a language model got an empty box. Each now has its values on the page as text, under a "Show the figures" disclosure, so the page looks the same until it is opened.
+
+The rule is in `AGENTS.md` now, under Data principles, and it is enforced the way this repo enforces things: a test reads the file tree. Any component that imports a drawing library must be in `lib/chart-tables.ts` beside the server component that carries its values, and any file that renders the chart must render the text. A new chart fails the suite until it has a table.
+
+The maps were going to be a check ("is every city on this map already text on this page?") and became a list. The check needs the page's data, which a test does not have; a list handed the same array as the map cannot disagree with it. The cost is one more disclosure line under each map.
+
+One known gap is now visible as text and is said out loud. Waymo's California quarters carry no per-quarter filing link (the handoff lists this). The tables print those figures unlinked with a line saying the links are not on file. The Zoox deep dive already charts only quarters whose filing is linked, in its own table, and is registered as such.
+
+The accuracy pass this module: `AGENTS.md` said "Tooltips everywhere" and "Research over dashboard" and nothing about a figure having to be readable without the chart. The new principle sits between them.

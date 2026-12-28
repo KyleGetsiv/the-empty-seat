@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 38b, citations on figures and earnings documents
+Module: lane 39b, figures in the page as text
 Date: 2026-12-27
-Commit: lane 38b work
+Commit: lane 39b work
 
 ---
 
@@ -379,6 +379,13 @@ cascade to a child dynamic route (4.6a).
   (`components/ui/`) is a `details` element, so it opens with JavaScript
   off; `DisclosedFigures` renders one under each citable figure when given
   `cite`, and the earnings permalink ends with a "Cite this" block.
+- **chart-tables.ts (lane 39b):** `BROWSER_DRAWN`, the registry of every
+  component that draws in the browser (three Recharts charts, two Mapbox
+  maps), the server component that carries what it plots as text, and
+  every file that renders it. `FiguresDisclosure` (`components/ui/`) is
+  the `details` wrapper; `DisclosedRidesTable`, `QuarterlyTripsTable`,
+  `CpucComparisonTable` and `MapCityList` are the text. A new chart or map
+  fails `scripts/test-chart-tables.ts` until it is registered with one.
 - **site.ts (lane 38, 39a):** `siteOrigin()` and `isSitePublic()`, the one
   definition of each, used by the root layout, `proxy.ts`, `robots.ts`, the
   sitemap and the data files. Each variable is read by name, never through

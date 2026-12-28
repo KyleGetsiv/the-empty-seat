@@ -37,6 +37,12 @@ Added during the 39a build: the live site check is given `/robots.txt`, `/sitema
 
 `lib/site.ts` reads each environment variable by name. `proxy.ts` now depends on it, and a switch that read as off there would leave the site unindexed after launch with no error anywhere.
 
+Decided while writing 39b:
+- The maps get a plain list of the cities they plot, under a disclosure, every time. The plan first said to check whether each map's cities were already on the page as text and add a list only where they were not. Checking that needs the page's data; a list given the same array as the map is true by construction, and a test holds that each map call passes its array to a list.
+- The registry (`lib/chart-tables.ts`) names each drawing component, the server component that carries its values, and every file that renders it. Two tests read the file tree: one fails for a component that imports a drawing library and is not registered; the other fails for a file that renders a chart without its text, or a file the registry does not know about.
+- The Zoox deep dive is registered as carrying its own table: it charts only the quarters that table lists.
+- Waymo's California quarters have no per-quarter filing link on file (a known gap from the handoff). The tables print those figures unlinked and say so in a line under the table. They do not invent a link.
+
 ## The rule this adds
 
 Every published figure is present in the server-rendered HTML as text. A chart that draws in the browser needs a table of the same values on the page. This goes into `AGENTS.md` under Data principles in the same pull request; it is a new principle, not a change to the owner-yes list.

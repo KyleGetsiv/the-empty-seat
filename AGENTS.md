@@ -98,6 +98,7 @@ Tailwind v4 uses CSS-based configuration via `@theme` in the global CSS file (e.
 - **Research over dashboard.** Every chart is wrapped in narrative.
 - **Primary sources always linked.** Every non-trivial data point traces to a row in the `sources` table.
 - **Tooltips everywhere.** Use `<Tooltip>`, `<Metric>` and `<Term>` for every metric, acronym and methodology assumption. Definitions live in `lib/glossary`.
+- **Figures are in the page as text.** Every published figure is present in the server-rendered HTML, readable without JavaScript, by a screen reader and by a language model. A chart or map that draws in the browser ships with a server-rendered table or list of exactly what it plots, and is listed in `lib/chart-tables.ts`; a test fails for one that is not.
 - **Static where possible.** ISR with revalidation on admin writes.
 - **Admin UX matters.** If review is painful, the site goes stale. The owner's weekly inbox should take under 15 minutes.
 - **One gate.** A fact clears review once and is then public. A live table holds only cleared facts. Unreviewed material lives in a staging table, never in a live table behind a flag.
