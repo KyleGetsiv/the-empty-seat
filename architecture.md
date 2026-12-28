@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 39b, figures in the page as text
+Module: lane 41a, the subscribers tables (migration 0024)
 Date: 2026-12-27
-Commit: lane 39b work
+Commit: lane 41a work
 
 ---
 
@@ -34,6 +34,11 @@ because they are conventions, not reference.
 
 ### Cross-cutting schema notes
 
+- **Subscribers (0024, lane 41a):** `subscribers` and `subscribe_attempts`
+  have RLS on and no policy at all, which is a third kind of table beside
+  public-read and admin-gated: service role only. `check-policies.sql`
+  expects an empty policy list for both. Nothing reads or writes them
+  until lane 41b.
 - **Public change log (0023, lane 40a):** `public_changes` is written by
   triggers on `disclosed_metrics`, `competitor_snapshots`, `cities` and
   `waymo_mentions`, beside the existing audit triggers. Anon may read
