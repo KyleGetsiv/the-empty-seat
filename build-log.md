@@ -1861,6 +1861,30 @@ Tested the same way as 0023: all 23 earlier migrations in an in-memory Postgres,
 
 The accuracy pass this module: `architecture.md` described two kinds of table, public-read and admin-gated. There are three now and it says so.
 
+## Lane 36a: the Texas DMV reader (2026-12-27, Claude build)
+
+Plan: `plans/lane-36-texas-dmv.md`. The owner approved the series this afternoon and a PDF package this evening. The Texas DMV posts a one-page PDF every two weeks or so: a company per row, and how many automated vehicles it has authorized in the state.
+
+A PDF has no table in it, only text at coordinates. Reading it line by line breaks on the one thing this report does: a long company name wraps onto two lines and its count is set between them, level with neither. So the parser works from position. Every number in the right-hand column is a row, and every piece of text on the left belongs to the number nearest to it in height.
+
+That is a heuristic, and a heuristic that publishes a regulator's figures unreviewed needs a hard check behind it. The report supplies one: it prints its own totals. A reading is accepted only if it found exactly the stated number of companies and their counts add up to the stated number of vehicles. A row missed, doubled or misread changes one or the other, and the whole report is refused. For December 14 that means 18 rows summing to 4,678 or nothing.
+
+The number is not a fleet size and the code does not let it become one. It is its own metric, scoped to Texas, tier regulatory, with a note saying it counts authorizations. Tesla's went from 1,306 to 2,295 in four weeks, which is a fact about paperwork, not about cars on the road.
+
+`attribution` has no value for a regulator, and I did not add one: `schema.md` already says a regulatory row gets its tier by setting it explicitly. A migration to add a fifth attribution would have been tidier and would have put one more merge on the owner for no change a reader can see.
+
+I could not download the PDF from this environment. I read the December 14 report in a browser, and the test builds real PDF bytes laid out like it (wrapped name included) and reads them back through the same library. The first real proof is the dry run: the workflow can read and print without writing, and the plan says to compare that log with the four reports before the first real run.
+
+The accuracy pass this module: `lib/job-health.ts` said its job names are the workflow file names; `scrape-txdmv` follows that, and a test now holds the workflow, the heartbeat name and the health entry together.
+
+Codex review of pull request 134 found two things, both right.
+
+The first draft threw the PDF away after reading it. `AGENTS.md` says raw documents go to Storage so extraction can be re-run, and for this source it matters more than for most: the state replaces these files, so without a copy a published figure could not be checked against the document it came from. Each file is now saved before anything is read from it, the source row links the copy, and the key carries the file's hash so a replaced report does not overwrite the old one.
+
+The second: "which reports are done" was answered by "which have a source row", and the source row is written before the figures. A write failing halfway left a report that looked done forever, with a company missing from it. Finished is now a mark of its own, set after the last figure. The test replays Codex's case: two reports, one write fails, and the next run goes back for it.
+
+I had treated the reconcile check as the whole safety story. It protects what is read. It said nothing about what happens after.
+
 ## Lane 40c: the changelog feed (2026-12-27, Claude build)
 
 Plan: `plans/lane-40-changelog.md`, part 40c. The roadmap had this for the week after launch. It was small and waiting on nobody, so it went in now: `/changelog/feed.xml`, the newest 100 changes as an Atom feed.

@@ -79,6 +79,9 @@ const SUBJECT_LABEL: Record<string, string> = {
   cities_count: "Cities live",
   autonomous_miles_cumulative: "Autonomous miles",
   weekly_rides: "Rides per week",
+  // The Texas DMV's count (lane 36). Named for what it is: an authorization,
+  // not a fleet.
+  tx_authorized_vehicles: "Vehicles authorized in Texas",
   snapshot: "Scoreboard figures",
 };
 
