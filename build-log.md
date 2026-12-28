@@ -1895,4 +1895,4 @@ The owner chose "show both" under Tesla's fleet cell: the press figure (300+ Cyb
 
 On /fleet the comparison first had report links only in its header. The live check requires a source link in every row that holds a figure on that page, and it would have failed on the first deploy. Each number now links to its report, which is the site's rule anyway. The test strips the links and confirms the check then fails.
 
-Not verified: any of this against real stored rows. Nothing is stored until the reader runs. After it does, the plan's order holds: dry run, compare with the reports, real run, then merge this.
+The reader has since run (the evening of December 27): a dry run read all four published reports, each reconciling with its own totals and matching the counts read by hand earlier (Tesla 1,080, 1,306 and 2,295; Waymo 1,259, 1,321 and 1,535; Zoox 63, 63 and 85), and the real run then stored 24 figures, six companies in four reports. Not verified until this is deployed: these pages against those stored rows.
