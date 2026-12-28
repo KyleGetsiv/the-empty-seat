@@ -163,8 +163,8 @@ export function RevenueBuild({ quarters, years, latest }: Props) {
                         <span className="text-muted">None in this quarter</span>
                       ) : (
                         <span className="flex flex-col gap-1">
-                          {q.disclosed.map((d) => (
-                            <a key={d.asOf} href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={`tabular-nums ${link}`}>
+                          {q.disclosed.map((d, i) => (
+                            <a key={`${d.asOf}-${i}`} href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={`tabular-nums ${link}`}>
                               {d.weeklyRides.toLocaleString("en-US")}, {shortDay(d.asOf)}
                             </a>
                           ))}

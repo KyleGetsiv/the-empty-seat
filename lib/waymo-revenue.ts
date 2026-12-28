@@ -81,7 +81,8 @@ export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclos
     else if (!/^https:\/\/\S+$/.test(url)) out("no source is on file for it");
     else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source", notAllPaid: notAllPaidNote(r.notes) });
   }
-  used.sort((a, b) => a.asOf.localeCompare(b.asOf));
+  // Oldest first; two counts on one day in a fixed order, lower first.
+  used.sort((a, b) => a.asOf.localeCompare(b.asOf) || a.weeklyRides - b.weeklyRides);
   excluded.sort((a, b) => a.asOf.localeCompare(b.asOf));
   return { used, excluded };
 }
@@ -105,16 +106,21 @@ export function paceOn(day: number, points: readonly RideDisclosure[]): number |
 }
 
 // Paid rides from day `from` to day `to`: the area under that line, with the
-// pace in rides per week and the span in days.
+// pace in rides per week and the span in days. Summed one stretch between
+// two disclosures at a time, so two counts dated the same day are a step in
+// the line and not a slope across the next stretch.
 export function ridesBetween(from: number, to: number, points: readonly RideDisclosure[]): number {
   if (points.length < 2 || to <= from) return 0;
-  const cuts = [from, ...points.map((p) => dayNumber(p.asOf)).filter((d) => d > from && d < to), to];
   let rides = 0;
-  for (let i = 0; i < cuts.length - 1; i++) {
-    const a = paceOn(cuts[i], points);
-    const b = paceOn(cuts[i + 1], points);
-    if (a === null || b === null) continue;
-    rides += ((a + b) / 2) * ((cuts[i + 1] - cuts[i]) / 7);
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = dayNumber(points[i].asOf);
+    const b = dayNumber(points[i + 1].asOf);
+    if (b <= a) continue;
+    const lo = Math.max(a, from);
+    const hi = Math.min(b, to);
+    if (hi <= lo) continue;
+    const at = (day: number) => points[i].weeklyRides + ((points[i + 1].weeklyRides - points[i].weeklyRides) * (day - a)) / (b - a);
+    rides += ((at(lo) + at(hi)) / 2) * ((hi - lo) / 7);
   }
   return rides;
 }
@@ -180,6 +186,12 @@ export function buildQuarters(points: readonly RideDisclosure[]): QuarterBuild[]
       year += 1;
     }
   }
+  // The latest disclosure can fall on the first day of a quarter. Nothing is
+  // modelled past it, so that quarter has no row. The count is listed in the
+  // last row there is, with its own date beside it, so none goes missing.
+  const placed = new Set(out.flatMap((q) => q.disclosed));
+  const stray = points.filter((p) => !placed.has(p));
+  if (stray.length > 0 && out.length > 0) out[out.length - 1] = { ...out[out.length - 1], disclosed: [...out[out.length - 1].disclosed, ...stray] };
   return out;
 }
 
@@ -280,6 +292,10 @@ const csvCell = (v: string | number): string => {
   const s = String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
+
+// Where the build is served as a file. The live site check reads this path
+// to hold the file to the model's rules and not the scoreboard export's.
+export const REVENUE_BUILD_FILE = "/waymo/financials/revenue-build.csv";
 
 export const CSV_HEADER = ["quarter", "covered_from", "covered_to", "whole_quarter", "paid_rides_model", "average_weekly_paid_rides_model", "fare_usd_assumption", "revenue_usd_model", "disclosed_in_quarter"] as const;
 

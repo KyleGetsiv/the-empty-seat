@@ -8,14 +8,14 @@ import { existsSync, readFileSync } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
-import { START_PAGES, visibleText } from "@/lib/checks/live-site";
+import { START_PAGES, dataFileFindings, isDataFile, visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
 import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
 import {
-  CSV_HEADER, DEFAULT_FARE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, revenueTakeaway, ridesBetween, runRate,
+  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, revenueTakeaway, ridesBetween, runRate,
   shortDay, showDollars, showFare, showRides, usableDisclosures, yearLabel, type RideDisclosure, type RideRow,
 } from "@/lib/waymo-revenue";
 
@@ -157,6 +157,14 @@ test("5. nothing is modelled before the first disclosure or after the latest, so
   // Fewer than two disclosures, or two on one day: no line, no build.
   assert.deepEqual(buildQuarters([]), []);
   assert.deepEqual(buildQuarters([SERIES[0]]), []);
+  // A latest disclosure dated on a quarter's first day: no row for that
+  // quarter, and the count is still listed, in the last row, with its date.
+  const onTheFirst = buildQuarters([point("2026-04-10", 70_000), point("2026-10-01", 140_000)]);
+  assert.deepEqual(onTheFirst.map((q) => [q.key, q.whole, q.disclosed.map((d) => d.asOf)]), [["2026-Q2", false, ["2026-04-10"]], ["2026-Q3", true, ["2026-10-01"]]]);
+  // Two counts on one day do not break the line or the totals.
+  const twice = buildQuarters([point("2026-01-01", 70_000), point("2026-02-01", 70_000), point("2026-02-01", 140_000), point("2026-04-01", 140_000)]);
+  close(twice[0].rides, 10_000 * 31 + 20_000 * 59);
+  assert.equal(twice[0].disclosed.length + (twice[1]?.disclosed.length ?? 0), 4);
   // Both edges inside one quarter.
   const [only] = buildQuarters([point("2026-04-10", 70_000), point("2026-05-22", 70_000)]);
   assert.equal(quarterLabel(only), "Q2 2026, Apr 10 to May 22");
@@ -246,6 +254,32 @@ test("10. the download names what is a model and what is an assumption in its co
   assert.ok(lines.find((l) => l.startsWith("Q1 2026"))!.includes("2026-02-02: 400000 rides a week (https://waymo.com/blog/2026-02-02); 2026-03-26: 500000"));
   const route = readFileSync("app/(public)/waymo/financials/revenue-build.csv/route.ts", "utf8");
   assert.ok(route.includes("revenueCsv(quarters, DEFAULT_FARE)") && route.includes("text/csv"));
+});
+
+test("10b. the live site check holds the download to the model's rules, not the scoreboard file's", () => {
+  const good = revenueCsv(buildQuarters(SERIES), 20);
+  assert.ok(isDataFile(REVENUE_BUILD_FILE));
+  assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, good), [], "the file the build writes passes");
+  // A note with a comma and a quote in it is still one field.
+  const noted = revenueCsv(buildQuarters([point("2023-08-11", 10_000, 'Rides in SF, then free, were "not yet charged".'), point("2024-06-25", 50_000)]), 17.5);
+  assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, noted), []);
+  // Header only: fewer than two disclosures on file. Honest, not an error.
+  assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, revenueCsv([], 20)), []);
+  const kinds = (body: string) => dataFileFindings(REVENUE_BUILD_FILE, body).map((f) => f.check);
+  assert.deepEqual(kinds("<html><body>Application error</body></html>"), ["data file is an error page"]);
+  assert.deepEqual(kinds("operator,operator_slug,measure,status\nwaymo,waymo,fleet,figure\n"), ["model file has the wrong header"]);
+  const lines = good.trimEnd().split("\n");
+  const swap = (n: number, from: string, to: string) => [...lines.slice(0, n), lines[n].replace(from, to), ...lines.slice(n + 1)].join("\n");
+  const cells = lines[2].split(",");
+  assert.deepEqual(kinds(swap(2, `,${cells[7]},`, `,${Number(cells[7]) + 20},`)), ["model revenue is not rides times the fare"]);
+  assert.deepEqual(kinds(swap(2, ",yes,", ",maybe,")), ["a model row does not say whether the quarter is whole"]);
+  assert.deepEqual(kinds(swap(2, cells[1], "last autumn")), ["a model row has no readable period"]);
+  assert.deepEqual(kinds(swap(2, `,${cells[4]},`, ",0,")), ["a model row holds a value that is not a positive number"]);
+  assert.deepEqual(kinds([lines[0], "Q4 2023,2023-10-01"].join("\n")), ["a row has the wrong number of fields"]);
+  // The scoreboard file's rules are as they were: the build's file would fail them, and the scoreboard file fails the build's.
+  assert.deepEqual(dataFileFindings("/data/scoreboard.csv", good).map((f) => f.check), ["data file has no header row"]);
+  const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
+  assert.ok(page.includes("href={REVENUE_BUILD_FILE}") && existsSync(`app/(public)${REVENUE_BUILD_FILE}/route.ts`));
 });
 
 test("11. the model is kept apart from the record", () => {

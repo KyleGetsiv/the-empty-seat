@@ -8,7 +8,7 @@ import { Heading } from "@/components/ui/Heading";
 import { WideTable } from "@/components/ui/WideTable";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
 import { PAGE_COPY } from "@/lib/page-copy";
-import { shortDay } from "@/lib/waymo-revenue";
+import { REVENUE_BUILD_FILE, shortDay } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
 
 export const revalidate = 3600;
@@ -76,8 +76,8 @@ export default async function WaymoFinancials() {
                 </tr>
               </thead>
               <tbody>
-                {build.used.map((d) => (
-                  <tr key={d.asOf} className="border-b border-border align-top">
+                {build.used.map((d, i) => (
+                  <tr key={`${d.asOf}-${i}`} className="border-b border-border align-top">
                     <th scope="row" className="whitespace-nowrap py-2 pr-4 text-left font-normal text-foreground">{shortDay(d.asOf)}</th>
                     <td className="py-2 pr-4 text-right tabular-nums text-foreground">{d.weeklyRides.toLocaleString("en-US")}</td>
                     <td className="py-2 pr-4 text-foreground">
@@ -104,8 +104,8 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.notUsed}</p>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-foreground">
-            {build.excluded.map((d) => (
-              <li key={`${d.asOf}-${d.weeklyRides}`}>
+            {build.excluded.map((d, i) => (
+              <li key={`${d.asOf}-${i}`}>
                 {d.weeklyRides.toLocaleString("en-US")} a week, {shortDay(d.asOf)}
                 {d.statedBy ? `, ${d.statedBy}` : ""}: {d.why}
                 {d.sourceUrl && (
@@ -132,7 +132,7 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.download}</p>
           <p className="mt-3 text-base">
-            <a href="/waymo/financials/revenue-build.csv" className={link} download>
+            <a href={REVENUE_BUILD_FILE} className={link} download>
               waymo-revenue-build.csv
             </a>
           </p>
