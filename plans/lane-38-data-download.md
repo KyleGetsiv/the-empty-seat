@@ -45,6 +45,13 @@ The roadmap asks for two things under this heading: the files, and a copyable ci
 - Earnings permalink (`/earnings/[slug]`): a "Cite this" block in the provenance section: the filer, the document type and date, the document's own URL, then "quotes verified by The Empty Seat" and the permalink.
 - One pure function per citation in `lib/citations.ts`, so the wording is tested without rendering a page.
 
+Decided while writing 38b:
+- A press or community figure's citation says in words that the company did not state it. A citation gets pasted into a memo without the page around it, so the tier has to travel inside the sentence.
+- A figure with no source is never cited, by the same rule that keeps it off the scoreboard.
+- The earnings citation says "quotes checked word for word against the source" only when the page shows at least one approved quote. A document with none is "listed", nothing more.
+- Dates in a citation are written out (December 22, 2026). The reader adds their own retrieval date.
+- The deep dive pages render the same figures component without an origin, so they show the anchors and no citation. A figure is cited from its operator page, which is the address the citation gives.
+
 ## Must not change
 
 Any scoreboard value, order, label or rule. The scoreboard's database reads. `AGENTS.md`.

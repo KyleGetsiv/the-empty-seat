@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 40b, the changelog page
+Module: lane 38b, citations on figures and earnings documents
 Date: 2026-12-27
-Commit: lane 40b work
+Commit: lane 38b work
 
 ---
 
@@ -372,6 +372,13 @@ cascade to a child dynamic route (4.6a).
 - **methodology-versions.ts (lane 40b):** the methodology's version and its
   log of rule changes, newest first. A rule change adds an entry in the
   pull request that makes it.
+- **citations.ts (lane 38b, pure):** `figureCitation` (null for an
+  undisclosed, withheld or unsourced figure; a press or community figure
+  says the company did not state it), `eventCitation`, and `FIGURE_ANCHOR`,
+  the id each figure carries on `/operators/[slug]`. `CiteDisclosure`
+  (`components/ui/`) is a `details` element, so it opens with JavaScript
+  off; `DisclosedFigures` renders one under each citable figure when given
+  `cite`, and the earnings permalink ends with a "Cite this" block.
 - **site.ts (lane 38, 39a):** `siteOrigin()` and `isSitePublic()`, the one
   definition of each, used by the root layout, `proxy.ts`, `robots.ts`, the
   sitemap and the data files. Each variable is read by name, never through

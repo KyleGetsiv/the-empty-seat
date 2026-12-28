@@ -1,3 +1,6 @@
+import { CopyButton } from "@/components/ui/CopyButton";
+import { eventCitation } from "@/lib/citations";
+import { siteOrigin } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
@@ -82,6 +85,16 @@ export default async function EarningsEventPage({ params }: Props) {
   const { statements, figures } = partitionMentions(event.mentions);
   // On a document about more than one operator, every mention says which.
   const mixed = isMixedSubject(event.subjects);
+  const citation = eventCitation({
+    filer: event.filerName,
+    typeLabel: eventTypeLabel(event.eventType),
+    fiscalPeriod: event.fiscalPeriod,
+    eventDate: event.eventDate,
+    sourceUrl: event.sourceUrl,
+    quotes: event.mentions.length,
+    slug: event.slug,
+    origin: siteOrigin(),
+  });
 
   return (
     <article>
@@ -230,6 +243,16 @@ export default async function EarningsEventPage({ params }: Props) {
             </Link>
             .
           </p>
+
+          <div className="mt-8" id="cite">
+            <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Cite this</h2>
+            <p className="mt-3 break-words rounded border border-border bg-surface p-3 text-xs leading-relaxed text-foreground" data-citation>
+              {citation}
+            </p>
+            <div className="mt-2">
+              <CopyButton text={citation} label="Copy citation" />
+            </div>
+          </div>
         </div>
       </Container>
     </article>

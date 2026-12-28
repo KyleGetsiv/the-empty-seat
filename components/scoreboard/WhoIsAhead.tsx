@@ -116,6 +116,14 @@ export async function WhoIsAhead() {
           changedCells={changed}
         />
       </div>
+      <p className="mt-4 max-w-2xl text-sm text-muted">
+        To cite a figure, open the operator&apos;s page from its name above: each figure there has a citation to copy. The whole
+        table is on the{" "}
+        <a href="/data" className="underline underline-offset-2 hover:text-accent">
+          data page
+        </a>{" "}
+        as files.
+      </p>
       {input.withheld.length > 0 && (
         <p className="mt-6 max-w-2xl text-sm text-foreground">
           {input.withheld.length === 1 ? "One figure is" : `${input.withheld.length} figures are`} held back because the

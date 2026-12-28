@@ -12,7 +12,9 @@ import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
 import { deepDiveForProgram } from "@/lib/deep-dives";
 
-export function OperatorProfileView({ profile, today }: { profile: OperatorProfile; today: string }) {
+// origin: the site's absolute address, for the citation under each figure.
+// Absent (fixtures, older callers), no citation is offered.
+export function OperatorProfileView({ profile, today, origin }: { profile: OperatorProfile; today: string; origin?: string }) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
   const groups = groupCitiesByStatus(profile.cities);
   const milesNote =
@@ -48,7 +50,7 @@ export function OperatorProfileView({ profile, today }: { profile: OperatorProfi
       )}
 
       <div className="mt-14 space-y-16">
-        <DisclosedFigures figures={figures} milesNote={milesNote} />
+        <DisclosedFigures figures={figures} milesNote={milesNote} cite={origin ? { operator: profile.name, slug: profile.slug, origin } : null} />
         <CityGroups groups={groups} />
         <ProfileMentions mentions={profile.mentions} total={profile.mentionsTotal} />
         <section aria-labelledby="partners-heading">

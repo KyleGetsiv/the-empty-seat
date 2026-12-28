@@ -1820,3 +1820,15 @@ Codex caught two things in the first draft. It printed the numbers of a figure t
 The methodology's version and rule log live in code, not in the editable text. A rule change is a change to how the site behaves, which is a pull request, and the entry ships with it. Version 1.0 is dated the day the changelog began and says only that; I did not reconstruct earlier rule changes from memory of the plans.
 
 The accuracy pass this module: `architecture.md` said nothing reads `public_changes` and that it is not in the types file. Both stopped being true here.
+
+## Lane 38b: citations on figures and earnings documents (2026-12-27, Claude build)
+
+Plan: `plans/lane-38-data-download.md`, the second half. Lane 38a shipped the files and one citation for the dataset. This puts a citation where a single number or a single document is: under each figure on an operator's page, and at the foot of each earnings permalink.
+
+A citation leaves the page. Someone pastes it into a memo and the tier label that sat beside the number is gone. So the tier is inside the sentence: a press figure reads "reported by press, not stated by the company". The first wording was just "press", which a reader skimming a footnote would not weigh.
+
+The scoreboard cell was left alone. It is the most tested component on the site and the live check reads it; a copy button inside a hover panel would also be unreachable on a phone. Each figure's citation lives on the operator's page under a "Cite" disclosure, each figure there has an anchor the citation links to, and one line under the scoreboard says so. The disclosure is a `details` element, so it opens and the text can be selected with JavaScript off.
+
+A withheld figure is never cited and the test checks that its number appears nowhere in the rendered page. A document with no approved quotes is cited as "listed", not as "quotes checked", because nothing was.
+
+The accuracy pass this module: nothing found wrong; the scoreboard's intro already said each date links to its source, which is still true.
