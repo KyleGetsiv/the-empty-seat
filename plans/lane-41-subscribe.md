@@ -21,6 +21,20 @@ Launch traffic is a one-time spike. A visitor can leave an email address on laun
 4. **Form and routes**: server action with a honeypot field, a per-IP rate limit (dev plan v3 6.2) and, beside it, no second confirmation to the same address inside a set window; double opt-in; tokenized confirm and one-click unsubscribe routes; `List-Unsubscribe` headers on the confirmation email.
 5. **Privacy paragraph** on `/methodology`: what is collected, that it is never sold, how to leave.
 
+## Two pull requests
+
+On 2026-12-27 the owner chose to build the box now and keep it hidden until the domain and key exist.
+
+**41a: the tables** (migration 0024, `scripts/test-0024.sql`). The owner merges it.
+
+**41b: the form**, behind `SUBSCRIBE_OPEN`, built after 41a is applied.
+
+Decided while writing 41a:
+- **No `citext`.** The plan said a `citext` column. The table stores the address lowercased and trimmed and a check constraint enforces it, which gives the same one-row-per-person rule with no extension to enable.
+- **No policies at all**, not even an admin one. The admin page shows counts and reads them on the server with the service role, so no browser session, the owner's included, can list addresses through the API.
+- **The per-IP limit has its own table**, `subscribe_attempts`, holding a salted hash of the client address and a time. The address itself is never stored, and rows are pruned after a day.
+- **Not audited.** `audit_log` keeps whole rows; email addresses do not belong in it.
+
 ## If the owner's part slips
 
 If the domain or the mailing address is not in place at the content freeze (Friday 2027-01-08), this lane ships in week 1 and launch goes ahead without it. Steps 3 to 5 can be built and merged before step 1 is done, with the form hidden behind a `SUBSCRIBE_OPEN` setting that is off until the domain verifies.
