@@ -2073,3 +2073,5 @@ One thing I could not see from here: which rows have coordinates. Rows the city 
 The sentence above the map is written from the plotted cities, and the list under it gives each city with its status and its evidence, so the map's content is in the page as text.
 
 Not looked at yet in a browser: that comes after merge. Not done: a click on a marker does not open the city's page.
+
+Review, round 1 (Codex, one finding, fixed). A waitlist or employee city was drawn as a filled dot, while the legend shows it as a ring, so a reader could not tell it from a city open to the public. Only a public city is filled now; a limited one is a thick ring and an announced one a thin ring, as the legend says. A test pins the two paint rules beside the legend's two borders.

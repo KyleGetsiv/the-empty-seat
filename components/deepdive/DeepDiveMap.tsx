@@ -99,10 +99,11 @@ export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
         source: "cities",
         paint: {
           "circle-radius": ["case", ["==", ["get", "isPublic"], 1], 6.5, 5.5],
-          "circle-color": ["case", ["==", ["get", "isAnnounced"], 1], "#FAFAF7", ["get", "color"]],
+          // The legend's three markers: filled for open to the public, a
+          // thick ring for waitlist or employees only, a thin ring for announced.
+          "circle-color": ["case", ["==", ["get", "isPublic"], 1], ["get", "color"], "#FAFAF7"],
           "circle-stroke-color": ["get", "color"],
-          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, 2],
-          "circle-opacity": ["case", ["==", ["get", "isPublic"], 1], 1, 0.85],
+          "circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, ["==", ["get", "isAnnounced"], 1], 1, 2],
         },
       });
 
