@@ -8,7 +8,7 @@ import { readFileSync } from "fs";
 import { voiceProblems } from "@/lib/voice";
 import { restLabel } from "@/lib/city-pages";
 import { tierForStatus } from "@/lib/state-tiers";
-import { ANNOUNCED_NOTE, announcedSentence, isAnnounced, outsideOpeningView, waymoMapCities, type WaymoCityRow } from "@/lib/waymo-map";
+import { ANNOUNCED_NOTE, announcedSentence, isAnnounced, outsideOpeningView, uniqueById, waymoMapCities, type WaymoCityRow } from "@/lib/waymo-map";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -90,7 +90,20 @@ test("6. nothing that counts cities live reads the announced status as live", ()
   assert.ok(readFileSync("components/sections/KeyStats.tsx", "utf8").includes('.in("status", ["public", "waitlist"])'));
 });
 
-test("7. on the cities index, a city that is only announced does not read as a city in service", () => {
+test("7. a Waymo row that both readers return is on the landscape map once", () => {
+  const waymo = [{ id: "a", program_slug: "waymo-one", name: "Chicago" }, { id: "b", program_slug: "waymo-one", name: "Phoenix" }];
+  const byProgram = [{ id: "a", program_slug: "waymo-one", name: "Chicago" }, { id: "c", program_slug: "zoox", name: "Las Vegas" }];
+  assert.deepEqual(uniqueById(waymo, byProgram).map((c) => c.id), ["a", "b", "c"]);
+  assert.equal(uniqueById(waymo, byProgram)[0], waymo[0], "the first reading is the one kept");
+  assert.deepEqual(uniqueById([], []), []);
+  // Two different rows in one city are both kept: they are two operators.
+  assert.equal(uniqueById([{ id: "x" }], [{ id: "y" }]).length, 2);
+  assert.ok(readFileSync("app/(public)/landscape/page.tsx", "utf8").includes("const allCities = uniqueById(waymoCities, competitorCities);"));
+  // The route gives a new row the program its company leads, which is why this is needed.
+  assert.ok(readFileSync("scripts/update-city-status-sources.ts", "utf8").includes("program_id: led.data.length === 1 ? led.data[0].id : null"));
+});
+
+test("8. on the cities index, a city that is only announced does not read as a city in service", () => {
   const page = (operators: number, unsourced: number, reported: number, carrying: number, humanDriven = 0) => ({ operators: Array(operators).fill({}) as never, unsourced, reported, carrying, humanDriven });
   // Waymo announced, nobody carrying: confirmed, and it says nobody rides yet.
   assert.equal(restLabel(page(1, 0, 0, 0)), "1 on record, 1 confirmed, none carrying riders yet");

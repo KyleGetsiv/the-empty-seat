@@ -81,3 +81,24 @@ export function announcedSentence(count: number, outOfView: readonly string[]): 
   const away = outOfView.length === 0 ? "" : ` ${names} ${outOfView.length === 1 ? "is" : "are"} outside the opening view.`;
   return ` ${what} Waymo has announced and not opened. ${none}${away}`;
 }
+
+// One list from two readers of the cities table, with no row twice.
+//
+// The landscape page reads Waymo's rows by company (they predate the
+// program column and have none) and every other operator's by program. A
+// Waymo row created by the city status route does get a program, so it
+// comes back from both readers. Without this it would be two markers on
+// one spot and two lines in the list under the map. First seen wins, so
+// Waymo's reading of its own row is the one kept.
+export function uniqueById<T extends { id: string }>(...lists: readonly (readonly T[])[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const list of lists) {
+    for (const row of list) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      out.push(row);
+    }
+  }
+  return out;
+}

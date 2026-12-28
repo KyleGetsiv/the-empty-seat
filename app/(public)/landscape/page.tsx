@@ -15,6 +15,7 @@ import {
 } from "@/lib/landscape";
 import { OperatorTable } from "@/components/landscape/OperatorTable";
 import { SupervisionStrip } from "@/components/landscape/SupervisionStrip";
+import { uniqueById } from "@/lib/waymo-map";
 import { OperatorMapClient } from "@/components/landscape/OperatorMapClient";
 import { CpucComparisonChart } from "@/components/landscape/CpucComparisonChart";
 import { CpucComparisonTable } from "@/components/landscape/CpucComparisonTable";
@@ -69,7 +70,7 @@ export default async function LandscapePage() {
     console.error("[landscape] scoreboard figures unavailable; the table shows snapshots only", err);
   }
 
-  const allCities = [...waymoCities, ...competitorCities];
+  const allCities = uniqueById(waymoCities, competitorCities);
   const usCities = allCities.filter((c) => c.country === "US");
 
   // Supervision per program drives the state fill: a program running with a
