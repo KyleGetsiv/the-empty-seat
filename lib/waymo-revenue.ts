@@ -33,6 +33,9 @@ export interface RideDisclosure {
   statedBy: string | null;
   sourceUrl: string;
   publisher: string;
+  // The note on file, when it says the rides counted were not all paid.
+  // The build still uses the count, and the page shows the note beside it.
+  notAllPaid: string | null;
 }
 
 export interface ExcludedRide {
@@ -48,6 +51,18 @@ const DAY_MS = 86_400_000;
 export const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
 const isoOf = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
+// The build multiplies every count by a fare, so a count that included rides
+// nobody paid for overstates revenue. Nothing on a row marks that except its
+// note, so the note is read for the plain statement and, when it makes one,
+// shown beside the count in the note's own words. Only this kind of note is
+// shown: other notes on these rows describe the record as it stood on the
+// day they were written ("latest official figure as of ...") and go stale.
+const NOT_ALL_PAID = /\bnot\s+(?:yet\s+|fully\s+|all\s+)?(?:paid|charged)\b/i;
+export function notAllPaidNote(notes: string | null | undefined): string | null {
+  const note = (notes ?? "").trim();
+  return note !== "" && NOT_ALL_PAID.test(note) ? note : null;
+}
+
 // Which rows the build may stand on. A count is used only when the company
 // stated it and the page it came from is on file. An investor's letter or a
 // press estimate is listed under the build as not used, never drawn through.
@@ -59,9 +74,12 @@ export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclos
     const base = { asOf: r.as_of, weeklyRides: Number(r.value), statedBy: r.stated_by };
     const out = (why: string) => excluded.push({ ...base, sourceUrl: url || null, why });
     if (!ISO.test(r.as_of) || !Number.isFinite(base.weeklyRides) || base.weeklyRides <= 0) out("the date or the count on file cannot be read");
-    else if (r.attribution !== "company" || r.source_tier !== "company_disclosed") out("not stated by Waymo or Alphabet");
+    else if (r.attribution !== "company") out("not stated by Waymo or Alphabet");
+    // The company's figure, but the tier was set by hand to say the page on
+    // file is a press report of it.
+    else if (r.source_tier !== "company_disclosed") out("the source on file is a press report, not the company's own statement");
     else if (!/^https:\/\/\S+$/.test(url)) out("no source is on file for it");
-    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source" });
+    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source", notAllPaid: notAllPaidNote(r.notes) });
   }
   used.sort((a, b) => a.asOf.localeCompare(b.asOf));
   excluded.sort((a, b) => a.asOf.localeCompare(b.asOf));
@@ -268,7 +286,7 @@ export const CSV_HEADER = ["quarter", "covered_from", "covered_to", "whole_quart
 export function revenueCsv(quarters: readonly QuarterBuild[], fare: number): string {
   const lines = [CSV_HEADER.join(",")];
   for (const q of quarters) {
-    const disclosed = q.disclosed.map((d) => `${d.asOf}: ${d.weeklyRides} paid rides a week (${d.sourceUrl})`).join("; ");
+    const disclosed = q.disclosed.map((d) => `${d.asOf}: ${d.weeklyRides} rides a week (${d.sourceUrl})${d.notAllPaid ? ` [note on file: ${d.notAllPaid}]` : ""}`).join("; ");
     // Revenue is worked from the rides as written in the file, so a reader
     // who multiplies the two columns gets the third exactly.
     const rides = Math.round(q.rides);

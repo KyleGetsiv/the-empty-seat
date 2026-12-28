@@ -15,7 +15,7 @@ import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
 import {
-  CSV_HEADER, DEFAULT_FARE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, readFare, revenueCsv, revenueTakeaway, ridesBetween, runRate,
+  CSV_HEADER, DEFAULT_FARE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, revenueTakeaway, ridesBetween, runRate,
   shortDay, showDollars, showFare, showRides, usableDisclosures, yearLabel, type RideDisclosure, type RideRow,
 } from "@/lib/waymo-revenue";
 
@@ -33,7 +33,7 @@ function test(name: string, fn: () => void) {
 const row = (as_of: string, value: number, over: Partial<RideRow> = {}): RideRow => ({
   value, as_of, attribution: "company", source_tier: "company_disclosed", stated_by: "Waymo blog", notes: null, source: { url: `https://waymo.com/blog/${as_of}`, publisher: "Waymo" }, ...over,
 });
-const point = (asOf: string, weeklyRides: number): RideDisclosure => ({ asOf, weeklyRides, statedBy: "Waymo blog", sourceUrl: `https://waymo.com/blog/${asOf}`, publisher: "Waymo" });
+const point = (asOf: string, weeklyRides: number, notAllPaid: string | null = null): RideDisclosure => ({ asOf, weeklyRides, statedBy: "Waymo blog", sourceUrl: `https://waymo.com/blog/${asOf}`, publisher: "Waymo", notAllPaid });
 const close = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
 
 // The disclosures as they stood in the seed file, plus the latest on the scoreboard.
@@ -56,11 +56,11 @@ test("1. the build stands only on counts the company stated, each with a source 
     row("soon", 500_000),
   ]);
   assert.deepEqual(used.map((d) => [d.asOf, d.weeklyRides]), [["2023-08-11", 10_000], ["2025-04-24", 250_000]], "oldest first");
-  assert.deepEqual(used[0], { asOf: "2023-08-11", weeklyRides: 10_000, statedBy: "Waymo blog", sourceUrl: "https://waymo.com/blog/2023-08-11", publisher: "Waymo" });
+  assert.deepEqual(used[0], { asOf: "2023-08-11", weeklyRides: 10_000, statedBy: "Waymo blog", sourceUrl: "https://waymo.com/blog/2023-08-11", publisher: "Waymo", notAllPaid: null });
   const why = Object.fromEntries(excluded.map((e) => [e.asOf, e.why]));
   assert.equal(why["2025-12-08"], "not stated by Waymo or Alphabet");
   assert.equal(why["2026-01-10"], "not stated by Waymo or Alphabet");
-  assert.equal(why["2026-01-20"], "not stated by Waymo or Alphabet");
+  assert.equal(why["2026-01-20"], "the source on file is a press report, not the company's own statement");
   assert.equal(why["2026-02-02"], "no source is on file for it");
   assert.equal(why["2026-02-03"], "no source is on file for it");
   assert.equal(why["2026-03-01"], "the date or the count on file cannot be read");
@@ -69,6 +69,22 @@ test("1. the build stands only on counts the company stated, each with a source 
   // The read is by company, so no other operator's count can enter.
   const read = readFileSync("lib/waymo-revenue-data.ts", "utf8");
   assert.ok(read.includes('.eq("slug", "waymo")') && read.includes('.eq("company_id", company.data.id)') && read.includes('.eq("metric", "weekly_rides")'));
+});
+
+test("1b. a count whose note says the rides were not all paid is still used, and carries the note", () => {
+  const SEED = "Stated as rides to members of the public across SF and Phoenix; SF rides were not yet charged at disclosure date, so not fully paid rides.";
+  assert.equal(notAllPaidNote(SEED), SEED);
+  assert.equal(notAllPaidNote("  Rides in the new city were not charged.  "), "Rides in the new city were not charged.");
+  assert.equal(notAllPaidNote("Some of these were not all paid."), "Some of these were not all paid.");
+  // A note about something else is not shown: these describe the record on
+  // the day they were written and go stale.
+  for (const other of [null, "", "Paid rides across LA, SF, Phoenix; excluded Austin (then unpaid testing).", "500,000 paid rides weekly across 10 US cities. Latest official figure as of 2026-08-15.", "Over a quarter million paid passenger trips per week."]) assert.equal(notAllPaidNote(other), null, String(other));
+  const { used } = usableDisclosures([row("2023-08-11", 10_000, { notes: SEED }), row("2024-06-25", 50_000, { notes: "Paid rider-only public trips." })]);
+  assert.deepEqual(used.map((d) => d.notAllPaid), [SEED, null]);
+  // The page shows it beside the count, and the download carries it.
+  const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
+  assert.ok(page.includes("{d.notAllPaid && <span") && page.includes("Note on file: {d.notAllPaid}") && page.includes("{COPY.paid}"));
+  assert.ok(revenueCsv(buildQuarters(used), 20).includes(`rides a week (https://waymo.com/blog/2023-08-11) [note on file: ${SEED}]`));
 });
 
 test("2. the pace between two disclosures is the straight line between them, and nothing outside them", () => {
@@ -225,9 +241,9 @@ test("10. the download names what is a model and what is an assumption in its co
   const first = lines[1].split(",");
   assert.deepEqual(first.slice(0, 4), ["Q3 2023", "2023-08-11", "2023-09-30", "no"]);
   assert.equal(Number(first[7]), Number(first[4]) * 20, "revenue is rides times the fare, on the rounded rides shown");
-  assert.ok(lines[1].endsWith("2023-08-11: 10000 paid rides a week (https://waymo.com/blog/2023-08-11)"));
+  assert.ok(lines[1].endsWith("2023-08-11: 10000 rides a week (https://waymo.com/blog/2023-08-11)"));
   // A quarter with two disclosures quotes the cell, since it holds a semicolon list with no comma issue either way.
-  assert.ok(lines.find((l) => l.startsWith("Q1 2026"))!.includes("2026-02-02: 400000 paid rides a week (https://waymo.com/blog/2026-02-02); 2026-03-26: 500000"));
+  assert.ok(lines.find((l) => l.startsWith("Q1 2026"))!.includes("2026-02-02: 400000 rides a week (https://waymo.com/blog/2026-02-02); 2026-03-26: 500000"));
   const route = readFileSync("app/(public)/waymo/financials/revenue-build.csv/route.ts", "utf8");
   assert.ok(route.includes("revenueCsv(quarters, DEFAULT_FARE)") && route.includes("text/csv"));
 });

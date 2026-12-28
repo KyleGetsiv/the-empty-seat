@@ -54,6 +54,7 @@ export default async function WaymoFinancials() {
         <p className="mt-6 text-base leading-relaxed text-foreground">{COPY.method}</p>
         <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.edges}</p>
         <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.limits}</p>
+        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.paid}</p>
         <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.floors}</p>
       </section>
 
@@ -79,7 +80,10 @@ export default async function WaymoFinancials() {
                   <tr key={d.asOf} className="border-b border-border align-top">
                     <th scope="row" className="whitespace-nowrap py-2 pr-4 text-left font-normal text-foreground">{shortDay(d.asOf)}</th>
                     <td className="py-2 pr-4 text-right tabular-nums text-foreground">{d.weeklyRides.toLocaleString("en-US")}</td>
-                    <td className="py-2 pr-4 text-foreground">{d.statedBy ?? "Waymo"}</td>
+                    <td className="py-2 pr-4 text-foreground">
+                      {d.statedBy ?? "Waymo"}
+                      {d.notAllPaid && <span className="mt-1 block max-w-md text-xs leading-relaxed text-muted">Note on file: {d.notAllPaid}</span>}
+                    </td>
                     <td className="py-2 text-foreground">
                       <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
                         {d.publisher}
