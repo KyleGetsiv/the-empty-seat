@@ -20,7 +20,7 @@ import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
 import { normalizeForMatch } from "@/lib/extraction/text";
-import { cityRunFailed, entryProblems, explainList, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
+import { cityRunFailed, confirmOnPage, entryProblems, explainList, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -88,13 +88,17 @@ async function main() {
       skip(`the page could not be fetched (${err instanceof Error ? err.message : String(err)})`);
       continue;
     }
-    const quote = quoteInPage(html, e.quote);
-    if (quote !== "verified") {
-      skip(`quote not confirmed: ${quote.notVerified} (${describePage(html)})`);
+    // The quote, and the list item when there is one, on today's page. A
+    // list's own heading ("Up Next") is too short for the shared quote
+    // check and is confirmed by the stricter heading check instead; the
+    // stored copy below goes through the same function.
+    const live = confirmOnPage(html, e, normalizeForMatch, quoteInPage);
+    if (!live.ok && live.what === "quote") {
+      skip(`quote not confirmed: ${live.why} (${describePage(html)})`);
       continue;
     }
 
-    if (e.list_item !== undefined && !listItemFollows(html, e.quote, e.list_item, normalizeForMatch)) {
+    if (!live.ok) {
       if (!explained.has(e.url)) {
         explained.add(e.url);
         console.log(`[cities] list check on ${e.url}: ${explainList(html, e.quote, normalizeForMatch)}`);
@@ -151,12 +155,12 @@ async function main() {
         continue;
       }
       const storedHtml = await stored.data.text();
-      const inStored = quoteInPage(storedHtml, e.quote);
-      if (inStored !== "verified") {
-        skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.notVerified}`);
+      const inStored = confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage);
+      if (!inStored.ok && inStored.what === "quote") {
+        skip(`the quote is on the live page but not in the stored copy of this source: ${inStored.why}`);
         continue;
       }
-      if (e.list_item !== undefined && !listItemFollows(storedHtml, e.quote, e.list_item, normalizeForMatch)) {
+      if (!inStored.ok) {
         skip(`"${e.list_item}" is in the list on the live page but not in the stored copy of this source`);
         continue;
       }
@@ -201,10 +205,19 @@ async function main() {
     if (plan.action === "create") {
       // The new row takes its metro area and country from a city already on
       // file, so it lands on the page that city is on. No such city, no row.
-      const like = await client.from("cities").select("metro_area, country").eq("name", e.create!.metro_like).limit(1);
-      if (like.error || !like.data?.length) {
-        skip(`no city named "${e.create!.metro_like}" is on file to take the metro area from: ${like.error?.message ?? "not found"}`);
-        continue;
+      // Or, for a metro area nobody is on file for, from the entry's own
+      // `place`, which also gives the point the maps draw (lane 43b).
+      let where: { metro_area: string | null; country: string; latitude?: number; longitude?: number };
+      if (e.create!.place) {
+        const p = e.create!.place;
+        where = { metro_area: p.metro_area.trim(), country: p.country, latitude: p.latitude, longitude: p.longitude };
+      } else {
+        const like = await client.from("cities").select("metro_area, country").eq("name", e.create!.metro_like!).limit(1);
+        if (like.error || !like.data?.length) {
+          skip(`no city named "${e.create!.metro_like}" is on file to take the metro area from: ${like.error?.message ?? "not found"}`);
+          continue;
+        }
+        where = { metro_area: like.data[0].metro_area, country: like.data[0].country };
       }
       // Its program: the one this company leads, when it leads exactly one.
       const led = await client.from("operator_programs").select("id").eq("lead_company_id", company.data.id);
@@ -214,7 +227,7 @@ async function main() {
       }
       const ins = await client
         .from("cities")
-        .insert({ ...(plan.fields as { name: string; status: string }), company_id: company.data.id, program_id: led.data.length === 1 ? led.data[0].id : null, metro_area: like.data[0].metro_area, country: like.data[0].country })
+        .insert({ ...(plan.fields as { name: string; status: string }), company_id: company.data.id, program_id: led.data.length === 1 ? led.data[0].id : null, ...where })
         .select("id");
       if (ins.error || !ins.data?.length) {
         skip(`the city row could not be created: ${ins.error?.message ?? "no row"}`);

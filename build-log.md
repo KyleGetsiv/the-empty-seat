@@ -2032,3 +2032,28 @@ He asked about the scoreboard. I applied the new tab to every link that leaves t
 A test reads every `<a>` in the public pages from the source and fails if one that leaves lacks the pair. It treats any address it cannot prove is internal as leaving, so a new source link cannot be added without it.
 
 Left as they were: full dates on the operator pages, the fleet page and the changelog, and the sentence on the homepage that gives the date range of the figures.
+
+## Lane 43b: Waymo's announced cities on the map (2026-12-28, Claude build)
+
+Plan: `plans/lane-43-maps-and-financials.md`. The owner pointed at Waymo's own rides page: it lists cities as "Up Next" that were not on the Waymo map, and he wants them shaded.
+
+What the page says, read in a browser on 2026-12-28: fifteen cities under "Serving Riders In" and seventeen under "Up Next". Of the seventeen, three were already on file as announced, each from Waymo's own post (Detroit, Sacramento, Washington DC). The other fourteen are in `data/cities/2026-12-up-next.json`: Baltimore, Boston, Charlotte, Chicago, London, Minneapolis, New Orleans, New York, Philadelphia, Pittsburgh, Portland, Seattle, St. Louis and Tokyo.
+
+Two reasons they were missing from the map, and both needed a change:
+
+1. They were not on file. The city status route could create a row only in a metro area some operator was already on file for, by copying it. Chicago has no such row. An entry can now state its own metro area, country and coordinates. The route still fetches the page and confirms the evidence before it writes: here, that the city is an entry of the HTML list directly under the heading "Up Next". A test lays a page out the way Waymo's was and checks that Dallas, which Waymo serves and which is on the page twice, is not confirmed as upcoming.
+2. The Waymo map dropped any city with no launch date. It now draws an announced city as a small hollow marker, and the state takes the lightest shade, which the landscape map already did.
+
+Three rules in the route were adjusted to read Waymo's list, each narrowly. A list item names its city across punctuation ("Chicago, IL" names Chicago). A quote may be a list's heading when a list item is given, with a floor of six characters and two words; a quote that stands alone still needs twenty. And `create` takes exactly one of `metro_like` and `place`.
+
+An announced city is not a city live. The scoreboard, the city ranking and the Waymo page's "cities served" all count public and waitlist statuses only; a test pins each. One line did read wrongly once these rows exist: the cities index says "1 on record, 1 confirmed" for a city Waymo has only announced. It now adds "none carrying riders yet".
+
+The coordinates are city centres, a point for the marker. No service area is claimed.
+
+Not done here: the rows are not in the database until the "Update city status sources" workflow runs on this file after merge, dry run first. London and Tokyo are plotted but sit outside the map's opening view, so the sentence above the map names them.
+
+The first dry run against Waymo's live page failed all fourteen, usefully: "the quote is too short to prove anything". That message is from the quote check shared with the review pipeline, which refuses anything under ten characters, and "Up Next" is seven. I did not lower that floor. A heading is now confirmed by a second list check that is stricter than the one a sentence gets: the heading must be the whole of the text block directly above the list, where a sentence only has to be in that block. A test shows the shared check still refusing "Up Next", and shows the same words inside a longer sentence passing the old check and failing the new one.
+
+Found before any row was written, while reading the landscape map for the next lane: that page reads Waymo's cities by company and everyone else's by program, and joins the two lists. Waymo's old rows have no program. A row the route creates is given one. So each of the fourteen would have come back from both readers and been drawn twice, with two lines in the list under the map. The page now joins the lists by row id.
+
+Codex review of pull request 145, two findings, both right. First, the map counted any row marked announced and called it a city "Waymo has announced", including one typed into the admin with no source. An announced city is now drawn only with a source, a date and a company or regulator tier; anything less is left off the map and out of the count. Second, and it would have stalled the write: when a source already has a stored copy, the entry must also be found in that copy, and that branch still used the shared quote check alone. All fourteen entries share one source, so the first would have been written and the other thirteen refused. Today's page and the stored copy now go through one function, `confirmOnPage`.

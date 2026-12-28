@@ -52,7 +52,35 @@ export interface CityStatusEntry {
   // already on file, for any operator, whose metro area and country the new
   // row takes, so the new row lands on the right city page. Without
   // `create`, a missing row is still only reported.
-  create?: { metro_like: string; launch_date?: string };
+  //
+  // Lane 43b (owner's request, 2026-12-28): a city in a metro area no
+  // operator is on file for yet has no row to copy from. `place` states the
+  // metro area, the country and the city's coordinates instead. The
+  // coordinates are a point for the map, not a claim about a service area.
+  // Exactly one of `metro_like` and `place` is given.
+  create?: { metro_like?: string; place?: CityPlace; launch_date?: string };
+}
+
+export interface CityPlace {
+  metro_area: string;
+  // Two capital letters, as the rows on file have it: US, GB, JP.
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
+export function placeProblems(p: unknown): string[] {
+  const out: string[] = [];
+  const o = (p ?? {}) as Record<string, unknown>;
+  if (typeof p !== "object" || p === null) return ["create.place is not an object"];
+  if (typeof o.metro_area !== "string" || o.metro_area.trim().length < 3) out.push("create.place.metro_area is missing or too short");
+  if (typeof o.country !== "string" || !/^[A-Z]{2}$/.test(o.country)) out.push("create.place.country must be two capital letters");
+  const num = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!num(o.latitude, -90, 90)) out.push("create.place.latitude must be a number from -90 to 90");
+  if (!num(o.longitude, -180, 180)) out.push("create.place.longitude must be a number from -180 to 180");
+  // (0, 0) is in the Gulf of Guinea: a missing value, not a city.
+  if (o.latitude === 0 && o.longitude === 0) out.push("create.place is at latitude 0, longitude 0");
+  return out;
 }
 
 // Does the quote say a human is driving or in the driver's seat?
@@ -67,6 +95,8 @@ export function saysHumanDrives(quote: string): boolean {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const QUOTE_MIN = 20;
+export const QUOTE_MIN_WITH_LIST = 6;
 
 function isDate(s: unknown): s is string {
   return typeof s === "string" && ISO_DATE.test(s) && !Number.isNaN(new Date(`${s}T00:00:00Z`).getTime());
@@ -88,7 +118,14 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
     // record that reports an earlier state.
     problems.push("status_as_of is before the page was published");
   }
-  if (typeof e.quote !== "string" || e.quote.trim().length < 20) problems.push("quote is missing or too short to check");
+  // A quote that stands alone must be long enough to be worth finding. A
+  // quote that introduces a list can be the list's own heading ("Up Next"),
+  // because the check that follows is stricter: the heading must be the
+  // last text before a real HTML list, and the city must be a whole entry
+  // of that list. Two words at least, so one common word cannot pass
+  // (lane 43b).
+  const quoteMin = typeof e.list_item === "string" ? QUOTE_MIN_WITH_LIST : QUOTE_MIN;
+  if (typeof e.quote !== "string" || e.quote.trim().length < quoteMin || (typeof e.list_item === "string" && e.quote.trim().split(/\s+/).length < 2)) problems.push("quote is missing or too short to check");
   try {
     if (new URL(e.url).protocol !== "https:") problems.push("url is not https");
   } catch {
@@ -115,8 +152,15 @@ export function entryProblems(e: CityStatusEntry, today: string): string[] {
     else if (typeof e.quote === "string" && !saysHumanDrives(e.quote)) problems.push("human_driver is set but the quote does not say a human is driving or in the driver's seat");
   }
   if (e.create !== undefined) {
-    if (typeof e.create !== "object" || e.create === null || typeof e.create.metro_like !== "string" || e.create.metro_like.trim().length < 3) problems.push("create needs metro_like: the name of a city already on file in the same metro area");
-    else if (e.create.launch_date !== undefined && !isDate(e.create.launch_date)) problems.push("create.launch_date is not a date");
+    if (typeof e.create !== "object" || e.create === null) problems.push("create is not an object");
+    else {
+      const hasLike = e.create.metro_like !== undefined;
+      const hasPlace = e.create.place !== undefined;
+      if (hasLike === hasPlace) problems.push("create needs exactly one of metro_like (a city already on file in the same metro area) and place");
+      else if (hasLike && (typeof e.create.metro_like !== "string" || e.create.metro_like.trim().length < 3)) problems.push("create.metro_like is empty or too short");
+      else if (hasPlace) problems.push(...placeProblems(e.create.place));
+      if (e.create.launch_date !== undefined && !isDate(e.create.launch_date)) problems.push("create.launch_date is not a date");
+    }
     if (e.changes_status) problems.push("create and changes_status cannot both be set: a new row has no status to change");
     if (e.status === "paused") problems.push("a row cannot be created as paused");
   }
@@ -195,6 +239,54 @@ export function listItemFollows(html: string, quote: string, item: string, norma
   return false;
 }
 
+// A quote too short for the shared quote check (lib/review/apply-plan.ts
+// refuses anything under ten characters, and that rule is not touched) can
+// still be a list's heading: "Up Next" on Waymo's rides page. Then the
+// test is stricter than the one above, not looser. The heading must be the
+// whole of the last text block before the list, not merely somewhere in
+// it, and the city must be a whole entry of that list (lane 43b).
+export const SHARED_QUOTE_MIN = 10;
+export function isHeadingQuote(quote: string, normalize: (s: string) => string): boolean {
+  return normalize(quote).length < SHARED_QUOTE_MIN;
+}
+export function listUnderHeading(html: string, heading: string, item: string, normalize: (s: string) => string): boolean {
+  const h = normalize(heading);
+  const want = normalize(item);
+  if (!want || !h) return false;
+  for (const [start, end] of allLists(html)) {
+    const before = passagesFromHtml(html.slice(0, start));
+    const last = before[before.length - 1];
+    if (!last || normalize(last.text) !== h) continue;
+    if (listEntries(html.slice(start, end)).some((entry) => normalize(entry) === want)) return true;
+  }
+  return false;
+}
+
+// One entry against one copy of its page: today's page, or the stored copy
+// a reader will be shown. Both go through this, so a heading that is
+// confirmed on the live page is confirmed the same way in the stored copy
+// (Codex review, pull request 145: the stored copy still went through the
+// shared quote check alone, which would have refused thirteen of fourteen
+// entries that share one source).
+export type PageCheck = { ok: true } | { ok: false; what: "quote"; why: string } | { ok: false; what: "list" };
+export function confirmOnPage(
+  html: string,
+  e: Pick<CityStatusEntry, "quote" | "list_item">,
+  normalize: (s: string) => string,
+  quoteCheck: (html: string, quote: string) => "verified" | { notVerified: string },
+): PageCheck {
+  const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalize);
+  if (!heading) {
+    const quote = quoteCheck(html, e.quote);
+    if (quote !== "verified") return { ok: false, what: "quote", why: quote.notVerified };
+  }
+  if (e.list_item !== undefined) {
+    const found = heading ? listUnderHeading(html, e.quote, e.list_item, normalize) : listItemFollows(html, e.quote, e.list_item, normalize);
+    if (!found) return { ok: false, what: "list" };
+  }
+  return { ok: true };
+}
+
 // Is `name` in `text` as whole words, in order?
 export function containsWholeName(text: string, name: string): boolean {
   const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -225,8 +317,12 @@ export function explainList(html: string, quote: string, normalize: (s: string) 
 // Angeles" does not name Boston. Without this an entry could borrow another
 // city's place on the list.
 export function itemNamesCity(item: string, city: string): boolean {
-  const a = item.toLowerCase().replace(/\s+/g, " ").trim();
-  const b = city.toLowerCase().replace(/\s+/g, " ").trim();
+  // Punctuation is a word break, so "Chicago, IL" names Chicago and
+  // "St. Louis, MO" names St. Louis (lane 43b: Waymo's own list writes
+  // every city with its state).
+  const words = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const a = words(item);
+  const b = words(city);
   if (!a || !b) return false;
   const whole = (hay: string, needle: string) => new RegExp(`(^| )${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`).test(hay);
   return whole(a, b) || whole(b, a);

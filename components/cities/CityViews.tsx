@@ -10,7 +10,7 @@ import { WideTable } from "@/components/ui/WideTable";
 import { cityDateLine } from "@/lib/operators";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { citiesTakeaway } from "@/lib/takeaways";
-import { citySummary, sourceLine, unsourcedLine, unsourcedNote, type CityPage } from "@/lib/city-pages";
+import { citySummary, restLabel, sourceLine, unsourcedLine, unsourcedNote, type CityPage } from "@/lib/city-pages";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
@@ -61,7 +61,7 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
                   <li key={c.slug} className="flex items-baseline justify-between gap-4">
                     <span className="text-foreground">{c.name}</span>
                     <span className="text-xs text-muted">
-                      {c.operators.length} on record, {c.operators.length - c.unsourced - c.reported} confirmed
+                      {restLabel(c)}
                     </span>
                   </li>
                 ))}

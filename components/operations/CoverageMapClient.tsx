@@ -39,7 +39,8 @@ const SHAPE_INK = "#6B6B6B";
 export function CoverageMapClient({ cities }: { cities: MapCity[] }) {
   const [tiers, setTiers] = useState<Record<string, StateTier> | null>(null);
   const present = tiers ? tiersPresent(tiers) : [];
-  const cohorts = getBucketLegend(cities.map((c) => c.launch_date));
+  const cohorts = getBucketLegend(cities.flatMap((c) => (c.launch_date ? [c.launch_date] : [])));
+  const hasAnnounced = cities.some((c) => c.launch_date === null);
 
   return (
     <div>
@@ -97,6 +98,12 @@ export function CoverageMapClient({ cities }: { cities: MapCity[] }) {
           />
           waitlist or employee only
         </span>
+        {hasAnnounced && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-background" style={{ border: `1.5px solid ${SHAPE_INK}` }} />
+            announced, not open
+          </span>
+        )}
         <span className="w-full text-[11px] leading-relaxed sm:w-auto sm:ml-auto">
           Dots are uniform in size; service areas draw to true scale as you zoom
           in, and a city with none drawn has not disclosed one.

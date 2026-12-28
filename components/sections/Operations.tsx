@@ -11,6 +11,7 @@ import { QuarterlyTripsTable } from "@/components/operations/QuarterlyTripsTable
 import { MapCityList } from "@/components/ui/MapCityList";
 import type { TimelineCity } from "@/components/operations/CityLaunchTimeline";
 import type { MapCity } from "@/components/operations/CoverageMapClient";
+import { announcedSentence, isAnnounced, outsideOpeningView, waymoMapCities } from "@/lib/waymo-map";
 
 async function getWaymoCities() {
   const supabase = await createSupabaseServerClient();
@@ -26,11 +27,12 @@ async function getWaymoCities() {
   const { data: cities } = await supabase
     .from("cities")
     .select(
-      "id, name, metro_area, launch_date, public_access_date, service_area_sq_mi, status, latitude, longitude"
+      "id, name, metro_area, launch_date, public_access_date, service_area_sq_mi, status, latitude, longitude, status_source_id, status_as_of, status_source_tier"
     )
     .eq("company_id", (company as { id: string }).id)
-    .not("launch_date", "is", null)
-    .order("launch_date", { ascending: true });
+    // Announced cities have no launch date and sort last. The timeline
+    // below still takes only launched cities; the map takes both.
+    .order("launch_date", { ascending: true, nullsFirst: false });
 
   return { cities: cities ?? [], waymoId: (company as { id: string }).id };
 }
@@ -82,17 +84,9 @@ export async function Operations() {
       longitude: c.longitude ? Number(c.longitude) : null,
     }));
 
-  const mapCities: MapCity[] = cities
-    .filter((c) => c.launch_date !== null && c.latitude !== null && c.longitude !== null)
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      launch_date: c.launch_date as string,
-      service_area_sq_mi: c.service_area_sq_mi ? Number(c.service_area_sq_mi) : null,
-      status: c.status,
-      latitude: Number(c.latitude),
-      longitude: Number(c.longitude),
-    }));
+  const mapCities: MapCity[] = waymoMapCities(cities);
+  const announced = mapCities.filter(isAnnounced);
+  const outOfView = announced.filter(outsideOpeningView).map((c) => c.name);
 
   return (
     <section
@@ -122,6 +116,7 @@ export async function Operations() {
         {/* TODO: user to replace with chart-to-map transition copy */}
         <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
           The map below shows each market&apos;s service area at its current scale.
+          {announcedSentence(announced.length, outOfView)}
         </p>
 
         <CoverageMapClient cities={mapCities} />

@@ -5,7 +5,8 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { cityRunFailed, containsWholeName, entryProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { checkQuote } from "@/lib/review/apply-plan";
+import { SHARED_QUOTE_MIN, confirmOnPage, isHeadingQuote, listUnderHeading, QUOTE_MIN, QUOTE_MIN_WITH_LIST, cityRunFailed, containsWholeName, entryProblems, placeProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -228,19 +229,27 @@ test("every committed status file is well-formed, and a company source is on the
 
 test("the script confirms the quote before it writes, creates a city only inside the create plan, and a dry run builds no database client", () => {
   const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
-  const verify = src.indexOf("quoteInPage(html, e.quote)");
+  const verify = src.indexOf("confirmOnPage(html, e, normalizeForMatch, quoteInPage)");
   assert.ok(verify > 0);
   for (const marker of ['.from("sources")', ".storage.from(STORAGE_BUCKET)", '.from("cities").update(']) {
     assert.ok(src.indexOf(marker) > verify, `${marker} must come after the quote check`);
   }
   // A source already on file is checked in its stored copy before it is reused.
   const reuse = src.slice(src.indexOf("if (existing.data[0]?.storage_key) {"), src.indexOf("} else {", src.indexOf("if (existing.data[0]?.storage_key) {")));
-  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("quoteInPage(storedHtml, e.quote)"));
-  assert.ok(reuse.includes("listItemFollows(storedHtml, e.quote"), "and the list item, where one is claimed");
+  assert.ok(reuse.includes(".download(existing.data[0].storage_key)") && reuse.includes("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)"));
+  // The list item, where one is claimed, is checked in the stored copy by
+  // the same function (its own test is further down), and a copy without
+  // it refuses the entry with its own message.
+  assert.ok(reuse.includes("is in the list on the live page but not in the stored copy of this source"), "and the list item, where one is claimed");
   assert.equal((reuse.match(/continue;/g) ?? []).length, 3, "an unreadable copy, or one without the quote or the list item, refuses the entry");
-  assert.ok(src.indexOf("quoteInPage(storedHtml, e.quote)") < src.indexOf('.from("cities").update('));
+  assert.ok(src.indexOf("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)") > 0 && src.indexOf("confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage)") < src.indexOf('.from("cities").update('));
   // On the live page too, before anything else happens.
-  assert.ok(src.indexOf("listItemFollows(html, e.quote") > verify && src.indexOf("listItemFollows(html, e.quote") < src.indexOf("if (!client) {"));
+  // The live check (quote and list item together, in confirmOnPage) comes
+  // before the dry run's early exit, and both of its refusals are handled.
+  assert.ok(verify < src.indexOf("if (!client) {"));
+  const liveBlock = src.slice(verify, src.indexOf("if (!client) {"));
+  assert.ok(liveBlock.includes("quote not confirmed:") && liveBlock.includes("is not in the list that follows the quote on the page"));
+  assert.equal((liveBlock.match(/continue;/g) ?? []).length, 2);
   // One insert into cities, inside the create branch, after the quote check
   // and after the plan; never an upsert.
   const inserts = [...src.matchAll(/\.from\("cities"\)\s*\.insert/g)];
@@ -308,8 +317,150 @@ test("the script creates a row only after the quote is confirmed and the plan sa
   const create = src.indexOf('if (plan.action === "create") {');
   assert.ok(create > src.indexOf("quoteInPage(") && create > src.indexOf("const plan = planCityUpdate(e, row, sourceId);"));
   assert.equal(src.split('.from("cities")\n        .insert(').length - 1, 1, "one place a city row can be created");
-  assert.ok(src.includes('.eq("name", e.create!.metro_like)') && src.includes("no city named"));
-  assert.ok(src.includes("metro_area: like.data[0].metro_area, country: like.data[0].country"));
+  assert.ok(src.includes('.eq("name", e.create!.metro_like!)') && src.includes("no city named"));
+  assert.ok(src.includes("where = { metro_area: like.data[0].metro_area, country: like.data[0].country };"));
+  // Or from the entry's own place, which is the only other way in.
+  assert.ok(src.includes("where = { metro_area: p.metro_area.trim(), country: p.country, latitude: p.latitude, longitude: p.longitude };"));
+  assert.ok(src.includes("program_id: led.data.length === 1 ? led.data[0].id : null, ...where })"));
+});
+
+// --- lane 43b: Waymo's own list of upcoming cities --------------------------
+
+// Laid out as waymo.com/rides was on 2026-12-28: a map list of every city,
+// then two headed lists, each entry a button with the city and its state.
+const RIDES = `
+<section aria-label="Where Waymo is driving">
+  <ul aria-label="Interactive map highlighting all the cities where Waymo is available.">
+    <li><button><span>Dallas, TX</span></button></li><li><button><span>Chicago, IL</span></button></li><li><button><span>St. Louis, MO</span></button></li>
+  </ul>
+  <h2><span>Where</span> <span>Waymo</span> <span>is</span> <span>driving</span></h2>
+  <ul>
+    <li><div><h3><span>Serving Riders In</span></h3>
+      <ul><li><button>Atlanta, GA</button><a href="../waymo-on-uber">Ride on Uber</a></li><li><button>Dallas, TX</button></li></ul>
+      <p>Download and ride</p></div></li>
+    <li><div><h3><span>Up Next</span></h3>
+      <ul><li><button>Baltimore, MD</button></li><li><button>Chicago, IL</button></li><li><button>St. Louis, MO</button></li><li><button>Tokyo, Japan</button></li></ul>
+      <a href="../updates">Sign up for updates</a></div></li>
+  </ul>
+</section>`;
+
+test("a city on Waymo's 'Up Next' list is confirmed, and a city it already serves is not", () => {
+  for (const item of ["Chicago, IL", "Baltimore, MD", "St. Louis, MO", "Tokyo, Japan"]) assert.equal(listItemFollows(RIDES, "Up Next", item, norm), true, item);
+  // Dallas is on the page twice, in the map list and under "Serving Riders
+  // In". Neither is the list under "Up Next".
+  assert.equal(listItemFollows(RIDES, "Up Next", "Dallas, TX", norm), false);
+  assert.equal(listItemFollows(RIDES, "Up Next", "Atlanta, GA", norm), false);
+  // Part of an entry is not the entry, and a city not on the page is not found.
+  assert.equal(listItemFollows(RIDES, "Up Next", "Chicago", norm), false);
+  assert.equal(listItemFollows(RIDES, "Up Next", "Boston, MA", norm), false);
+  // And the other way: an upcoming city is not confirmed as served.
+  assert.equal(listItemFollows(RIDES, "Serving Riders In", "Chicago, IL", norm), false);
+  assert.equal(listItemFollows(RIDES, "Serving Riders In", "Dallas, TX", norm), true);
+});
+
+test("a heading too short for the shared quote check is confirmed by a stricter list check, never a looser one", () => {
+  // The shared check is untouched and still refuses it.
+  assert.deepEqual(checkQuote("Up Next", ["Up Next"], norm), { notVerified: "the quote is too short to prove anything." });
+  assert.equal(checkQuote("Up Next x", ["Up Next x"], norm) === "verified", false);
+  assert.equal(checkQuote("Up Next xy", ["Up Next xy"], norm), "verified");
+  assert.equal(SHARED_QUOTE_MIN, 10);
+  assert.equal(isHeadingQuote("Up Next", norm), true);
+  assert.equal(isHeadingQuote("Serving Riders In", norm), false);
+  // Under the heading, as a whole entry.
+  for (const item of ["Chicago, IL", "Baltimore, MD", "St. Louis, MO", "Tokyo, Japan"]) assert.equal(listUnderHeading(RIDES, "Up Next", item, norm), true, item);
+  for (const item of ["Dallas, TX", "Atlanta, GA", "Chicago", "Boston, MA"]) assert.equal(listUnderHeading(RIDES, "Up Next", item, norm), false, item);
+  // Stricter than the sentence check: the heading must be the whole block.
+  const inSentence = "<p>Here is what is Up Next for riders</p><ul><li>Chicago, IL</li></ul>";
+  assert.equal(listItemFollows(inSentence, "Up Next", "Chicago, IL", norm), true);
+  assert.equal(listUnderHeading(inSentence, "Up Next", "Chicago, IL", norm), false);
+  // A heading with text between it and the list does not head that list.
+  assert.equal(listUnderHeading("<h3>Up Next</h3><p>Cities we left</p><ul><li>Chicago, IL</li></ul>", "Up Next", "Chicago, IL", norm), false);
+  assert.equal(listUnderHeading(RIDES, "", "Chicago, IL", norm), false);
+  // One function decides for a copy of the page, and the script calls it
+  // for today's page and again for the stored copy.
+  const quoteCheck = (html: string, quote: string) => checkQuote(quote, [html.replace(/<[^>]+>/g, " ")], norm) as "verified" | { notVerified: string };
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next", list_item: "Chicago, IL" }, norm, quoteCheck), { ok: true });
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next", list_item: "Dallas, TX" }, norm, quoteCheck), { ok: false, what: "list" });
+  // A stored copy from before the city was listed does not confirm it.
+  const older = RIDES.replace("<li><button>Chicago, IL</button></li>", "");
+  assert.deepEqual(confirmOnPage(older, { quote: "Up Next", list_item: "Chicago, IL" }, norm, quoteCheck), { ok: false, what: "list" });
+  // A full sentence still goes through the shared check first, as before.
+  assert.deepEqual(confirmOnPage(FAQ, { quote: INTRO, list_item: "Denver" }, norm, quoteCheck), { ok: true });
+  assert.deepEqual(confirmOnPage("<p>Nothing here.</p>", { quote: INTRO, list_item: "Denver" }, norm, quoteCheck), { ok: false, what: "quote", why: "the quote does not appear word for word in the stored source document." });
+  // A short quote with no list is never let past the shared check.
+  assert.deepEqual(confirmOnPage(RIDES, { quote: "Up Next" }, norm, quoteCheck), { ok: false, what: "quote", why: "the quote is too short to prove anything." });
+  const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
+  assert.ok(src.includes("const live = confirmOnPage(html, e, normalizeForMatch, quoteInPage);"));
+  assert.ok(src.includes("const inStored = confirmOnPage(storedHtml, e, normalizeForMatch, quoteInPage);"));
+  assert.equal(src.split("quoteInPage(").length - 1, 0, "no check of a page goes around confirmOnPage");
+});
+
+test("a list item names its city across punctuation, and a short quote passes only as a list's heading", () => {
+  assert.equal(itemNamesCity("Chicago, IL", "Chicago"), true);
+  assert.equal(itemNamesCity("St. Louis, MO", "St. Louis"), true);
+  assert.equal(itemNamesCity("New York, NY", "New York"), true);
+  assert.equal(itemNamesCity("Tokyo, Japan", "Tokyo"), true);
+  assert.equal(itemNamesCity("Metro Phoenix", "Phoenix"), true);
+  assert.equal(itemNamesCity("San Diego, CA", "San Antonio"), false);
+  assert.equal(itemNamesCity("Portland, OR", "Port"), false);
+  const upNext = entry({ company: "waymo", city: "Chicago", status: "announced", quote: "Up Next", list_item: "Chicago, IL", create: { place: { metro_area: "Chicago Metro", country: "US", latitude: 41.8781, longitude: -87.6298 } } });
+  assert.deepEqual(entryProblems(upNext, TODAY), []);
+  assert.ok(QUOTE_MIN === 20 && QUOTE_MIN_WITH_LIST === 6, "the limits were not lowered further");
+  // The same short quote with no list is still refused, and so is one word.
+  const { list_item: _drop, ...alone } = upNext;
+  void _drop;
+  assert.ok(entryProblems(alone as CityStatusEntry, TODAY).some((m) => m.includes("too short")));
+  assert.ok(entryProblems({ ...upNext, quote: "Upcoming" }, TODAY).some((m) => m.includes("too short")));
+  assert.ok(entryProblems({ ...upNext, quote: "Next" }, TODAY).some((m) => m.includes("too short")));
+});
+
+test("a new row in a metro area nobody is on file for states its own place, and only a whole one", () => {
+  const good = { metro_area: "Chicago Metro", country: "US", latitude: 41.8781, longitude: -87.6298 };
+  assert.deepEqual(placeProblems(good), []);
+  assert.ok(placeProblems({ ...good, country: "USA" }).some((m) => m.includes("country")));
+  assert.ok(placeProblems({ ...good, country: "us" }).some((m) => m.includes("country")));
+  assert.ok(placeProblems({ ...good, latitude: 141.8 }).some((m) => m.includes("latitude")));
+  assert.ok(placeProblems({ ...good, longitude: "-87" }).some((m) => m.includes("longitude")));
+  assert.ok(placeProblems({ ...good, latitude: 0, longitude: 0 }).some((m) => m.includes("latitude 0")));
+  assert.ok(placeProblems({ ...good, metro_area: "" }).some((m) => m.includes("metro_area")));
+  assert.ok(placeProblems(null).length > 0);
+  const base = entry({ company: "waymo", city: "Chicago", status: "announced", quote: "Up Next", list_item: "Chicago, IL" });
+  // Exactly one of the two ways to place a new row.
+  assert.ok(entryProblems({ ...base, create: {} }, TODAY).some((m) => m.includes("exactly one")));
+  assert.ok(entryProblems({ ...base, create: { metro_like: "Dallas", place: good } }, TODAY).some((m) => m.includes("exactly one")));
+  assert.deepEqual(entryProblems({ ...base, create: { place: good } }, TODAY), []);
+  // The plan carries what the evidence supplies. The place is added by the
+  // script, inside the one create branch.
+  const plan = planCityUpdate({ ...base, create: { place: good }, note: "Listed under 'Up Next'." }, null, "s1");
+  assert.equal(plan.action, "create");
+  assert.deepEqual(plan.action === "create" && plan.fields, { name: "Chicago", status: "announced", status_as_of: base.status_as_of, status_source_tier: base.tier, status_source_id: "s1", notes: "Listed under 'Up Next'." });
+  // A row already on file is never re-created or moved by an entry with a place.
+  assert.notEqual(planCityUpdate({ ...base, create: { place: good } }, row({ status: "announced" }), "s1").action, "create");
+});
+
+test("the committed 'Up Next' file is Waymo's fourteen new cities, each announced, each with a place on the map", () => {
+  const doc = JSON.parse(readFileSync("data/cities/2026-12-up-next.json", "utf8")) as { researched_on: string; entries: CityStatusEntry[] };
+  assert.equal(doc.entries.length, 14);
+  assert.deepEqual(doc.entries.map((e) => e.city).sort(), ["Baltimore", "Boston", "Charlotte", "Chicago", "London", "Minneapolis", "New Orleans", "New York", "Philadelphia", "Pittsburgh", "Portland", "Seattle", "St. Louis", "Tokyo"]);
+  for (const e of doc.entries) {
+    assert.equal(e.company, "waymo");
+    assert.equal(e.status, "announced", `${e.city}: an upcoming city is never entered as live`);
+    assert.equal(e.tier, "company_disclosed");
+    assert.equal(e.url, "https://waymo.com/rides/");
+    assert.equal(e.quote, "Up Next");
+    assert.ok(e.create?.place && !e.create.metro_like && !e.create.launch_date, `${e.city}: a place, and no launch date`);
+    assert.equal(e.public_access_date, undefined);
+    assert.equal(e.changes_status, undefined);
+  }
+  // The three Waymo already announced in its own posts are not in the file.
+  for (const kept of ["Detroit", "Sacramento", "Washington DC"]) assert.ok(!doc.entries.some((e) => e.city === kept));
+  // US points are inside the lower 48's box; the two abroad are abroad.
+  for (const e of doc.entries) {
+    const p = e.create!.place!;
+    if (p.country === "US") assert.ok(p.latitude > 24 && p.latitude < 50 && p.longitude > -125 && p.longitude < -66, e.city);
+  }
+  const abroad = doc.entries.filter((e) => e.create!.place!.country !== "US").map((e) => `${e.city} ${e.create!.place!.country}`).sort();
+  assert.deepEqual(abroad, ["London GB", "Tokyo JP"]);
 });
 
 if (failures > 0) {
