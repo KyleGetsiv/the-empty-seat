@@ -1752,3 +1752,21 @@ The accuracy pass this module: the lane 14 entry in `architecture.md` said the f
 ## Lane 37: a partner row through the fix route (2026-12-27, Claude build)
 
 Plan: `plans/lane-37-partner-role.md`. The Zoox profile said it had no partner companies, beside a quote from Amazon's own filing announcing an agreement with Uber. The owner said yes to the row. `add_partner` inserts one `operator_program_roles` row and nothing else. That table has no source column, so the operation insists the fix cite a page that is already a source here, and refuses if it is not; it is the nearest thing to a source the schema allows. No accuracy pass beyond the entry this lane touched: the lane is one operation and its test.
+
+## Lane 38: data download and citation (2026-12-27, Claude build)
+
+Plan: `plans/lane-38-data-download.md`, from the January roadmap. The owner decided the same day that the site is free for good, that the data is given away under CC BY 4.0, and that there is no public API.
+
+The files are built from the homepage's own input and nothing else. `scoreboardExportRows` is handed the `ScoreboardLiveInput` and the built scoreboard, the two things `WhoIsAhead` renders, so a file cannot hold a figure the page does not show or lose one it does; a test compares every row with the scoreboard's own cell. The one extra read is source titles by URL, kept out of the scoreboard's query so that read is unchanged.
+
+Three choices worth knowing. A blank is a status, not a value: "not disclosed" and "withheld" rows carry no number, and a test checks that nothing blank is ever zero, in the rows, the CSV and the JSON. A partial figure (Tesla's Cybercabs in Austin) is its own row straight after the empty one, as on the page, so a spreadsheet sum of the fleet column cannot pick it up as Tesla's fleet without the reader choosing to. And the status of a shown number is "figure", not "disclosed", because a press figure is shown and is not a disclosure by this site's own definition.
+
+The files refresh with the homepage. `revalidateOperatorPages`, which every admin action that changes a figure already calls, now names `/data` and both files. I missed that helper on the first pass and wrote in the plan that wiring revalidation would mean touching six admin pages; it meant three lines in one. A write through the fix route revalidates nothing anywhere, so after one the page and the files each wait for the hour.
+
+The live site check follows every link, so it would have fetched the two files and judged them as pages. It now knows a data file and holds it to the site's own rules: rows present, no blank written as a number, no shown figure without a source link and a date. `/data` joined the pages every run must visit.
+
+A text field that begins with `=`, `+`, `-` or `@` gets a leading apostrophe in the CSV, because a spreadsheet would otherwise run a reviewed note as a formula. The JSON holds the text as it is.
+
+This is 38a. The plan splits the lane in two after Codex pointed out the first draft had dropped half of what the roadmap asks for: 38b adds a citation to each figure on the operator profile and to each earnings permalink. The lane is not done until both are merged.
+
+The accuracy pass this module: the root layout's comment said `NEXT_PUBLIC_SITE_URL` arrives "in 5.2", a phase number from dev plan v2. The function moved to `lib/site.ts` and its comment says what the variable is for.
