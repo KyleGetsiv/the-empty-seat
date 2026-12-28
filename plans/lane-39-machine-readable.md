@@ -25,7 +25,7 @@ Nothing new on existing pages except a plain table under each of the three chart
   - `QuarterlyTripsChart` (`/waymo`, in `Operations`): quarter, trips, the filing it comes from.
   - `CpucComparisonChart` (`/landscape`, and the Zoox deep dive): quarter, operator, trips, the filing.
   Each gains a plain table of exactly the points it plots, under a "Show the figures" `details` disclosure so the page reads the same and the table opens with JavaScript off. Where a page already prints the same series as a table (the Zoox deep dive does), that table counts and no second one is added.
-- The two maps draw in the browser too. They plot cities, not figures, and every city on them is already listed as text on the same page or on `/cities`; the plan file records that this was checked, and the test below holds it.
+- The two maps draw in the browser too. They plot cities, not figures. The build must confirm that every city a map is given is also listed as text on the same page; where one is not, the page gains a plain list. Test 5c holds it.
 
 ## The rule this adds
 
