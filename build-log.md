@@ -1846,3 +1846,17 @@ The maps were going to be a check ("is every city on this map already text on th
 One known gap is now visible as text and is said out loud. Waymo's California quarters carry no per-quarter filing link (the handoff lists this). The tables print those figures unlinked with a line saying the links are not on file. The Zoox deep dive already charts only quarters whose filing is linked, in its own table, and is registered as such.
 
 The accuracy pass this module: `AGENTS.md` said "Tooltips everywhere" and "Research over dashboard" and nothing about a figure having to be readable without the chart. The new principle sits between them.
+
+## Lane 40c: the changelog feed (2026-12-27, Claude build)
+
+Plan: `plans/lane-40-changelog.md`, part 40c. The roadmap had this for the week after launch. It was small and waiting on nobody, so it went in now: `/changelog/feed.xml`, the newest 100 changes as an Atom feed.
+
+The one design rule: the feed is the page in another form. It is built from the same read and the same function that builds the page, and only the last step differs. That matters most for the rule Codex caught on the page itself (pull request 129): a figure with no source on file is listed without its numbers. Had the feed been built from the table directly, it would have been a second place to forget that.
+
+Entry ids were the other decision. A feed reader decides what is new by id. The obvious id is the entry's address, and the site's address will change when the owner connects a domain, which would show every past change as new to every subscriber on that day. The ids are tag URIs and the log rows' own ids, which do not move.
+
+There is no XML library in the project and I did not ask for one. The document is assembled as text with one escaping function, and the test reads it back with a small strict checker (tags balanced, no bare ampersand, attributes quoted) against rows that try to break it, including a program name containing a closing tag.
+
+The site check now reads the feed by name. A feed that stops parsing fails silently for every subscriber at once, and no page looks any different, which is the kind of failure this check exists for.
+
+Accuracy pass: `lib/checks/live-site.ts` said the machine files were three; a test asserted "three files" by listing them. Both now list four.

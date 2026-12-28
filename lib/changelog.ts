@@ -228,6 +228,11 @@ export function buildChangelog(rows: readonly ChangeRow[], lookups: ChangeLookup
   return [...days.entries()].map(([date, entries]) => ({ date, entries }));
 }
 
+// The day the log began (migration 0023 reached production). Nothing before
+// it is listed, and the page says so, so an empty or short log is not read
+// as "nothing ever changed". The feed uses it as its date when empty.
+export const LOG_BEGAN = "2026-12-28";
+
 export const CHANGED_WITHIN_DAYS = 30;
 
 // Scoreboard cells whose shown figure was written in the last 30 days, as

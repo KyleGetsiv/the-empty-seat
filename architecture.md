@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 39b, figures in the page as text
+Module: lane 40c, the changelog feed
 Date: 2026-12-27
-Commit: lane 39b work
+Commit: lane 40c work
 
 ---
 
@@ -353,6 +353,12 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **changelog-feed.ts (lane 40c, pure):** `changelogAtom` turns the days
+  `buildChangelog` returns into an Atom document (newest 100 entries).
+  Served by `app/(public)/changelog/feed.xml/route.ts`, hourly, from the
+  same read as the page. Ids are tag URIs and row ids, independent of the
+  site's domain. `LOG_BEGAN` moved to `lib/changelog.ts` (the component
+  re-exports it). The site check reads the feed as a machine file.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.
   `scoreboardExportRows(input, board, today, sources)` takes exactly what
   the homepage renders (`ScoreboardLiveInput` and `buildScoreboard`'s
