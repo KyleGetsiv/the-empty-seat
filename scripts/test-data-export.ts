@@ -279,7 +279,7 @@ test("11. the site check fails a file that is empty, broken, or breaks the site'
   };
   assert.deepEqual(kinds("/data/scoreboard.json", "{"), ["data file is not valid JSON"]);
   assert.deepEqual(kinds("/data/scoreboard.json", JSON.stringify({ ...doc, rows: [] })), ["data file is empty"]);
-  assert.deepEqual(kinds("/data/scoreboard.csv", "operator,operator_slug,measure\r\n"), ["data file is empty"]);
+  assert.deepEqual(kinds("/data/scoreboard.csv", "operator,operator_slug,measure,status\r\n"), ["data file is empty"]);
   assert.deepEqual(kinds("/data/scoreboard.csv", "name,value\r\nx,1\r\n"), ["data file has no header row"]);
   assert.deepEqual(kinds("/data/scoreboard.csv", "<!DOCTYPE html><html><body>Application error</body></html>"), ["data file is an error page"]);
   // A blank written as zero is the one thing these files must never do.
@@ -287,6 +287,29 @@ test("11. the site check fails a file that is empty, broken, or breaks the site'
   assert.deepEqual(kinds("/data/scoreboard.json", withRows((r) => { r.find((x) => x.status === "figure")!.source_url = null; })), ["figure without a source link"]);
   assert.deepEqual(kinds("/data/scoreboard.json", withRows((r) => { r.find((x) => x.status === "figure")!.date = null; })), ["figure without a date"]);
   assert.deepEqual(checkPage("/data/scoreboard.json", 500, "").map((f) => f.check), ["page did not load"]);
+});
+
+test("11b. the same rules hold for the CSV, row by row", () => {
+  const kinds = (body: string) => dataFileFindings("/data/scoreboard.csv", body).map((f) => f.check);
+  const withRows = (change: (r: ExportRow[]) => void) => {
+    const copy = JSON.parse(JSON.stringify(rows)) as ExportRow[];
+    change(copy);
+    return toCsv(copy);
+  };
+  assert.deepEqual(kinds(toCsv(rows)), []);
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "not disclosed")!.value = 0; })), ["a blank cell holds a number"]);
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "withheld")!.value = 50; })), ["a blank cell holds a number"]);
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "figure")!.source_url = null; })), ["figure without a source link"]);
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "partial")!.date = null; })), ["figure without a date"]);
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "figure")!.value = null; })), ["a figure row holds no number"]);
+  assert.deepEqual(kinds(withRows((r) => { (r.find((x) => x.status === "not disclosed") as { status: string }).status = "estimated"; })), ["a row has an unknown status"]);
+  // A note with a comma, a quote and a line break does not shift the columns.
+  assert.deepEqual(kinds(withRows((r) => { r.find((x) => x.status === "figure")!.note = 'One, "two"\nthree'; })), []);
+  // A row cut short is caught, not read as blanks.
+  const cut = toCsv(rows).split("\r\n");
+  cut[1] = cut[1].split(",").slice(0, 5).join(",");
+  assert.deepEqual(kinds(cut.join("\r\n")), ["a row has the wrong number of fields"]);
+  assert.deepEqual(kinds("operator,operator_slug,measure,measure_label\r\nWaymo One,waymo-one,fleet_size,Fleet size\r\n"), ["data file is missing a column"]);
 });
 
 test("12. an admin edit that refreshes the homepage refreshes the page and both files", () => {

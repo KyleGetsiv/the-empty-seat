@@ -195,14 +195,85 @@ export function isDataFile(page: string): boolean {
   return /\.(?:csv|json)$/.test(page);
 }
 
+// One CSV document as records (RFC 4180: quoted fields, doubled quotes,
+// line breaks inside quotes). Small on purpose; this file takes no imports.
+function parseCsv(text: string): string[][] {
+  const out: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n" || (ch === "\r" && text[i + 1] === "\n")) {
+      if (ch === "\r") i++;
+      row.push(field);
+      out.push(row);
+      row = [];
+      field = "";
+    } else field += ch;
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    out.push(row);
+  }
+  return out;
+}
+
+// The rules a row must meet, whichever file it came from. value is the
+// number, or null for an empty cell; anything else is the raw text.
+interface FileRow {
+  label: string;
+  status: string;
+  value: number | null | string;
+  sourceUrl: string;
+  date: string;
+}
+
+function rowFindings(page: string, r: FileRow): Finding[] {
+  const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
+  const out: Finding[] = [];
+  const shown = r.status === "figure" || r.status === "partial";
+  if (!shown && r.status !== "not disclosed" && r.status !== "withheld") out.push(bad("a row has an unknown status", `${r.label} is "${r.status}"`));
+  if (!shown && r.value !== null) out.push(bad("a blank cell holds a number", `${r.label} is "${r.status}" with value ${String(r.value)}`));
+  if (shown && typeof r.value !== "number") out.push(bad("a figure row holds no number", r.label));
+  if (shown && !/^https?:\/\/\S+$/.test(r.sourceUrl)) out.push(bad("figure without a source link", r.label));
+  if (shown && !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) out.push(bad("figure without a date", r.label));
+  return out;
+}
+
 export function dataFileFindings(page: string, body: string): Finding[] {
   const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
   if (/Application error|This page could not be found|Internal Server Error|<html\b/i.test(body.slice(0, 2000))) return [bad("data file is an error page", body.slice(0, 80))];
   if (page.endsWith(".csv")) {
-    const lines = body.split(/\r?\n/).filter((l) => l !== "");
-    if (lines.length < 2) return [bad("data file is empty", `${lines.length} line(s)`)];
-    if (!/^operator,operator_slug,measure,/.test(lines[0])) return [bad("data file has no header row", lines[0].slice(0, 80))];
-    return [];
+    const records = parseCsv(body).filter((r) => r.length > 1 || r[0] !== "");
+    if (records.length === 0 || !/^operator,operator_slug,measure,/.test(records[0].join(","))) return [bad("data file has no header row", (records[0] ?? []).join(",").slice(0, 80))];
+    if (records.length < 2) return [bad("data file is empty", "a header and no rows")];
+    const header = records[0];
+    const col = (name: string) => header.indexOf(name);
+    const needed = ["operator_slug", "measure", "status", "value", "source_url", "date"];
+    const missing = needed.filter((n) => col(n) < 0);
+    if (missing.length > 0) return [bad("data file is missing a column", missing.join(", "))];
+    const out: Finding[] = [];
+    for (const [i, rec] of records.slice(1).entries()) {
+      if (rec.length !== header.length) {
+        out.push(bad("a row has the wrong number of fields", `row ${i + 1} has ${rec.length}, the header has ${header.length}`));
+        continue;
+      }
+      const raw = rec[col("value")];
+      const value = raw === "" ? null : /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : raw;
+      out.push(...rowFindings(page, { label: `${rec[col("operator_slug")]}:${rec[col("measure")]}`, status: rec[col("status")], value, sourceUrl: rec[col("source_url")], date: rec[col("date")] }));
+    }
+    return out;
   }
   let doc: unknown;
   try {
@@ -214,12 +285,16 @@ export function dataFileFindings(page: string, body: string): Finding[] {
   if (!Array.isArray(rows) || rows.length === 0) return [bad("data file is empty", "no rows")];
   const out: Finding[] = [];
   for (const r of rows as Record<string, unknown>[]) {
-    const label = `${String(r.operator_slug)}:${String(r.measure)}`;
-    const shown = r.status === "figure" || r.status === "partial";
-    if (!shown && r.value !== null) out.push(bad("a blank cell holds a number", `${label} is "${String(r.status)}" with value ${String(r.value)}`));
-    if (shown && typeof r.value !== "number") out.push(bad("a figure row holds no number", label));
-    if (shown && !/^https?:\/\/\S+$/.test(String(r.source_url ?? ""))) out.push(bad("figure without a source link", label));
-    if (shown && !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date ?? ""))) out.push(bad("figure without a date", label));
+    const v = r.value;
+    out.push(
+      ...rowFindings(page, {
+        label: `${String(r.operator_slug)}:${String(r.measure)}`,
+        status: String(r.status),
+        value: v === null || typeof v === "number" ? v : String(v),
+        sourceUrl: String(r.source_url ?? ""),
+        date: String(r.date ?? ""),
+      }),
+    );
   }
   return out;
 }

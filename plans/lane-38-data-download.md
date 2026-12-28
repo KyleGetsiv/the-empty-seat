@@ -63,7 +63,7 @@ Any scoreboard value, order, label or rule. The scoreboard's database reads. `AG
 8. Every figure row in the JSON equals the matching cell in `buildScoreboard`'s output for the same input.
 9. The `/data` page text names the license and both files, and contains no em dash.
 9c. `revalidateOperatorPages` names `/data` and both files, and all three refresh hourly.
-9b. The live site check visits `/data` on every run and reads the two files as files: it passes the real ones, and fails a file that is empty, is not valid JSON, has no header row, writes a blank as a number, or shows a figure with no source link or no date.
+9b. The live site check visits `/data` on every run and reads the two files as files: it passes the real ones, and fails a file that is empty, is not valid JSON, or has no header row. In both files, row by row, it fails a blank written as a number, a figure with no number, no source link or no date, an unknown status, and a CSV row with the wrong number of fields.
 
 `scripts/test-citations.ts` (38b), no database:
 10. A company figure's citation holds the operator, the measure, the number, "as of" and the date, the source URL and the permalink with the right anchor.
