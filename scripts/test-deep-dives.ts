@@ -213,7 +213,7 @@ test("8. counts, dates and statuses in the prose come from the rows, not from th
   assert.equal(tesla.counted.length, 3);
   const view = readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8");
   assert.ok(view.includes("City records counted:") && view.includes("href={c.sourceUrl}") && view.includes("CITY_TIER_WORD[c.tier]"));
-  assert.ok(readFileSync("lib/operators.ts", "utf8").includes("status_as_of, status_source_tier, status_source:sources(url)"));
+  assert.ok(readFileSync("lib/operators.ts", "utf8").includes("status_as_of, status_source_tier, latitude, longitude, status_source:sources(url)"));
   // Nothing on file: nothing is said about cities, and the gaps are all four.
   const blank = deepDiveFacts("Nobody", [], { fleet_size: none, cities_live: none, driverless_miles: none, paid_rides: none });
   assert.deepEqual(blank.lead, ["None of the four scoreboard measures has been disclosed."]);

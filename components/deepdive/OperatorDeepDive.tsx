@@ -21,6 +21,10 @@ import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
 import { deepDiveFacts, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
+import { DeepDiveMapClient } from "@/components/deepdive/DeepDiveMapClient";
+import { MapCityList } from "@/components/ui/MapCityList";
+import { deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel } from "@/lib/deep-dive-map";
+import { supervisionCountsAsDriverless } from "@/lib/state-tiers";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
@@ -48,6 +52,8 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
   const unsourcedCities = profile.cities.filter((c) => !hasStatusSource(c));
   const groups = groupCitiesByStatus(sourcedCities);
   const facts = deepDiveFacts(profile.name, profile.cities, figures.cells);
+  // The map plots the same sourced records, each at a point.
+  const mapData = deepDiveMapCities(profile.cities);
   const milesNote =
     profile.supervision && profile.supervision !== "driverless"
       ? `Supervision: ${SUPERVISION_LABEL[profile.supervision].toLowerCase()}`
@@ -112,6 +118,22 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
         <DisclosedFigures figures={figures} milesNote={milesNote} />
 
         <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
+
+        {mapData.plotted.length > 0 && (
+          <section aria-labelledby="map-heading">
+            <h2 id="map-heading" className="font-serif text-2xl text-foreground">
+              Where it runs
+            </h2>
+            <p className="mb-6 mt-2 max-w-2xl text-sm leading-relaxed text-muted">{deepDiveMapLine(profile.name, mapData)}</p>
+            <DeepDiveMapClient
+              name={profile.name}
+              cities={mapData.plotted}
+              ink={deepDiveInk(profile.slug)}
+              driverless={supervisionCountsAsDriverless(profile.supervision)}
+            />
+            <MapCityList cities={mapData.plotted.map((c) => ({ name: c.name, status: mapCityLabel(c) }))} />
+          </section>
+        )}
 
         {dated.length > 0 && (
           <section aria-labelledby="where-heading">
