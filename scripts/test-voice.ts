@@ -71,6 +71,15 @@ test("2. counting words and sentences ignores markup and does not split inside a
   assert.equal(words("**Company.** The [scoreboard](/) has 4 rows."), 6);
   assert.equal(plain("## The scoreboard\n\n- **Press.** A report."), "The scoreboard Press. A report.");
   assert.deepEqual(sentences("## The scoreboard\n\nSix operators are compared.\n\n- **Press.** A report.\n- **Company.** A filing."), ["The scoreboard", "Six operators are compared.", "Press.", "A report.", "Company.", "A filing."]);
+  // A soft wrap inside a paragraph or a list item does not end a sentence,
+  // so wrapping a long sentence does not get it past the limit.
+  const thirty = Array.from({ length: 30 }, (_, i) => `word${i}`);
+  const wrapped = `${thirty.slice(0, 15).join(" ")}\n${thirty.slice(15).join(" ")}.`;
+  assert.equal(sentences(wrapped).length, 1);
+  assert.ok(voiceProblems(wrapped, "long").some((p) => p.includes("a sentence is 30 words")));
+  assert.ok(voiceProblems(`- ${thirty.slice(0, 15).join(" ")}\n  ${thirty.slice(15).join(" ")}.`, "long").some((p) => p.includes("a sentence is 30 words")));
+  assert.deepEqual(sentences("One line\nwraps here. Two.\n\nThree."), ["One line wraps here.", "Two.", "Three."]);
+  assert.deepEqual(sentences("## Heading\nBody starts here."), ["Heading", "Body starts here."]);
   assert.deepEqual(sentences("Revenue rose 171.5% in the quarter. It fell after."), ["Revenue rose 171.5% in the quarter.", "It fell after."]);
   assert.deepEqual(sentences('It is marked "old". Three are.'), ['It is marked "old".', "Three are."]);
   assert.equal(sentences("One sentence, no more").length, 1);

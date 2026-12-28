@@ -2014,3 +2014,5 @@ The two earnings drafts moved from the page file to `lib/page-copy.ts` so the ch
 The checker treated a heading as the start of the next sentence, which inflated counts in the methodology. A heading or list item is now its own sentence.
 
 Left alone on purpose: the subscribe pages, the privacy lines and the data page's reading rules. Read against the guide, they were already short, had no speaker, and each said one thing.
+
+Codex review of pull request 142: my fix for headings split on every line break, so a 30-word sentence wrapped onto two lines would have passed the 28-word limit. That loosened the check while fixing it. Headings and list items are now their own blocks, a blank line ends a paragraph, and a single line break inside a paragraph or list item is read as a space. A test wraps a 30-word sentence both ways and expects it to fail.

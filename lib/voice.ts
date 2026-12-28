@@ -49,11 +49,29 @@ export function words(text: string): number {
 // that is followed by a space and a capital or a quote. A stop inside a
 // number ("171.5%") or before a lower-case letter does not end one.
 export function sentences(text: string): string[] {
-  // A heading or a list item is its own line, and so its own sentence: it
-  // has no full stop to end on and would otherwise run into the next one.
-  return text
-    .split(/\n+/)
-    .flatMap((line) => plain(line).split(/(?<=[.!?])["')\]]?\s+(?=["'(\[]?[A-Z0-9])/))
+  // A heading or a list item is its own block: it has no full stop to end
+  // on and would otherwise run into the next sentence. A line break inside
+  // a paragraph or a list item is only a soft wrap, and the lines are read
+  // as one (Codex review, pull request 142: splitting on every line break
+  // let a long sentence pass by being wrapped).
+  const blocks: string[] = [];
+  let open = false;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line === "") {
+      open = false;
+    } else if (/^#{1,6}\s/.test(line)) {
+      blocks.push(line);
+      open = false;
+    } else if (/^(?:[-*]|\d+\.)\s/.test(line) || !open) {
+      blocks.push(line);
+      open = true;
+    } else {
+      blocks[blocks.length - 1] += ` ${line}`;
+    }
+  }
+  return blocks
+    .flatMap((block) => plain(block).split(/(?<=[.!?])["')\]]?\s+(?=["'(\[]?[A-Z0-9])/))
     .map((s) => s.trim())
     .filter((s) => s !== "");
 }
