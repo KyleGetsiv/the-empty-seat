@@ -8,6 +8,8 @@
 // first (2026-12-24): a reviewer's note shown as a caveat, a sentence cut at
 // an abbreviation, a row of table cells shown as a quote.
 
+import { CSV_HEADER, REVENUE_BUILD_FILE } from "../waymo-revenue";
+
 export interface Finding {
   page: string;
   kind: "error" | "warning";
@@ -184,7 +186,7 @@ export function internalLinks(html: string): string[] {
 }
 
 // Pages every run must visit. The rest are discovered from their links.
-export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/deep-dives", "/tesla", "/zoox", "/data", "/changelog"] as const;
+export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/waymo/financials", "/deep-dives", "/tesla", "/zoox", "/data", "/changelog"] as const;
 
 // The data files (lane 38) are linked from /data, so the crawl reaches
 // them. They are not pages: the page rules would misread them (every date
@@ -251,9 +253,39 @@ function rowFindings(page: string, r: FileRow): Finding[] {
   return out;
 }
 
+// The Waymo revenue build as a file. It is a model, not the record, so the
+// scoreboard export's rules do not fit it. Its own: the header is the one
+// the build writes, every row is whole, each period and count can be read,
+// and revenue is rides times the fare, so the file agrees with itself.
+export function revenueBuildFindings(page: string, body: string): Finding[] {
+  const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
+  const records = parseCsv(body).filter((r) => r.length > 1 || r[0] !== "");
+  const header = records[0] ?? [];
+  if (header.join(",") !== CSV_HEADER.join(",")) return [bad("model file has the wrong header", header.join(",").slice(0, 80))];
+  // No rows is the honest file when fewer than two disclosures are on file.
+  const col = (name: (typeof CSV_HEADER)[number]) => header.indexOf(name);
+  const out: Finding[] = [];
+  for (const [i, rec] of records.slice(1).entries()) {
+    const label = rec[0] || `row ${i + 1}`;
+    if (rec.length !== header.length) {
+      out.push(bad("a row has the wrong number of fields", `row ${i + 1} has ${rec.length}, the header has ${header.length}`));
+      continue;
+    }
+    const num = (name: (typeof CSV_HEADER)[number]) => (/^\d+(?:\.\d+)?$/.test(rec[col(name)]) ? Number(rec[col(name)]) : NaN);
+    const [rides, pace, fare, revenue] = [num("paid_rides_model"), num("average_weekly_paid_rides_model"), num("fare_usd_assumption"), num("revenue_usd_model")];
+    if (!/^Q[1-4] \d{4}$/.test(rec[col("quarter")])) out.push(bad("a model row names no quarter", label));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rec[col("covered_from")]) || !/^\d{4}-\d{2}-\d{2}$/.test(rec[col("covered_to")]) || rec[col("covered_from")] > rec[col("covered_to")]) out.push(bad("a model row has no readable period", label));
+    if (rec[col("whole_quarter")] !== "yes" && rec[col("whole_quarter")] !== "no") out.push(bad("a model row does not say whether the quarter is whole", label));
+    if (![rides, pace, fare, revenue].every((n) => Number.isFinite(n) && n > 0)) out.push(bad("a model row holds a value that is not a positive number", label));
+    else if (Math.abs(revenue - rides * fare) > 0.005) out.push(bad("model revenue is not rides times the fare", `${label}: ${revenue} against ${rides} x ${fare}`));
+  }
+  return out;
+}
+
 export function dataFileFindings(page: string, body: string): Finding[] {
   const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
   if (/Application error|This page could not be found|Internal Server Error|<html\b/i.test(body.slice(0, 2000))) return [bad("data file is an error page", body.slice(0, 80))];
+  if (page === REVENUE_BUILD_FILE) return revenueBuildFindings(page, body);
   if (page.endsWith(".csv")) {
     const records = parseCsv(body).filter((r) => r.length > 1 || r[0] !== "");
     if (records.length === 0 || !/^operator,operator_slug,measure,/.test(records[0].join(","))) return [bad("data file has no header row", (records[0] ?? []).join(",").slice(0, 80))];

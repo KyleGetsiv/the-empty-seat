@@ -2075,3 +2075,27 @@ The sentence above the map is written from the plotted cities, and the list unde
 Not looked at yet in a browser: that comes after merge. Not done: a click on a marker does not open the city's page.
 
 Review, round 1 (Codex, one finding, fixed). A waitlist or employee city was drawn as a filled dot, while the legend shows it as a ring, so a reader could not tell it from a city open to the public. Only a public city is filled now; a limited one is a thick ring and an announced one a thin ring, as the legend says. A test pins the two paint rules beside the legend's two borders.
+
+## Lane 43d: the Waymo revenue build (2026-12-28, Claude build)
+
+The first model on the site, at `/waymo/financials`, linked from the weekly rides section of `/waymo`. Kyle's answers: quarterly and annual; a straight line between disclosures, marked as a model; $20 a ride, and the reader can change it; a revenue build only, with no Other Bets comparison and no costs.
+
+What it stands on. Only weekly paid ride counts that Waymo or Alphabet stated, each with a source on file. A count from the press or an investor letter is listed under "Not used" with the reason. The read is by Waymo's company id.
+
+The arithmetic. The weekly pace between two disclosures is the straight line between them. Rides in a quarter are the area under that line. Nothing is modelled before the first disclosure or after the latest, so the first and last quarters are part quarters and say so ("Q4 2026, to Dec 22"). Revenue is rides times the fare. The run rate in the opening sentence is the latest disclosed count times 52 times the fare.
+
+The three marks. A disclosed count is a link to its source with its date. The fare is an input labelled "assumption". Every other number sits in a column headed "model" and is never bold.
+
+Kept apart from the record. AGENTS.md has a new data principle, the methodology a "Models" section, and the rule log a version 1.1. A test fails if the scoreboard, the data files, the changelog, the fleet or city pages or the computed takeaways import the model.
+
+The fare. Waymo discloses none. The page says $20 is the site's assumption and gives no rationale, because none was supplied; inventing one would be writing a source that does not exist. Open for Kyle: a sentence of his own on why $20.
+
+Found while testing: the download rounded revenue from unrounded rides, so its revenue column did not equal its rides column times its fare column. It is worked from the rides as written now.
+
+Not done: a monthly view, a chart of the build, a fare that differs by year, anything from Alphabet's segment table.
+
+Self-audit before review (two changes). The earliest count on file, 10,000 a week in August 2023, carries a note that San Francisco rides were not yet charged, and the build multiplies every count by a fare. The count is still used; a note on file that says the rides were not all paid is now shown beside its count on the page and in the download, and the method says the build treats every count as paid. Only that kind of note is shown, because other notes on these rows describe the record on the day they were written and go stale. Second, a company figure whose tier was set by hand to a press report was listed as "not stated by Waymo or Alphabet", which is wrong; it has its own reason now. The sentence "Several counts were stated as floors" counted something the data does not mark, and was replaced by the rule itself.
+
+Review, round 1 (Codex, one finding, fixed, and two more found while fixing it). The live site check follows download links and held every `.csv` to the scoreboard file's header, so the build's file would have failed the check on every run. The check has rules for the model file now: the header the build writes, whole rows, a readable period, positive values, and revenue equal to rides times the fare. The scoreboard file's rules are unchanged. Found beside it: a latest count dated on a quarter's first day was in no row of the quarter table, and is now listed in the last row with its date; two counts dated the same day were drawn as a slope across the next stretch, and are a step now.
+
+Review, round 1, the other finding (Codex, P1, taken in full). Flagging the August 2023 count was not enough: a revenue build that multiplies a count including free rides by a fare has put a price on rides nobody paid for. The count is not used now. It is listed under "Not used" with the note on file, and the build starts at the first count of paid rides, June 25, 2024 on the seeded rows. This replaces the "still used, note shown beside it" choice in the self-audit above. A pushed commit also went out with one test red (the link test could not read a download link written as a constant); the link is written out again and the test is green.
