@@ -1956,3 +1956,17 @@ Second round on pull request 137. Giving the claim back after a failed send was 
 Third round on pull request 137: the confirm step read the row by its token and then wrote by its id. Leave and sign up again inside that gap and the old link confirms the new sign-up. The token is now part of the write's own condition. Three rounds, one lesson each time: on this table every rule has to be in the statement that writes, because a rule checked in a read before it is only true for the moment of the read.
 
 Fourth round: the claim was atomic, but the email was still built from the row read before it. I had noticed that gap while auditing after round three and judged it harmless, which was wrong: the person gets a dead link and cannot ask for another for an hour. The claim now returns the row it wrote and the email is built from that.
+
+## Lane 42a: the voice guide and page openings (2026-12-27, Claude build)
+
+Plan: `plans/lane-42-voice.md`; guide: `plans/voice.md`. The owner asked for the site's wording to be rewritten with Ben Thompson as the coach and supplied five of his pieces. He also said what not to take: this is a data site, so no essays. His choices: the takeaway first on every page, no speaker, all four areas of the site, shipped page by page.
+
+What was taken from the samples is habit, not style. He puts the point first. He never leaves a number without the thing to compare it to. He names an idea once and keeps the word. What was left out is his length, his first person, his dashes, and the reversal ("it was not X, it was Y"), which the owner dislikes.
+
+The decision that shaped the build: a takeaway written by hand goes stale the day a figure changes, and a stale first sentence on a scoreboard is worse than none. So each page's first sentences are computed from the data the page already loads (`lib/takeaways.ts`). The homepage reads the leader from the table; the code holds no operator's name, and a test checks that. The fixed lines moved to one file (`lib/page-copy.ts`) so the wording can be read and changed in one place.
+
+The guide's mechanical rules are a checker (`lib/voice.ts`) and a test. It runs the computed sentences across more than 500 inputs. That found two things on its first run: a third sentence I had not budgeted for, and "One of the other three disclose", a verb that did not agree. The checker cannot tell whether a sentence is good; it keeps the exact rules from eroding.
+
+Three older tests pinned sentences that moved; each now checks the same promise at its new home. One line was added to AGENTS.md under Style and voice, pointing at the guide.
+
+Not in this pull request: the deep dive, landscape and methodology drafts and the small print. Two of those drafts are out of date since the Texas series landed (they say Texas publishes nothing comparable and that regulator data is not shown). They are corrected in 42b and 42c. Nothing the owner wrote in Admin is touched by any of this.

@@ -3,7 +3,9 @@
 // redirects there. Specs: plans/lane-1-scoreboard-live.md for the rules,
 // plans/lane-6-data-refresh.md for the per-figure rows.
 
-import Link from "next/link";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { capital, countWord, scoreboardTakeaway } from "@/lib/takeaways";
+import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Scoreboard } from "@/components/scoreboard/Scoreboard";
@@ -90,26 +92,23 @@ export async function WhoIsAhead() {
   return (
     <Container className="py-16">
       <DatasetJsonLd origin={siteOrigin()} range={range} />
-      <Heading level={1}>Who is ahead</Heading>
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-4 max-w-2xl text-muted">
-        Six robotaxi operators on four measures. The highest figure in each row is bold, and the operator that leads
-        the most rows sits on the left. There is no blended score: the measures are not alike enough to add up, and
-        most operators do not disclose all four.
-      </p>
+      <Heading level={1}>{PAGE_COPY.home.heading}</Heading>
+      {/* The first sentences are computed from the table below (plans/voice.md). */}
+      <p className="mt-4 max-w-2xl text-foreground">{scoreboardTakeaway(data)}</p>
+      <p className="mt-2 max-w-2xl text-muted">{PAGE_COPY.home.read}</p>
       {range && (
         <p className="mt-3 max-w-2xl text-sm text-foreground">
           {range.oldest === range.newest
-            ? `Every figure below is dated ${formatDate(range.newest)}.`
-            : `Figures below are dated between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`}{" "}
-          {"Each date links to the figure's source, and a figure is the company's own unless it says otherwise. Tap a number for its details. "}
-          {stale.length > 0 && `${stale.length} are more than ${STALE_AFTER_DAYS} days old and are marked "old".`}
+            ? `Every figure is dated ${formatDate(range.newest)}.`
+            : `Figures are dated ${formatDate(range.oldest)} to ${formatDate(range.newest)}.`}{" "}
+          {`${PAGE_COPY.home.sources} `}
+          {stale.length > 0 && `${capital(countWord(stale.length))} ${stale.length === 1 ? "is" : "are"} over ${STALE_AFTER_DAYS} days old and marked "old".`}
         </p>
       )}
       {changed.length > 0 && (
         <p className="mt-2 max-w-2xl text-sm text-foreground">
-          {changed.length === 1 ? "One figure is" : `${changed.length} figures are`} marked &quot;changed&quot;: added or changed in the last{" "}
-          {CHANGED_WITHIN_DAYS} days. The{" "}
+          {changed.length === 1 ? "One figure" : `${capital(countWord(changed.length))} figures`} changed in the last {CHANGED_WITHIN_DAYS} days and{" "}
+          {changed.length === 1 ? "is" : "are"} marked &quot;changed&quot;. The{" "}
           <a href="/changelog" className="underline underline-offset-2 hover:text-accent">
             changelog
           </a>{" "}
@@ -135,12 +134,7 @@ export async function WhoIsAhead() {
         />
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted">
-        To cite a figure, open the operator&apos;s page from its name above: each figure there has a citation to copy. The whole
-        table is on the{" "}
-        <a href="/data" className="underline underline-offset-2 hover:text-accent">
-          data page
-        </a>{" "}
-        as files.
+        <LinkedSentence text={PAGE_COPY.home.cite} phrase="data page" href="/data" />
       </p>
       {input.withheld.length > 0 && (
         <p className="mt-6 max-w-2xl text-sm text-foreground">
@@ -155,11 +149,7 @@ export async function WhoIsAhead() {
       )}
       {/* TODO: user to replace with final copy */}
       <p className="mt-10 max-w-2xl text-sm text-muted">
-        Waymo, Tesla and Zoox are each covered in more depth, with their cities, filings and milestones over time, in the{" "}
-        <Link href="/deep-dives" className="underline underline-offset-2 hover:text-accent">
-          deep dives
-        </Link>
-        .
+        <LinkedSentence text={PAGE_COPY.home.deepDives} phrase="deep dive" href="/deep-dives" />
       </p>
     </Container>
   );

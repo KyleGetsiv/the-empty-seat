@@ -1,0 +1,236 @@
+// The voice guide's mechanical rules, the wording they are held to, and the
+// first sentences computed from data. No database.
+// Run: npx tsx scripts/test-voice.ts
+// Guide: plans/voice.md.
+
+import { strict as assert } from "assert";
+import { readFileSync } from "fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ChangelogBody, recentKinds } from "@/components/changelog/ChangelogBody";
+import { LinkedSentence } from "@/components/ui/LinkedSentence";
+import { visibleText } from "@/lib/checks/live-site";
+import { PAGE_COPY, allPageCopy } from "@/lib/page-copy";
+import type { Scoreboard } from "@/lib/scoreboard";
+import { capital, changelogTakeaway, citiesTakeaway, countWord, dataTakeaway, earningsTakeaway, fleetTakeaway, nameList, scoreboardTakeaway } from "@/lib/takeaways";
+import { LIMITS, UNUSED_WORDS, plain, sentences, voiceProblems, words, type CopyKind } from "@/lib/voice";
+
+let failures = 0;
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    console.log(`ok    ${name}`);
+  } catch (err) {
+    failures++;
+    console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+const clean = (text: string, kind: CopyKind, where: string) => assert.deepEqual(voiceProblems(text, kind), [], `${where}: ${text}`);
+const flags = (text: string, kind: CopyKind, re: RegExp) => assert.ok(voiceProblems(text, kind).some((p) => re.test(p)), `not flagged: ${text} -> ${JSON.stringify(voiceProblems(text, kind))}`);
+
+test("1. the checker catches each rule it claims to, and passes plain sentences", () => {
+  clean("Waymo One leads three of four measures.", "takeaway", "plain");
+  clean("Authorized, not in service. The count is not a fleet size.", "line", "a label that prevents a misreading is allowed");
+  clean("Zoox may carry passengers but not charge them.", "long", "permission");
+  clean("Figures from the US and from May 2026 are listed.", "line", "the country and the month are not a speaker or a hedge");
+  // A speaker.
+  flags("We read every filing.", "line", /speaker/);
+  flags("Here is what I found.", "line", /speaker/);
+  flags("It is our best estimate.", "line", /speaker/);
+  // Emphasis and hedging.
+  for (const w of UNUSED_WORDS) flags(`The fleet is ${w} large.`, "line", /uses "/);
+  // The reversal, in the shapes it takes.
+  flags("The field is no longer a one-company story, but it is still lopsided.", "long", /reversal/);
+  flags("This is not a fleet size, it is a count of permits.", "long", /reversal/);
+  flags("Silence is a fact about disclosure, not about the business, but about what a company chose to say.", "long", /reversal/);
+  flags("The cars are not tested but sold.", "long", /reversal/);
+  // Punctuation and questions.
+  flags("Waymo leads \u2014 by a lot.", "line", /dash/);
+  flags("Pages 3\u20135 are listed.", "line", /dash/);
+  flags("Who is ahead?", "line", /question/);
+  flags("Figures: TODO.", "line", /placeholder/);
+  // Length.
+  const long = `${Array.from({ length: 30 }, (_, i) => `word${i}`).join(" ")}.`;
+  flags(long, "long", /a sentence is 30 words/);
+  flags("One. Two. Three. Four.", "takeaway", /4 sentences/);
+  flags(`${Array.from({ length: 21 }, () => "ab").join(" ")}. ${Array.from({ length: 21 }, () => "cd").join(" ")}.`, "takeaway", /42 words/);
+  flags("Fleet size as each operator states it today", "heading", /heading is 8 words/);
+  flags("x".repeat(161), "description", /161 characters/);
+});
+
+test("2. counting words and sentences ignores markup and does not split inside a number", () => {
+  assert.equal(words("**Company.** The [scoreboard](/) has 4 rows."), 6);
+  assert.equal(plain("## The scoreboard\n\n- **Press.** A report."), "The scoreboard Press. A report.");
+  assert.deepEqual(sentences("Revenue rose 171.5% in the quarter. It fell after."), ["Revenue rose 171.5% in the quarter.", "It fell after."]);
+  assert.deepEqual(sentences('It is marked "old". Three are.'), ['It is marked "old".', "Three are."]);
+  assert.equal(sentences("One sentence, no more").length, 1);
+});
+
+test("3. every fixed piece of page wording passes, by its kind", () => {
+  const all = allPageCopy();
+  assert.ok(all.length >= 20);
+  for (const { where, text } of all) {
+    const kind: CopyKind = where.endsWith(".heading") ? "heading" : where.endsWith(".description") ? "description" : "line";
+    clean(text, kind, where);
+  }
+  // The file says its wording is a draft, so the owner can find it.
+  assert.ok(readFileSync("lib/page-copy.ts", "utf8").includes("TODO: user to replace with final copy"));
+});
+
+const col = (slug: string, name: string, rowsLed: number, disclosedCount: number) => ({ slug, name, rowsLed, disclosedCount, isOverallLeader: false });
+const board = (...columns: ReturnType<typeof col>[]): Scoreboard => ({ rows: [], columns });
+
+test("4. the homepage's first sentences say who leads and who discloses, from the table alone", () => {
+  // The board as it stood on 2026-12-27.
+  assert.equal(
+    scoreboardTakeaway(board(col("w", "Waymo One", 3, 4), col("b", "Baidu Apollo Go", 1, 2), col("p", "Pony.ai", 0, 1), col("t", "Tesla Robotaxi", 0, 1), col("wr", "WeRide", 0, 1), col("z", "Zoox", 0, 0))),
+    "Waymo One leads three of four measures and is the only operator that discloses all four. Four of the other five disclose one or none.",
+  );
+  // It follows the data: a second full discloser, a tie, nobody ranked, nobody at all.
+  assert.equal(scoreboardTakeaway(board(col("w", "Waymo One", 2, 4), col("b", "Baidu", 1, 4), col("p", "Pony.ai", 1, 2))), "Waymo One leads two of four measures and is one of two operators that disclose all four.");
+  assert.equal(scoreboardTakeaway(board(col("w", "Waymo One", 2, 4), col("b", "Baidu", 2, 4), col("p", "Pony.ai", 0, 3))), "Waymo One and Baidu each lead two of four measures. Two operators disclose all four.");
+  assert.equal(scoreboardTakeaway(board(col("w", "Waymo One", 4, 3), col("b", "Baidu", 0, 0), col("p", "Pony.ai", 0, 1))), "Waymo One leads all four measures. No operator discloses all four. Both others disclose one or none.");
+  assert.equal(scoreboardTakeaway(board(col("w", "Waymo One", 1, 3), col("b", "Baidu", 0, 2), col("p", "Pony.ai", 0, 3), col("t", "Tesla", 0, 1))), "Waymo One leads one of four measures. No operator discloses all four. One of the other three discloses one or none.");
+  assert.equal(scoreboardTakeaway(board(col("w", "Waymo One", 0, 0))), "No measure has a figure that can be ranked. No operator discloses all four.");
+  assert.equal(scoreboardTakeaway(board()), "No operator has a figure on file.");
+  // A different leader is named: nothing here knows the name Waymo.
+  assert.ok(scoreboardTakeaway(board(col("t", "Tesla Robotaxi", 3, 4), col("w", "Waymo One", 1, 2))).startsWith("Tesla Robotaxi leads three of four measures and is the only operator"));
+  assert.ok(!readFileSync("lib/takeaways.ts", "utf8").match(/Waymo|Tesla|Zoox|Baidu/), "no operator's name is written into the sentences");
+});
+
+test("5. the fleet, cities, earnings, changelog and data sentences follow their data", () => {
+  const lead = { name: "Waymo One", value: 7000, shown: "7,000+", dated: "as of Dec 22, 2026" };
+  assert.equal(fleetTakeaway(lead, { ranked: 3, reportedOnly: 1, silent: 2 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. Three of six operators have a figure from the company or a regulator; one has only a press figure; two have disclosed none.");
+  assert.equal(fleetTakeaway(lead, { ranked: 6, reportedOnly: 0, silent: 0 }), "Waymo One states the largest fleet: 7,000+ vehicles, as of Dec 22, 2026. All six operators have a figure from the company or a regulator.");
+  assert.equal(fleetTakeaway(null, { ranked: 0, reportedOnly: 1, silent: 5 }), "No operator has a fleet figure from the company or a regulator. One has only a press figure; five have disclosed none.");
+  assert.equal(fleetTakeaway(null, { ranked: 0, reportedOnly: 0, silent: 0 }), "No operator has a fleet figure from the company or a regulator.");
+
+  const city = (name: string, carrying: number) => ({ name, carrying });
+  assert.equal(citiesTakeaway([city("Austin", 3), city("Phoenix", 2), city("Dallas", 1)]), "Austin has the most: three operators carrying public riders.");
+  assert.equal(citiesTakeaway([city("Austin", 2), city("Phoenix", 2), city("Dallas", 1)]), "Austin and Phoenix each have two operators carrying public riders, the most of any city.");
+  assert.equal(citiesTakeaway([city("A", 1), city("B", 1), city("C", 1), city("D", 1), city("E", 0)]), "Four cities each have one operator carrying public riders, the most of any city.");
+  assert.equal(citiesTakeaway([city("Austin", 0)]), "No city has an operator confirmed as carrying public riders.");
+  assert.equal(citiesTakeaway([]), "No cities are on record yet.");
+
+  assert.equal(earningsTakeaway({ documents: 70, documentsWithMentions: 41, approvedMentions: 443, awaitingReview: 2 }), "27 of 70 documents say nothing about robotaxis. The rest hold 443 statements.");
+  // A document waiting for review is not counted as silent.
+  assert.equal(earningsTakeaway({ documents: 3, documentsWithMentions: 2, approvedMentions: 5, awaitingReview: 1 }), "All 3 documents on file say something about robotaxis: 5 statements in total.");
+  assert.equal(earningsTakeaway({ documents: 0, documentsWithMentions: 0, approvedMentions: 0, awaitingReview: 0 }), "No documents have been read yet.");
+
+  assert.equal(changelogTakeaway(Array(24).fill("New"), 30), "24 changes in the last 30 days: 24 new. None is a correction.");
+  assert.equal(changelogTakeaway(["New", "New", "Correction", "Update", "Removed"], 30), "Five changes in the last 30 days: two new, one updated, one corrected, one removed.");
+  assert.equal(changelogTakeaway(["Correction"], 30), "One change in the last 30 days: one corrected.");
+  assert.equal(changelogTakeaway([], 30), "Nothing has changed in the last 30 days.");
+
+  const rows = [...Array(9).fill({ status: "figure" }), ...Array(14).fill({ status: "not disclosed" }), { status: "partial" }, { status: "authorized" }];
+  assert.equal(dataTakeaway(rows, 6), "The scoreboard as two files: six operators, nine figures, 14 blanks. Each figure has its date, who stated it and a link to the source.");
+
+  assert.equal(countWord(0), "no");
+  assert.equal(countWord(10), "ten");
+  assert.equal(countWord(11), "11");
+  assert.equal(countWord(2500), "2,500");
+  assert.equal(nameList(["A", "B", "C"]), "A, B and C");
+  assert.equal(capital("three"), "Three");
+});
+
+test("6. across a grid of inputs, every computed sentence stays inside the rules and the budget", () => {
+  let checked = 0;
+  const names = ["Waymo One", "Baidu Apollo Go", "Pony.ai", "Tesla Robotaxi", "WeRide", "Zoox"];
+  for (let seed = 0; seed < 400; seed++) {
+    const n = 1 + (seed % 6);
+    const columns = names.slice(0, n).map((name, i) => col(`s${i}`, name, (seed >> i) % 5 === 0 ? 0 : ((seed + i * 3) % 5), (seed * (i + 2) + i) % 5));
+    clean(scoreboardTakeaway(board(...columns)), "takeaway", `board ${seed}`);
+    checked++;
+  }
+  for (let ranked = 0; ranked <= 6; ranked++) {
+    for (let reportedOnly = 0; ranked + reportedOnly <= 6; reportedOnly++) {
+      const silent = 6 - ranked - reportedOnly;
+      const lead = ranked > 0 ? { name: "Baidu Apollo Go", value: 242334, shown: "242,334+", dated: "recorded Aug 15, 2026" } : null;
+      clean(fleetTakeaway(lead, { ranked, reportedOnly, silent }), "takeaway", `fleet ${ranked}/${reportedOnly}/${silent}`);
+      checked++;
+    }
+  }
+  for (let top = 1; top <= 6; top++) {
+    for (const most of [0, 1, 2, 5]) {
+      clean(citiesTakeaway(Array.from({ length: top + 2 }, (_, i) => ({ name: `San Francisco Bay Area ${i}`, carrying: i < top ? most : 0 }))), "takeaway", `cities ${top}/${most}`);
+      checked++;
+    }
+  }
+  for (const d of [0, 1, 7, 70, 1200]) for (const m of [0, 1, d]) for (const a of [0, 1]) {
+    clean(earningsTakeaway({ documents: d, documentsWithMentions: Math.min(m, d), approvedMentions: m * 6, awaitingReview: Math.min(a, Math.max(0, d - m)) }), "takeaway", `earnings ${d}/${m}/${a}`);
+    checked++;
+  }
+  const kinds = ["New", "Update", "Correction", "Removed"];
+  for (let mask = 0; mask < 81; mask++) {
+    const list = kinds.flatMap((k, i) => Array(Math.floor(mask / 3 ** i) % 3).fill(k));
+    clean(changelogTakeaway(list, 30), "takeaway", `changelog ${mask}`);
+    checked++;
+  }
+  clean(dataTakeaway(Array(25).fill({ status: "figure" }), 6), "takeaway", "data");
+  assert.ok(checked > 500);
+  assert.ok(LIMITS.takeaway.words <= 40 && LIMITS.sentenceWords <= 28, "the budgets were not loosened to pass");
+});
+
+test("7. each page renders its computed sentence first, from the same data as its table", () => {
+  const uses = (file: string, ...needles: string[]) => {
+    const src = readFileSync(file, "utf8");
+    for (const n of needles) assert.ok(src.includes(n), `${file} lacks ${n}`);
+  };
+  uses("components/scoreboard/WhoIsAhead.tsx", "{scoreboardTakeaway(data)}", "<Scoreboard\n          data={data}", "{PAGE_COPY.home.read}");
+  uses("components/fleet/FleetView.tsx", "{fleetTakeaway(fleetLead(rows), fleetCounts(rows))}", "{PAGE_COPY.fleet.read}");
+  uses("components/cities/CityViews.tsx", "{citiesTakeaway(all)}", "{PAGE_COPY.cities.read}");
+  uses("app/(public)/earnings/page.tsx", "{earningsTakeaway(stats)}", "const stats = summarizeCorpus(events);");
+  uses("components/data/DataPageBody.tsx", "{dataTakeaway(rows, operators)}");
+  uses("components/changelog/ChangelogBody.tsx", "changelogTakeaway(recentKinds(days, today), CHANGED_WITHIN_DAYS)");
+  uses("app/(public)/deep-dives/page.tsx", "{PAGE_COPY.deepDives.intro}");
+  // The old openings are gone.
+  for (const [file, old] of [
+    ["components/scoreboard/WhoIsAhead.tsx", "Six robotaxi operators on four measures"],
+    ["components/fleet/FleetView.tsx", "One number per operator hides"],
+    ["components/cities/CityViews.tsx", "Cities ranked by how many operators"],
+    ["app/(public)/earnings/page.tsx", "quote by quote, silence by silence"],
+    ["components/changelog/ChangelogBody.tsx", "not by hand"],
+  ] as const) assert.ok(!readFileSync(file, "utf8").includes(old), `${file} still holds: ${old}`);
+});
+
+test("8. the changelog counts only the window, says nothing when the page is cut short, and still passes the site check", () => {
+  const entry = (id: string, kind: "New" | "Correction") => ({ id, kind, who: "Waymo One", whoHref: null, what: "Fleet size", whatHref: null, from: null, to: "7,000", asOf: "Dec 22, 2026", tier: "company", sourceUrl: "https://waymo.test/x" });
+  const days = [
+    { date: "2027-01-20", entries: [entry("a", "New"), entry("b", "Correction")] },
+    { date: "2026-12-28", entries: [entry("c", "New")] },
+    { date: "2026-11-01", entries: [entry("d", "New")] },
+  ];
+  assert.deepEqual(recentKinds(days, "2027-01-25"), ["New", "Correction", "New"]);
+  assert.deepEqual(recentKinds(days, "2027-03-01"), []);
+  // A day after "today" (clock skew) is not counted.
+  assert.deepEqual(recentKinds(days, "2027-01-19"), ["New"]);
+  const html = renderToStaticMarkup(createElement(ChangelogBody, { days, truncated: false, today: "2027-01-25" }));
+  const text = visibleText(html);
+  assert.ok(text.includes("Three changes in the last 30 days: two new, one corrected."));
+  assert.ok(text.indexOf("Three changes") < text.indexOf(PAGE_COPY.changelog.read));
+  assert.ok(text.includes("The log began on December 28, 2026."));
+  const cut = visibleText(renderToStaticMarkup(createElement(ChangelogBody, { days, truncated: true, today: "2027-01-25" })));
+  assert.ok(!cut.includes("in the last 30 days"), "no count when older entries are not on the page");
+  const empty = visibleText(renderToStaticMarkup(createElement(ChangelogBody, { days: [], truncated: false })));
+  assert.ok(empty.includes("Nothing has changed in the last 30 days.") && empty.includes("No changes have been recorded since the log began."));
+  assert.ok(readFileSync("app/(public)/changelog/page.tsx", "utf8").includes("today={new Date().toISOString().slice(0, 10)}"));
+});
+
+test("9. a linked sentence keeps its words and links the phrase it is given", () => {
+  const html = renderToStaticMarkup(createElement(LinkedSentence, { text: PAGE_COPY.home.cite, phrase: "data page", href: "/data" }));
+  assert.equal(visibleText(html).replace(/\s+/g, " "), PAGE_COPY.home.cite);
+  assert.ok(html.includes('<a class="underline underline-offset-2 hover:text-accent" href="/data">data page</a>'));
+  // Every phrase a page links is in the sentence it links it in.
+  assert.ok(PAGE_COPY.home.cite.includes("data page") && PAGE_COPY.home.deepDives.includes("deep dive"));
+  const home = readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");
+  assert.ok(home.includes('text={PAGE_COPY.home.cite} phrase="data page" href="/data"') && home.includes('text={PAGE_COPY.home.deepDives} phrase="deep dive" href="/deep-dives"'));
+  // A phrase that is not there shows the sentence unlinked, never a broken one.
+  assert.equal(renderToStaticMarkup(createElement(LinkedSentence, { text: "No link here.", phrase: "absent", href: "/x" })), "No link here.");
+});
+
+if (failures > 0) {
+  console.error(`\n${failures} failed`);
+  process.exit(1);
+}
+console.log("\nall voice tests passed");

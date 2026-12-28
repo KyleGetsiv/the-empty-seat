@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { earningsTakeaway } from "@/lib/takeaways";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
@@ -15,17 +17,13 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: "What the Companies Say | The Empty Seat",
-  // TODO: user to replace with final copy
-  description:
-    "Company filings and earnings calls, read for what they say about robotaxi operators. Every quote is verified word for word against the source document.",
+  description: PAGE_COPY.earnings.description,
 };
 
 // The page covers several companies since 2026-12-23 (lane 3). This short
 // introduction is new and is a placeholder for the owner's own.
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_intro_all)
-const INTRO_ALL_FALLBACK = `Robotaxi operators and the companies around them say very little about these businesses, and what they do say is scattered across results releases, filings and earnings calls. This page collects it: each document is read whole, and every statement about a robotaxi operator is quoted word for word with its source.
-
-Documents that say nothing are listed too. Silence is part of the record.`;
+const INTRO_ALL_FALLBACK = PAGE_COPY.earnings.read;
 
 // The original introduction, about Alphabet and Waymo. Shown above the
 // Alphabet section.
@@ -65,11 +63,9 @@ export default async function EarningsPage() {
     <>
       <section className="border-b border-border">
         <Container className="py-24 sm:py-32 max-w-3xl">
-          <Heading level={1}>What the companies say</Heading>
-          {/* TODO: user to replace with final copy */}
-          <p className="mt-3 text-muted text-base">
-            The record on robotaxis in the companies&apos; own words, quote by quote, silence by silence.
-          </p>
+          <Heading level={1}>{PAGE_COPY.earnings.heading}</Heading>
+          {/* The first sentences are computed from the documents on file (plans/voice.md). */}
+          <p className="mt-3 text-foreground text-base">{earningsTakeaway(stats)}</p>
           <div className="mt-10">
             <MarkdownBody content={introAll?.markdown_body ?? INTRO_ALL_FALLBACK} />
           </div>

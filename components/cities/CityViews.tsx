@@ -8,6 +8,8 @@ import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { WideTable } from "@/components/ui/WideTable";
 import { cityDateLine } from "@/lib/operators";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { citiesTakeaway } from "@/lib/takeaways";
 import { citySummary, sourceLine, unsourcedLine, unsourcedNote, type CityPage } from "@/lib/city-pages";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
@@ -25,13 +27,12 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
   const unsourced = all.reduce((n, c) => n + c.unsourced, 0);
   return (
     <Container className="py-16">
-      <Heading level={1}>Where robotaxis run</Heading>
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-4 max-w-2xl text-base text-muted">
-        Cities ranked by how many operators carry public riders there, counting only statuses confirmed by the company
-        or a regulator. Press reports and community trackers are shown and labeled, not counted. The record is fuller
-        for some operators than others{unsourcedNote(unsourced)}, so a city can show fewer operators than are really
-        present.
+      <Heading level={1}>{PAGE_COPY.cities.heading}</Heading>
+      {/* The first sentence is computed from the cities below (plans/voice.md). */}
+      {all.length > 0 && <p className="mt-4 max-w-2xl text-base text-foreground">{citiesTakeaway(all)}</p>}
+      <p className="mt-2 max-w-2xl text-base text-muted">
+        {PAGE_COPY.cities.read} The record is uneven{unsourcedNote(unsourced)}, so a city can show fewer operators
+        than are present.
       </p>
       {all.length === 0 ? (
         <p className="mt-10 font-serif text-2xl text-foreground">No cities are on record yet.</p>

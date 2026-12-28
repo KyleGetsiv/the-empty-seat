@@ -111,7 +111,9 @@ test("8. the page: compact cells, the short footer, and a sentence on reading a 
   assert.ok(/<Scoreboard[\s\S]*?\bcompact\b[\s\S]*?\/>/.test(page));
   assert.ok(page.includes('Not ranked yet: {input.emerging.map((e) => e.name).join(", ")}.'));
   assert.ok(!page.includes("because too little is disclosed"));
-  assert.ok(page.includes("a figure is the company's own unless it says otherwise"));
+  // One sentence on reading a cell, now in the page wording file (plans/voice.md).
+  assert.ok(page.includes("PAGE_COPY.home.sources"));
+  assert.ok(readFileSync("lib/page-copy.ts", "utf8").includes("A figure is the company's own unless marked."));
   // The profile keeps the full cell.
   assert.ok(!readFileSync("components/operators/DisclosedFigures.tsx", "utf8").includes("compact"));
 });

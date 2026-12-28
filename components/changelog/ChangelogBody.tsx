@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
-import { LOG_BEGAN, longDate, type ChangelogDay, type ChangelogEntry } from "@/lib/changelog";
+import { CHANGED_WITHIN_DAYS, LOG_BEGAN, longDate, type ChangelogDay, type ChangelogEntry } from "@/lib/changelog";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { changelogTakeaway } from "@/lib/takeaways";
 import { FEED_PATH, dayAnchor } from "@/lib/changelog-feed";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
@@ -74,27 +76,34 @@ function Change({ entry }: { entry: ChangelogEntry }) {
   );
 }
 
-export function ChangelogBody({ days, truncated }: { days: readonly ChangelogDay[]; truncated: boolean }) {
+// The kinds of the entries dated within the window before `today`.
+export function recentKinds(days: readonly ChangelogDay[], today: string, window = CHANGED_WITHIN_DAYS): string[] {
+  const from = new Date(`${today}T00:00:00Z`).getTime() - window * 86_400_000;
+  return days.filter((d) => new Date(`${d.date}T00:00:00Z`).getTime() >= from && d.date <= today).flatMap((d) => d.entries.map((e) => e.kind));
+}
+
+// today: the day the page is rendered, for the count in the first sentence.
+// Left out, it is the newest day in the log, so a fixture renders the same
+// on any day.
+export function ChangelogBody({ days, truncated, today = days[0]?.date ?? LOG_BEGAN }: { days: readonly ChangelogDay[]; truncated: boolean; today?: string }) {
   const total = days.reduce((n, d) => n + d.entries.length, 0);
   return (
     <Container className="py-16">
-      <Heading level={1}>Changelog</Heading>
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-4 max-w-2xl text-base text-muted">
-        What changed on this site, newest first: a figure added, updated, corrected or removed, a city whose status moved,
-        and earnings quotes published. Each line is written by the database at the moment of the change, not by hand.
-      </p>
+      <Heading level={1}>{PAGE_COPY.changelog.heading}</Heading>
+      {/* The first sentence is computed from the entries below (plans/voice.md).
+          When the page holds only the newest of a longer log, no count is given. */}
+      {!truncated && <p className="mt-4 max-w-2xl text-base text-foreground">{changelogTakeaway(recentKinds(days, today), CHANGED_WITHIN_DAYS)}</p>}
+      <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.changelog.read}</p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        The log began on {longDate(LOG_BEGAN)}. Changes before that date are not listed. Days are in UTC. Edits to a
-        note or to wording are not logged; the{" "}
+        The log began on {longDate(LOG_BEGAN)}. {PAGE_COPY.changelog.limits} The{" "}
         <Link href="/data" className={linkClass}>
           data files
         </Link>{" "}
-        always hold the current figures. To follow changes without visiting, use the{" "}
+        hold the current figures, and the{" "}
         <a href={FEED_PATH} className={linkClass}>
           feed
         </a>{" "}
-        in any feed reader.
+        carries each change to a feed reader.
       </p>
 
       {total === 0 ? (

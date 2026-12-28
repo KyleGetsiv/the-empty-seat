@@ -132,7 +132,9 @@ test("15. an earnings document's citation, with and without published quotes", (
   const page = readFileSync("app/(public)/earnings/[slug]/page.tsx", "utf8");
   assert.ok(page.includes("eventCitation(") && page.includes("data-citation") && page.includes("quotes: event.mentions.length"));
   assert.ok(readFileSync("app/(public)/operators/[slug]/page.tsx", "utf8").includes("origin={siteOrigin()}"));
-  assert.ok(readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8").includes("To cite a figure"));
+  // The sentence lives with the rest of the page wording since the voice pass (plans/voice.md).
+  assert.ok(readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8").includes("PAGE_COPY.home.cite"));
+  assert.ok(readFileSync("lib/page-copy.ts", "utf8").includes("To cite a figure, open the operator's page"));
 });
 
 test("16. no citation contains an em dash or a raw ISO date", () => {
