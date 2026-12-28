@@ -1846,3 +1846,13 @@ The maps were going to be a check ("is every city on this map already text on th
 One known gap is now visible as text and is said out loud. Waymo's California quarters carry no per-quarter filing link (the handoff lists this). The tables print those figures unlinked with a line saying the links are not on file. The Zoox deep dive already charts only quarters whose filing is linked, in its own table, and is registered as such.
 
 The accuracy pass this module: `AGENTS.md` said "Tooltips everywhere" and "Research over dashboard" and nothing about a figure having to be readable without the chart. The new principle sits between them.
+
+## Fix: source titles that are placeholders (2026-12-27, Claude build)
+
+Plan: `plans/fix-source-titles.md`. Eleven sources on `/methodology/sources` read "Publisher, 2026-11-12". A script filed them that way when it had an address and a date and no headline, and nothing went back for the headline. Since lane 38 the same text is the title in every citation and in the data files, so it stopped being cosmetic.
+
+I read each page for its headline. Ten could be read. The eleventh (Drive Tesla Canada) would not open, and it keeps its placeholder: the address contains most of a headline, and a headline rebuilt from an address is a guess.
+
+Two of the ten have headlines too long to be a title (a four-clause results headline, and a headline with a second sentence). The WeRide one is titled as what it is plus its first clause, word for word. The Motley Fool one is given in full.
+
+The fix route could not do this. It can change a note or a summary; it had no way to touch a source. Every earlier widening of that route cites the owner's decision, and a test lists exactly what the script may write so that a new write cannot slip in. So this is built, tested and opened, and it waits for the owner's yes before it merges. I did not treat "Claude fixes data and reports" as covering a change to what the route is able to write.

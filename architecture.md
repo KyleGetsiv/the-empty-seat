@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 39b, figures in the page as text
+Module: fix, source titles
 Date: 2026-12-27
-Commit: lane 39b work
+Commit: source titles work
 
 ---
 
@@ -353,6 +353,10 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **data-fixes.ts:** gains `set_source_title` and `decideSourceTitle`
+  (2026-12-27, waiting on the owner's yes): the fix route may correct the
+  title a source is listed under, matched on the exact old title, and
+  nothing else about a source.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.
   `scoreboardExportRows(input, board, today, sources)` takes exactly what
   the homepage renders (`ScoreboardLiveInput` and `buildScoreboard`'s
