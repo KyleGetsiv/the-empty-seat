@@ -242,7 +242,7 @@ interface FileRow {
 function rowFindings(page: string, r: FileRow): Finding[] {
   const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
   const out: Finding[] = [];
-  const shown = r.status === "figure" || r.status === "partial";
+  const shown = r.status === "figure" || r.status === "partial" || r.status === "authorized";
   if (!shown && r.status !== "not disclosed" && r.status !== "withheld") out.push(bad("a row has an unknown status", `${r.label} is "${r.status}"`));
   if (!shown && r.value !== null) out.push(bad("a blank cell holds a number", `${r.label} is "${r.status}" with value ${String(r.value)}`));
   if (shown && typeof r.value !== "number") out.push(bad("a figure row holds no number", r.label));

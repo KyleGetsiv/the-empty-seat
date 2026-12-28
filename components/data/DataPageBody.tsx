@@ -16,8 +16,8 @@ export const FIELD_NOTES: Record<keyof ExportRow, string> = {
   operator_slug: "A stable short name for the program. Use it to join files.",
   measure: "One of fleet_size, cities_live, driverless_miles, paid_rides.",
   measure_label: "The measure as the scoreboard labels it. The miles row holds each operator's own definition of autonomous miles.",
-  status: "figure, not disclosed, withheld or partial. See below.",
-  value: "The number. Empty unless status is figure or partial. An empty value is never zero.",
+  status: "figure, not disclosed, withheld, partial or authorized. See below.",
+  value: "The number. Empty unless status is figure, partial or authorized. An empty value is never zero.",
   bound: "exact, floor (the source said \"more than\") or approximate (the source rounded).",
   unit: "What the number counts.",
   scope: "What the number covers, when that is narrower than the whole measure.",
@@ -95,6 +95,11 @@ export function DataPageBody({
           <li>
             <strong>partial</strong>: a number that covers only part of the measure, such as one city. It sits under a
             not disclosed row and does not stand for the whole.
+          </li>
+          <li>
+            <strong>authorized</strong>: a state regulator&apos;s count of vehicles a company has authorized, today from
+            the Texas Department of Motor Vehicles. It is not the number in service and it is not a fleet size. It sits
+            after an operator&apos;s fleet row and never ranks.
           </li>
         </ul>
         <p className="mt-4 text-sm text-muted">

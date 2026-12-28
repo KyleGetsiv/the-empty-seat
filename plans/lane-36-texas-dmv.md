@@ -43,6 +43,18 @@ So:
 
 Only the changelog. Every stored figure is logged by the database (migration 0023), so the first run adds a "New" line per company per report to `/changelog` and its feed, reading "Tesla Robotaxi, Vehicles authorized in Texas: 2,295 · as of Dec 14, 2026 · regulator · source". No scoreboard cell is marked "changed": the figure is not one of the four measures. Every other reader of the figures table asks for its own metric by name, so nothing else shows the new rows until 36b.
 
+## 36b as built (2026-12-27)
+
+One rule decides which rows any page may show (`isTexasRow` in `lib/texas-authorized.ts`): the regulator's own, scoped to Texas, sourced and positive. One sentence carries the caveat wherever the figure appears (`TX_EXPLAIN`): authorized, not in service, not a fleet size.
+
+- **Scoreboard.** Under an empty fleet cell, the press part (if any) and then "2,295 authorized in Texas", its date linking to the report, marked "regulator". Both, each labeled (the owner's choice). Beside a real fleet figure it is left off: two numbers in one cell would read as a disagreement. It is never the cell's figure, and it does not change "N of 4 disclosed", the leader mark or the order.
+- **Operator pages and deep dives.** "Authorized in Texas": every report on file for that operator, newest first, with the change on the report before. Rendered from the rows those pages already read; no new query.
+- **Fleet page.** "Authorized in Texas, by company": every company with a count on file (ranked or not) across the newest six reports, largest first. Every number links to its report, which is also what the live check requires of `/fleet`. "Not listed" where a company was not in a report, never zero.
+- **Data files.** A row of its own with status `authorized`, after the operator's fleet rows, for every ranked operator that has one, including those whose fleet cell is filled. The JSON's reading rules and the `/data` page explain the status. `leads_row` is always false.
+- **llms.txt** gains one line on how to read it.
+
+Tests: `scripts/test-texas-display.ts` (9).
+
 ## Why this may publish without review
 
 `AGENTS.md`: a regulator's file parsed by code may publish. The parse is checked against the report's own printed totals, the company match is exact or absent, and the figure is labeled as what it is. A model reads nothing here.

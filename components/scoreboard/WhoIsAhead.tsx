@@ -12,6 +12,7 @@ import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } fr
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 import { TestingLine } from "@/components/scoreboard/TestingLine";
+import { TexasAuthorizedLine } from "@/components/regulators/TexasAuthorized";
 import { PartialLine } from "@/components/scoreboard/PartialLine";
 import type { ReactNode } from "react";
 import { DatasetJsonLd } from "@/components/data/DatasetJsonLd";
@@ -68,6 +69,23 @@ export async function WhoIsAhead() {
     for (const [measure, line] of Object.entries(lines) as [Measure, NonNullable<(typeof lines)[Measure]>][]) {
       cellBelow[slug] = { ...cellBelow[slug], [measure]: (hasFigure: boolean) => (hasFigure ? null : <PartialLine line={line} />) };
     }
+  }
+  // The Texas DMV's count of authorized vehicles, under an empty fleet cell
+  // and beside any partial figure, each labeled for what it is (the owner's
+  // choice, 2026-12-27: show both). Beside a real fleet figure it is left
+  // off: two numbers in one cell would read as a disagreement.
+  for (const [slug, point] of Object.entries(input.authorized)) {
+    const partial = input.partials[slug]?.fleet_size;
+    cellBelow[slug] = {
+      ...cellBelow[slug],
+      fleet_size: (hasFigure: boolean) =>
+        hasFigure ? null : (
+          <span className="flex flex-col gap-2">
+            {partial && <PartialLine line={partial} />}
+            <TexasAuthorizedLine point={point} />
+          </span>
+        ),
+    };
   }
   return (
     <Container className="py-16">
