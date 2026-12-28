@@ -5,6 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
+import { SUBJECT_MEASURE, buildChangelog } from "@/lib/changelog";
 import { JOB_EXPECTATIONS } from "@/lib/job-health";
 import { pdfTextItems, type PdfTextItem } from "@/lib/scrapers/pdf-text";
 import { TX_METRIC, TX_NOTE, TxReportError, archiveKey, companySlugFor, isFinished, parseTxReport, planTxMetrics, reportLinks, reportTitle, type TxMetricRow } from "@/lib/scrapers/txdmv";
@@ -460,6 +461,43 @@ test("12d. finished means archived by this reader and stamped; nothing less", as
   assert.ok(out.errors[0].includes("two report rows match one company"));
   assert.equal(doubled.sources.get(URL_FOR("12142026"))!.finished, false);
   assert.equal(doubled.stored.get("id-tesla:2026-12-14"), 2295, "the other companies are still written");
+});
+
+test("12e. the changelog names the figure for what it is, and it never marks a scoreboard cell", () => {
+  // Every write is logged by the database (migration 0023) and listed on /changelog.
+  const change = {
+    id: "c-1",
+    changed_at: "2026-12-28T15:00:00Z",
+    table_name: "disclosed_metrics",
+    record_id: "r-1",
+    company_id: "id-tesla",
+    program_id: null,
+    earnings_event_id: null,
+    subject: TX_METRIC,
+    field: "value",
+    old_value: null,
+    new_value: "2295",
+    as_of: "2026-12-14",
+    source_id: "s-1",
+    source_tier: "regulatory",
+    kind: "added",
+  };
+  const lookups = {
+    companies: new Map([["id-tesla", { name: "Tesla" }]]),
+    programs: new Map(),
+    programByCompany: new Map([["id-tesla", { name: "Tesla Robotaxi", slug: "tesla-robotaxi" }]]),
+    rankedSlugs: new Set(["tesla-robotaxi"]),
+    sources: new Map([["s-1", { url: URL_FOR("12142026") }]]),
+    events: new Map(),
+  };
+  const [entry] = buildChangelog([change], lookups)[0].entries;
+  assert.equal(entry.what, "Vehicles authorized in Texas");
+  assert.equal(entry.to, "2,295");
+  assert.equal(entry.tier, "regulator");
+  assert.equal(entry.who, "Tesla Robotaxi");
+  assert.equal(entry.sourceUrl, URL_FOR("12142026"));
+  // It is not one of the four measures, so no scoreboard cell says "changed" because of it.
+  assert.ok(!(TX_METRIC in SUBJECT_MEASURE));
 });
 
 test("13. the job is scheduled, recorded and watched", () => {

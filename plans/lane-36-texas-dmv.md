@@ -39,6 +39,10 @@ So:
 - `scripts/run-scraper-txdmv.ts` and `.github/workflows/scrape-txdmv.yml`: Tuesdays and Fridays, and on demand with a dry run that reads, prints and writes nothing. Both fetches go through the same robots.txt and two-second rules as every other fetch here (`fetchBytesAllowed`, added to `lib/refresh/polite-fetch.ts`).
 - Heartbeat `scrape-txdmv` in `job_runs`, watched by `lib/job-health.ts`.
 
+## What the owner sees after the first run (before 36b)
+
+Only the changelog. Every stored figure is logged by the database (migration 0023), so the first run adds a "New" line per company per report to `/changelog` and its feed, reading "Tesla Robotaxi, Vehicles authorized in Texas: 2,295 · as of Dec 14, 2026 · regulator · source". No scoreboard cell is marked "changed": the figure is not one of the four measures. Every other reader of the figures table asks for its own metric by name, so nothing else shows the new rows until 36b.
+
 ## Why this may publish without review
 
 `AGENTS.md`: a regulator's file parsed by code may publish. The parse is checked against the report's own printed totals, the company match is exact or absent, and the figure is labeled as what it is. A model reads nothing here.
