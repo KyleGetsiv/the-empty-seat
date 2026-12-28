@@ -7,6 +7,8 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { WideTable } from "@/components/ui/WideTable";
 import { formatDate } from "@/components/scoreboard/Scoreboard";
 import { CSV_COLUMNS, LICENSE, type ExportRow } from "@/lib/data-export";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { dataTakeaway } from "@/lib/takeaways";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
@@ -44,17 +46,13 @@ export function DataPageBody({
   citation: string;
   generatedAt: string;
 }) {
-  const figures = rows.filter((r) => r.status === "figure").length;
-  const blanks = rows.filter((r) => r.status === "not disclosed").length;
   const operators = new Set(rows.map((r) => r.operator_slug)).size;
   return (
     <Container className="py-16">
-      <Heading level={1}>Data</Heading>
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-4 max-w-2xl text-base text-muted">
-        The scoreboard as files. Every figure on the homepage is here with its date, who stated it, a link to the
-        source and the reviewed note. The files are free to use with credit.
-      </p>
+      <Heading level={1}>{PAGE_COPY.data.heading}</Heading>
+      {/* The first sentences are computed from the rows in the files (plans/voice.md). */}
+      <p className="mt-4 max-w-2xl text-base text-foreground">{dataTakeaway(rows, operators)}</p>
+      <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.data.read}</p>
 
       <section className="mt-12 max-w-2xl">
         <Heading level={3}>The files</Heading>
@@ -73,10 +71,8 @@ export function DataPageBody({
           </li>
         </ul>
         <p className="mt-4 text-sm text-muted">
-          {operators} operators, {figures} figures and {blanks} cells marked not disclosed.
-          {range && ` Figures are dated between ${formatDate(range.oldest)} and ${formatDate(range.newest)}.`} The files are
-          rebuilt from the same reviewed data as the homepage, within the hour. This page was built on{" "}
-          {formatDate(generatedAt.slice(0, 10))}.
+          {range && `Figures are dated ${formatDate(range.oldest)} to ${formatDate(range.newest)}. `}
+          {PAGE_COPY.data.rebuilt} This page was built on {formatDate(generatedAt.slice(0, 10))}.
         </p>
       </section>
 

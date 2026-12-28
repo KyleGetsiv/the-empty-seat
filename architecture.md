@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 41b, the subscribe box (hidden)
+Module: lane 42a, the voice guide and page openings
 Date: 2026-12-27
-Commit: lane 41b work
+Commit: lane 42a work
 
 ---
 
@@ -357,6 +357,20 @@ cascade to a child dynamic route (4.6a).
 ## Libraries and integrations
 
 ### lib/
+
+- **voice.ts, takeaways.ts, page-copy.ts (lane 42a, all pure):** the
+  site's wording. `takeaways.ts` builds each page's first sentences from
+  the data the page already loaded (who leads the scoreboard, the
+  largest stated fleet, the city with the most operators, how many
+  documents are silent, what changed in 30 days); it holds no operator's
+  name. `page-copy.ts` holds the fixed lines, headings and search
+  descriptions for those pages, so wording is reviewed in one file.
+  `voice.ts` is the checker for the rules in `plans/voice.md` that can be
+  stated exactly (no speaker, no listed word, no reversal, no dash as
+  punctuation, no question, sentence and intro budgets). It cannot judge
+  quality. `components/ui/LinkedSentence.tsx` links one phrase of a
+  `page-copy` sentence. Owner text in `site_content` still wins over any
+  draft.
 
 - **subscribe.ts (lane 41b, pure), subscribe-env.ts, subscribe-store.ts
   (server-only), email/resend.ts:** the subscribe box. `subscribe.ts`

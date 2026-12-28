@@ -155,8 +155,10 @@ async function main() {
 
   await test("the earnings page is about every filer, and the Alphabet chart is fed Alphabet's documents only", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const page = (require("fs") as typeof import("fs")).readFileSync("app/(public)/earnings/page.tsx", "utf8");
-    assert.ok(page.includes("<Heading level={1}>What the companies say</Heading>"));
+    const files = require("fs") as typeof import("fs");
+    const page = files.readFileSync("app/(public)/earnings/page.tsx", "utf8");
+    assert.ok(page.includes("<Heading level={1}>{PAGE_COPY.earnings.heading}</Heading>"));
+    assert.ok(files.readFileSync("lib/page-copy.ts", "utf8").includes('heading: "What the companies say"'));
     assert.ok(!page.includes("What Alphabet says</Heading>"));
     assert.ok(page.includes("<DisclosurePosture events={alphabetEvents} />"));
     assert.ok(page.includes("<EarningsTimeline events={events} />"), "the record lists every filer");

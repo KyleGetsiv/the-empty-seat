@@ -8,8 +8,10 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { WideTable } from "@/components/ui/WideTable";
-import { TIER_LABEL, formatDate } from "@/components/scoreboard/Scoreboard";
-import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetSummary, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
+import { TIER_LABEL, formatBounded, formatDate } from "@/components/scoreboard/Scoreboard";
+import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetCounts, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { fleetTakeaway, type FleetLead } from "@/lib/takeaways";
 import { AS_OF_DATE_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 
 const hint = "cursor-help border-b border-dotted border-muted";
@@ -49,21 +51,25 @@ function Source({ f }: { f: FleetFigure }) {
   );
 }
 
+// The largest fleet figure a company or a regulator stands behind, worded as
+// the scoreboard words it ("7,000+" for a floor).
+export function fleetLead(rows: readonly FleetRow[]): FleetLead | null {
+  const ranked = rows.filter((r) => r.ranked && r.headline !== null);
+  if (ranked.length === 0) return null;
+  const top = ranked.reduce((a, b) => (b.headline!.value > a.headline!.value ? b : a));
+  const f = top.headline!;
+  return { name: top.name, value: f.value, shown: formatBounded(f.value, f.note), dated: `${f.dated ? AS_OF_DATE_LABEL.prefix : RECORDED_DATE_LABEL.prefix} ${formatDate(f.asOf)}`, source: f.tier === "regulatory" ? "regulator" : "company" };
+}
+
 export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: TexasMatrix | null }) {
   return (
     <Container className="py-16">
-      <Heading level={1}>Fleet size, as each operator states it</Heading>
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-4 max-w-2xl text-base text-muted">
-        One number per operator hides how differently the companies count. Some state vehicles in service, some
-        vehicles built, some every automated vehicle they run and some robotaxis alone. This page shows the figure
-        the scoreboard uses for each operator and, beneath it, every fleet figure on file with its date, its source
-        and the kind of evidence it is.
-      </p>
+      <Heading level={1}>{PAGE_COPY.fleet.heading}</Heading>
+      {/* The first sentences are computed from the rows below (plans/voice.md). */}
+      <p className="mt-4 max-w-2xl text-base text-foreground">{fleetTakeaway(fleetLead(rows), fleetCounts(rows))}</p>
+      <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.fleet.read}</p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        {fleetSummary(rows)} The figures in this table are what companies and the press have said, and they are
-        ordered only among figures of the same kind. A regulator&apos;s count of vehicles authorized in Texas is shown
-        separately{" "}
+        {PAGE_COPY.fleet.order} A regulator&apos;s count of vehicles authorized in Texas is shown separately{" "}
         <a href="#texas-compare" className="underline underline-offset-2 hover:text-accent">
           at the foot of this page
         </a>

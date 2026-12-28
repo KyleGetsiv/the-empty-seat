@@ -108,6 +108,7 @@ Tailwind v4 uses CSS-based configuration via `@theme` in the global CSS file (e.
 
 - **No em dashes anywhere, including commit messages.** This applies to UI strings, tooltip text, glossary definitions, editorial copy, programmatically generated content, and git commit messages. Use commas, semicolons, colons, or parentheses. This is a firm rule.
 - **Editorial, not marketing.** Specific, confident, restrained.
+- **The voice guide is `plans/voice.md`.** Point first, computed from the data; no speaker; short. `scripts/test-voice.ts` enforces the rules that can be stated exactly. Page wording lives in `lib/page-copy.ts`, first sentences in `lib/takeaways.ts`.
 - **Typography**: serif display (suggest Fraunces or Instrument Serif), clean sans for body (suggest Inter).
 - **Color palette**: off-white background (`#FAFAF7`), near-black text (`#0A0A0A`), one restrained accent (deep blue or forest green, around `#1E3A5F`).
 - **Copy placeholders**: any placeholder copy Claude Code drafts during a build should be marked with a comment like `// TODO: user to replace with final copy` so it's easy to find before ship.

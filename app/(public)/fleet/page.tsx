@@ -2,14 +2,14 @@
 
 import { FleetView } from "@/components/fleet/FleetView";
 import { getFleetRows } from "@/lib/fleet-page";
+import { PAGE_COPY } from "@/lib/page-copy";
 import { getTexasMatrix } from "@/lib/texas-authorized-data";
 
 export const revalidate = 3600;
 
 export const metadata = {
   title: "Fleet | The Empty Seat",
-  // TODO: user to replace with final copy
-  description: "Robotaxi fleet sizes as each operator states them: every figure on file, with its date, source and kind of evidence.",
+  description: PAGE_COPY.fleet.description,
 };
 
 export default async function FleetPage() {
