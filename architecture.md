@@ -364,7 +364,9 @@ cascade to a child dynamic route (4.6a).
   read):** the Waymo revenue build at `/waymo/financials`, the first and
   only model on the site. `usableDisclosures` keeps a weekly ride count
   only when it is the company's, in the company tier, with an https
-  source, and names every other row as not used with a reason. `paceOn`
+  source and no note saying its rides were not all paid
+  (`notAllPaidNote`), and names every other row as not used with a
+  reason. `paceOn`
   is the straight line between two disclosures and null outside them;
   `ridesBetween` is the area under it; `buildQuarters` and `buildYears`
   cut that into calendar quarters and years, clipped to the disclosed

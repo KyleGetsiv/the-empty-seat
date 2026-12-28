@@ -33,7 +33,7 @@ function test(name: string, fn: () => void) {
 const row = (as_of: string, value: number, over: Partial<RideRow> = {}): RideRow => ({
   value, as_of, attribution: "company", source_tier: "company_disclosed", stated_by: "Waymo blog", notes: null, source: { url: `https://waymo.com/blog/${as_of}`, publisher: "Waymo" }, ...over,
 });
-const point = (asOf: string, weeklyRides: number, notAllPaid: string | null = null): RideDisclosure => ({ asOf, weeklyRides, statedBy: "Waymo blog", sourceUrl: `https://waymo.com/blog/${asOf}`, publisher: "Waymo", notAllPaid });
+const point = (asOf: string, weeklyRides: number): RideDisclosure => ({ asOf, weeklyRides, statedBy: "Waymo blog", sourceUrl: `https://waymo.com/blog/${asOf}`, publisher: "Waymo" });
 const close = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
 
 // The disclosures as they stood in the seed file, plus the latest on the scoreboard.
@@ -56,7 +56,7 @@ test("1. the build stands only on counts the company stated, each with a source 
     row("soon", 500_000),
   ]);
   assert.deepEqual(used.map((d) => [d.asOf, d.weeklyRides]), [["2023-08-11", 10_000], ["2025-04-24", 250_000]], "oldest first");
-  assert.deepEqual(used[0], { asOf: "2023-08-11", weeklyRides: 10_000, statedBy: "Waymo blog", sourceUrl: "https://waymo.com/blog/2023-08-11", publisher: "Waymo", notAllPaid: null });
+  assert.deepEqual(used[0], { asOf: "2023-08-11", weeklyRides: 10_000, statedBy: "Waymo blog", sourceUrl: "https://waymo.com/blog/2023-08-11", publisher: "Waymo" });
   const why = Object.fromEntries(excluded.map((e) => [e.asOf, e.why]));
   assert.equal(why["2025-12-08"], "not stated by Waymo or Alphabet");
   assert.equal(why["2026-01-10"], "not stated by Waymo or Alphabet");
@@ -71,20 +71,27 @@ test("1. the build stands only on counts the company stated, each with a source 
   assert.ok(read.includes('.eq("slug", "waymo")') && read.includes('.eq("company_id", company.data.id)') && read.includes('.eq("metric", "weekly_rides")'));
 });
 
-test("1b. a count whose note says the rides were not all paid is still used, and carries the note", () => {
+test("1b. a count whose note says the rides were not all paid is not used, and is listed with the note", () => {
   const SEED = "Stated as rides to members of the public across SF and Phoenix; SF rides were not yet charged at disclosure date, so not fully paid rides.";
   assert.equal(notAllPaidNote(SEED), SEED);
   assert.equal(notAllPaidNote("  Rides in the new city were not charged.  "), "Rides in the new city were not charged.");
   assert.equal(notAllPaidNote("Some of these were not all paid."), "Some of these were not all paid.");
-  // A note about something else is not shown: these describe the record on
-  // the day they were written and go stale.
+  // A note about something else decides nothing and is never shown.
   for (const other of [null, "", "Paid rides across LA, SF, Phoenix; excluded Austin (then unpaid testing).", "500,000 paid rides weekly across 10 US cities. Latest official figure as of 2026-08-15.", "Over a quarter million paid passenger trips per week."]) assert.equal(notAllPaidNote(other), null, String(other));
-  const { used } = usableDisclosures([row("2023-08-11", 10_000, { notes: SEED }), row("2024-06-25", 50_000, { notes: "Paid rider-only public trips." })]);
-  assert.deepEqual(used.map((d) => d.notAllPaid), [SEED, null]);
-  // The page shows it beside the count, and the download carries it.
+  const { used, excluded } = usableDisclosures([row("2023-08-11", 10_000, { notes: SEED }), row("2024-06-25", 50_000, { notes: "Paid rider-only public trips." }), row("2024-08-20", 100_000), row("2025-12-08", 450_000, { attribution: "investor", notes: "Third-party investor figure." })]);
+  assert.deepEqual(used.map((d) => d.asOf), ["2024-06-25", "2024-08-20"]);
+  assert.deepEqual(excluded.map((e) => [e.asOf, e.why, e.note]), [
+    ["2023-08-11", "its note on file says the rides counted were not all paid", SEED],
+    ["2025-12-08", "not stated by Waymo or Alphabet", null],
+  ]);
+  // So the build starts at the first count of paid rides, and puts no fare on the earlier one.
+  const quarters = buildQuarters(used);
+  assert.equal(quarters[0].from, "2024-06-25");
+  assert.ok(!revenueCsv(quarters, 20).includes("2023"));
+  // The page lists it with the note, and says so in the method.
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
-  assert.ok(page.includes("{d.notAllPaid && <span") && page.includes("Note on file: {d.notAllPaid}") && page.includes("{COPY.paid}"));
-  assert.ok(revenueCsv(buildQuarters(used), 20).includes(`rides a week (https://waymo.com/blog/2023-08-11) [note on file: ${SEED}]`));
+  assert.ok(page.includes("Note on file: {d.note}") && page.includes("{COPY.paid}"));
+  assert.ok(PAGE_COPY.waymoFinancials.paid.includes("listed under Not used"));
 });
 
 test("2. the pace between two disclosures is the straight line between them, and nothing outside them", () => {
@@ -249,9 +256,9 @@ test("10. the download names what is a model and what is an assumption in its co
   const first = lines[1].split(",");
   assert.deepEqual(first.slice(0, 4), ["Q3 2023", "2023-08-11", "2023-09-30", "no"]);
   assert.equal(Number(first[7]), Number(first[4]) * 20, "revenue is rides times the fare, on the rounded rides shown");
-  assert.ok(lines[1].endsWith("2023-08-11: 10000 rides a week (https://waymo.com/blog/2023-08-11)"));
+  assert.ok(lines[1].endsWith("2023-08-11: 10000 paid rides a week (https://waymo.com/blog/2023-08-11)"));
   // A quarter with two disclosures quotes the cell, since it holds a semicolon list with no comma issue either way.
-  assert.ok(lines.find((l) => l.startsWith("Q1 2026"))!.includes("2026-02-02: 400000 rides a week (https://waymo.com/blog/2026-02-02); 2026-03-26: 500000"));
+  assert.ok(lines.find((l) => l.startsWith("Q1 2026"))!.includes("2026-02-02: 400000 paid rides a week (https://waymo.com/blog/2026-02-02); 2026-03-26: 500000"));
   const route = readFileSync("app/(public)/waymo/financials/revenue-build.csv/route.ts", "utf8");
   assert.ok(route.includes("revenueCsv(quarters, DEFAULT_FARE)") && route.includes("text/csv"));
 });
@@ -260,9 +267,8 @@ test("10b. the live site check holds the download to the model's rules, not the 
   const good = revenueCsv(buildQuarters(SERIES), 20);
   assert.ok(isDataFile(REVENUE_BUILD_FILE));
   assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, good), [], "the file the build writes passes");
-  // A note with a comma and a quote in it is still one field.
-  const noted = revenueCsv(buildQuarters([point("2023-08-11", 10_000, 'Rides in SF, then free, were "not yet charged".'), point("2024-06-25", 50_000)]), 17.5);
-  assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, noted), []);
+  // At a fare with cents, the file still agrees with itself.
+  assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, revenueCsv(buildQuarters(SERIES), 17.5)), []);
   // Header only: fewer than two disclosures on file. Honest, not an error.
   assert.deepEqual(dataFileFindings(REVENUE_BUILD_FILE, revenueCsv([], 20)), []);
   const kinds = (body: string) => dataFileFindings(REVENUE_BUILD_FILE, body).map((f) => f.check);
@@ -279,7 +285,8 @@ test("10b. the live site check holds the download to the model's rules, not the 
   // The scoreboard file's rules are as they were: the build's file would fail them, and the scoreboard file fails the build's.
   assert.deepEqual(dataFileFindings("/data/scoreboard.csv", good).map((f) => f.check), ["data file has no header row"]);
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
-  assert.ok(page.includes("href={REVENUE_BUILD_FILE}") && existsSync(`app/(public)${REVENUE_BUILD_FILE}/route.ts`));
+  // The link is written out, so the link test can see it stays on the site; it is the path the check knows.
+  assert.ok(page.includes(`<a href="${REVENUE_BUILD_FILE}"`) && existsSync(`app/(public)${REVENUE_BUILD_FILE}/route.ts`));
 });
 
 test("11. the model is kept apart from the record", () => {

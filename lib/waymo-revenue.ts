@@ -33,9 +33,6 @@ export interface RideDisclosure {
   statedBy: string | null;
   sourceUrl: string;
   publisher: string;
-  // The note on file, when it says the rides counted were not all paid.
-  // The build still uses the count, and the page shows the note beside it.
-  notAllPaid: string | null;
 }
 
 export interface ExcludedRide {
@@ -44,6 +41,8 @@ export interface ExcludedRide {
   statedBy: string | null;
   sourceUrl: string | null;
   why: string;
+  // The note on file, shown when the note is the reason.
+  note: string | null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,11 +51,11 @@ export const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso}T
 const isoOf = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
 // The build multiplies every count by a fare, so a count that included rides
-// nobody paid for overstates revenue. Nothing on a row marks that except its
-// note, so the note is read for the plain statement and, when it makes one,
-// shown beside the count in the note's own words. Only this kind of note is
-// shown: other notes on these rows describe the record as it stood on the
-// day they were written ("latest official figure as of ...") and go stale.
+// nobody paid for is the wrong input: it would put a price on free rides.
+// Nothing on a row marks that except its note, so the note is read for the
+// plain statement. A count whose note makes it is not used, and is listed
+// with the note in its own words. No other note is shown: the rest describe
+// the record as it stood on the day they were written and go stale.
 const NOT_ALL_PAID = /\bnot\s+(?:yet\s+|fully\s+|all\s+)?(?:paid|charged)\b/i;
 export function notAllPaidNote(notes: string | null | undefined): string | null {
   const note = (notes ?? "").trim();
@@ -72,14 +71,16 @@ export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclos
   for (const r of rows) {
     const url = r.source?.url?.trim() ?? "";
     const base = { asOf: r.as_of, weeklyRides: Number(r.value), statedBy: r.stated_by };
-    const out = (why: string) => excluded.push({ ...base, sourceUrl: url || null, why });
+    const out = (why: string, note: string | null = null) => excluded.push({ ...base, sourceUrl: url || null, why, note });
+    const unpaid = notAllPaidNote(r.notes);
     if (!ISO.test(r.as_of) || !Number.isFinite(base.weeklyRides) || base.weeklyRides <= 0) out("the date or the count on file cannot be read");
     else if (r.attribution !== "company") out("not stated by Waymo or Alphabet");
     // The company's figure, but the tier was set by hand to say the page on
     // file is a press report of it.
     else if (r.source_tier !== "company_disclosed") out("the source on file is a press report, not the company's own statement");
     else if (!/^https:\/\/\S+$/.test(url)) out("no source is on file for it");
-    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source", notAllPaid: notAllPaidNote(r.notes) });
+    else if (unpaid) out("its note on file says the rides counted were not all paid", unpaid);
+    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source" });
   }
   // Oldest first; two counts on one day in a fixed order, lower first.
   used.sort((a, b) => a.asOf.localeCompare(b.asOf) || a.weeklyRides - b.weeklyRides);
@@ -302,7 +303,7 @@ export const CSV_HEADER = ["quarter", "covered_from", "covered_to", "whole_quart
 export function revenueCsv(quarters: readonly QuarterBuild[], fare: number): string {
   const lines = [CSV_HEADER.join(",")];
   for (const q of quarters) {
-    const disclosed = q.disclosed.map((d) => `${d.asOf}: ${d.weeklyRides} rides a week (${d.sourceUrl})${d.notAllPaid ? ` [note on file: ${d.notAllPaid}]` : ""}`).join("; ");
+    const disclosed = q.disclosed.map((d) => `${d.asOf}: ${d.weeklyRides} paid rides a week (${d.sourceUrl})`).join("; ");
     // Revenue is worked from the rides as written in the file, so a reader
     // who multiplies the two columns gets the third exactly.
     const rides = Math.round(q.rides);

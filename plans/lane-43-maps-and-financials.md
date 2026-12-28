@@ -51,7 +51,7 @@ The first model on the site. Until now the methodology said nothing is estimated
 - The fare is an assumption, $20 by default, and the reader can type another. Waymo discloses no fare.
 - As built: one row per quarter, newest first, with the disclosed counts dated in it; a table of year totals above it. The annual run rate in the opening sentence is the latest disclosed weekly count times 52 times the fare, so it stands on one disclosed number and not on a modelled quarter.
 - Nothing is modelled before the first disclosure or after the last one, so the first and last quarters, and their years, are part periods and are labelled as such.
-- A count is used only when it is marked as the company's, filed under the company tier, and has an https source. Every other count on file is listed under "Not used" with the reason.
+- A count is used only when it is marked as the company's, filed under the company tier, has an https source, and carries no note saying its rides were not all paid. Every other count on file is listed under "Not used" with the reason. On the seeded rows that leaves out the August 2023 count, so the build starts on June 25, 2024.
 - Every value on the page is marked as one of three things: disclosed (with its source), assumption, or model. A model value is never bold, never ranked, never on the scoreboard, and never in the data files that carry disclosed figures.
 - The methodology gains a short "Models" section and a rule-change entry.
 - A CSV of the build can be downloaded, with the same marks.

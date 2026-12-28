@@ -8,7 +8,7 @@ import { Heading } from "@/components/ui/Heading";
 import { WideTable } from "@/components/ui/WideTable";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
 import { PAGE_COPY } from "@/lib/page-copy";
-import { REVENUE_BUILD_FILE, shortDay } from "@/lib/waymo-revenue";
+import { shortDay } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
 
 export const revalidate = 3600;
@@ -80,10 +80,7 @@ export default async function WaymoFinancials() {
                   <tr key={`${d.asOf}-${i}`} className="border-b border-border align-top">
                     <th scope="row" className="whitespace-nowrap py-2 pr-4 text-left font-normal text-foreground">{shortDay(d.asOf)}</th>
                     <td className="py-2 pr-4 text-right tabular-nums text-foreground">{d.weeklyRides.toLocaleString("en-US")}</td>
-                    <td className="py-2 pr-4 text-foreground">
-                      {d.statedBy ?? "Waymo"}
-                      {d.notAllPaid && <span className="mt-1 block max-w-md text-xs leading-relaxed text-muted">Note on file: {d.notAllPaid}</span>}
-                    </td>
+                    <td className="py-2 pr-4 text-foreground">{d.statedBy ?? "Waymo"}</td>
                     <td className="py-2 text-foreground">
                       <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
                         {d.publisher}
@@ -118,7 +115,7 @@ export default async function WaymoFinancials() {
                     )
                   </>
                 )}
-                .
+                .{d.note && <span className="mt-1 block text-xs leading-relaxed text-muted">Note on file: {d.note}</span>}
               </li>
             ))}
           </ul>
@@ -132,7 +129,7 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.download}</p>
           <p className="mt-3 text-base">
-            <a href={REVENUE_BUILD_FILE} className={link} download>
+            <a href="/waymo/financials/revenue-build.csv" className={link} download>
               waymo-revenue-build.csv
             </a>
           </p>
