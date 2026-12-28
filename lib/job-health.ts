@@ -48,6 +48,9 @@ export const JOB_EXPECTATIONS: readonly JobExpectation[] = [
   // flagged a healthy job most days. A day without a run is the signal.
   // "Nothing pending" is declared as expected, so it is never empty.
   { job: "extract-earnings", label: "Earnings extraction", cadenceHours: 24, toleratedEmptyRuns: 0, timeoutHours: 2 },
+  // Tuesdays and Fridays. Every run reads at least the newest report, so a
+  // run that fetched nothing means the program page listed none: flagged at once.
+  { job: "scrape-txdmv", label: "Texas DMV authorized vehicles", cadenceHours: 5 * 24, toleratedEmptyRuns: 0, timeoutHours: 1 },
 ];
 
 export type JobHealthStatus = "healthy" | "late" | "empty_streak" | "failing";

@@ -362,6 +362,26 @@ cascade to a child dynamic route (4.6a).
   (2026-12-27, approved by the owner that day): the fix route may correct the
   title a source is listed under, matched on the exact old title, and
   nothing else about a source.
+- **changelog-feed.ts (lane 40c, pure):** `changelogAtom` turns the days
+  `buildChangelog` returns into an Atom document (newest 100 entries).
+  Served by `app/(public)/changelog/feed.xml/route.ts`, hourly, from the
+  same read as the page. Ids are tag URIs and row ids, independent of the
+  site's domain. `LOG_BEGAN` moved to `lib/changelog.ts` (the component
+  re-exports it). The site check reads the feed as a machine file.
+- **scrapers/txdmv.ts (lane 36a, pure), txdmv-run.ts, pdf-text.ts:** the
+  Texas DMV "Company and Vehicle Summary Report". `pdfTextItems` returns a
+  PDF's text with coordinates (`pdfjs-dist`, a development dependency used
+  only by scheduled jobs). `parseTxReport` assigns each name to the count
+  nearest it in height and accepts a reading only if it reconciles with
+  the report's own printed totals. `planTxMetrics` turns it into
+  `disclosed_metrics` rows, metric `tx_authorized_vehicles`, tier
+  regulatory. `runTxdmvScrape` takes its fetchers and database as
+  arguments. Runner: `scripts/run-scraper-txdmv.ts`; workflow
+  `scrape-txdmv.yml` (Tuesdays and Fridays, dry run on demand); heartbeat
+  `scrape-txdmv`. Nothing on the site reads the metric until lane 36b.
+- **refresh/polite-fetch.ts:** `fetchBytesAllowed` (lane 36a) fetches a
+  file as bytes under the same robots.txt and per-host wait rules as
+  `fetchAllowed`.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.
   `scoreboardExportRows(input, board, today, sources)` takes exactly what
   the homepage renders (`ScoreboardLiveInput` and `buildScoreboard`'s

@@ -302,10 +302,36 @@ export function dataFileFindings(page: string, body: string): Finding[] {
 // The files a crawler or a language model reads first (lane 39). No page
 // links to them, so the crawl is given them by name. Each has one job, and
 // each can go wrong without any page looking different.
-export const MACHINE_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt"] as const;
+export const MACHINE_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/changelog/feed.xml"] as const;
 
 export function isMachineFile(page: string): boolean {
   return (MACHINE_FILES as readonly string[]).includes(page);
+}
+
+// The Atom feed. A feed reader drops a feed it cannot parse without telling
+// anyone, so the parts every reader needs are checked by name: the feed's
+// own id, date and self link, and an id, a title and a date on each entry.
+// An empty feed is valid (the log may have nothing in it yet).
+function feedFindings(page: string, body: string): Finding[] {
+  const bad = (check: string, detail: string): Finding => ({ page, kind: "error", check, detail });
+  if (!body.startsWith("<?xml") || !body.includes('<feed xmlns="http://www.w3.org/2005/Atom">') || !body.trimEnd().endsWith("</feed>")) return [bad("feed is not an Atom document", body.slice(0, 80))];
+  const entriesAt = body.indexOf("<entry>");
+  const head = entriesAt < 0 ? body : body.slice(0, entriesAt);
+  const stamp = /<updated>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z<\/updated>/;
+  if (!/<id>[^<]+<\/id>/.test(head) || !/<title>[^<]+<\/title>/.test(head) || !stamp.test(head)) return [bad("feed has no id, title or date of its own", head.slice(0, 80))];
+  if (!/<link rel="self" type="application\/atom\+xml" href="https:\/\/[^"]+\/changelog\/feed\.xml"\/>/.test(head)) return [bad("feed does not name its own address", head.slice(0, 80))];
+  const entries = entriesAt < 0 ? [] : body.slice(entriesAt).split("<entry>").slice(1);
+  const out: Finding[] = [];
+  const ids = new Set<string>();
+  entries.forEach((e, i) => {
+    const id = e.match(/<id>([^<]+)<\/id>/)?.[1];
+    if (!id || !/<title>[^<]+<\/title>/.test(e) || !stamp.test(e) || !e.includes("</entry>")) out.push(bad("feed entry is missing its id, title or date", `entry ${i + 1}`));
+    else if (ids.has(id)) out.push(bad("feed entry id is repeated", id));
+    if (id) ids.add(id);
+    if (/localhost|\/admin|\/api\//.test(e.replace(/<summary[\s\S]*?<\/summary>/, ""))) out.push(bad("feed entry links to an address it should not", `entry ${i + 1}`));
+  });
+  if (out.length > 0) return out.slice(0, 5);
+  return body.includes("\u2014") ? [{ page, kind: "warning", check: "em dash (fine only inside a company's quote)", detail: "in the changelog feed" }] : [];
 }
 
 export function machineFileFindings(page: string, body: string): Finding[] {
@@ -327,6 +353,7 @@ export function machineFileFindings(page: string, body: string): Finding[] {
     const off = locs.find((l) => !/^https:\/\/[^/]+\//.test(l) || /localhost|\/admin|\/api\//.test(l));
     return off ? [bad("sitemap lists an address it should not", off)] : [];
   }
+  if (page === "/changelog/feed.xml") return feedFindings(page, body);
   if (!body.startsWith("# The Empty Seat") || !body.includes("/data/scoreboard.json") || !body.includes("/methodology")) return [bad("llms.txt is missing its title, the data file or the methodology", body.slice(0, 80))];
   return body.includes("\u2014") ? [{ page, kind: "warning", check: "em dash (fine only inside a company's quote)", detail: "in llms.txt" }] : [];
 }
