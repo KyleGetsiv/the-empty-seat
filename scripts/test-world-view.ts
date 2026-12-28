@@ -6,7 +6,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { boundsOf, computeCountryTiers, countryFillExpression } from "@/lib/country-tiers";
+import { boundsOf, computeCountryTiers, countryFillExpression, countsForCountry } from "@/lib/country-tiers";
 import { leadStatus, markerLabel, markerNote } from "@/lib/landscape-markers";
 import { MARKER, groupOverlaps, type MarkerGroup } from "@/lib/marker-spread";
 import { NO_TIER_COLOR, STATE_TIER_COLORS, pointInGeometry, supervisionCountsAsDriverless } from "@/lib/state-tiers";
@@ -50,6 +50,31 @@ test("1. a country takes the highest tier any of its cities has reached, by the 
   // A row with no usable country, or a status that means nothing, shades nothing. Nothing is guessed.
   assert.deepEqual(computeCountryTiers([{ status: "public", country: null }, { status: "public", country: "China" }, { status: "public", country: "" }, { status: "rumoured", country: "CN" }]), {});
   assert.deepEqual(computeCountryTiers([]), {});
+});
+
+test("1b. a program that is driverless in some markets and not others shades no country", () => {
+  // Codex, on the first cut: Pony.ai is "mixed", driverless in China and with safety operators in Zagreb.
+  // Counting "mixed" as driverless shaded Croatia "driverless, open to the public" on the strength of Guangzhou.
+  assert.equal(countsForCountry("driverless", false), true);
+  assert.equal(countsForCountry("driverless", undefined), true);
+  assert.equal(countsForCountry("mixed", false), false);
+  assert.equal(countsForCountry("safety_operator", false), false);
+  assert.equal(countsForCountry(null, false), false);
+  assert.equal(countsForCountry(undefined, undefined), false);
+  // Nor a city where a human drives every car, whatever the program is.
+  assert.equal(countsForCountry("driverless", true), false);
+  const supervision: Record<string, "driverless" | "mixed" | "safety_operator"> = { "waymo-one": "driverless", "apollo-go": "driverless", "pony-ai": "mixed", weride: "mixed", "tesla-robotaxi": "mixed", avride: "safety_operator" };
+  const rows: [string, string, string, boolean?][] = [
+    ["pony-ai", "HR", "public"], ["pony-ai", "CN", "public"], ["weride", "SA", "public"], ["weride", "AE", "public"], ["apollo-go", "CN", "public"], ["apollo-go", "AE", "waitlist"],
+    ["waymo-one", "US", "public"], ["waymo-one", "GB", "announced"], ["tesla-robotaxi", "US", "public", true], ["avride", "US", "public"],
+  ];
+  const tiers = computeCountryTiers(rows.map(([program, country, status, human]) => ({ country, status, driverless: countsForCountry(supervision[program], human) })));
+  assert.deepEqual(tiers, { CN: 3, AE: 2, US: 3, GB: 1 }, "Croatia and Saudi Arabia are left unshaded; China is shaded by Apollo Go alone");
+  // The stricter rule is this view's only: the state view still counts "mixed", as it has since lane 28.
+  assert.equal(supervisionCountsAsDriverless("mixed"), true);
+  const client = readFileSync("components/landscape/OperatorMapClient.tsx", "utf8");
+  assert.ok(client.includes("Only programs that are driverless in every market on record shade a country."));
+  assert.ok(readFileSync("app/(public)/landscape/page.tsx", "utf8").includes("shades\n            no country, because the record does not say which markets those are."));
 });
 
 test("2. the fill is a match on the outline file's code, in the states' three shades", () => {
@@ -146,7 +171,7 @@ test("7. the world view opens on the box that holds every city", () => {
   assert.ok(map.includes('const frame = region === "world" ? boundsOf(cities) : null;') && map.includes("bounds: frame, fitBoundsOptions: { padding: 28, maxZoom: 3 }"));
   // Countries on the world view, states on the United States view, each by its own layer and never both.
   assert.ok(map.includes('if (region === "world") {\n        addCountryFill(') && map.includes('if (region === "us") {\n        addStateFill('));
-  assert.ok(map.includes("country: c.country") && map.includes("driverless: supervisionCountsAsDriverless(supervisionByProgram?.[c.program_slug] ?? null)"));
+  assert.ok(map.includes("country: c.country") && map.includes("driverless: countsForCountry(supervisionByProgram?.[c.program_slug] ?? null, c.human_driver)"));
   // A grouped marker's text goes into the popup escaped.
   assert.ok(map.includes("${esc(p.name)}") && map.includes("${esc(p.notes)}"));
 });

@@ -104,7 +104,9 @@ export default async function LandscapePage() {
             announced. Service areas are not drawn because most operators do not disclose them.
             Shading marks the most advanced driverless service each state has reached, or each
             country on the World view. A program running with a safety operator or a human legal
-            driver leaves its state or country unshaded, however many markets it has entered.
+            driver leaves its state or country unshaded, however many markets it has entered. On
+            the World view a program that is driverless in some markets and not in others shades
+            no country, because the record does not say which markets those are.
             Where markers would overlap, each operator gets one marker for its cities there, set
             beside the others. Zooming in separates them.
           </p>

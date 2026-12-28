@@ -40,7 +40,7 @@ type View = (typeof VIEWS)[number]["id"];
 
 export const SHADING_COPY: Record<View, { heading: string; note: string }> = {
   us: { heading: "State shading", note: "Presence, not statewide coverage. Programs running with a safety operator or driver do not shade a state." },
-  world: { heading: "Country shading", note: "Presence, not nationwide coverage: a shaded country can mean one city. Programs running with a safety operator or driver do not shade a country." },
+  world: { heading: "Country shading", note: "Presence, not nationwide coverage: a shaded country can mean one city. Only programs that are driverless in every market on record shade a country." },
 };
 
 export function OperatorMapClient({

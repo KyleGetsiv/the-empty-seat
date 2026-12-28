@@ -11,7 +11,20 @@
 // As with states, shading says an operator is present somewhere in the
 // country. It does not say the country is covered.
 
+import type { Supervision } from "./landscape-types";
 import { NO_TIER_COLOR, STATE_TIER_COLORS, tierForStatus, type StateTier } from "./state-tiers";
+
+// Whether a city may shade its country. Supervision is on file per program,
+// not per city. A program marked "mixed" is driverless in some of its markets
+// and not in others, and the record does not say which: Pony.ai is driverless
+// in China and runs with safety operators in Zagreb. Shading Croatia
+// "driverless, open to the public" on the strength of Guangzhou would be a
+// claim nothing on file supports. So on this view only a program that is
+// driverless in every market on record counts, and never in a city where a
+// human drives every car. Stricter than the state view, where "mixed" counts.
+export function countsForCountry(supervision: Supervision | null | undefined, humanDriver: boolean | null | undefined): boolean {
+  return supervision === "driverless" && humanDriver !== true;
+}
 
 export interface CountryTierCity {
   status: string;

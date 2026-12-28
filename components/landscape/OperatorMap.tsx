@@ -17,7 +17,7 @@ import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers
 import { programColor } from "@/lib/operator-colors";
 import { MARKER, groupOverlaps } from "@/lib/marker-spread";
 import { leadStatus, markerLabel, markerNote } from "@/lib/landscape-markers";
-import { boundsOf } from "@/lib/country-tiers";
+import { boundsOf, countsForCountry } from "@/lib/country-tiers";
 import { addCountryFill } from "@/lib/country-fill-layer";
 
 interface Props {
@@ -74,15 +74,16 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
       }
 
       // The world view shades countries, the United States as one of them
-      // (lib/country-tiers.ts). The same rule as the states: a program running
-      // with a safety operator or a human driver shades nothing.
+      // (lib/country-tiers.ts). Only a program that is driverless in every
+      // market on record counts: supervision is on file per program, so a
+      // "mixed" program cannot be placed in one country or another.
       if (region === "world") {
         addCountryFill(
           map,
           cities.map((c) => ({
             status: c.status,
             country: c.country,
-            driverless: supervisionCountsAsDriverless(supervisionByProgram?.[c.program_slug] ?? null),
+            driverless: countsForCountry(supervisionByProgram?.[c.program_slug] ?? null, c.human_driver),
           })),
           { fillOpacity: 1 }
         ).then((tiers) => {

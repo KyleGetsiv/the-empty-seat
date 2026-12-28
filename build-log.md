@@ -2145,3 +2145,5 @@ The marker rule changed on the way. Lane 45 gave every city its own marker and s
 Removed: the second map under "China and the export", replaced by a line that points to the World view.
 
 Still not seen drawn. The cloud browser has no WebGL.
+
+Review, round 1 (Codex, P1, taken in full). The first cut counted a "mixed" program as driverless in every country, as the state view does. Pony.ai is mixed: driverless in China, safety operators in Zagreb. Croatia came out "driverless, open to the public". Supervision is recorded per program, so nothing on file places a mixed program's driverless service in one country or another. On the World view only a program that is driverless in every market on record shades a country, and never in a human-driver city. The legend and the paragraph above the map say so. The state view is unchanged.
