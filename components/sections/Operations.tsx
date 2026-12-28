@@ -7,6 +7,8 @@ import {
   type ChartDataPoint,
 } from "@/components/operations/QuarterlyTripsChart";
 import { CoverageMapClient } from "@/components/operations/CoverageMapClient";
+import { QuarterlyTripsTable } from "@/components/operations/QuarterlyTripsTable";
+import { MapCityList } from "@/components/ui/MapCityList";
 import type { TimelineCity } from "@/components/operations/CityLaunchTimeline";
 import type { MapCity } from "@/components/operations/CoverageMapClient";
 
@@ -116,6 +118,7 @@ export async function Operations() {
         </p>
 
         <QuarterlyTripsChart data={cpucChartData} />
+        <QuarterlyTripsTable data={cpucChartData} />
 
         {/* TODO: user to replace with chart-to-map transition copy */}
         <p className="mt-16 mb-10 text-muted text-base max-w-2xl">
@@ -124,6 +127,7 @@ export async function Operations() {
         </p>
 
         <CoverageMapClient cities={mapCities} />
+        <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
 
         <p className="mt-16 text-xs text-muted max-w-2xl leading-relaxed">
           Quarterly figures sourced from California Public Utilities Commission filings.

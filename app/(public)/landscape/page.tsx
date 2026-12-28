@@ -17,6 +17,8 @@ import { OperatorTable } from "@/components/landscape/OperatorTable";
 import { SupervisionStrip } from "@/components/landscape/SupervisionStrip";
 import { OperatorMapClient } from "@/components/landscape/OperatorMapClient";
 import { CpucComparisonChart } from "@/components/landscape/CpucComparisonChart";
+import { CpucComparisonTable } from "@/components/landscape/CpucComparisonTable";
+import { MapCityList } from "@/components/ui/MapCityList";
 
 export const revalidate = 3600;
 
@@ -124,6 +126,7 @@ export default async function LandscapePage() {
           {hasPilotSeries ? (
             <div className="mt-10">
               <CpucComparisonChart series={cpuc} />
+              <CpucComparisonTable series={cpuc} />
             </div>
           ) : (
             <p className="mt-10 font-serif text-[1.75rem] sm:text-[2.25rem] leading-tight font-normal text-foreground max-w-2xl">
@@ -165,6 +168,7 @@ export default async function LandscapePage() {
             region="us"
             supervisionByProgram={supervisionByProgram}
           />
+          <MapCityList cities={usCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
         </Container>
       </section>
 
@@ -176,6 +180,7 @@ export default async function LandscapePage() {
           </div>
           <div className="mt-12">
             <OperatorMapClient cities={allCities} region="world" />
+            <MapCityList cities={allCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
           </div>
         </Container>
       </section>
