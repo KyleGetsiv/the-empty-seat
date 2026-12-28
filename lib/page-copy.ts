@@ -17,6 +17,13 @@ export const PAGE_COPY = {
     sources: "Each date links to its source. A figure is the company's own unless marked. Tap a number for details.",
     cite: "To cite a figure, open the operator's page: each figure there has a citation to copy. The whole table is on the data page as files.",
     deepDives: "Waymo, Tesla and Zoox each have a deep dive: cities, filings and milestones over time.",
+    download: "Download the table:",
+    disclosuresHeading: "Latest disclosures",
+    disclosuresRead: "The newest figures companies have stated, in their own words. Each quote was checked word for word against its document.",
+    disclosuresLimit: "At most two are shown from one document.",
+    disclosuresAll: "All earnings quotes, by company and document",
+    changesHeading: "Latest changes",
+    changesRead: "The newest lines of the changelog: figures added or corrected, and cities whose status moved.",
   },
   fleet: {
     heading: "Fleet size, as stated",

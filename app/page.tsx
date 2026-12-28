@@ -4,6 +4,7 @@
 
 import { PageShell } from "@/components/sections/PageShell";
 import { WhoIsAhead } from "@/components/scoreboard/WhoIsAhead";
+import { HomeLatest } from "@/components/home/HomeLatest";
 
 export const revalidate = 3600;
 
@@ -17,6 +18,7 @@ export default function Home() {
   return (
     <PageShell>
       <WhoIsAhead />
+      <HomeLatest />
     </PageShell>
   );
 }

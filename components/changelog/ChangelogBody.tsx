@@ -20,11 +20,16 @@ const KIND_NOTE: Record<ChangelogEntry["kind"], string> = {
   Removed: "taken off the site",
 };
 
-function Change({ entry }: { entry: ChangelogEntry }) {
+// One line of the log. `date` is given where lines from several days sit in
+// one list (the homepage's latest changes); on /changelog the day is a heading.
+export function Change({ entry, date }: { entry: ChangelogEntry; date?: string }) {
   const moved = entry.from !== null && entry.to !== null;
   return (
     <li className="flex flex-col gap-1 border-t border-border py-3 sm:flex-row sm:items-baseline sm:gap-4">
-      <span className="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-muted">{entry.kind}</span>
+      <span className={`${date ? "sm:w-40" : "w-24"} shrink-0 text-xs font-medium uppercase tracking-wide text-muted`}>
+        {entry.kind}
+        {date && <span className="font-normal normal-case tracking-normal"> · {date}</span>}
+      </span>
       <span className="min-w-0 text-sm text-foreground">
         {entry.whoHref ? (
           <Link href={entry.whoHref} className={`font-medium ${linkClass}`}>
