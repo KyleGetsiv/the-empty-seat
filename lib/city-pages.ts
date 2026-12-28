@@ -106,6 +106,18 @@ export interface CityPage {
   unsourced: number;
 }
 
+// The short line beside a city on the index, under "Other cities on record".
+// "Confirmed" there means the company or a regulator stands behind the
+// status, whatever the status is. A city Waymo has only announced is
+// confirmed in that sense and carries nobody, so the line says so: with
+// fourteen announced cities added in lane 43b, "1 confirmed" alone read as
+// a city in service.
+export function restLabel(page: Pick<CityPage, "operators" | "unsourced" | "reported" | "carrying" | "humanDriven">): string {
+  const confirmed = page.operators.length - page.unsourced - page.reported;
+  const base = `${page.operators.length} on record, ${confirmed} confirmed`;
+  return confirmed > 0 && page.carrying + page.humanDriven === 0 ? `${base}, none carrying riders yet` : base;
+}
+
 function slugify(value: string): string {
   return value
     .normalize("NFKD")

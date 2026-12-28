@@ -1,0 +1,314 @@
+{
+  "researched_on": "2026-12-28",
+  "note": "Waymo's own list of upcoming cities, from the 'Up Next' list on its rides page as read in a browser on 2026-12-28. The owner asked for every city on that list to be on the map. The page lists seventeen. Three are already on file as announced, each from Waymo's own announcement, and are left as they are: Detroit, Sacramento and Washington DC. These are the other fourteen. Each is new to the site for Waymo, so each entry creates a row, with status announced. The page is a living page with no date of its own, so each status is dated to the day it was read. It gives no date for public riders in any of these cities. An announced city is not a city live: it changes no scoreboard figure and no city ranking. The coordinates are each city's centre, a point for the map, and say nothing about a service area.",
+  "entries": [
+    {
+      "company": "waymo",
+      "city": "Baltimore",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Baltimore, MD",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Baltimore Metro",
+          "country": "US",
+          "latitude": 39.2904,
+          "longitude": -76.6122
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Boston",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Boston, MA",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Boston Metro",
+          "country": "US",
+          "latitude": 42.3601,
+          "longitude": -71.0589
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Charlotte",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Charlotte, NC",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Charlotte Metro",
+          "country": "US",
+          "latitude": 35.2271,
+          "longitude": -80.8431
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Chicago",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Chicago, IL",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Chicago Metro",
+          "country": "US",
+          "latitude": 41.8781,
+          "longitude": -87.6298
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "London",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "London, UK",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Greater London",
+          "country": "GB",
+          "latitude": 51.5074,
+          "longitude": -0.1278
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Minneapolis",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Minneapolis, MN",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Minneapolis Metro",
+          "country": "US",
+          "latitude": 44.9778,
+          "longitude": -93.265
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "New Orleans",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "New Orleans, LA",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "New Orleans Metro",
+          "country": "US",
+          "latitude": 29.9511,
+          "longitude": -90.0715
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "New York",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "New York, NY",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "New York Metro",
+          "country": "US",
+          "latitude": 40.7128,
+          "longitude": -74.006
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Philadelphia",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Philadelphia, PA",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Philadelphia Metro",
+          "country": "US",
+          "latitude": 39.9526,
+          "longitude": -75.1652
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Pittsburgh",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Pittsburgh, PA",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Pittsburgh Metro",
+          "country": "US",
+          "latitude": 40.4406,
+          "longitude": -79.9959
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Portland",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Portland, OR",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Portland Metro",
+          "country": "US",
+          "latitude": 45.5152,
+          "longitude": -122.6784
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Seattle",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Seattle, WA",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Seattle Metro",
+          "country": "US",
+          "latitude": 47.6062,
+          "longitude": -122.3321
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "St. Louis",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "St. Louis, MO",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "St. Louis Metro",
+          "country": "US",
+          "latitude": 38.627,
+          "longitude": -90.1994
+        }
+      }
+    },
+    {
+      "company": "waymo",
+      "city": "Tokyo",
+      "status": "announced",
+      "status_as_of": "2026-12-28",
+      "tier": "company_disclosed",
+      "url": "https://waymo.com/rides/",
+      "publisher": "Waymo",
+      "title": "Waymo rides: Where Waymo is driving (as read 2026-12-28)",
+      "published": "2026-12-28",
+      "quote": "Up Next",
+      "list_item": "Tokyo, Japan",
+      "note": "Listed under 'Up Next' on Waymo's rides page as read on 2026-12-28. Waymo gives no date for public riders there.",
+      "create": {
+        "place": {
+          "metro_area": "Tokyo",
+          "country": "JP",
+          "latitude": 35.6762,
+          "longitude": 139.6503
+        }
+      }
+    }
+  ]
+}

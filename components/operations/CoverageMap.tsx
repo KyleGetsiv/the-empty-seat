@@ -7,23 +7,18 @@ import { startMap } from "@/lib/map-unavailable";
 import { getCohortBucket } from "@/lib/cohorts";
 import { addStateFill } from "@/lib/state-fill-layer";
 import type { StateTier } from "@/lib/state-tiers";
+import { ANNOUNCED_NOTE, isAnnounced, type WaymoMapCity } from "@/lib/waymo-map";
 import { format, parseISO } from "date-fns";
 
-export interface MapCity {
-  id: string;
-  name: string;
-  launch_date: string;
-  service_area_sq_mi: number | null;
-  status: string;
-  latitude: number;
-  longitude: number;
-}
+// One plotted city. launch_date is null only for an announced city, which is
+// drawn hollow, with no cohort colour and no service area (lib/waymo-map.ts).
+export type MapCity = WaymoMapCity;
 
 interface Props {
   cities: MapCity[];
   // Reports back which state tiers actually rendered, so the legend can list
-  // only the steps present. Waymo's announced cities carry no launch_date and
-  // are filtered out upstream, so tier 1 never appears on this map.
+  // only the steps present. Announced cities are on this map since lane 43b,
+  // so tier 1 appears when Waymo has one.
   onTiers?: (tiers: Record<string, StateTier>) => void;
 }
 
@@ -156,8 +151,19 @@ export function CoverageMap({ cities, onTiers }: Props) {
       const circlesPublic: GeoJSON.Feature[] = [];
       const circlesWaitlist: GeoJSON.Feature[] = [];
       const cityPoints: GeoJSON.Feature[] = [];
+      const announcedPoints: GeoJSON.Feature[] = [];
 
       for (const city of validCities) {
+        // Announced, not open: a hollow marker in a neutral ink. No cohort
+        // colour (there is no launch year) and no service area.
+        if (isAnnounced(city) || city.launch_date === null) {
+          announcedPoints.push({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [city.longitude, city.latitude] },
+            properties: { name: city.name, launch_date: null, service_area_sq_mi: null, status: city.status },
+          });
+          continue;
+        }
         const cohort = getCohortBucket(city.launch_date);
         const isPublic = city.status === "public";
         const hasArea = city.service_area_sq_mi !== null;
@@ -262,6 +268,21 @@ export function CoverageMap({ cities, onTiers }: Props) {
         },
       });
 
+      // Announced cities: a white dot with a thin neutral ring, smaller than
+      // a live city's dot so the eye goes to where riders are.
+      map.addSource("announced-points", { type: "geojson", data: fc(announcedPoints) });
+      map.addLayer({
+        id: "announced-dot",
+        type: "circle",
+        source: "announced-points",
+        paint: {
+          "circle-radius": 4.5,
+          "circle-color": "#FFFFFF",
+          "circle-stroke-color": "#6B6B6B",
+          "circle-stroke-width": 1.5,
+        },
+      });
+
       // TODO: when service_area_geojson is populated, replace the circle
       // polygon layers above with fill layers sourced from that column.
 
@@ -270,6 +291,7 @@ export function CoverageMap({ cities, onTiers }: Props) {
         "circles-public-fill",
         "circles-waitlist-fill",
         "city-dot",
+        "announced-dot",
       ];
 
       function showPopup(e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) {
@@ -279,7 +301,7 @@ export function CoverageMap({ cities, onTiers }: Props) {
 
         const p = feature.properties as {
           name: string;
-          launch_date: string;
+          launch_date: string | null;
           service_area_sq_mi: number | null;
           status: string;
         };
@@ -303,6 +325,19 @@ export function CoverageMap({ cities, onTiers }: Props) {
           paused: "Paused",
         };
         const statusLabel = statusLabels[p.status] ?? p.status;
+
+        if (!p.launch_date) {
+          popup
+            .setLngLat(lngLat)
+            .setHTML(
+              `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
+              <div style="font-weight:600;margin-bottom:3px;">${p.name}</div>
+              <div style="color:#6B6B6B;">${ANNOUNCED_NOTE}</div>
+            </div>`
+            )
+            .addTo(map);
+          return;
+        }
 
         popup
           .setLngLat(lngLat)

@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 43a, short source dates and new-tab source links
+Module: lane 43b, Waymo's announced cities on the map
 Date: 2026-12-28
-Commit: lane 43a work
+Commit: lane 43b work
 
 ---
 
@@ -357,6 +357,21 @@ cascade to a child dynamic route (4.6a).
 ## Libraries and integrations
 
 ### lib/
+
+- **waymo-map.ts (lane 43b, pure):** which Waymo city rows the operations
+  map plots. A launched city as before; an announced city as a hollow
+  marker with no launch date, cohort colour or service area. The state
+  shading gives it the lightest step (`state-tiers.ts`, unchanged). Nothing
+  that counts cities live reads "announced" (`CARRYING` in `city-pages.ts`,
+  `getCitiesServed` in `KeyStats.tsx`). `restLabel` in `city-pages.ts` is
+  the short line on the cities index and says when a confirmed city
+  carries nobody yet.
+- **refresh/city-status.ts, `create.place` (lane 43b):** the city status
+  route could create a row only in a metro area already on file
+  (`metro_like`). An entry can now state the metro area, country and
+  coordinates itself, for a city in a metro area new to the site. A quote
+  that introduces a list may be the list's own heading ("Up Next"), since
+  the list check that follows is the stricter one.
 
 - **links.ts (lane 43a, pure):** `isOutsideLink(href)` and the attribute
   pair every link that leaves the site carries (`target="_blank"

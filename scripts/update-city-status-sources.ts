@@ -201,10 +201,19 @@ async function main() {
     if (plan.action === "create") {
       // The new row takes its metro area and country from a city already on
       // file, so it lands on the page that city is on. No such city, no row.
-      const like = await client.from("cities").select("metro_area, country").eq("name", e.create!.metro_like).limit(1);
-      if (like.error || !like.data?.length) {
-        skip(`no city named "${e.create!.metro_like}" is on file to take the metro area from: ${like.error?.message ?? "not found"}`);
-        continue;
+      // Or, for a metro area nobody is on file for, from the entry's own
+      // `place`, which also gives the point the maps draw (lane 43b).
+      let where: { metro_area: string | null; country: string; latitude?: number; longitude?: number };
+      if (e.create!.place) {
+        const p = e.create!.place;
+        where = { metro_area: p.metro_area.trim(), country: p.country, latitude: p.latitude, longitude: p.longitude };
+      } else {
+        const like = await client.from("cities").select("metro_area, country").eq("name", e.create!.metro_like!).limit(1);
+        if (like.error || !like.data?.length) {
+          skip(`no city named "${e.create!.metro_like}" is on file to take the metro area from: ${like.error?.message ?? "not found"}`);
+          continue;
+        }
+        where = { metro_area: like.data[0].metro_area, country: like.data[0].country };
       }
       // Its program: the one this company leads, when it leads exactly one.
       const led = await client.from("operator_programs").select("id").eq("lead_company_id", company.data.id);
@@ -214,7 +223,7 @@ async function main() {
       }
       const ins = await client
         .from("cities")
-        .insert({ ...(plan.fields as { name: string; status: string }), company_id: company.data.id, program_id: led.data.length === 1 ? led.data[0].id : null, metro_area: like.data[0].metro_area, country: like.data[0].country })
+        .insert({ ...(plan.fields as { name: string; status: string }), company_id: company.data.id, program_id: led.data.length === 1 ? led.data[0].id : null, ...where })
         .select("id");
       if (ins.error || !ins.data?.length) {
         skip(`the city row could not be created: ${ins.error?.message ?? "no row"}`);

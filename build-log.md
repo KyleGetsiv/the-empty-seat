@@ -2032,3 +2032,22 @@ He asked about the scoreboard. I applied the new tab to every link that leaves t
 A test reads every `<a>` in the public pages from the source and fails if one that leaves lacks the pair. It treats any address it cannot prove is internal as leaving, so a new source link cannot be added without it.
 
 Left as they were: full dates on the operator pages, the fleet page and the changelog, and the sentence on the homepage that gives the date range of the figures.
+
+## Lane 43b: Waymo's announced cities on the map (2026-12-28, Claude build)
+
+Plan: `plans/lane-43-maps-and-financials.md`. The owner pointed at Waymo's own rides page: it lists cities as "Up Next" that were not on the Waymo map, and he wants them shaded.
+
+What the page says, read in a browser on 2026-12-28: fifteen cities under "Serving Riders In" and seventeen under "Up Next". Of the seventeen, three were already on file as announced, each from Waymo's own post (Detroit, Sacramento, Washington DC). The other fourteen are in `data/cities/2026-12-up-next.json`: Baltimore, Boston, Charlotte, Chicago, London, Minneapolis, New Orleans, New York, Philadelphia, Pittsburgh, Portland, Seattle, St. Louis and Tokyo.
+
+Two reasons they were missing from the map, and both needed a change:
+
+1. They were not on file. The city status route could create a row only in a metro area some operator was already on file for, by copying it. Chicago has no such row. An entry can now state its own metro area, country and coordinates. The route still fetches the page and confirms the evidence before it writes: here, that the city is an entry of the HTML list directly under the heading "Up Next". A test lays a page out the way Waymo's was and checks that Dallas, which Waymo serves and which is on the page twice, is not confirmed as upcoming.
+2. The Waymo map dropped any city with no launch date. It now draws an announced city as a small hollow marker, and the state takes the lightest shade, which the landscape map already did.
+
+Three rules in the route were adjusted to read Waymo's list, each narrowly. A list item names its city across punctuation ("Chicago, IL" names Chicago). A quote may be a list's heading when a list item is given, with a floor of six characters and two words; a quote that stands alone still needs twenty. And `create` takes exactly one of `metro_like` and `place`.
+
+An announced city is not a city live. The scoreboard, the city ranking and the Waymo page's "cities served" all count public and waitlist statuses only; a test pins each. One line did read wrongly once these rows exist: the cities index says "1 on record, 1 confirmed" for a city Waymo has only announced. It now adds "none carrying riders yet".
+
+The coordinates are city centres, a point for the marker. No service area is claimed.
+
+Not done here: the rows are not in the database until the "Update city status sources" workflow runs on this file after merge, dry run first. London and Tokyo are plotted but sit outside the map's opening view, so the sentence above the map names them.
