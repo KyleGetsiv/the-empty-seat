@@ -4,14 +4,12 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
-import { longDate, type ChangelogDay, type ChangelogEntry } from "@/lib/changelog";
+import { LOG_BEGAN, longDate, type ChangelogDay, type ChangelogEntry } from "@/lib/changelog";
+import { FEED_PATH, dayAnchor } from "@/lib/changelog-feed";
 
 const linkClass = "underline underline-offset-2 hover:text-accent";
 
-// The day the log began (migration 0023 reached production). Nothing before
-// it is listed, and the page says so, so an empty or short log is not read
-// as "nothing ever changed".
-export const LOG_BEGAN = "2026-12-28";
+export { LOG_BEGAN };
 
 const KIND_NOTE: Record<ChangelogEntry["kind"], string> = {
   New: "a figure, a city or a set of quotes that was not on the site before",
@@ -92,7 +90,11 @@ export function ChangelogBody({ days, truncated }: { days: readonly ChangelogDay
         <Link href="/data" className={linkClass}>
           data files
         </Link>{" "}
-        always hold the current figures.
+        always hold the current figures. To follow changes without visiting, use the{" "}
+        <a href={FEED_PATH} className={linkClass}>
+          feed
+        </a>{" "}
+        in any feed reader.
       </p>
 
       {total === 0 ? (
@@ -102,7 +104,7 @@ export function ChangelogBody({ days, truncated }: { days: readonly ChangelogDay
       ) : (
         <div className="mt-12 flex max-w-3xl flex-col gap-10">
           {days.map((day) => (
-            <section key={day.date}>
+            <section key={day.date} id={dayAnchor(day.date)} className="scroll-mt-24">
               <Heading level={3}>{longDate(day.date)}</Heading>
               <ul className="mt-3 border-b border-border">
                 {day.entries.map((entry) => (

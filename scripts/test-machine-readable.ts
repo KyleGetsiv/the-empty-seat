@@ -109,6 +109,7 @@ test("4. llms.txt names the data files, the methodology, the license and each op
   const text = llmsText(ORIGIN, OPERATORS);
   assert.ok(text.startsWith("# The Empty Seat\n"));
   assert.ok(text.includes(`${ORIGIN}/data/scoreboard.json`));
+  assert.ok(text.includes(`${ORIGIN}/changelog/feed.xml`), "the feed is named for a model that wants what changed");
   assert.ok(text.includes(`${ORIGIN}/data/scoreboard.csv`));
   assert.ok(text.includes(`${ORIGIN}/methodology`));
   assert.ok(text.includes(LICENSE.url));
@@ -137,8 +138,8 @@ test("6. the Dataset markup is valid JSON, carries the license, and cannot close
   assert.ok(!jsonLdText({ name: "</script><script>alert(1)</script>" }).includes("</script>"));
 });
 
-test("7. the site check visits the three files by name and never sends them to the browser pass", () => {
-  assert.deepEqual([...MACHINE_FILES], ["/robots.txt", "/sitemap.xml", "/llms.txt"]);
+test("7. the site check visits the machine files by name and never sends them to the browser pass", () => {
+  assert.deepEqual([...MACHINE_FILES], ["/robots.txt", "/sitemap.xml", "/llms.txt", "/changelog/feed.xml"]);
   for (const f of MACHINE_FILES) assert.ok(isMachineFile(f));
   assert.ok(!isMachineFile("/"));
   assert.ok(readFileSync("scripts/check-live-site.ts", "utf8").includes("[...START_PAGES, ...MACHINE_FILES]"));

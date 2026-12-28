@@ -1884,3 +1884,19 @@ The first draft threw the PDF away after reading it. `AGENTS.md` says raw docume
 The second: "which reports are done" was answered by "which have a source row", and the source row is written before the figures. A write failing halfway left a report that looked done forever, with a company missing from it. Finished is now a mark of its own, set after the last figure. The test replays Codex's case: two reports, one write fails, and the next run goes back for it.
 
 I had treated the reconcile check as the whole safety story. It protects what is read. It said nothing about what happens after.
+
+## Lane 40c: the changelog feed (2026-12-27, Claude build)
+
+Plan: `plans/lane-40-changelog.md`, part 40c. The roadmap had this for the week after launch. It was small and waiting on nobody, so it went in now: `/changelog/feed.xml`, the newest 100 changes as an Atom feed.
+
+The one design rule: the feed is the page in another form. It is built from the same read and the same function that builds the page, and only the last step differs. That matters most for the rule Codex caught on the page itself (pull request 129): a figure with no source on file is listed without its numbers. Had the feed been built from the table directly, it would have been a second place to forget that.
+
+Entry ids were the other decision. A feed reader decides what is new by id. The obvious id is the entry's address, and the site's address will change when the owner connects a domain, which would show every past change as new to every subscriber on that day. The ids are tag URIs and the log rows' own ids, which do not move.
+
+There is no XML library in the project and I did not ask for one. The document is assembled as text with one escaping function, and the test reads it back with a small strict checker (tags balanced, no bare ampersand, attributes quoted) against rows that try to break it, including a program name containing a closing tag.
+
+The site check now reads the feed by name. A feed that stops parsing fails silently for every subscriber at once, and no page looks any different, which is the kind of failure this check exists for.
+
+Accuracy pass: `lib/checks/live-site.ts` said the machine files were three; a test asserted "three files" by listing them. Both now list four.
+
+Codex review of pull request 135 found that the grouped line (quotes approved for one document on one day) took its feed id from the newest row in the group. Approve one more quote that afternoon and the id changes: every subscriber gets a second entry saying "2 quotes" beside the one saying "1 quote". The id is now made from what the line gathers. I had written "ids never change" in the plan and tested it against the site's address moving; I had not tested it against the data moving.

@@ -63,6 +63,18 @@ The migration adds a table and a trigger; it drops, renames and loosens nothing.
 
 RLS on `audit_log`. Any existing trigger. Any published figure.
 
+**40c: the feed** (added 2026-12-27; roadmap week 1, brought forward). `/changelog/feed.xml`, an Atom feed of the newest 100 entries.
+
+- Built from the same read (`getChangelog`) and the same builder (`buildChangelog`) as the page, so the two cannot disagree. A figure the page withholds for lack of a source is withheld in the feed. Quotes the page groups into one line are one entry.
+- Each entry: a permanent id, a title ("Update: Waymo One, Fleet size"), the moment the change was recorded, one line of text worded as the page words it, a link to that day on `/changelog` (each day gets an anchor), and a link to the source where the page links one.
+- A line that gathers several rows (quotes approved for one document on one day) is identified by what it gathers, not by a row: a quote approved later that day updates the entry a reader already has (Codex review, pull request 135).
+- Ids are fixed for good: tag URIs and the log row's own id, never an address built from the site's current domain. Moving to a custom domain must not make every entry look new to every reader.
+- Text from the database is escaped, and a source that is not a web address is never made a link.
+- An empty log is a valid, empty feed dated the day the log began.
+- Found from: a "feed" link in the page's introduction, a feed link in the page's head (so a reader given the page address finds it), and `llms.txt`.
+- The site check reads it by name on every run: an Atom document, with its own id, title, date and address, and an id, title and date on every entry, no id repeated.
+- No migration, no package, no secret. Tests: `scripts/test-changelog-feed.ts`.
+
 ## Acceptance tests
 
 `scripts/test-0023.sql` against staging, and `scripts/test-rls.ts` extended:
