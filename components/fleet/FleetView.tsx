@@ -2,6 +2,8 @@
 // Takes built rows, so it renders the same from a fixture as from the database.
 
 import Link from "next/link";
+import { TexasAuthorizedMatrix } from "@/components/regulators/TexasAuthorized";
+import type { TexasMatrix } from "@/lib/texas-authorized";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -47,7 +49,7 @@ function Source({ f }: { f: FleetFigure }) {
   );
 }
 
-export function FleetView({ rows }: { rows: FleetRow[] }) {
+export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: TexasMatrix | null }) {
   return (
     <Container className="py-16">
       <Heading level={1}>Fleet size, as each operator states it</Heading>
@@ -168,6 +170,8 @@ export function FleetView({ rows }: { rows: FleetRow[] }) {
           </div>
         ))}
       </section>
+
+      <TexasAuthorizedMatrix matrix={texas} />
     </Container>
   );
 }

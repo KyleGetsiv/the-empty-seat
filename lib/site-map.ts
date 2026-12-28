@@ -101,6 +101,7 @@ export function llmsText(origin: string, operators: readonly { slug: string; nam
     "- A figure is the company's own statement unless it is marked regulator, press or community. Only company and regulator figures count as disclosed.",
     '- "Not disclosed" means nothing is on file. It never means zero.',
     '- "Withheld" means a figure is on file without a source link, so it is not shown.',
+    '- "Authorized in Texas" is the Texas DMV\'s count of vehicles a company has authorized. It is not vehicles in service and it is not a fleet size.',
     '- A date is either "as of" (the date the figure describes) or "recorded" (the day it was entered here, which can be later than the disclosure). A figure more than 100 days old is marked old.',
     "- There is no blended score and no overall ranking. The highest figure on each measure is marked, and community figures never lead.",
     "- The measures are each operator's own definitions and are not like for like. Read the note on a figure before comparing it.",

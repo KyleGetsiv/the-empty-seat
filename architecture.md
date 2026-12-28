@@ -369,6 +369,14 @@ cascade to a child dynamic route (4.6a).
   `components/subscribe/SubscribeForm.tsx` (no JavaScript), posted to
   `app/(public)/subscribe/actions.ts`. One-click unsubscribe:
   `app/api/unsubscribe/route.ts`. Counts: `/admin/subscribers`.
+- **texas-authorized.ts (lane 36b, pure), texas-authorized-data.ts:** the
+  Texas DMV count shaped for display. `isTexasRow` is the one filter;
+  `texasSeries` (one operator, newest first), `texasLatest`, `texasMatrix`
+  (companies by report, for /fleet). `ScoreboardLiveInput.authorized`
+  carries the newest count per ranked operator through the shared read
+  (`readMetricsByCompany` now also asks for `tx_authorized_vehicles`).
+  Components: `components/regulators/TexasAuthorized.tsx` (cell line,
+  operator series, company comparison). Data files: status `authorized`.
 - **data-fixes.ts:** gains `set_source_title` and `decideSourceTitle`
   (2026-12-27, approved by the owner that day): the fix route may correct the
   title a source is listed under, matched on the exact old title, and
