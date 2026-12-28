@@ -18,7 +18,7 @@ import { TX_METRIC, TX_SCOPE } from "@/lib/scrapers/txdmv";
 // dropped from one page and kept on another.
 // TODO: user to replace with final copy
 export const TX_EXPLAIN =
-  "Vehicles the company has authorized under the Texas automated vehicle program, as counted by the Texas Department of Motor Vehicles. It is not the number in service and it is not a fleet size: a company can hold authorizations for vehicles that are parked, in testing or not yet delivered.";
+  "Vehicles the company has authorized under the Texas automated vehicle program, as counted by the Texas Department of Motor Vehicles. It is not the number in service and not a fleet size. A company can hold authorizations for vehicles that are parked, in testing or not yet delivered.";
 
 export const TX_SHORT = "Authorized, not in service. Not a fleet size, and not ranked.";
 

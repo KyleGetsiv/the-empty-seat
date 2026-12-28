@@ -39,11 +39,10 @@ export function SupervisionStrip({ programs, cities = [] }: { programs: Landscap
   return (
     <div>
       <p className="mb-5 text-base text-foreground max-w-2xl leading-relaxed">
-        The question that separates the field is not how many cities an operator
-        names but who is in the driver&apos;s seat when a paying member of the
-        public gets in. Programs are grouped below by their{" "}
+        What separates the field is who is in the driver&apos;s seat when a
+        paying member of the public gets in. Programs are grouped below by their{" "}
         <Term term="supervision_level">supervision level</Term> in the markets
-        where they actually serve riders.
+        where they serve riders.
       </p>
       <div className="flex flex-col gap-4 md:flex-row">
         <Column

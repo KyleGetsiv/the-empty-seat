@@ -83,7 +83,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "Alphabet's reporting segment that consolidates non-Google businesses, including Waymo.",
     longDefinition:
-      "Other Bets reports consolidated revenue and operating loss each quarter. Waymo is the largest constituent but is not broken out separately. Analysts and researchers estimate Waymo's individual financials by subtracting known contributions from other Other Bets businesses. This site does exactly that.",
+      "Other Bets reports consolidated revenue and operating loss each quarter. Waymo is the largest constituent but is not broken out separately. Analysts estimate Waymo's own financials by subtracting known contributions from the other businesses in the segment. This site makes no such estimate: it shows the segment's figures as filed.",
     seeAlso: ["contribution_margin"],
   },
   capex_intensity: {
@@ -91,7 +91,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "Capital expenditure as a proportion of revenue, or per unit of incremental capacity added.",
     longDefinition:
-      "For a robotaxi fleet, capex intensity is often measured as capex per incremental weekly ride: how much capital is required to add one more weekly ride to the network. Declining capex intensity over time is a sign that the platform is scaling efficiently.",
+      "For a robotaxi fleet, capex intensity is often measured as capex per incremental weekly ride: the capital needed to add one weekly ride to the network. Declining capex intensity over time is a sign that the platform is scaling efficiently.",
     seeAlso: ["unit_economics", "contribution_margin"],
   },
   unit_economics: {
@@ -99,7 +99,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "The per-ride or per-vehicle revenue and cost structure of the robotaxi business.",
     longDefinition:
-      "Unit economics answers the question: does each additional ride make money? The key inputs are revenue per ride (fare), variable cost per ride (energy, remote assist, maintenance), and fixed cost per ride (vehicle and sensor amortization, insurance). Contribution margin turns positive when revenue exceeds variable costs. Full profitability requires covering fixed costs too.",
+      "Unit economics says whether each additional ride makes money. The key inputs are revenue per ride (fare), variable cost per ride (energy, remote assist, maintenance), and fixed cost per ride (vehicle and sensor amortization, insurance). Contribution margin turns positive when revenue exceeds variable costs. Full profitability requires covering fixed costs too.",
     seeAlso: ["contribution_margin", "capex_intensity", "remote_assist"],
   },
   cohort: {
@@ -107,7 +107,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "A group of cities that launched within the same time period, used to compare how ride volume ramps across markets.",
     longDefinition:
-      "Grouping cities by launch cohort normalizes for the age of each market, making it possible to compare Phoenix (launched 2020) with Los Angeles (launched 2024) on the same time axis. Each cohort is colored consistently across charts and the coverage map.",
+      "Grouping cities by launch cohort normalizes for the age of each market. Phoenix (launched 2020) can then be compared with Los Angeles (launched 2024) on the same time axis. Each cohort is colored consistently across charts and the coverage map.",
     seeAlso: ["service_area", "rides_per_vehicle_per_day"],
   },
   rides_per_vehicle_per_day: {
@@ -147,7 +147,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "The number of autonomous vehicles Waymo has deployed or has available for commercial service.",
     longDefinition:
-      "Fleet size is a leading indicator of future ride capacity. Waymo has not disclosed precise fleet counts; estimates are derived from permit filings, city-level disclosures, and reported expansion plans. Active vehicle count (vehicles actually completing rides) is a subset of total fleet and is tracked separately where data is available.",
+      "Fleet size is a leading indicator of future ride capacity. Operators count it differently: vehicles in service, vehicles built, or every automated vehicle they run. Active vehicle count (vehicles completing rides) is a subset of total fleet.",
     seeAlso: ["capex_intensity", "unit_economics"],
   },
   supervision_level: {
@@ -155,7 +155,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "Whether a robotaxi runs with no one in the driver's seat (driverless), with a safety operator who can intervene, or with a human who is legally the driver.",
     longDefinition:
-      "The single most important distinction in comparing operators. Driverless service carries no in-vehicle labor and is what regulators permit last. A safety operator (or safety monitor) can take control; the vehicle is autonomous but not yet trusted alone. In some cases, such as Tesla's Bay Area service under a charter-party permit, the person in the seat is the legal driver and the service is not classified as autonomous at all.",
+      "The single most important distinction in comparing operators. Driverless service carries no in-vehicle labor and is what regulators permit last. A safety operator (or safety monitor) can take control; the vehicle is autonomous but not yet trusted alone. In some cases the person in the seat is the legal driver and the service is not classified as autonomous. Tesla's Bay Area service, under a charter-party permit, is one.",
     seeAlso: ["safety_driver", "disclosure_quality", "tcp_permit"],
   },
   disclosure_quality: {
@@ -163,7 +163,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "How a figure reached the public: a regulatory filing, a company statement, an earnings disclosure, press reporting, or an estimate.",
     longDefinition:
-      "Not all numbers are the same kind of fact. Regulatory filings (CPUC quarterly data) are audited by the threat of penalty; earnings disclosures carry securities-law weight; company blog posts are marketing; press-reported figures may be derived by analysts; estimates are exactly that. The landscape table labels every figure so readers can weigh it. The site does not place a marketing claim next to a regulatory filing without saying so.",
+      "Not all numbers are the same kind of fact. Regulatory filings (CPUC quarterly data) are audited by the threat of penalty. Earnings disclosures carry securities-law weight. Company blog posts are marketing. Press-reported figures can be derived by analysts. Estimates are estimates. The landscape table labels every figure so readers can weigh it. The site does not place a marketing claim next to a regulatory filing without saying so.",
     seeAlso: ["cpuc", "supervision_level"],
   },
   tcp_permit: {
@@ -179,7 +179,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "Federal permission to sell or operate a vehicle that does not meet standard safety rules written for human-driven cars, such as requirements for a steering wheel or mirrors.",
     longDefinition:
-      "Purpose-built robotaxis without manual controls cannot comply with several Federal Motor Vehicle Safety Standards. Zoox received a temporary exemption in July 2026 covering eight standards, capped at 2,500 vehicles per year for two years, which cleared the way for paid rides in its bidirectional vehicle. Tesla's Cybercab will need equivalent relief before it can carry the public.",
+      "Purpose-built robotaxis without manual controls cannot comply with several Federal Motor Vehicle Safety Standards. Zoox received a temporary exemption in July 2026 covering eight standards, capped at 2,500 vehicles per year for two years. It cleared the way for paid rides in its bidirectional vehicle. Tesla's Cybercab will need equivalent relief before it can carry the public.",
     seeAlso: ["supervision_level"],
   },
   standing_general_order: {
@@ -195,7 +195,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "A company's audited annual report to the SEC. The most complete and legally exposed description of a business it publishes each year.",
     longDefinition:
-      "Alphabet's 10-K carries the segment tables that put a revenue and operating-loss figure on Other Bets, and the risk factors where autonomous driving is described in the company's own careful language. It is filed a few days after the fourth-quarter earnings release and covers the full fiscal year, which is why this site labels it FY rather than Q4.",
+      "Alphabet's 10-K carries the segment tables that put a revenue and operating-loss figure on Other Bets. Its risk factors describe autonomous driving in the company's own careful language. It is filed a few days after the fourth-quarter earnings release and covers the full fiscal year, which is why this site labels it FY rather than Q4.",
     seeAlso: ["other_bets", "form_8k"],
   },
   form_10q: {
@@ -219,7 +219,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "The quarter or year a document reports on, which is not the date it was filed.",
     longDefinition:
-      "Alphabet's fiscal year is the calendar year. A quarterly report is labeled by the quarter it covers; an earnings release is labeled by the completed quarter it reports, not the month it is issued; an annual report is labeled FY because it reports the full year alongside the fourth quarter. On this site the label is derived from the filing's own report date, never entered by hand.",
+      "Alphabet's fiscal year is the calendar year. A quarterly report is labeled by the quarter it covers. An earnings release is labeled by the completed quarter it reports, not the month it is issued. An annual report is labeled FY because it reports the full year alongside the fourth quarter. On this site the label is derived from the filing's own report date, never entered by hand.",
     seeAlso: ["form_10k", "form_8k"],
   },
   verbatim_verification: {
@@ -227,7 +227,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     shortDefinition:
       "Matching every quote character by character against the stored source document before it is saved, and discarding anything that does not appear there.",
     longDefinition:
-      "A language model asked to quote a document will sometimes return a fluent sentence that the document does not contain. Rather than trusting or correcting such output, this site checks each returned quote against the exact passage it cites, normalizing only curly quotes and dash characters, and discards any quote that fails, logging it with the reason. A quote that cannot be found verbatim is by definition not a quote. Verification happens before human review, so a reviewer never sees invented text.",
+      "A language model asked to quote a document will sometimes return a fluent sentence that the document does not contain. This site checks each returned quote against the exact passage it cites, normalizing only curly quotes and dash characters. A quote that fails is discarded and logged with the reason. A quote that cannot be found verbatim is by definition not a quote. Verification happens before human review, so a reviewer never sees invented text.",
     seeAlso: ["disclosure_quality"],
   },
 };

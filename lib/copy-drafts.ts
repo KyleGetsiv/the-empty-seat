@@ -63,26 +63,26 @@ Everything else waits for review, including any disagreement between the two mod
 Every figure links to its source. If a number, a date or a label is wrong, write to the contact address at the foot of the page with the link, and it will be checked against the source and corrected.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/thesis_paragraphs)
-const thesis_paragraphs = `The Empty Seat tracks who is ahead in robotaxis, from company filings, earnings calls and regulator data. The [scoreboard](/) compares every operator on the same four measures.
+const thesis_paragraphs = `Waymo discloses more than any other operator: a weekly ride count, a city list and quarterly trip filings in California. The sections below chart each over time and leave visible the stretches where the company said nothing.
 
-This page is the Waymo deep dive. Waymo gets one because it discloses the most: a weekly ride count, a city list, and quarterly trip filings in California. The sections below chart each of those over time, with the stretches where the company said nothing left visible.`;
+The [scoreboard](/) compares every operator on the same four measures, from company filings, earnings calls and regulator data.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_intro)
-const landscape_intro = `The robotaxi field is no longer a one-company story, but it is still a lopsided one. As of December 2026, Waymo is the only operator that discloses a weekly count of paid rides; the [scoreboard](/) has the current figures. In the United States, Tesla runs service without a safety monitor in Texas and Florida and files no trip data with any state, and Zoox began charging fares in Las Vegas in August 2026. The others are smaller, and most disclose almost nothing. In China, Baidu's Apollo Go reports more cumulative driverless miles than any operator except Waymo, and three Chinese operators are exporting driverless service to the Gulf and Europe.
+const landscape_intro = `Waymo is the only operator that discloses a weekly count of paid rides, as of December 2026. The [scoreboard](/) has the current figures. In the United States, Tesla runs service without a safety monitor in Texas and Florida and files no trip data with any state. Zoox began charging fares in Las Vegas in August 2026. The others are smaller, and most disclose almost nothing. In China, Baidu's Apollo Go reports more cumulative driverless miles than any operator except Waymo. Three Chinese operators are exporting driverless service to the Gulf and Europe.
 
-This page tracks each program at the fidelity its own disclosures allow. Where a company files with a regulator, the number is labeled as such. Where the only figure available is an analyst's reading of a company chart, that is labeled too. Blank cells are deliberate: an operator that has not disclosed a fleet size has told you something.`;
+Each program is tracked as far as its own disclosures allow. A number filed with a regulator is labeled as such, and so is an analyst's reading of a company chart. Blank cells are deliberate: a fleet size left undisclosed is a fact about the operator.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_china)
-const landscape_china = `The Chinese operators run a different game. Baidu's Apollo Go reported 3.2 million fully driverless rides in the first quarter of 2026, a weekly peak above 350,000, on a purpose-built RT6 that Baidu says costs about $28,000 to build. Pony.ai claims per-vehicle unit-economics breakeven in Guangzhou on its seventh-generation kit and puts its vehicle cost at a quarter to a fifth of Waymo's. WeRide says its Abu Dhabi operation turned operationally profitable after removing safety officers.
+const landscape_china = `On their own figures, the Chinese operators run at low vehicle cost, and two claim operations that pay for themselves. Baidu's Apollo Go reported 3.2 million fully driverless rides in the first quarter of 2026, with a weekly peak above 350,000. Its RT6 is built for the purpose, and Baidu says it costs about $28,000 to build. Pony.ai claims per-vehicle breakeven in Guangzhou on its seventh-generation kit and puts its vehicle cost at a quarter to a fifth of Waymo's. WeRide says its Abu Dhabi operation turned operationally profitable after it removed safety officers.
 
-Two caveats travel with those numbers. Chinese fares are lower, so ride counts do not translate to comparable revenue. And the industry hit a wall in the spring of 2026: a mass outage that froze roughly a hundred Apollo Go vehicles on Wuhan streets in March triggered a nationwide freeze on new permits from April to late July, and Wuhan resumed with safety drivers back in the cars.
+Two caveats travel with those numbers. Chinese fares are lower, so ride counts do not translate to comparable revenue. In March 2026 a mass outage froze roughly a hundred Apollo Go vehicles on Wuhan streets. It triggered a nationwide freeze on new permits from April to late July, and Wuhan resumed with safety drivers back in the cars.
 
-The more consequential development for US observers is the export. Apollo Go and WeRide run driverless commercial service in Dubai and Abu Dhabi on the Uber app; Pony.ai operates in Zagreb, Doha, Singapore, and Seoul and has committed 2,000 vehicles across five European cities with Uber. Uber is the common rail for nearly every non-Waymo operator on earth, which is a fact about Uber as much as about any of them.`;
+For US observers the export matters most. Apollo Go and WeRide run driverless commercial service in Dubai and Abu Dhabi on the Uber app. Pony.ai operates in Zagreb, Doha, Singapore and Seoul, and has committed 2,000 vehicles across five European cities with Uber. Uber is the common rail for nearly every operator other than Waymo, which says as much about Uber as about them.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_regulatory)
-const landscape_regulatory = `The most honest comparison available in the United States comes from the California Public Utilities Commission, which requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.
+const landscape_regulatory = `The closest like-for-like comparison in the United States comes from the California Public Utilities Commission. It requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.
 
-The gap is enormous and the chart does not hide it: Waymo completed roughly 3.9 million California trips in the first quarter of 2026; Zoox completed about 23,000. But the shape of Zoox's line matters more than its level. Its monthly driverless trips doubled across that quarter, from 5,219 in January to 10,685 in March, before it had charged a single fare. Nuro's filings join the chart as they are published, and will show whether the Uber program follows that curve.`;
+Waymo completed roughly 3.9 million California trips in the first quarter of 2026. Zoox completed about 23,000. Zoox's level is small and its growth is fast. Its monthly driverless trips doubled across that quarter, from 5,219 in January to 10,685 in March, before it had charged a fare. Nuro's filings join the chart as they are published, and will show whether the Uber program follows that curve.`;
 
 // The deep dives (lane 34). Framing only: no count, date or city status.
 // Those are written from the rows themselves (deepDiveFacts,
@@ -90,20 +90,20 @@ The gap is enormous and the chart does not hide it: Waymo completed roughly 3.9 
 // pull request 121).
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_tesla_intro)
-const deepdive_tesla_intro = `Tesla is the hardest of the ranked operators to measure. No state where it runs without a driver publishes trip data, and the company's own disclosures are few. Most of what follows is what Tesla has said in its quarterly updates and what the press has counted.`;
+const deepdive_tesla_intro = `Tesla is the hardest of the ranked operators to measure. No state where it runs without a driver publishes trip counts, and the company discloses little. Most of what follows comes from Tesla's quarterly updates and from what the press has counted.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_tesla_gaps)
-const deepdive_tesla_gaps = `Tesla files no trip data with any state. In California it runs under a permit for a conventional vehicle with a driver, not an autonomous vehicle permit, and the state's utilities commission has said it holds no authorization to carry the public in an autonomous vehicle. Texas and Florida publish no comparable series.
+const deepdive_tesla_gaps = `Tesla files no trip data with any state. Its California permit covers a conventional vehicle with a driver. The state's utilities commission has said Tesla holds no authorization to carry the public in an autonomous vehicle. Texas publishes how many vehicles each company has authorized and no trip counts. Florida publishes no comparable series.
 
-A blank on this page is a finding. It means the operator has not said, and this site does not fill it with an estimate.`;
+A blank on this page is a finding: the operator has not said, and no estimate fills it.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_zoox_intro)
-const deepdive_zoox_intro = `Zoox, owned by Amazon, runs a vehicle built only to be a robotaxi, with no steering wheel. It is small and early, and it is measured better than its size would suggest, because California requires it to file the same quarterly data as Waymo. The company itself says little.`;
+const deepdive_zoox_intro = `Zoox is small, early and measured better than its size suggests, because California requires it to file the same quarterly data as Waymo. The company itself says little. Owned by Amazon, it runs a vehicle built only to be a robotaxi, with no steering wheel.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/deepdive_zoox_gaps)
-const deepdive_zoox_gaps = `The California filings on this page are the only trip counts on record, and they cover California alone, where Zoox may carry passengers but not charge them. In Amazon's earnings releases Zoox appears as a few sentences of progress, with no fleet, ride or revenue figure of its own.
+const deepdive_zoox_gaps = `The California filings on this page are the only trip counts on record. They cover California alone, where Zoox may carry passengers but not charge them. In Amazon's earnings releases Zoox gets a few sentences of progress and no fleet, ride or revenue figure of its own.
 
-A blank on this page is a finding. It means the operator has not said, and this site does not fill it with an estimate.`;
+A blank on this page is a finding: the operator has not said, and no estimate fills it.`;
 
 export const COPY_DRAFTS = {
   methodology_body,

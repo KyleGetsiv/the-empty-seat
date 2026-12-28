@@ -49,18 +49,17 @@ export async function NationalTrajectory() {
           <>
             {/* TODO: user to replace with final copy */}
             <p className="mt-3 mb-10 text-muted text-base max-w-2xl">
-              Waymo discloses its worldwide weekly ride count episodically: a
-              blog post here, an earnings call there. Charted together, those
-              disclosures are the most honest public view of the company&apos;s
-              national trajectory, including the stretches where the number
-              stopped moving.
+              Waymo discloses its worldwide weekly ride count now and then, in
+              a blog post or on an earnings call. Charted together, those
+              disclosures show the company&apos;s trajectory, including the
+              stretches where the number stopped moving.
             </p>
 
             <DisclosedRidesChart points={points} />
             <DisclosedRidesTable points={points} />
 
             <p className="mt-6 text-xs text-muted max-w-2xl leading-relaxed">
-              Each dot is a public disclosure; click the dot for source, or
+              Each dot is a public disclosure. Tap a dot for its source, or
               browse the{" "}
               <a
                 href="/methodology/sources"

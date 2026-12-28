@@ -226,16 +226,16 @@ export default async function EarningsEventPage({ params }: Props) {
               <dt className="text-muted sm:w-40 sm:shrink-0">Review</dt>
               <dd className="text-foreground">
                 {event.reviewComplete
-                  ? "Complete. Every extracted statement was accepted or rejected by hand."
+                  ? "Complete. Every extracted statement has been published or turned down."
                   : "In progress. Only statements already approved appear above."}
               </dd>
             </div>
           </dl>
 
           <p className="mt-6 text-xs text-muted leading-relaxed">
-            Quotes are matched character by character against the stored source document before they
-            are saved; anything the model returned that does not appear verbatim is discarded rather
-            than corrected. Figures marked published are promoted to{" "}
+            Each quote is matched character by character against the stored source document before
+            it is saved. A quote that does not appear there word for word is discarded, never
+            corrected. Figures marked published are promoted to{" "}
             <Term term="disclosure_quality">company-disclosed</Term> metrics and drive the charts
             elsewhere on this site. Method in full on the{" "}
             <Link href="/earnings#method" className="underline hover:text-foreground transition-colors">

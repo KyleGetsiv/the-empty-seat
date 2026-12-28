@@ -1978,3 +1978,21 @@ Second round on pull request 140, the same lesson twice more. The fleet sentence
 Third round: "the largest fleet on file" was false whenever a press or community figure on the same page was larger, since those are never ordered against company figures. The sentence now opens "Among company and regulator figures".
 
 After the second round I read the other four sentences for the same fault before asking again. Three were wider than their data. The cities sentence now says operators "confirmed as carrying public riders", because its count leaves out press reports. The changelog sentence says changes "logged", because edits to wording are not logged, and for its first 30 days it says "since the log began" in place of "in the last 30 days". The data sentence says "cells marked not disclosed" in place of "blanks", the site's own term.
+
+## Lane 42b: voice pass on deep dives, landscape and small print (2026-12-27, Claude build)
+
+Plan: `plans/lane-42-voice.md`. The second of three. The drafts for the Waymo, Tesla and Zoox deep dives and the three landscape essays were rewritten to the guide: the point first, shorter sentences, no reversal. Every figure, date and named fact in them is unchanged. Nothing the owner wrote in Admin is touched; these are the drafts the site shows where he has not written his own.
+
+How the small print was chosen: a throwaway script read every sentence in the public pages and components and ran the checker over it. It flagged nine places in pages and a dozen glossary entries (over-long sentences, one "we", one "our", "actually" three times, one reversal, one question). Those were rewritten. The rest of the small print was read and left alone, because it was already short. The check now also covers the drafts, the glossary and the Texas caveat, so they stay that way.
+
+Reading every sentence turned up five that were no longer true, which matters more than their style:
+
+- The Tesla deep dive said "Texas and Florida publish no comparable series". Texas now publishes authorized vehicle counts, shown on this site. It says Texas publishes those counts and no trip counts.
+- The landscape note on Tesla said the same of both states. It now says neither publishes trip counts.
+- A document page said "Every extracted statement was accepted or rejected by hand". Verified quotes have been approved by rule since automatic publishing. It says "published or turned down".
+- The glossary entry for Other Bets said analysts estimate Waymo's financials by subtraction and "This site does exactly that". Nothing in the code does, and the methodology says nothing is estimated. It now says the site makes no such estimate.
+- The glossary entry for fleet said "Waymo has not disclosed precise fleet counts; estimates are derived from permit filings". The scoreboard carries a company figure for Waymo's fleet. The sentence is replaced with how operators count differently.
+
+The checker read "Jaguar I-PACE" as a speaker. A hyphen beside the word now rules it out, with a test.
+
+Left for 42c: the methodology draft (its "What is not here yet" still says regulator data is not shown) and the two earnings drafts, one of which still says every quote is "checked again by a human before it was published".

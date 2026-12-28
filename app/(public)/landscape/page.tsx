@@ -25,7 +25,7 @@ export const revalidate = 3600;
 export const metadata = {
   title: "The Landscape | The Empty Seat",
   description:
-    "Who is actually operating robotaxis, at what scale, with what disclosure quality: Waymo, Zoox, Tesla, Nuro and Lucid with Uber, Baidu Apollo Go, Pony.ai, WeRide, and the rest.",
+    "Who is operating robotaxis, at what scale and with what disclosure: Waymo, Zoox, Tesla, Nuro and Lucid with Uber, Baidu Apollo Go, Pony.ai and WeRide.",
 };
 
 // The three essays below were written in mid 2026, when the site covered
@@ -87,7 +87,7 @@ export default async function LandscapePage() {
         <Container className="py-24 sm:py-32 max-w-3xl">
           <Heading level={1}>The landscape</Heading>
           <p className="mt-3 text-muted text-base">
-            Who is actually operating robotaxis, at what scale, and how well we know it.
+            Who is operating robotaxis, at what scale, and how well it is documented.
           </p>
           <div className="mt-10">
             <MarkdownBody content={ownerTextOrDraft(intro, COPY_DRAFTS.landscape_intro)} />
@@ -99,10 +99,10 @@ export default async function LandscapePage() {
         <Container className="py-20 sm:py-24">
           <Heading level={2}>The operators</Heading>
           <p className="mt-3 mb-10 text-muted text-base max-w-2xl">
-            One row per program on the road. Cities counts public riders (with total operating
-            markets after the slash where they differ). Cities, vehicles and weekly rides are the
+            One row per program on the road. Cities counts public riders, with total operating
+            markets after the slash where they differ. Cities, vehicles and weekly rides are the
             scoreboard&apos;s figures where it has one, dated beneath the number when newer than the
-            row. Tap or hover a disclosure badge for the reading&apos;s provenance and source.
+            row. Tap a disclosure badge for the reading&apos;s source.
           </p>
           <OperatorTable programs={programs} scoreboardCells={scoreboardCells} caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes} />
         </Container>
@@ -139,14 +139,14 @@ export default async function LandscapePage() {
             <p className="mt-2 text-sm text-muted leading-relaxed">
               Tesla runs its Bay Area service under a{" "}
               <Term term="tcp_permit">charter-party (TCP) permit</Term>, the authorization
-              limousine companies hold, not a California autonomous vehicle permit. In March 2026
-              the CPUC stated that Tesla is not operating an autonomous vehicle service and that the
-              person in the car is the driver. Tesla therefore files no per-trip, mileage, or
-              incident data with the state. Its Texas and Florida operations are unsupervised, but
-              those states publish no equivalent series. What exists for Tesla is its own earnings
-              charts and statements, from which the press and analysts derive their own counts.
-              That is a different kind of fact from a regulatory filing, and this site does not put
-              the two on one axis.
+              limousine companies hold. It holds no California autonomous vehicle permit. In March
+              2026 the CPUC stated that Tesla is not operating an autonomous vehicle service and
+              that the person in the car is the driver. Tesla therefore files no per-trip, mileage
+              or incident data with the state. Its Texas and Florida operations are unsupervised,
+              and neither state publishes trip counts. What exists for Tesla is its own earnings
+              charts and statements, from which the press and analysts derive their own counts. A
+              derived count and a regulatory filing are different kinds of fact, and they are kept
+              off one axis here.
             </p>
           </aside>
         </Container>
@@ -156,12 +156,12 @@ export default async function LandscapePage() {
         <Container className="py-20 sm:py-24">
           <Heading level={2}>Where they operate</Heading>
           <p className="mt-3 mb-8 text-muted text-base max-w-2xl">
-            United States deployments by operator. Solid markers are public service; ringed
-            markers are employee-only or waitlisted; hollow markers are announced. Service areas are
-            not drawn because most operators do not disclose them. State shading marks the most
-            advanced driverless service each state has reached, not how many operators are in it:
-            a program running with a safety operator or a human legal driver leaves the state
-            unshaded, however many markets it has entered.
+            United States deployments by operator. Solid markers are public service, ringed
+            markers are employee-only or waitlisted, and hollow markers are announced. Service
+            areas are not drawn because most operators do not disclose them. State shading marks
+            the most advanced driverless service each state has reached. A program running with a
+            safety operator or a human legal driver leaves the state unshaded, however many
+            markets it has entered.
           </p>
           <OperatorMapClient
             cities={usCities}
