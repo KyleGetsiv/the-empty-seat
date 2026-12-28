@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 42d, voice pass follow-up from the live look
+Module: lane 43a, short source dates and new-tab source links
 Date: 2026-12-28
-Commit: lane 42d work
+Commit: lane 43a work
 
 ---
 
@@ -357,6 +357,14 @@ cascade to a child dynamic route (4.6a).
 ## Libraries and integrations
 
 ### lib/
+
+- **links.ts (lane 43a, pure):** `isOutsideLink(href)` and the attribute
+  pair every link that leaves the site carries (`target="_blank"
+  rel="noopener noreferrer"`). `MarkdownBody` branches on it for links in
+  owner-written text. `scripts/test-source-links.ts` reads every `<a>` on
+  the public pages and fails if one that leaves lacks the pair.
+  `formatMonthYear` in `components/scoreboard/Scoreboard.tsx` is the
+  scoreboard's short date ("Dec 2026"); the full date stays in the tooltip.
 
 - **voice.ts, takeaways.ts, page-copy.ts (lane 42a, all pure):** the
   site's wording. `takeaways.ts` builds each page's first sentences from

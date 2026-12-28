@@ -23,7 +23,7 @@ export function TestingCityList({ line }: { line: TestingLineData }) {
       {line.cities.map((c) => (
         <span key={c.name} className="block">
           {c.name}: as of {c.asOf}, {TIER_WORDS[c.tier]},{" "}
-          <a href={c.sourceUrl} className="underline underline-offset-2" rel="noopener noreferrer">
+          <a href={c.sourceUrl} target="_blank" className="underline underline-offset-2" rel="noopener noreferrer">
             source
           </a>
         </span>

@@ -2,6 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import type { Components } from "react-markdown";
+import { isOutsideLink } from "@/lib/links";
 
 const components: Components = {
   h1: ({ children }) => (
@@ -16,11 +17,18 @@ const components: Components = {
   p: ({ children }) => (
     <p className="text-base leading-relaxed text-foreground mb-5 last:mb-0">{children}</p>
   ),
-  a: ({ href, children }) => (
-    <a href={href} className="text-accent underline hover:text-accent-hover transition-colors">
-      {children}
-    </a>
-  ),
+  // A link that leaves the site opens in a new tab, so the reader keeps
+  // their place here. A link to another page of this site stays in the tab.
+  a: ({ href, children }) =>
+    isOutsideLink(href) ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline hover:text-accent-hover transition-colors">
+        {children}
+      </a>
+    ) : (
+      <a href={href} className="text-accent underline hover:text-accent-hover transition-colors">
+        {children}
+      </a>
+    ),
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (

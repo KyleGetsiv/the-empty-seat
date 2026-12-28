@@ -5,6 +5,7 @@
 // operator's reports, and the comparison across companies. Each says
 // "authorized" and none calls the number a fleet.
 
+import { formatMonthYear } from "@/components/scoreboard/Scoreboard";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { WideTable } from "@/components/ui/WideTable";
 import { TX_EXPLAIN, TX_SHORT, changeText, type TexasMatrix, type TexasPoint } from "@/lib/texas-authorized";
@@ -25,14 +26,15 @@ export function TexasAuthorizedLine({ point }: { point: TexasPoint }) {
           <span className="flex flex-col gap-1.5">
             <span>{TX_EXPLAIN}</span>
             <span>It is not ranked and does not count as a disclosed fleet size.</span>
+            <span>Report data as of {shortDate(point.asOf)}.</span>
           </span>
         }
       >
         <span className="cursor-help text-foreground">{point.value.toLocaleString("en-US")} authorized in Texas</span>
       </Tooltip>
       <span className="flex flex-wrap items-baseline gap-x-1">
-        <a href={point.sourceUrl} className={`whitespace-nowrap ${link}`} rel="noopener noreferrer">
-          {shortDate(point.asOf)}
+        <a href={point.sourceUrl} target="_blank" className={`whitespace-nowrap ${link}`} rel="noopener noreferrer">
+          {formatMonthYear(point.asOf)}
         </a>
         <span>· regulator</span>
       </span>
@@ -63,7 +65,7 @@ export function TexasAuthorizedSeries({ name, series }: { name: string; series: 
             {series.map((p) => (
               <tr key={p.asOf} className="border-b border-border">
                 <th scope="row" className="whitespace-nowrap py-2 pr-4 font-normal">
-                  <a href={p.sourceUrl} className={link} rel="noopener noreferrer">
+                  <a href={p.sourceUrl} target="_blank" className={link} rel="noopener noreferrer">
                     {shortDate(p.asOf)}
                   </a>
                 </th>
@@ -101,7 +103,7 @@ export function TexasAuthorizedMatrix({ matrix }: { matrix: TexasMatrix | null }
               <th scope="col" className="py-2 pr-4 font-normal">Company</th>
               {matrix.dates.map((d) => (
                 <th key={d.asOf} scope="col" className="whitespace-nowrap py-2 pl-4 text-right font-normal normal-case tracking-normal">
-                  <a href={d.sourceUrl} className={link} rel="noopener noreferrer">
+                  <a href={d.sourceUrl} target="_blank" className={link} rel="noopener noreferrer">
                     {shortDate(d.asOf)}
                   </a>
                 </th>
@@ -118,7 +120,7 @@ export function TexasAuthorizedMatrix({ matrix }: { matrix: TexasMatrix | null }
                       <span className="text-muted">not listed</span>
                     ) : (
                       // Every number links to the report it came from, here as everywhere on the site.
-                      <a href={matrix.dates[i].sourceUrl} className={link} rel="noopener noreferrer">
+                      <a href={matrix.dates[i].sourceUrl} target="_blank" className={link} rel="noopener noreferrer">
                         {v.toLocaleString("en-US")}
                       </a>
                     )}

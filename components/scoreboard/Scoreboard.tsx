@@ -111,6 +111,16 @@ export function formatDate(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+// The scoreboard's own short form: month and year. The date under a figure
+// is the link to its source, and on a phone six of them share a row, so the
+// day is left to the tooltip, which gives the date in full (owner's request,
+// 2026-12-28).
+export function formatMonthYear(iso: string): string {
+  const d = new Date(`${iso.length === 7 ? `${iso}-01` : iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 // Also used by the operator profile, so a figure renders the same on both.
 export function CellBody({
   cell,
@@ -169,6 +179,7 @@ export function CellBody({
   if (compact) {
     const tierWord = cell.tier ? TIER_WORD[cell.tier] : null;
     const date = cell.asOf ? formatDate(cell.asOf) : null;
+    const shortDate = cell.asOf ? formatMonthYear(cell.asOf) : null;
     return (
       <div className="flex flex-col gap-1">
         <Tooltip
@@ -194,11 +205,11 @@ export function CellBody({
         <span className="flex flex-wrap items-baseline gap-x-1 text-xs text-muted">
           {date &&
             (cell.sourceUrl ? (
-              <a href={cell.sourceUrl} className="whitespace-nowrap underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
-                {date}
+              <a href={cell.sourceUrl} target="_blank" className="whitespace-nowrap underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
+                {shortDate}
               </a>
             ) : (
-              <span className="whitespace-nowrap">{date}</span>
+              <span className="whitespace-nowrap">{shortDate}</span>
             ))}
           {tierWord && <span>· {tierWord}</span>}
           {stale && <span className="text-foreground">· old</span>}
@@ -240,7 +251,7 @@ export function CellBody({
             </span>
           ))}
         {cell.sourceUrl && (
-          <a href={cell.sourceUrl} className="underline underline-offset-2 hover:text-accent" rel="noopener noreferrer">
+          <a href={cell.sourceUrl} target="_blank" className="underline underline-offset-2 hover:text-accent" rel="noopener noreferrer">
             source
           </a>
         )}

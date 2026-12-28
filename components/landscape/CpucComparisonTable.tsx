@@ -35,7 +35,7 @@ export function CpucComparisonTable({ series }: { series: readonly CpucCompariso
                     {!point ? (
                       <span className="text-muted">no filing</span>
                     ) : point.source_url ? (
-                      <a href={point.source_url} className="underline decoration-border underline-offset-2 hover:text-accent" rel="noopener noreferrer">
+                      <a href={point.source_url} target="_blank" className="underline decoration-border underline-offset-2 hover:text-accent" rel="noopener noreferrer">
                         {point.trips.toLocaleString("en-US")}
                       </a>
                     ) : (

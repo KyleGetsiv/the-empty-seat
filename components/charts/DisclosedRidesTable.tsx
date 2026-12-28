@@ -41,7 +41,7 @@ export function DisclosedRidesTable({ points }: { points: readonly DisclosedChar
                 <td className="py-2 pr-4 text-foreground">{statedBy(p)}</td>
                 <td className="py-2 text-foreground">
                   {p.sourceUrl ? (
-                    <a href={p.sourceUrl} className="underline decoration-border underline-offset-2 hover:text-accent" rel="noopener noreferrer">
+                    <a href={p.sourceUrl} target="_blank" className="underline decoration-border underline-offset-2 hover:text-accent" rel="noopener noreferrer">
                       {p.sourcePublisher ?? "source"}
                     </a>
                   ) : (

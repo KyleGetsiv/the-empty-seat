@@ -2020,3 +2020,15 @@ Codex review of pull request 142: my fix for headings split on every line break,
 ## Lane 42d: one line found on the live look (2026-12-28, Claude build)
 
 After the three voice pull requests merged I read the changed pages in a browser. The headline of a Tesla document with nothing found now read "No passage in this document matched the search", and four lines below it the provenance still read "no Waymo or Other Bets passages found in the document". The same stale claim in a second place, which the first fix did not reach because it is a string inside the page and not the shared line. It is now one function: the first reading (schema v1) searched only for Waymo and Other Bets and still says so; every later reading says "no passage in the document matched the search".
+
+## Lane 43a: short source dates and new-tab source links (2026-12-28, Claude build)
+
+Plan: `plans/lane-43-maps-and-financials.md`. The owner asked for the scoreboard's source dates to read month and year, and for a source link to open a new tab.
+
+The date under a scoreboard figure is its source link, so shortening it shortens the link. "Dec 22, 2026" became "Dec 2026". The day is not dropped from the site: the tooltip on the number still gives the full date, and I added the full date to the tooltips of the two lines under a fleet cell, which did not have it.
+
+He asked about the scoreboard. I applied the new tab to every link that leaves the site, on every public page. Fourteen source links stayed in the same tab and nineteen already opened a new one, with no rule behind which did which. One rule is easier to learn than two. Links inside the site still stay in the tab. Links in text he writes in Admin follow the same rule by their address.
+
+A test reads every `<a>` in the public pages from the source and fails if one that leaves lacks the pair. It treats any address it cannot prove is internal as leaving, so a new source link cannot be added without it.
+
+Left as they were: full dates on the operator pages, the fleet page and the changelog, and the sentence on the homepage that gives the date range of the figures.

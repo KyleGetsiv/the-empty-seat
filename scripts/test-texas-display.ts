@@ -124,7 +124,7 @@ test("4. under Tesla's empty fleet cell both lines show, each labeled, neither b
   assert.ok(text.includes("300+ Cybercabs in Austin"));
   assert.ok(text.includes("press"));
   assert.ok(text.includes("2,295 authorized in Texas"));
-  assert.ok(text.includes("Dec 14, 2026") && text.includes("regulator"));
+  assert.ok(text.includes("Dec 2026") && text.includes("regulator"));
   assert.ok(text.indexOf("300+") < text.indexOf("2,295"), "the press line first, then the regulator's");
   // Its date is the link to the report.
   assert.ok(html.includes(`href="${REPORT("12142026")}"`));

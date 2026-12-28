@@ -137,8 +137,8 @@ test("5. rendered under an empty cell: the part, its date as the source link, it
       }),
     ),
   );
-  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "Not disclosed 300+ Cybercabs in Austin Oct 10, 2026 · press");
-  assert.match(out, /<a href="https:\/\/www\.fool\.com\/investing\/2026\/10\/15\/x\/"[^>]*>Oct 10, 2026<\/a>/);
+  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "Not disclosed 300+ Cybercabs in Austin Oct 2026 · press");
+  assert.match(out, /<a href="https:\/\/www\.fool\.com\/investing\/2026\/10\/15\/x\/"[^>]*>Oct 2026<\/a>/);
   assert.ok(!out.includes("font-bold") && !out.includes("text-lg"));
   // The page shows it only where the cell is empty.
   const page = readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");

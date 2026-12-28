@@ -87,7 +87,7 @@ export default async function SourcesPage() {
                 {grouped[publisher].map((s) => (
                   <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <a
-                      href={s.url}
+                      href={s.url} target="_blank" rel="noopener noreferrer"
                       className="text-base text-foreground hover:text-accent transition-colors underline decoration-border hover:decoration-accent"
                     >
                       {s.title}
