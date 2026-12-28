@@ -1922,3 +1922,9 @@ The owner chose "show both" under Tesla's fleet cell: the press figure (300+ Cyb
 On /fleet the comparison first had report links only in its header. The live check requires a source link in every row that holds a figure on that page, and it would have failed on the first deploy. Each number now links to its report, which is the site's rule anyway. The test strips the links and confirms the check then fails.
 
 The reader has since run (the evening of December 27): a dry run read all four published reports, each reconciling with its own totals and matching the counts read by hand earlier (Tesla 1,080, 1,306 and 2,295; Waymo 1,259, 1,321 and 1,535; Zoox 63, 63 and 85), and the real run then stored 24 figures, six companies in four reports. Not verified until this is deployed: these pages against those stored rows.
+
+## Fix: the fleet page said regulator counts were not shown (2026-12-27, Claude build)
+
+Found by looking at the live `/fleet` page after lane 36b deployed. The page's introduction still read "Regulator registrations are not shown yet", three screens above a new table of exactly that. Lane 36b added the section and did not reread the page it was adding to. The sentence now says the regulator's count is shown separately at the foot of the page, links to it, and says it is not a fleet size and not part of the table. The older fleet test had pinned the old sentence word for word, which is how a stale line survives a green test run; it now pins the new claim.
+
+Checked on the same visit, with real data: the homepage shows both lines under Tesla's fleet cell (300+ Cybercabs in Austin, press; 2,295 authorized in Texas, regulator), Tesla is still "1 of 4 disclosed", and the `/fleet` comparison matches the reader's log for all six companies in all four reports.

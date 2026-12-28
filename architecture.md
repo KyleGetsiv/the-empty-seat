@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 36b, the Texas count on the pages
+Module: fix, fleet page introduction after lane 36b
 Date: 2026-12-27
-Commit: lane 36b work
+Commit: fleet wording fix
 
 ---
 
