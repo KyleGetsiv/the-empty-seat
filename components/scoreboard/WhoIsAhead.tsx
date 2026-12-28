@@ -44,6 +44,7 @@ export async function WhoIsAhead() {
   const log = await getFigureChangesSince(new Date(now.getTime() - CHANGED_WITHIN_DAYS * 86_400_000));
   const changed = changedCellKeys(log.rows, log.lookups, data, now);
 
+
   // The miles column holds each operator's own definition of autonomous
   // miles. Where a program does not run fully driverless, say so in the cell.
   const cellNotes: Record<string, Partial<Record<Measure, string>>> = {};
@@ -135,6 +136,16 @@ export async function WhoIsAhead() {
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted">
         <LinkedSentence text={PAGE_COPY.home.cite} phrase="data page" href="/data" />
+      </p>
+      <p className="mt-2 max-w-2xl text-sm text-muted">
+        {PAGE_COPY.home.download}{" "}
+        <a href="/data/scoreboard.csv" className="underline underline-offset-2 hover:text-accent" download>
+          CSV
+        </a>
+        {" · "}
+        <a href="/data/scoreboard.json" className="underline underline-offset-2 hover:text-accent" download>
+          JSON
+        </a>
       </p>
       {input.withheld.length > 0 && (
         <p className="mt-6 max-w-2xl text-sm text-foreground">

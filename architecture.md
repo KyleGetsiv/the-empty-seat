@@ -30,8 +30,10 @@ Module: lane 46, the deep dive maps match the landscape map; the Waymo map sits 
 Module: lane 47, the landscape map's World view: a switch, country shading, one marker per operator where cities crowd
 
 Module: lane 48, the operator first in the landscape map's popup; a fix operation for a program's display name
+
+Module: lane 49, latest disclosures and latest changes on the homepage
 Date: 2026-12-28
-Commit: lane 48 work
+Commit: lane 49 work
 
 ---
 
@@ -370,6 +372,17 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **home-latest.ts (lane 49, pure):** the two lists under the homepage's
+  scoreboard. `latestDisclosures` picks the newest approved quotes a
+  number was read from out of `getEarningsTimeline()` (newest document
+  first, two per document, five in all); `latestChanges` takes the
+  newest lines of `buildChangelog`, skipping the oldest day of a capped
+  read. Drawn by `components/home/LatestDisclosures.tsx` (through
+  `components/earnings/Mention.tsx`) and `components/home/LatestChanges.tsx`
+  (through `Change`, exported from `ChangelogBody`), loaded by
+  `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
+  `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
+  "changed" marks must never read the changelog's capped list.
 - **data-fixes.ts, `set_program_name` (lane 48):** the fix route can
   change the name a program is shown under (`operator_programs.display_name`),
   guarded by the name it expects to find; never the slug. Every page reads

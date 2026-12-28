@@ -2157,3 +2157,13 @@ The landscape map's popup leads with the operator in bold; the city is the line 
 "Waymo One" turned out to be written nowhere in the site's code: it is the display name on one program row. The fix route gets a new operation, `set_program_name`, guarded by the name it expects, and a one-fix file. The seed says "Waymo" as well. The slug stays `waymo-one`. The guard test listing the fix script's writes gains one entry.
 
 Review, round 1 (Codex, P1, fixed). One place did write the name out: the landscape map's Waymo rows are joined by company, not by program, and carried "Waymo One" as a literal. The map, its legend and the city list would have kept the old name after the fix. That helper reads the program row's display name now, and a test fails if any file under `app`, `components` or `lib` writes "Waymo One". My first search for the name was cut off at fifty lines and missed it.
+
+## Lane 49: latest disclosures and latest changes (2026-12-28, Claude build)
+
+Two of the builds from Grok's second review that Kyle said to start. Plan: `plans/lane-49-home-latest.md`.
+
+Under the homepage's scoreboard: the five newest stated figures, each as its verified quote with its document, and the five newest changelog lines with a link to the rest. Both are built from reads the site already makes for `/earnings` and `/changelog`, and both reuse those pages' own components, so neither can say something those pages do not. A direct CSV and JSON link sits under the table.
+
+Looked at on a local fixture page at phone width before review. The rendered sections are run through the live site check's rules for `/` in a test.
+
+A first draft swallowed a failed read and left the list out. That is the quiet failure this project has been bitten by, so a failed read throws, as the rest of the homepage does.
