@@ -43,14 +43,14 @@ const render = (c: ScoreboardCell, extra: Extra = {}) =>
 test("1. a company figure is a number and a date that links to the source, and nothing else", () => {
   const out = render(cell(7000, "company_disclosed"), { caveat: "From the company's results release for the third quarter of 2026." });
   const text = visibleText(out).replace(/\s+/g, " ").trim();
-  assert.equal(text, "7,000 Dec 22, 2026");
-  assert.match(out, /<a href="https:\/\/example\.com\/release"[^>]*>Dec 22, 2026<\/a>/);
+  assert.equal(text, "7,000 Dec 2026");
+  assert.match(out, /<a href="https:\/\/example\.com\/release"[^>]*>Dec 2026<\/a>/);
   for (const gone of ["Company", "as of", ">source<", "results release"]) assert.ok(!out.includes(gone), gone);
 });
 
 test("2. a figure that is not the company's own says whose it is", () => {
   const words: [SourceTier, string][] = [["press_reported", "press"], ["community_tracked", "community"], ["regulatory", "regulator"]];
-  for (const [tier, word] of words) assert.equal(visibleText(render(cell(8, tier))).replace(/\s+/g, " ").trim(), `8 Dec 22, 2026 · ${word}`);
+  for (const [tier, word] of words) assert.equal(visibleText(render(cell(8, tier))).replace(/\s+/g, " ").trim(), `8 Dec 2026 · ${word}`);
 });
 
 test("3. a floor is written 7,000+ and a rounding ~2,000,000, read from the reviewed note", () => {
@@ -73,7 +73,7 @@ test("3. a floor is written 7,000+ and a rounding ~2,000,000, read from the revi
 
 test("4. an old figure carries one word, not a line", () => {
   const out = render(cell(28, "company_disclosed"), { stale: true });
-  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "28 Dec 22, 2026 · old");
+  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "28 Dec 2026 · old");
   assert.ok(!out.includes("May be out of date") && !out.includes("No disclosure since"));
   // The site check still counts it.
   assert.equal(warnings("/", `<main>${out}</main>`).filter((w) => w.check === "stale figures").length, 1);

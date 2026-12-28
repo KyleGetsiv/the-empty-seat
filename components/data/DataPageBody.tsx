@@ -140,7 +140,7 @@ export function DataPageBody({
         <Heading level={3}>License</Heading>
         <p className="mt-4 text-base text-foreground">
           The dataset is released under{" "}
-          <a href={LICENSE.url} className={linkClass} rel="license noopener noreferrer">
+          <a href={LICENSE.url} target="_blank" className={linkClass} rel="license noopener noreferrer">
             {LICENSE.name}
           </a>
           . You may copy, share and adapt it, including commercially, if you credit The Empty Seat and link to this page.

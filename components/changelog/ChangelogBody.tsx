@@ -60,7 +60,7 @@ function Change({ entry }: { entry: ChangelogEntry }) {
           {entry.tier && ` · ${entry.tier}`}
           {!entry.withheld && " · "}
           {entry.withheld ? null : entry.sourceUrl ? (
-            <a href={entry.sourceUrl} className={linkClass} rel="noopener noreferrer">
+            <a href={entry.sourceUrl} target="_blank" className={linkClass} rel="noopener noreferrer">
               source
             </a>
           ) : entry.whatHref ? (

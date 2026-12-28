@@ -45,7 +45,7 @@ const linkClass = "underline underline-offset-2 hover:text-accent";
 
 function Source({ f }: { f: FleetFigure }) {
   return (
-    <a href={f.sourceUrl} className={linkClass} target="_blank" rel="noreferrer">
+    <a href={f.sourceUrl} className={linkClass} target="_blank" rel="noopener noreferrer">
       source
     </a>
   );

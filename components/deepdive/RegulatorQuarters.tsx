@@ -45,7 +45,7 @@ export function RegulatorQuarters({
             {rows.map((r) => (
               <tr key={r.quarter} className="border-b border-border">
                 <th scope="row" className="py-2 pr-4 font-normal text-foreground">
-                  <a href={r.sourceUrl} className="underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
+                  <a href={r.sourceUrl} target="_blank" className="underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent" rel="noopener noreferrer">
                     {r.quarter}
                   </a>
                 </th>
