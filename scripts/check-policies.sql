@@ -13,7 +13,9 @@ do $$
 declare
   expected jsonb := '{
     "proposed_changes": ["admin insert proposed_changes:INSERT", "admin select proposed_changes:SELECT", "admin update proposed_changes:UPDATE"],
-    "job_runs": ["admin insert job_runs:INSERT", "admin select job_runs:SELECT"]
+    "job_runs": ["admin insert job_runs:INSERT", "admin select job_runs:SELECT"],
+    "subscribers": [],
+    "subscribe_attempts": []
   }';
   tbl text;
   want text[];
@@ -34,7 +36,9 @@ begin
       problems := problems || format('%s: row level security is OFF', tbl);
     end if;
 
-    select array_agg(x order by x) into want
+    -- coalesce: a table expected to have no policies at all (subscribers,
+    -- 0024) yields no rows here, and null would never equal the empty list.
+    select coalesce(array_agg(x order by x), '{}') into want
       from jsonb_array_elements_text(expected -> tbl) as t(x);
     select coalesce(array_agg(policyname || ':' || cmd order by policyname || ':' || cmd), '{}') into have
       from pg_policies where schemaname = 'public' and tablename = tbl;

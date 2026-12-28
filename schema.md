@@ -215,6 +215,28 @@ is false; admin reads all; no insert, update or delete policy, so the API
 cannot write it. Not audited (it is a log). The table started empty on
 the day 0023 was applied; earlier history is in `audit_log` only.
 
+#### subscribers (0024)
+Email subscribers for the dispatch (lane 41). **The first table that holds
+personal data.** `email` is stored lowercased and trimmed, and a check
+constraint enforces that, so one person is one row; unique. `status`
+'pending' | 'confirmed' | 'unsubscribed'. `confirm_token` and
+`unsubscribe_token` are separate random uuids: confirming proves the
+address was read, unsubscribing works from any email without a login.
+`source_path` is the page the form was on (a site path, no query string).
+`confirmation_sent_at` limits how often one address is mailed. Double
+opt-in: a row that is not 'confirmed' is never sent anything but the
+confirmation it asked for. RLS: on, with **no policy of any kind**; anon
+and signed-in users can do nothing through the API, and every read and
+write is server code with the service role. `scripts/check-policies.sql`
+fails if a policy is ever added. Not audited: `audit_log` stores whole
+rows, and addresses do not belong in it.
+
+#### subscribe_attempts (0024)
+Rate-limit ledger for the subscribe form: a salted hash of the client
+address (`client_hash`, never the address) and a time. No email. Rows
+older than a day are pruned by the form's own action. RLS: on, no
+policies, service role only.
+
 #### site_content
 Key/value store for admin-editable editorial copy, `key` is a text pk.
 No audit trigger (text pk; see CLAUDE.md audit trigger limitation).
