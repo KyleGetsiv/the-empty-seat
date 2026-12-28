@@ -1827,6 +1827,8 @@ Plan: `plans/lane-38-data-download.md`, the second half. Lane 38a shipped the fi
 
 A citation leaves the page. Someone pastes it into a memo and the tier label that sat beside the number is gone. So the tier is inside the sentence: a press figure reads "reported by press, not stated by the company". The first wording was just "press", which a reader skimming a footnote would not weigh.
 
+The same reasoning caught a second thing, and Codex caught it, not me. The first draft used the reviewed caveat only to put a + or a ~ on the number and dropped the scope entirely. A US-only fleet would have been cited as the fleet, and Waymo's "rides" (which the source never calls paid) as paid rides per week with nothing said. The citation now carries the scope, the caveat in full and the supervision note, the same qualifiers the page shows beside the figure.
+
 The scoreboard cell was left alone. It is the most tested component on the site and the live check reads it; a copy button inside a hover panel would also be unreachable on a phone. Each figure's citation lives on the operator's page under a "Cite" disclosure, each figure there has an anchor the citation links to, and one line under the scoreboard says so. The disclosure is a `details` element, so it opens and the text can be selected with JavaScript off.
 
 A withheld figure is never cited and the test checks that its number appears nowhere in the rendered page. A document with no approved quotes is cited as "listed", not as "quotes checked", because nothing was.

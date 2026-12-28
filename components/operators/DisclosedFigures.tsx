@@ -31,7 +31,15 @@ export function DisclosedFigures({
         {MEASURES.map((m) => {
           const label = labelFor(m);
           const citation = cite
-            ? figureCitation({ ...cite, measure: m, cell: figures.cells[m], caveat: figures.caveats[m] ?? null, datedAsOf: figures.datedAsOf.includes(m) })
+            ? figureCitation({
+                ...cite,
+                measure: m,
+                cell: figures.cells[m],
+                caveat: figures.caveats[m] ?? null,
+                datedAsOf: figures.datedAsOf.includes(m),
+                scope: figures.scopeNotes[m] ?? null,
+                note: m === "driverless_miles" ? milesNote : null,
+              })
             : null;
           return (
             <div key={m} id={FIGURE_ANCHOR[m]} className="scroll-mt-24">

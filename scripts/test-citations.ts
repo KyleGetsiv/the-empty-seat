@@ -49,6 +49,25 @@ test("11. a floor is 7,000+, a rounding is ~2,000,000, and a press figure says p
   assert.ok(figureCitation({ ...base, cell: cell({ tier: "community_tracked" }) })!.includes("community tracked"));
 });
 
+test("11b. the citation carries the scope and the reviewed caveat, so it claims no more than the page", () => {
+  // A US-only fleet is not the whole fleet.
+  const scoped = figureCitation({ ...base, cell: cell({ value: 2500 }), scope: "Scope: US only" })!;
+  assert.ok(scoped.includes("(stated by the company, as of December 22, 2026; covers US only)."), scoped);
+  // "Rides" the source never called paid must not be cited as paid rides without saying so.
+  const caveat = 'Stated as "rides", not as paid rides; counted here as paid';
+  const rides = figureCitation({ ...base, measure: "paid_rides", cell: cell({ value: 925000 }), caveat })!;
+  assert.ok(rides.includes(`Note: ${caveat}. Source: https://waymo.test/year`), rides);
+  // A floor note is both the mark on the number and a sentence in the citation.
+  const floor = figureCitation({ ...base, cell: cell(), caveat: FLOOR })!;
+  assert.ok(floor.includes(": 7,000+ (") && floor.includes(`Note: ${FLOOR} Source:`), floor);
+  // The supervision note on the miles figure travels too.
+  const miles = figureCitation({ ...base, measure: "driverless_miles", cell: cell({ value: 150000000 }), note: "Supervision: safety operator", scope: "China" })!;
+  assert.ok(miles.includes("; covers China).") && miles.includes("Note: Supervision: safety operator. Source:"), miles);
+  // Nothing extra when there is nothing to add.
+  assert.ok(!figureCitation({ ...base, cell: cell(), scope: null, caveat: null, note: null })!.includes("Note:"));
+  assert.ok(!figureCitation({ ...base, cell: cell(), scope: "  " })!.includes("covers"));
+});
+
 test("12. a figure dated by its recording day says recorded, not as of", () => {
   const c = figureCitation({ ...base, datedAsOf: false, cell: cell() })!;
   assert.ok(c.includes("recorded December 22, 2026"));
@@ -71,7 +90,7 @@ const profile: OperatorProfile = {
   snapshot: { snapshot_date: "2026-08-10", vehicle_count: null, cities_serving_public: null, autonomous_miles_cumulative: 1000000, weekly_rides: null, supervision: "driverless", disclosure_quality: "company_disclosed", source_url: null },
   metrics: [
     { metric: "fleet_size", value: 105, as_of: "2026-08-15", source_tier: "press_reported", scope: "worldwide", notes: FLOOR, source_url: "https://example.com/fleet" },
-    { metric: "cities_count", value: 1, as_of: "2026-08-10", source_tier: "company_disclosed", scope: "worldwide", notes: null, source_url: "https://zoox.test/vegas" },
+    { metric: "cities_count", value: 1, as_of: "2026-08-10", source_tier: "company_disclosed", scope: "US only", notes: "Las Vegas only; San Francisco riders are on a waitlist", source_url: "https://zoox.test/vegas" },
   ],
   cities: [],
   mentions: [],
@@ -88,8 +107,9 @@ test("14. the profile has four anchors, and a Cite disclosure only where there i
   assert.equal((html.match(/<details/g) ?? []).length, 2);
   assert.equal((html.match(/data-citation/g) ?? []).length, 2);
   const text = visibleText(html);
-  assert.ok(text.includes("Zoox, fleet size: 105+ (reported by press, not stated by the company, as of August 15, 2026). Source: https://example.com/fleet Via The Empty Seat, https://example.test/operators/zoox#fleet-size"));
-  assert.ok(text.includes("Zoox, cities open to public riders: 1 (stated by the company"));
+  assert.ok(text.includes("Source: https://example.com/fleet Via The Empty Seat, https://example.test/operators/zoox#fleet-size"));
+  assert.ok(text.includes("Zoox, cities open to public riders: 1 (stated by the company, as of August 10, 2026; covers US only). Note: Las Vegas only; San Francisco riders are on a waitlist. Source: https://zoox.test/vegas"), text);
+  assert.ok(text.includes(`105+ (reported by press, not stated by the company, as of August 15, 2026). Note: ${FLOOR} Source:`));
   assert.ok(!text.includes("autonomous miles, cumulative:"), "a withheld figure must not be cited");
   assert.ok(!text.includes("1,000,000"), "a withheld figure must not appear anywhere");
   // Without an origin (fixtures, the deep dives) nothing is offered and nothing breaks.

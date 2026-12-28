@@ -56,6 +56,12 @@ export interface FigureCitationInput {
   // True when the date is the figure's own as-of date; false when it is the
   // day the figure was recorded here.
   datedAsOf: boolean;
+  // What the figure covers when that is narrower than the measure ("US
+  // only"), as the page shows it. A leading "Scope:" is dropped.
+  scope?: string | null;
+  // Anything else the page says beside the figure, such as how the program
+  // is supervised.
+  note?: string | null;
   origin: string;
 }
 
@@ -65,8 +71,20 @@ export function figureCitation(input: FigureCitationInput): string | null {
   const { cell } = input;
   if (cell.value === null || !cell.sourceUrl || !cell.tier) return null;
   const date = cell.asOf ? `, ${input.datedAsOf ? "as of" : "recorded"} ${longDate(cell.asOf)}` : "";
+  const scope = input.scope?.replace(/^Scope:\s*/i, "").trim();
   const permalink = join(input.origin, `/operators/${input.slug}#${FIGURE_ANCHOR[input.measure]}`);
-  return `${input.operator}, ${MEASURE_WORDS[input.measure]}: ${bounded(cell.value, input.caveat)} (${STATED_BY[cell.tier]}${date}). Source: ${cell.sourceUrl} Via The Empty Seat, ${permalink}`;
+  // A citation is read without the page around it, so it carries every
+  // qualifier the page shows beside the figure: its scope, the reviewed
+  // caveat in full, and any other note. Without them the copied sentence
+  // would claim more than the page does (a US-only fleet as the whole
+  // fleet; "rides" the source never called paid as paid rides).
+  const notes = [input.caveat, input.note].map((n) => n?.trim()).filter((n): n is string => !!n).map(sentence);
+  const qualified = notes.length > 0 ? ` Note: ${notes.join(" ")}` : "";
+  return `${input.operator}, ${MEASURE_WORDS[input.measure]}: ${bounded(cell.value, input.caveat)} (${STATED_BY[cell.tier]}${date}${scope ? `; covers ${scope}` : ""}).${qualified} Source: ${cell.sourceUrl} Via The Empty Seat, ${permalink}`;
+}
+
+function sentence(text: string): string {
+  return /[.!?]["')\]]?$/.test(text) ? text : `${text}.`;
 }
 
 export interface EventCitationInput {
