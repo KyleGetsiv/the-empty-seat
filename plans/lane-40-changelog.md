@@ -25,7 +25,7 @@ Columns: `id`, `changed_at`, `table_name`, `record_id`, `company_id`, `program_i
 
 Watched columns:
 - `disclosed_metrics`: `value`, `as_of`, `source_id`, `source_tier`. Not `notes`.
-- `competitor_snapshots`: the four scoreboard columns and `source_id`, on insert only (a snapshot is a new dated row, not an edit).
+- `competitor_snapshots`: `vehicle_count`, `cities_serving_public`, `autonomous_miles_cumulative`, `weekly_rides`, `snapshot_date` and `source_id`, on insert and on update. A new dated reading arrives as an insert; the admin snapshot editor corrects a row in place, and the scoreboard reads the corrected row, so an update is a change to a published figure and is recorded. One entry per figure column that changed.
 - `cities`: `status`, `status_as_of`, `status_source_id`.
 - `waymo_mentions`: `review_status`. An entry is written when a mention becomes approved ('added') and when an approved mention stops being approved ('removed'). The entry carries the mention id, the earnings event and the subject company, never the quote text; the page reads the quote from the public mention by id. This is the separate read of approval time the roadmap asks for: the table has no approval timestamp of its own, so the trigger records the moment.
 
@@ -49,6 +49,7 @@ A SQL test named for the migration (`scripts/test-00NN.sql`, the next free numbe
 3. Updating only `notes` writes nothing.
 4. Anon can read `public_changes` and cannot read `audit_log`. Anon cannot insert, update or delete in `public_changes`.
 5. Deleting a watched row writes a 'removed' entry.
+5b. Updating `weekly_rides` on an existing `competitor_snapshots` row writes one 'corrected' entry with the old and new values; updating its `source_id` alone writes one entry for the source; updating a column that is not watched writes nothing.
 6. A mention moving from pending to approved writes one 'added' entry with its event and subject company and no quote text; an edit to an approved mention that leaves it approved writes nothing; moving it to rejected writes 'removed'.
 
 `scripts/test-changelog.ts`, no database:
