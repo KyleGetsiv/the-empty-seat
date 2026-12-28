@@ -201,7 +201,8 @@ interface Program {
 const PROGRAMS: Program[] = [
   {
     slug: "waymo-one",
-    display_name: "Waymo One",
+    // Shown as "Waymo" since 2026-12-28 (owner's word). The slug keeps the old name so no link breaks.
+    display_name: "Waymo",
     lead: "waymo",
     summary:
       "Waymo's own-app service across 11 US metros serving the public; also reaches riders through Uber in Austin and Atlanta (exclusivity ending Jan 2028) and Lyft in Nashville.",

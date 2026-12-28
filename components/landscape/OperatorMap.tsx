@@ -197,8 +197,8 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
           .setLngLat([lng, lat])
           .setHTML(
             `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;">${esc(p.name)}</div>
-              <div style="color:#6B6B6B;">${esc(p.program)}</div>
+              <div style="font-weight:600;font-size:14px;">${esc(p.program)}</div>
+              <div>${esc(p.name)}</div>
               <div style="color:#6B6B6B;">${esc(statusLabel[p.status] ?? p.status)}</div>
               ${p.notes ? `<div style="color:#6B6B6B;">${esc(p.notes)}</div>` : ""}
             </div>`

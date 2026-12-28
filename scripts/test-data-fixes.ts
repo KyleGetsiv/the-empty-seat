@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -108,7 +108,7 @@ test("a refused operation fails the run", () => {
   assert.equal(fixRunFailed(1), true);
 });
 
-test("the script writes only four text fields and a few kinds of new row, approves only through the owner's function, and holds no key in a dry run", () => {
+test("the script writes only five text fields and a few kinds of new row, approves only through the owner's function, and holds no key in a dry run", () => {
   const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
   const writes = [...src.matchAll(/\.from\("([a-z_]+)"\)\s*\.(insert|update|upsert|delete)\(\{?\s*([a-z_]*)/g)].map((m) => `${m[1]}.${m[2]}.${m[3]}`);
   // Widened on purpose by lane 25 (owner's decision of 2026-12-26): the
@@ -120,7 +120,11 @@ test("the script writes only four text fields and a few kinds of new row, approv
   // the project handoff as "real titles for the sources that read
   // Publisher, date; needs a set_source_title op"): the route may correct
   // the title a source is listed under, and nothing else about a source.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text"]);
+  // Widened again on purpose by lane 48 (owner's instruction of 2026-12-28:
+  // "just say Waymo, not waymo one, throughout the website"): the route may
+  // change the name a program is shown under, and nothing else about a
+  // program. Never its slug.
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text"]);
   // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
@@ -369,6 +373,67 @@ test("the source titles file: only titles, each valid, no source twice, none sti
   // The one that could not be read is named, not guessed at.
   assert.ok(file.note.includes("Drive Tesla Canada") && file.note.includes("could not be opened"));
   assert.ok(!file.fixes.some((f) => f.url.includes("driveteslacanada")));
+});
+
+const rename = (over: Record<string, unknown> = {}) => ({
+  op: "set_program_name",
+  program: "waymo-one",
+  expect_name: "Waymo One",
+  new_name: "Waymo",
+  why: "Owner's instruction of 2026-12-28: say Waymo, not Waymo One, throughout the website.",
+  ...over,
+});
+
+test("a program name fix names the program by slug and old name, and the new name is a short plain name", () => {
+  assert.deepEqual(fixProblems(rename()), []);
+  const bad = (over: Record<string, unknown>, re: RegExp) => assert.ok(fixProblems(rename(over)).some((m) => re.test(m)), JSON.stringify(over));
+  bad({ program: undefined }, /program is required/);
+  bad({ expect_name: "" }, /whole name now on file/);
+  bad({ new_name: "W" }, /2 to 40 characters/);
+  bad({ new_name: " Waymo" }, /no space at either end/);
+  bad({ new_name: "Waymo ".repeat(10).trim() }, /2 to 40 characters/);
+  bad({ new_name: "Waymo One" }, /same as the name on file/);
+  bad({ new_name: "Waymo\nOne" }, /line break/);
+  bad({ new_name: "<b>Waymo</b>" }, /angle bracket/);
+  bad({ why: "rename" }, /why must say/);
+  assert.equal(describeFix(rename() as never), 'waymo-one: shown as "Waymo" in place of "Waymo One"');
+});
+
+test("a program name is written only while the row still holds the name the fix expects", () => {
+  assert.deepEqual(decideProgramName("Waymo One", "Waymo One", "Waymo"), { action: "write" });
+  // Run twice: the second run finds it done.
+  assert.deepEqual(decideProgramName("Waymo", "Waymo One", "Waymo"), { action: "already" });
+  // Someone renamed it in Admin since: nothing is overwritten.
+  const other = decideProgramName("Waymo Driver", "Waymo One", "Waymo");
+  assert.equal(other.action, "refuse");
+  assert.ok(other.action === "refuse" && other.reason.includes('named "Waymo Driver"'));
+  assert.equal(decideProgramName(null, "Waymo One", "Waymo").action, "refuse");
+  // Close is not the same.
+  assert.equal(decideProgramName("Waymo One ", "Waymo One", "Waymo").action, "refuse");
+});
+
+test("the script's name branch changes the display name and nothing else, and never the slug", () => {
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "set_program_name") {');
+  const branch = src.slice(a, src.indexOf('if (f.op === "set_program_summary") {'));
+  assert.ok(a > 0 && branch.includes("decideProgramName(program.display_name, f.expect_name, f.new_name)"));
+  assert.ok(branch.indexOf("decideProgramName(") < branch.indexOf(".update("), "decided before anything is written");
+  assert.ok(branch.includes('.update({ display_name: f.new_name }).eq("id", program.id).eq("display_name", f.expect_name)'));
+  assert.ok(!/\.(insert|delete|upsert)\(/.test(branch) && !branch.includes("slug"));
+  // No other route in the script edits or removes a program row.
+  assert.equal((src.match(/from\("operator_programs"\)\.update\(/g) ?? []).length, 1);
+  assert.ok(!/from\("operator_programs"\)\s*\.(delete|upsert|insert)\(/.test(src));
+});
+
+test("the Waymo name file: one fix, valid, and the seed agrees so a re-seed does not undo it", () => {
+  const file = JSON.parse(readFileSync("data/fixes/2026-12-28-waymo-name.json", "utf8")) as { approved_by_owner_on: string; fixes: Record<string, unknown>[] };
+  assert.deepEqual(fileProblems(file), []);
+  assert.equal(file.approved_by_owner_on, "2026-12-28");
+  assert.deepEqual(file.fixes.map((f) => [f.op, f.program, f.expect_name, f.new_name]), [["set_program_name", "waymo-one", "Waymo One", "Waymo"]]);
+  const seed = readFileSync("scripts/seed-operator-programs.ts", "utf8");
+  assert.ok(seed.includes('slug: "waymo-one",') && seed.includes('display_name: "Waymo",') && !seed.includes('display_name: "Waymo One"'));
+  // The address is unchanged: nothing in the app spells the old slug differently.
+  assert.ok(readFileSync("lib/operator-colors.ts", "utf8").includes('"waymo-one": "#0078FF"'));
 });
 
 if (failures > 0) {
