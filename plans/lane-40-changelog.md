@@ -1,0 +1,55 @@
+# Lane 40: public changelog
+
+From `plans/roadmap-2027-01.md`, launch addition A. Needs a migration, which the owner merges. Schema lane first, then a front-end lane.
+
+## Goal
+
+A reader sees what changed on the site, when, and from which source. A reader who saw a figure last month can tell whether it moved.
+
+## What the owner should see
+
+- `/changelog`, newest first. Each entry: the date, the operator, what the figure or city is, the old value, the new value, the as-of date, the source tier and a source link. A changed value on a row that was already public is labeled "Correction" when the as-of date did not move, and "Update" when it did.
+- A "Changelog" link in the footer.
+- On the homepage, a cell whose figure changed in the last 30 days carries a small "new" mark.
+- `/methodology` opens with a version number, a date and a short log of rule changes.
+
+## The design question, and the answer proposed
+
+`audit_log` is admin-read only under RLS and holds whole rows, including fields that were never public. It must stay closed.
+
+Proposed: a new table, `public_changes`, that holds only what a reader may see. A trigger function writes to it when a row in `disclosed_metrics`, `competitor_snapshots` or `cities` is inserted or when one of a short list of public columns changes. Anon may read it. Nobody but the trigger writes it.
+
+Why a table and not a view over `audit_log`: a view would have to parse whole-row JSON on every read and would expose whatever the JSON holds if a filter were missed. A table written by a whitelist cannot leak a column nobody listed.
+
+Columns: `id`, `changed_at`, `table_name`, `record_id`, `company_id`, `program_id`, `subject` (the metric slug, or the city name), `field`, `old_value` text, `new_value` text, `as_of` date, `source_id`, `source_tier`, `kind` ('added', 'updated', 'corrected', 'removed').
+
+Watched columns:
+- `disclosed_metrics`: `value`, `as_of`, `source_id`, `source_tier`. Not `notes`.
+- `competitor_snapshots`: the four scoreboard columns and `source_id`, on insert only (a snapshot is a new dated row, not an edit).
+- `cities`: `status`, `status_as_of`, `status_source_id`.
+
+History: the table starts empty on the day the migration lands. A one-time backfill from `audit_log` for the same watched columns is a second, separate step, run through the production database workflow after the owner has seen its dry-run count. No backfill is better than a wrong one.
+
+Earnings mentions are not in scope here. `/earnings` already lists documents by date.
+
+## Needs the owner's yes
+
+The migration adds a table and a trigger; it drops, renames and loosens nothing. It still goes to the owner because he merges every migration. The pull request shows the SQL and one plain line on what it does to existing data: nothing.
+
+## Must not change
+
+RLS on `audit_log`. Any existing trigger. Any published figure.
+
+## Acceptance tests
+
+A SQL test named for the migration (`scripts/test-00NN.sql`, the next free number) against staging, and `scripts/test-rls.ts` extended:
+1. Inserting a `disclosed_metrics` row writes one 'added' entry with the value, as-of date, tier and source.
+2. Updating `value` with the same `as_of` writes a 'corrected' entry with old and new values; with a new `as_of`, 'updated'.
+3. Updating only `notes` writes nothing.
+4. Anon can read `public_changes` and cannot read `audit_log`. Anon cannot insert, update or delete in `public_changes`.
+5. Deleting a watched row writes a 'removed' entry.
+
+`scripts/test-changelog.ts`, no database:
+6. Entries render newest first with old value, new value, date, tier word and source link; an entry with no source renders "source not on file" and no link.
+7. The 30-day mark shows for a change 29 days old and not for one 31 days old.
+8. Page text has no em dash.
