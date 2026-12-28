@@ -72,6 +72,9 @@ async function main() {
       row: { target_table: "cities", operation: "insert", payload: {}, company_id: companyId, source_id: nowhere, origin: "rls-test" },
     },
     { table: "job_runs", row: { job: "rls-test", started_at: new Date(0).toISOString(), status: "ok" } },
+    // Migration 0024: personal data. No policy of any kind; service role only.
+    { table: "subscribers", row: { email: "rls-test@example.test" } },
+    { table: "subscribe_attempts", row: { client_hash: "0".repeat(64) } },
   ];
   for (const { table, row } of closed) {
     console.log(`\n3. Testing anon access to ${table} (must be closed)...`);

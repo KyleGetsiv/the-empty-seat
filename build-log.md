@@ -1847,6 +1847,20 @@ One known gap is now visible as text and is said out loud. Waymo's California qu
 
 The accuracy pass this module: `AGENTS.md` said "Tooltips everywhere" and "Research over dashboard" and nothing about a figure having to be readable without the chart. The new principle sits between them.
 
+## Lane 41a: the subscribers tables (2026-12-27, Claude build; the owner merges the migration)
+
+Plan: `plans/lane-41-subscribe.md`. The owner chose tonight to build the subscribe box now and keep it hidden until his domain and Resend key exist. This is the schema half: two tables, nothing reading or writing them yet.
+
+`subscribers` is the first table on the site that holds personal data, and it is closed harder than anything else here. The other closed tables have admin policies. This one has none: with row level security on and no policy, the API refuses everyone, and only server code with the service role can touch a row. The admin page will show counts, read on the server, so not even the owner's own browser session can list addresses. `check-policies.sql` now expects an empty policy list for both tables and fails if one is ever added; a one-word fix there made that possible, because the script compared against null for an empty list.
+
+The plan called for `citext`. The table stores the address lowercased and trimmed and a check constraint refuses anything else, so the rule lives in the table and no extension is needed.
+
+The per-IP limit needs to remember clients, and remembering addresses to protect a table of addresses would be a poor trade. `subscribe_attempts` keeps a salted hash and a time, and its rows are pruned after a day.
+
+Tested the same way as 0023: all 23 earlier migrations in an in-memory Postgres, then this one twice, then the acceptance tests as the `anon` role and as a signed-in user against a real row, then with a stray policy added to confirm the test fails.
+
+The accuracy pass this module: `architecture.md` described two kinds of table, public-read and admin-gated. There are three now and it says so.
+
 ## Lane 40c: the changelog feed (2026-12-27, Claude build)
 
 Plan: `plans/lane-40-changelog.md`, part 40c. The roadmap had this for the week after launch. It was small and waiting on nobody, so it went in now: `/changelog/feed.xml`, the newest 100 changes as an Atom feed.
