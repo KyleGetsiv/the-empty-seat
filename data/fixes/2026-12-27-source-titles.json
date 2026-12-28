@@ -1,0 +1,76 @@
+{
+  "approved_by_owner_on": "2026-12-27",
+  "note": "Ten source titles. Each source was listed as its publisher and a date in database form (for example \"GCN, 2026-11-12\") where the page's own headline belongs. Only the title changes: not the address, the publisher, the date, or any figure or quote that cites the source. Under the owner's standing rule that Claude fixes data and then reports. One more source has the same fault and is left as it is: the Drive Tesla Canada article of 2026-10-21 could not be opened to read its headline. Undo: Admin, Sources, the row, edit its title.",
+  "fixes": [
+    {
+      "op": "set_source_title",
+      "url": "https://finviz.com/news/422901/baidu-announces-third-quarter-2026-results",
+      "expect_title": "Baidu, Inc. (PR Newswire release, Finviz copy), 2026-11-16",
+      "new_title": "Baidu Announces Third Quarter 2026 Results (PR Newswire release, Finviz copy)",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports. The words in brackets say whose release it is and whose copy, as the old title did."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://gcn.com/tesla-launches-unsupervised-robotaxi-service-san/23199/",
+      "expect_title": "GCN, 2026-11-12",
+      "new_title": "Tesla launches unsupervised robotaxi service in San Antonio, its 8th city",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://news3lv.com/news/local/zoox-robotaxis-now-available-through-uber-in-las-vegas",
+      "expect_title": "KSNV News 3 Las Vegas, 2026-11-16",
+      "new_title": "Zoox robotaxis now available through Uber in Las Vegas",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://www.sec.gov/Archives/edgar/data/0001969302/000110465926129308/tm2629888d1_ex99-1.htm",
+      "expect_title": "Pony AI Inc. (Form 6-K, exhibit 99.1), 2026-11-18",
+      "new_title": "Pony AI Inc. Reports Third Quarter 2026 Financial Results (Form 6-K, exhibit 99.1)",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports. The first line of the release's headline; the words in brackets say which filing it is, as the old title did."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/",
+      "expect_title": "TechCrunch, 2026-09-24",
+      "new_title": "Waymo is scaling fast: Here’s what the fleet data shows",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/exhibit9914.htm",
+      "expect_title": "Tesla, 2026-10-21",
+      "new_title": "Tesla Q3 2026 Update (Form 8-K, exhibit 99.1)",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports. The document is headed Q3 2026 Update; the company's name and the filing are added so the line can be read on its own."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://www.fool.com/investing/2026/10/15/teslas-cybercab-robotaxi-fleet-jumped-eightfold-in/",
+      "expect_title": "The Motley Fool, 2026-10-15",
+      "new_title": "Tesla's Cybercab Robotaxi Fleet Jumped Eightfold in a Month to More Than 300 Vehicles in Austin, With Dallas Up Next. Is Elon Musk's Robotaxi Bet Finally Scaling?",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+      "expect_title": "Waymo, 2026-12-22",
+      "new_title": "From 5 cities to 15: How Waymo scaled in 2026",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://waymo.com/blog/shorts/dec2026safetyhub/",
+      "expect_title": "Waymo, 2026-12-16",
+      "new_title": "From the road, December 16, 2026: 339 Million Miles Later: New Data Shows Waymo Prevents Over Two Injury Crashes Every Day",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports. Written as the other From the road posts on file are: the series name and date, then the post's headline."
+    },
+    {
+      "op": "set_source_title",
+      "url": "https://finviz.com/news/425691/overseas-revenue-up-1715-yoy-contributing-nearly-half-of-total-revenue-record-high-quarterly-robotaxi-revenue-of-over-rmb100-million-third-quarter-2026-revenue-of-rmb3215-million-up-880-yoy-gross-margin-reached-430",
+      "expect_title": "WeRide Inc. (GlobeNewswire release, Finviz copy), 2026-11-20",
+      "new_title": "WeRide third quarter 2026 results: Overseas Revenue Up 171.5% YoY, Contributing Nearly Half of Total Revenue (GlobeNewswire release, Finviz copy)",
+      "why": "The source was filed by a script under a placeholder (publisher and date) where the page's headline belongs. The title is the headline as the page prints it, read on 2026-12-27. Standing rule: Claude fixes data and reports. The release's headline is four clauses long; this is what the release is and its first clause, word for word."
+    }
+  ]
+}

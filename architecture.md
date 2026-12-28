@@ -366,6 +366,16 @@ cascade to a child dynamic route (4.6a).
   (`readMetricsByCompany` now also asks for `tx_authorized_vehicles`).
   Components: `components/regulators/TexasAuthorized.tsx` (cell line,
   operator series, company comparison). Data files: status `authorized`.
+- **data-fixes.ts:** gains `set_source_title` and `decideSourceTitle`
+  (2026-12-27, approved by the owner that day): the fix route may correct the
+  title a source is listed under, matched on the exact old title, and
+  nothing else about a source.
+- **changelog-feed.ts (lane 40c, pure):** `changelogAtom` turns the days
+  `buildChangelog` returns into an Atom document (newest 100 entries).
+  Served by `app/(public)/changelog/feed.xml/route.ts`, hourly, from the
+  same read as the page. Ids are tag URIs and row ids, independent of the
+  site's domain. `LOG_BEGAN` moved to `lib/changelog.ts` (the component
+  re-exports it). The site check reads the feed as a machine file.
 - **scrapers/txdmv.ts (lane 36a, pure), txdmv-run.ts, pdf-text.ts:** the
   Texas DMV "Company and Vehicle Summary Report". `pdfTextItems` returns a
   PDF's text with coordinates (`pdfjs-dist`, a development dependency used

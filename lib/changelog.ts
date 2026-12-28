@@ -57,6 +57,11 @@ export interface ChangelogEntry {
   // A figure with no source on file: the change is listed, the numbers are
   // not shown. The same rule that keeps the figure off the scoreboard.
   withheld?: boolean;
+  // Set on a line that gathers several log rows (quotes approved for one
+  // document on one day): what the line is, independent of which rows are
+  // in it. `id` is the newest row's and moves when a row is added; this
+  // does not. The feed needs an identity that survives a later approval.
+  groupKey?: string;
 }
 
 export interface ChangelogDay {
@@ -221,6 +226,7 @@ export function buildChangelog(rows: readonly ChangeRow[], lookups: ChangeLookup
         asOf: null,
         tier: null,
         sourceUrl: null,
+        groupKey: key,
       };
       mentionGroups.set(key, { entry, count: 1, verb });
       list.push(entry);
@@ -230,6 +236,11 @@ export function buildChangelog(rows: readonly ChangeRow[], lookups: ChangeLookup
   }
   return [...days.entries()].map(([date, entries]) => ({ date, entries }));
 }
+
+// The day the log began (migration 0023 reached production). Nothing before
+// it is listed, and the page says so, so an empty or short log is not read
+// as "nothing ever changed". The feed uses it as its date when empty.
+export const LOG_BEGAN = "2026-12-28";
 
 export const CHANGED_WITHIN_DAYS = 30;
 

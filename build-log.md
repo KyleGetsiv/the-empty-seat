@@ -1885,6 +1885,32 @@ The second: "which reports are done" was answered by "which have a source row", 
 
 I had treated the reconcile check as the whole safety story. It protects what is read. It said nothing about what happens after.
 
+## Lane 40c: the changelog feed (2026-12-27, Claude build)
+
+Plan: `plans/lane-40-changelog.md`, part 40c. The roadmap had this for the week after launch. It was small and waiting on nobody, so it went in now: `/changelog/feed.xml`, the newest 100 changes as an Atom feed.
+
+The one design rule: the feed is the page in another form. It is built from the same read and the same function that builds the page, and only the last step differs. That matters most for the rule Codex caught on the page itself (pull request 129): a figure with no source on file is listed without its numbers. Had the feed been built from the table directly, it would have been a second place to forget that.
+
+Entry ids were the other decision. A feed reader decides what is new by id. The obvious id is the entry's address, and the site's address will change when the owner connects a domain, which would show every past change as new to every subscriber on that day. The ids are tag URIs and the log rows' own ids, which do not move.
+
+There is no XML library in the project and I did not ask for one. The document is assembled as text with one escaping function, and the test reads it back with a small strict checker (tags balanced, no bare ampersand, attributes quoted) against rows that try to break it, including a program name containing a closing tag.
+
+The site check now reads the feed by name. A feed that stops parsing fails silently for every subscriber at once, and no page looks any different, which is the kind of failure this check exists for.
+
+Accuracy pass: `lib/checks/live-site.ts` said the machine files were three; a test asserted "three files" by listing them. Both now list four.
+
+Codex review of pull request 135 found that the grouped line (quotes approved for one document on one day) took its feed id from the newest row in the group. Approve one more quote that afternoon and the id changes: every subscriber gets a second entry saying "2 quotes" beside the one saying "1 quote". The id is now made from what the line gathers. I had written "ids never change" in the plan and tested it against the site's address moving; I had not tested it against the data moving.
+
+## Fix: source titles that are placeholders (2026-12-27, Claude build)
+
+Plan: `plans/fix-source-titles.md`. Eleven sources on `/methodology/sources` read "Publisher, 2026-11-12". A script filed them that way when it had an address and a date and no headline, and nothing went back for the headline. Since lane 38 the same text is the title in every citation and in the data files, so it stopped being cosmetic.
+
+I read each page for its headline. Ten could be read. The eleventh (Drive Tesla Canada) would not open, and it keeps its placeholder: the address contains most of a headline, and a headline rebuilt from an address is a guess.
+
+Two of the ten have headlines too long to be a title (a four-clause results headline, and a headline with a second sentence). The WeRide one is titled as what it is plus its first clause, word for word. The Motley Fool one is given in full.
+
+The fix route could not do this. It can change a note or a summary; it had no way to touch a source. Every earlier widening of that route cites the owner's decision, and a test lists exactly what the script may write so that a new write cannot slip in. I first wrote this up as waiting on his yes, then found the yes already on file: the project handoff lists this work, operation included, under what he approved on December 27. The test's comment cites it.
+
 ## Lane 36b: the Texas count on the pages (2026-12-27, Claude build)
 
 Plan: `plans/lane-36-texas-dmv.md`, part 36b. Built before the reader's first real run, against rows shaped like the four reports already published, because the reader's pull request was waiting on a merge and this was not.

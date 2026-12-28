@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideSnapshot, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -46,6 +46,17 @@ async function main() {
   const already: string[] = [];
   const refused: string[] = [];
   const apply = async (f: FixOp): Promise<"done" | "already" | string> => {
+    if (f.op === "set_source_title") {
+      const rows = await db.from("sources").select("id, title").eq("url", f.url);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const d = decideSourceTitle(rows.data, f.expect_title, f.new_title);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      // The title and nothing else, and only while it still holds the old one.
+      const w = await db.from("sources").update({ title: f.new_title }).in("id", d.ids).eq("title", f.expect_title).select("id");
+      if (w.error || (w.data?.length ?? 0) !== d.ids.length) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+      console.log(`[fixes]   before: ${f.expect_title}\n[fixes]   after:  ${f.new_title}`);
+      return "done";
+    }
     const program = bySlug.get(f.program);
     if (!program) return "no such program";
     if (f.op === "set_program_summary") {
