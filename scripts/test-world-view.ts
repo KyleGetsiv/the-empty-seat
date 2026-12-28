@@ -174,6 +174,9 @@ test("7. the world view opens on the box that holds every city", () => {
   assert.ok(map.includes("country: c.country") && map.includes("driverless: countsForCountry(supervisionByProgram?.[c.program_slug] ?? null, c.human_driver)"));
   // A grouped marker's text goes into the popup escaped.
   assert.ok(map.includes("${esc(p.name)}") && map.includes("${esc(p.notes)}"));
+  // The operator is the bold first line of the popup, the city under it (owner, 2026-12-28).
+  assert.ok(map.includes('<div style="font-weight:600;font-size:14px;">${esc(p.program)}</div>\n              <div>${esc(p.name)}</div>'));
+  assert.equal((map.match(/font-weight:600/g) ?? []).length, 1, "one bold line");
 });
 
 test("8. one map with a switch, opening on the United States, and a legend that names what is shaded", () => {

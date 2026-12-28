@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -37,7 +37,7 @@ async function main() {
   if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required with --write");
   const db = createClient<Database>(url, key, { auth: { persistSession: false } });
 
-  const programs = await db.from("operator_programs").select("id, slug, lead_company_id");
+  const programs = await db.from("operator_programs").select("id, slug, lead_company_id, display_name");
   if (programs.error || !programs.data) throw new Error(`operator_programs read failed: ${programs.error?.message ?? "no data"}`);
   const bySlug = new Map(programs.data.map((p) => [p.slug, p]));
 
@@ -59,6 +59,15 @@ async function main() {
     }
     const program = bySlug.get(f.program);
     if (!program) return "no such program";
+    if (f.op === "set_program_name") {
+      const d = decideProgramName(program.display_name, f.expect_name, f.new_name);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      // The display name and nothing else, and only while it still holds the old one.
+      const w = await db.from("operator_programs").update({ display_name: f.new_name }).eq("id", program.id).eq("display_name", f.expect_name).select("id");
+      if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+      console.log(`[fixes]   before: ${f.expect_name}\n[fixes]   after:  ${f.new_name}`);
+      return "done";
+    }
     if (f.op === "set_program_summary") {
       // The summary shown at the top of a profile is the lead company's.
       const co = await db.from("companies").select("id, status_summary").eq("id", program.lead_company_id);

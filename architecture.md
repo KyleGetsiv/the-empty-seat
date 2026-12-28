@@ -28,8 +28,10 @@ Module: lane 45, the landscape map: first on its page, smaller markers, overlapp
 Module: lane 46, the deep dive maps match the landscape map; the Waymo map sits above its city timeline
 
 Module: lane 47, the landscape map's World view: a switch, country shading, one marker per operator where cities crowd
+
+Module: lane 48, the operator first in the landscape map's popup; a fix operation for a program's display name
 Date: 2026-12-28
-Commit: lane 47 work
+Commit: lane 48 work
 
 ---
 
@@ -368,6 +370,11 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **data-fixes.ts, `set_program_name` (lane 48):** the fix route can
+  change the name a program is shown under (`operator_programs.display_name`),
+  guarded by the name it expects to find; never the slug. Every page reads
+  a program's name from that one column, so "Waymo One" became "Waymo"
+  by one fix, `data/fixes/2026-12-28-waymo-name.json`.
 - **country-tiers.ts (lane 47, pure), country-fill-layer.ts and
   `public/world-countries.json`:** the World view's shading.
   `computeCountryTiers` gives each country (the ISO code on its city

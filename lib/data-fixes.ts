@@ -7,9 +7,9 @@
 // Every operation names the row by its facts and says what it expects to
 // find there. If the row is missing, is not the only match, or no longer
 // holds the expected text, nothing is written for that operation and the
-// run fails. A fix can change a note, a summary or the title a source is
-// listed under. It cannot change a value, a date, a tier, or which source a
-// figure cites.
+// run fails. A fix can change a note, a summary, the title a source is
+// listed under or the name a program is shown under. It cannot change a
+// value, a date, a tier, or which source a figure cites.
 
 export type FixOp =
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
@@ -19,7 +19,21 @@ export type FixOp =
   | AddSnapshotOp
   | AddMilestoneOp
   | AddPartnerOp
-  | SetSourceTitleOp;
+  | SetSourceTitleOp
+  | SetProgramNameOp;
+
+// The name a program is shown under, everywhere on the site: the scoreboard,
+// the maps, the tables, the data files, the changelog. This replaces the
+// display name and nothing else. The program's address (its slug) does not
+// change, so no link breaks. It names the program by its slug and by the
+// exact name it expects to find.
+export interface SetProgramNameOp {
+  op: "set_program_name";
+  program: string;
+  expect_name: string;
+  new_name: string;
+  why: string;
+}
 
 // The title a source is listed under (on /methodology/sources, in the data
 // files and in citations). Some sources were filed by a script with a
@@ -169,6 +183,12 @@ export function fixProblems(f: unknown): string[] {
     // The thing this fix exists to remove.
     need(!/\b\d{4}-\d{2}-\d{2}\b/.test(next), "new_title holds a date in database form; a title is the page's own headline");
     need(!/[\u0000-\u001f]/.test(next), "new_title holds a line break or control character");
+  } else if (o.op === "set_program_name") {
+    need(text(o.expect_name, 2), "expect_name must be the whole name now on file");
+    const next = typeof o.new_name === "string" ? o.new_name : "";
+    need(next.trim() === next && next.length >= 2 && next.length <= 40, "new_name must be 2 to 40 characters with no space at either end");
+    need(next !== o.expect_name, "new_name is the same as the name on file");
+    need(!/[\u0000-\u001f<>]/.test(next), "new_name holds a line break, a control character or an angle bracket");
   } else if (o.op === "complete_mention_quote") {
     need(text(o.quote_ends_with, 40), "quote_ends_with must be the last 40 or more characters of the quote as it is stored");
     need(typeof o.quote_ends_with !== "string" || !/[%_\\]/.test(o.quote_ends_with), "quote_ends_with cannot contain %, _ or a backslash");
@@ -227,6 +247,15 @@ export function decideSourceTitle(rows: readonly { id: string; title: string | n
   if (other) return { action: "refuse", reason: `the source is titled "${other.title ?? ""}", not the title this fix expects; someone has edited it since` };
   const ids = rows.filter((r) => r.title === expectTitle).map((r) => r.id);
   return ids.length === 0 ? { action: "already" } : { action: "write", ids };
+}
+
+// A program's display name: write only while the row still holds the name the
+// fix expects. Already there is not an error; any other name is a refusal.
+export type NameDecision = { action: "write" } | { action: "already" } | { action: "refuse"; reason: string };
+export function decideProgramName(current: string | null | undefined, expectName: string, next: string): NameDecision {
+  if (current === next) return { action: "already" };
+  if (current !== expectName) return { action: "refuse", reason: `the program is named "${current ?? ""}", not the name this fix expects; someone has edited it since` };
+  return { action: "write" };
 }
 
 // --- completing a quote that was cut at a line break ------------------------
@@ -288,6 +317,7 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 
 export function describeFix(f: FixOp): string {
   if (f.op === "set_source_title") return `source ${f.url}: title "${f.expect_title}" becomes "${f.new_title}"`;
+  if (f.op === "set_program_name") return `${f.program}: shown as "${f.new_name}" in place of "${f.expect_name}"`;
   if (f.op === "set_program_summary") return `${f.program}: summary`;
   if (f.op === "add_snapshot") {
     const stated = SNAPSHOT_FIGURES.filter((k) => f.figures[k] !== null).map((k) => `${k} ${f.figures[k]}`);

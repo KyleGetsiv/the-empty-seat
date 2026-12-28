@@ -1,0 +1,13 @@
+{
+  "approved_by_owner_on": "2026-12-28",
+  "note": "The owner asked on 2026-12-28 for the site to say Waymo, not Waymo One, throughout. The program's display name is the one place that name comes from: the scoreboard, the maps, the tables, the data files and the changelog all read it. The slug stays waymo-one, so every address and link is unchanged.",
+  "fixes": [
+    {
+      "op": "set_program_name",
+      "program": "waymo-one",
+      "expect_name": "Waymo One",
+      "new_name": "Waymo",
+      "why": "Owner's instruction of 2026-12-28: say Waymo, not Waymo One, throughout the website. This changes the name the program is shown under and nothing else."
+    }
+  ]
+}
