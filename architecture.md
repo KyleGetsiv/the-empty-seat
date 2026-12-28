@@ -24,8 +24,10 @@ Module: lane 43d, the Waymo revenue build (the first model on the site)
 Module: lane 44, the revenue build as a statement; one table of operator colors (44b: Zoox in Amazon's orange)
 
 Module: lane 45, the landscape map: first on its page, smaller markers, overlapping markers set side by side
+
+Module: lane 46, the deep dive maps match the landscape map; the Waymo map sits above its city timeline
 Date: 2026-12-28
-Commit: lane 45 work
+Commit: lane 46 work
 
 ---
 
@@ -368,9 +370,13 @@ cascade to a child dynamic route (4.6a).
   takes markers in screen pixels and sets apart any that would overlap:
   two side by side, three or more on a ring, a lone one untouched.
   `MARKER` holds the landscape map's marker sizes.
-  `components/landscape/OperatorMap.tsx` runs it at load and on every
-  `zoomend`, on cities sorted by program then name; the state shading
-  keeps each city's true point. The deep dive maps do not use it.
+  `spreadOnMap` wraps it for a map, taking the map's own project and
+  unproject. All three maps run it at load and on every `zoomend`
+  (lane 46): `components/landscape/OperatorMap.tsx` (cities sorted by
+  program then name), `components/operations/CoverageMap.tsx` (live and
+  announced cities as one set; service areas stay true) and
+  `components/deepdive/DeepDiveMap.tsx`. State shading keeps each city's
+  true point everywhere.
 - **operator-colors.ts (lane 44, pure):** the one table of operator
   colors, by program slug, each close to the operator's brand, with the
   source of each and how sure it is in the file's header. `programColor`

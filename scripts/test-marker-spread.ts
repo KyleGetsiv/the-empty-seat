@@ -5,7 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { MARKER, spreadOverlaps, type ScreenPoint } from "@/lib/marker-spread";
+import { MARKER, spreadOnMap, spreadOverlaps, type ScreenPoint } from "@/lib/marker-spread";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -86,7 +86,7 @@ test("4. a chain of near neighbours is one group, and separate groups do not tou
 
 test("5. the landscape map uses it, at load and after each zoom, in a fixed order", () => {
   const map = readFileSync("components/landscape/OperatorMap.tsx", "utf8");
-  assert.ok(map.includes("spreadOverlaps(") && map.includes("ordered.map((c) => map.project([c.longitude, c.latitude]))") && map.includes("MARKER.gap"));
+  assert.ok(map.includes("spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p))"));
   assert.ok(map.includes("a.program_slug.localeCompare(b.program_slug) || a.name.localeCompare(b.name)"));
   assert.ok(map.includes('map.addSource("ops", { type: "geojson", data: placed() })'));
   assert.ok(map.includes('map.on("zoomend", () => {') && map.includes("setData(placed())"));
@@ -97,8 +97,9 @@ test("5. the landscape map uses it, at load and after each zoom, in a fixed orde
 
 test("6. the markers are a little smaller, and the gap is one marker and a pixel of air", () => {
   // Before 2026-12-28: filled 6.5, ringed 5.5 with a 2px stroke, halo 9.
-  assert.deepEqual(MARKER, { filled: 5, ringCore: 3.5, ringStroke: 1.5, halo: 7, gap: 11 });
+  assert.deepEqual(MARKER, { filled: 5, ringCore: 3.5, ringStroke: 1.5, thinCore: 4, thinStroke: 1, halo: 7, gap: 11 });
   assert.equal(MARKER.ringCore + MARKER.ringStroke, MARKER.filled, "a ringed marker is as wide as a filled one");
+  assert.equal(MARKER.thinCore + MARKER.thinStroke, MARKER.filled, "and so is a thin-ringed one");
   assert.equal(MARKER.gap, MARKER.filled * 2 + 1);
   const map = readFileSync("components/landscape/OperatorMap.tsx", "utf8");
   assert.ok(map.includes('"circle-radius": MARKER.halo'));
@@ -117,6 +118,71 @@ test("7. on the landscape page the map comes straight after the opening, and say
   // The list of cities under the map moved with it.
   const mapSection = page.slice(page.indexOf('id="map"'), page.indexOf('id="operators"'));
   assert.ok(mapSection.includes('region="us"') && mapSection.includes("<MapCityList"));
+});
+
+test("8. on a map: a city that is not moved keeps its exact coordinates, and a moved one comes back through the map's own projection", () => {
+  // A stand-in map: 15 pixels to a degree, north up.
+  const project = ([lng, lat]: [number, number]) => ({ x: (lng + 130) * 15, y: (50 - lat) * 15 });
+  const unproject = ([x, y]: [number, number]) => ({ lng: x / 15 - 130, lat: 50 - y / 15 });
+  const cities = [
+    { name: "San Francisco, one operator", longitude: -122.42, latitude: 37.77 },
+    { name: "San Francisco, another", longitude: -122.42, latitude: 37.77 },
+    { name: "Phoenix", longitude: -112.07, latitude: 33.45 },
+  ];
+  const at = spreadOnMap(cities, project, unproject);
+  assert.deepEqual(at[2], [-112.07, 33.45], "exactly as given, with no trip through the projection");
+  // The pair is one gap apart on screen, either side of the city.
+  const [a, b] = [project(at[0]), project(at[1])];
+  near(Math.hypot(a.x - b.x, a.y - b.y), MARKER.gap);
+  near((at[0][0] + at[1][0]) / 2, -122.42);
+  near(at[0][1], 37.77);
+  // Zoomed in eight times, the two are still a marker apart on screen and far closer on the ground.
+  const closer = spreadOnMap(cities, ([lng, lat]) => ({ x: (lng + 130) * 120, y: (50 - lat) * 120 }), ([x, y]) => ({ lng: x / 120 - 130, lat: 50 - y / 120 }));
+  near(Math.abs(closer[0][0] - closer[1][0]), Math.abs(at[0][0] - at[1][0]) / 8);
+  // San Francisco and San Jose come apart on their own once zoomed in: neither is moved.
+  const bay = [{ longitude: -122.42, latitude: 37.77 }, { longitude: -121.89, latitude: 37.34 }];
+  assert.notDeepEqual(spreadOnMap(bay, project, unproject), [[-122.42, 37.77], [-121.89, 37.34]]);
+  assert.deepEqual(spreadOnMap(bay, ([lng, lat]) => ({ x: (lng + 130) * 120, y: (50 - lat) * 120 }), unproject), [[-122.42, 37.77], [-121.89, 37.34]]);
+});
+
+test("9. the deep dive maps match the landscape map: same sizes, same spreading", () => {
+  // Owner, 2026-12-28: "Yeah i want them matched."
+  const files = { waymo: "components/operations/CoverageMap.tsx", teslaAndZoox: "components/deepdive/DeepDiveMap.tsx", landscape: "components/landscape/OperatorMap.tsx" };
+  for (const [name, file] of Object.entries(files)) {
+    const src = readFileSync(file, "utf8");
+    assert.ok(src.includes('import { MARKER, spreadOnMap } from "@/lib/marker-spread";'), name);
+    assert.ok(src.includes("spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p))"), `${name} spreads`);
+    assert.ok(src.includes('map.on("zoomend", () => {') && src.includes("setData("), `${name} spreads again after a zoom`);
+    assert.ok(src.includes('"circle-radius": MARKER.halo'), `${name} halo`);
+    assert.ok(src.includes("MARKER.filled") && src.includes("MARKER.ringStroke"), `${name} sizes`);
+    // No size written out by hand: the old 9, 6.5 and 5.5 are gone.
+    assert.ok(!/"circle-radius": (9|4\.5)\b/.test(src) && !/\b6\.5, 5\.5\b/.test(src), `${name} has an old size`);
+  }
+  const waymo = readFileSync(files.waymo, "utf8");
+  // Live and announced cities are spread as one set, so an announced marker does not sit under a live one.
+  assert.ok(waymo.includes("const ordered = [...validCities].sort((a, b) => a.name.localeCompare(b.name));"));
+  assert.ok(waymo.includes('map.getSource("city-points")') && waymo.includes('map.getSource("announced-points")'));
+  // A service area is still drawn at the city's true point and true size.
+  assert.ok(waymo.includes("circlePolygon(city.longitude, city.latitude, sqMiToRadiusMeters(city.service_area_sq_mi))"));
+  // On every map the state shading reads true points.
+  for (const file of Object.values(files)) {
+    const src = readFileSync(file, "utf8");
+    const shading = src.slice(src.indexOf("addStateFill("), src.indexOf("addStateFill(") + 400);
+    assert.ok(shading.includes("latitude: c.latitude") && shading.includes("longitude: c.longitude"), file);
+  }
+});
+
+test("10. on each deep dive the map is above the lists of cities", () => {
+  // Waymo: the map, then the list under it, then the cities by launch date, then the California chart.
+  const waymo = readFileSync("components/sections/Operations.tsx", "utf8");
+  const w = ["<CoverageMapClient cities={mapCities} />", "<MapCityList cities={mapCities", "<CityLaunchTimeline cities={timelineCities} />", "<QuarterlyTripsChart data={cpucChartData} />"].map((s) => waymo.indexOf(s));
+  assert.ok(w.every((i) => i >= 0));
+  assert.deepEqual([...w].sort((a, b) => a - b), w);
+  // Tesla and Zoox: the map, then when each city opened, then the cities by status.
+  const other = readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8");
+  const o = ["<DeepDiveMapClient", "<CityLaunchTimeline cities={dated} />", "<CityGroups groups={groups} />"].map((s) => other.indexOf(s));
+  assert.ok(o.every((i) => i >= 0));
+  assert.deepEqual([...o].sort((a, b) => a - b), o);
 });
 
 if (failures > 0) {

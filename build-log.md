@@ -2125,3 +2125,11 @@ Three asks from Kyle. Plan: `plans/lane-45-landscape-map.md`.
 The map is the first section of `/landscape` after the opening, and the gap above it is smaller. Its markers are a little smaller. And no marker hides another: Waymo was under Tesla's marker in the Bay Area because both rows carry the same point, and at the opening zoom San Jose is seven pixels from San Francisco. Markers that would overlap on screen are now set side by side, or on a ring when there are three or more, and worked out again after each zoom.
 
 Checked without a map: the function is pure and tested, and a stand-in picture of the opening view, drawn from the same function with the cities at their real coordinates, showed every operator in the Bay Area, Las Vegas, Dallas, Austin and Miami. The real map has still not been seen drawn.
+
+## Lane 46: the deep dive maps match (2026-12-28, Claude build)
+
+Kyle's word on the offer at the end of lane 45. The Waymo map and the Tesla and Zoox maps now use the landscape map's marker sizes and spread overlapping markers the same way, through one shared function (`spreadOnMap`), so the three cannot drift apart. On the Waymo map live and announced cities are spread together and service areas stay at their true place.
+
+He also asked for the maps above the lists of cities on the deep dives. On `/waymo` the map was under the launch timeline and the California chart; it is now first in the Operations section. On `/tesla` and `/zoox` it was already above both city lists, so nothing moved.
+
+Still not seen drawn. The cloud browser has no WebGL.

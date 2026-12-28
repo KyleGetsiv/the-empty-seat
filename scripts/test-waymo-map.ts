@@ -98,8 +98,11 @@ test("5. the page and the map use the split, and the map draws an announced city
   assert.ok(section.includes("<MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />"));
   const map = readFileSync("components/operations/CoverageMap.tsx", "utf8");
   assert.ok(map.includes('id: "announced-dot"') && map.includes('"circle-color": "#FFFFFF"'));
-  assert.ok(map.includes("if (isAnnounced(city) || city.launch_date === null) {"));
-  assert.ok(map.indexOf("announcedPoints.push(") < map.indexOf("const cohort = getCohortBucket(city.launch_date);"), "no cohort colour is worked out for an announced city");
+  // An announced city returns before any cohort colour is worked out, and so gets no service area either.
+  assert.ok(map.includes("if (isAnnounced(city) || city.launch_date === null) return null;"));
+  assert.ok(map.indexOf("city.launch_date === null) return null;") < map.indexOf("cohortColor: getCohortBucket(city.launch_date).color"), "no cohort colour is worked out for an announced city");
+  assert.ok(map.includes("if (!props || city.service_area_sq_mi === null) continue;"));
+  assert.ok(map.includes("else announced.push({ type: \"Feature\", geometry, properties: { name: city.name, launch_date: null, service_area_sq_mi: null, status: city.status } });"));
   assert.ok(map.includes("${ANNOUNCED_NOTE}") && map.includes('"announced-dot",\n      ];'));
   const legend = readFileSync("components/operations/CoverageMapClient.tsx", "utf8");
   assert.ok(legend.includes("announced, not open") && legend.includes("cities.flatMap((c) => (c.launch_date ? [c.launch_date] : []))"));

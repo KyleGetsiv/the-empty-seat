@@ -5,6 +5,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
+import { MARKER } from "@/lib/marker-spread";
 import { programColor } from "@/lib/operator-colors";
 import { HUMAN_DRIVER_INK, cityPoint, deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel, type MapSourceCity } from "@/lib/deep-dive-map";
 import { computeStateTiers, supervisionCountsAsDriverless, type StatesFeatureCollection } from "@/lib/state-tiers";
@@ -126,7 +127,8 @@ test("7. the map is built from markers only, and the profile read asks for the p
   // The markers match the legend: only a public city is filled; a waitlist
   // or employee city is a thick ring and an announced one a thin ring.
   assert.ok(map.includes('"circle-color": ["case", ["==", ["get", "isPublic"], 1], ["get", "color"], "#FAFAF7"]'));
-  assert.ok(map.includes('"circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, ["==", ["get", "isAnnounced"], 1], 1, 2]'));
+  assert.ok(map.includes('"circle-stroke-width": ["case", ["==", ["get", "isPublic"], 1], 0, ["==", ["get", "isAnnounced"], 1], MARKER.thinStroke, MARKER.ringStroke]'));
+  assert.ok(MARKER.ringStroke > MARKER.thinStroke, "the limited ring is the thicker of the two");
   assert.ok(client.includes("border: `2px solid ${ink}`") && client.includes("border: `1px solid ${ink}`"));
   assert.ok(readFileSync("lib/operators.ts", "utf8").includes("status_as_of, status_source_tier, latitude, longitude, status_source:sources(url)"));
   // The same ink the landscape map gives each operator.
