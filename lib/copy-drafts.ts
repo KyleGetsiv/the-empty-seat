@@ -53,6 +53,12 @@ Most of the site is reviewed by hand. Three things are published by rule.
 
 Everything else waits for review. That includes any disagreement between the two models, any figure that conflicts with one already published, and anything from the press or a community tracker. Everything published by rule is logged and can be withdrawn.
 
+## Models
+
+One page is a model: the [Waymo revenue build](/waymo/financials). It multiplies the weekly paid ride counts Waymo and Alphabet have stated by an assumed fare, and fills the time between two stated counts with a straight line. Waymo discloses no fare, so no dollar figure there is a reported one.
+
+A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each count the model stands on is listed with its source, and the fare is an assumption the reader can change.
+
 ## Regulator data
 
 Two regulator series are shown. California Public Utilities Commission quarterly filings give trip counts in California, on the Waymo and Zoox deep dives and the landscape page. The Texas Department of Motor Vehicles publishes how many vehicles each company has authorized. That count is shown beside fleet figures. It is not a fleet size and it never ranks.

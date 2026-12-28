@@ -1,0 +1,139 @@
+// The Waymo revenue build, part of the Waymo deep dive. The first model on
+// the site: disclosed weekly paid rides times an assumed fare.
+// Spec: plans/lane-43-maps-and-financials.md (43d).
+
+import Link from "next/link";
+import { Container } from "@/components/ui/Container";
+import { Heading } from "@/components/ui/Heading";
+import { WideTable } from "@/components/ui/WideTable";
+import { RevenueBuild } from "@/components/waymo/RevenueBuild";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { shortDay } from "@/lib/waymo-revenue";
+import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
+
+export const revalidate = 3600;
+
+export const metadata = {
+  title: "Waymo revenue build | The Empty Seat",
+  description: PAGE_COPY.waymoFinancials.description,
+};
+
+const COPY = PAGE_COPY.waymoFinancials;
+const link = "underline decoration-border underline-offset-2 hover:text-accent";
+const head = "border-b border-border text-left text-xs uppercase tracking-wide text-muted";
+
+export default async function WaymoFinancials() {
+  const build = await getWaymoRevenueBuild();
+  return (
+    <Container className="py-16">
+      <p className="text-sm text-muted">
+        <Link href="/deep-dives" className={link}>
+          Deep dives
+        </Link>{" "}
+        ·{" "}
+        <Link href="/waymo" className={link}>
+          Waymo
+        </Link>
+      </p>
+      <Heading level={1} className="mt-3">
+        {COPY.heading}
+      </Heading>
+
+      <RevenueBuild quarters={build.quarters} years={build.years} latest={build.latest} />
+
+      <section className="mt-16 max-w-2xl" aria-labelledby="how-to-read">
+        <h2 id="how-to-read" className="font-serif text-2xl text-foreground">
+          How to read it
+        </h2>
+        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.kinds}</p>
+        <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed text-foreground">
+          <li>{COPY.kindDisclosed}</li>
+          <li>{COPY.kindAssumption}</li>
+          <li>{COPY.kindModel}</li>
+        </ul>
+        <p className="mt-6 text-base leading-relaxed text-foreground">{COPY.method}</p>
+        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.edges}</p>
+        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.limits}</p>
+        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.floors}</p>
+      </section>
+
+      {build.used.length > 0 && (
+        <section className="mt-16" aria-labelledby="inputs">
+          <h2 id="inputs" className="font-serif text-2xl text-foreground">
+            The disclosed counts
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{COPY.inputs}</p>
+          <WideTable className="mt-4" label="Waymo weekly paid rides, each disclosure the build uses" hint="Scroll sideways to see all 4 columns." fitsFrom="md">
+            <table className="w-full min-w-[32rem] max-w-3xl border-collapse text-sm">
+              <caption className="sr-only">Waymo weekly paid rides, each disclosure the build uses</caption>
+              <thead>
+                <tr className={head}>
+                  <th scope="col" className="py-2 pr-4 font-normal">As of</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-normal">Paid rides a week</th>
+                  <th scope="col" className="py-2 pr-4 font-normal">Stated by</th>
+                  <th scope="col" className="py-2 font-normal">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {build.used.map((d) => (
+                  <tr key={d.asOf} className="border-b border-border align-top">
+                    <th scope="row" className="whitespace-nowrap py-2 pr-4 text-left font-normal text-foreground">{shortDay(d.asOf)}</th>
+                    <td className="py-2 pr-4 text-right tabular-nums text-foreground">{d.weeklyRides.toLocaleString("en-US")}</td>
+                    <td className="py-2 pr-4 text-foreground">{d.statedBy ?? "Waymo"}</td>
+                    <td className="py-2 text-foreground">
+                      <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                        {d.publisher}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </WideTable>
+        </section>
+      )}
+
+      {build.excluded.length > 0 && (
+        <section className="mt-12 max-w-2xl" aria-labelledby="not-used">
+          <h2 id="not-used" className="font-serif text-xl text-foreground">
+            Not used
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.notUsed}</p>
+          <ul className="mt-3 flex flex-col gap-2 text-sm text-foreground">
+            {build.excluded.map((d) => (
+              <li key={`${d.asOf}-${d.weeklyRides}`}>
+                {d.weeklyRides.toLocaleString("en-US")} a week, {shortDay(d.asOf)}
+                {d.statedBy ? `, ${d.statedBy}` : ""}: {d.why}
+                {d.sourceUrl && (
+                  <>
+                    {" "}
+                    (
+                    <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                      source
+                    </a>
+                    )
+                  </>
+                )}
+                .
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {build.quarters.length > 0 && (
+        <section className="mt-12 max-w-2xl" aria-labelledby="download">
+          <h2 id="download" className="font-serif text-xl text-foreground">
+            Download
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.download}</p>
+          <p className="mt-3 text-base">
+            <a href="/waymo/financials/revenue-build.csv" className={link} download>
+              waymo-revenue-build.csv
+            </a>
+          </p>
+        </section>
+      )}
+    </Container>
+  );
+}

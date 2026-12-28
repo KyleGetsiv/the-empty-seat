@@ -2075,3 +2075,21 @@ The sentence above the map is written from the plotted cities, and the list unde
 Not looked at yet in a browser: that comes after merge. Not done: a click on a marker does not open the city's page.
 
 Review, round 1 (Codex, one finding, fixed). A waitlist or employee city was drawn as a filled dot, while the legend shows it as a ring, so a reader could not tell it from a city open to the public. Only a public city is filled now; a limited one is a thick ring and an announced one a thin ring, as the legend says. A test pins the two paint rules beside the legend's two borders.
+
+## Lane 43d: the Waymo revenue build (2026-12-28, Claude build)
+
+The first model on the site, at `/waymo/financials`, linked from the weekly rides section of `/waymo`. Kyle's answers: quarterly and annual; a straight line between disclosures, marked as a model; $20 a ride, and the reader can change it; a revenue build only, with no Other Bets comparison and no costs.
+
+What it stands on. Only weekly paid ride counts that Waymo or Alphabet stated, each with a source on file. A count from the press or an investor letter is listed under "Not used" with the reason. The read is by Waymo's company id.
+
+The arithmetic. The weekly pace between two disclosures is the straight line between them. Rides in a quarter are the area under that line. Nothing is modelled before the first disclosure or after the latest, so the first and last quarters are part quarters and say so ("Q4 2026, to Dec 22"). Revenue is rides times the fare. The run rate in the opening sentence is the latest disclosed count times 52 times the fare.
+
+The three marks. A disclosed count is a link to its source with its date. The fare is an input labelled "assumption". Every other number sits in a column headed "model" and is never bold.
+
+Kept apart from the record. AGENTS.md has a new data principle, the methodology a "Models" section, and the rule log a version 1.1. A test fails if the scoreboard, the data files, the changelog, the fleet or city pages or the computed takeaways import the model.
+
+The fare. Waymo discloses none. The page says $20 is the site's assumption and gives no rationale, because none was supplied; inventing one would be writing a source that does not exist. Open for Kyle: a sentence of his own on why $20.
+
+Found while testing: the download rounded revenue from unrounded rides, so its revenue column did not equal its rides column times its fare column. It is worked from the rides as written now.
+
+Not done: a monthly view, a chart of the build, a fare that differs by year, anything from Alphabet's segment table.

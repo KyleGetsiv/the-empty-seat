@@ -1,0 +1,278 @@
+// lib/waymo-revenue.ts
+// The Waymo revenue build. Pure. Spec: plans/lane-43-maps-and-financials.md (43d).
+//
+// The first model on the site, and it is kept apart from the record:
+//
+//   disclosed   a weekly paid ride count Waymo or Alphabet stated, with its
+//               date and source. The only input from outside.
+//   assumption  the fare per paid ride. Waymo discloses none. The owner set
+//               $20 and the reader can change it.
+//   model       everything worked out from those two: the pace between two
+//               disclosures (a straight line), rides in a quarter, revenue.
+//
+// A model value is never a disclosed figure. Nothing in this file is read by
+// the scoreboard, the data files or the changelog, and a test checks that.
+
+export const DEFAULT_FARE = 20;
+export const FARE_MIN = 1;
+export const FARE_MAX = 200;
+
+export interface RideRow {
+  value: number;
+  as_of: string;
+  attribution: string;
+  source_tier: string | null;
+  stated_by: string | null;
+  notes: string | null;
+  source: { url: string; publisher: string } | null;
+}
+
+export interface RideDisclosure {
+  asOf: string;
+  weeklyRides: number;
+  statedBy: string | null;
+  sourceUrl: string;
+  publisher: string;
+}
+
+export interface ExcludedRide {
+  asOf: string;
+  weeklyRides: number;
+  statedBy: string | null;
+  sourceUrl: string | null;
+  why: string;
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+export const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
+const isoOf = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+// Which rows the build may stand on. A count is used only when the company
+// stated it and the page it came from is on file. An investor's letter or a
+// press estimate is listed under the build as not used, never drawn through.
+export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclosure[]; excluded: ExcludedRide[] } {
+  const used: RideDisclosure[] = [];
+  const excluded: ExcludedRide[] = [];
+  for (const r of rows) {
+    const url = r.source?.url?.trim() ?? "";
+    const base = { asOf: r.as_of, weeklyRides: Number(r.value), statedBy: r.stated_by };
+    const out = (why: string) => excluded.push({ ...base, sourceUrl: url || null, why });
+    if (!ISO.test(r.as_of) || !Number.isFinite(base.weeklyRides) || base.weeklyRides <= 0) out("the date or the count on file cannot be read");
+    else if (r.attribution !== "company" || r.source_tier !== "company_disclosed") out("not stated by Waymo or Alphabet");
+    else if (!/^https:\/\/\S+$/.test(url)) out("no source is on file for it");
+    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source" });
+  }
+  used.sort((a, b) => a.asOf.localeCompare(b.asOf));
+  excluded.sort((a, b) => a.asOf.localeCompare(b.asOf));
+  return { used, excluded };
+}
+
+// The pace on a given day, on the straight line between the disclosures
+// either side of it. Defined only from the first disclosure to the last.
+export function paceOn(day: number, points: readonly RideDisclosure[]): number | null {
+  if (points.length === 0) return null;
+  const first = dayNumber(points[0].asOf);
+  const last = dayNumber(points[points.length - 1].asOf);
+  if (day < first || day > last) return null;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = dayNumber(points[i].asOf);
+    const b = dayNumber(points[i + 1].asOf);
+    if (day >= a && day <= b) {
+      if (b === a) return points[i + 1].weeklyRides;
+      return points[i].weeklyRides + ((points[i + 1].weeklyRides - points[i].weeklyRides) * (day - a)) / (b - a);
+    }
+  }
+  return points[points.length - 1].weeklyRides;
+}
+
+// Paid rides from day `from` to day `to`: the area under that line, with the
+// pace in rides per week and the span in days.
+export function ridesBetween(from: number, to: number, points: readonly RideDisclosure[]): number {
+  if (points.length < 2 || to <= from) return 0;
+  const cuts = [from, ...points.map((p) => dayNumber(p.asOf)).filter((d) => d > from && d < to), to];
+  let rides = 0;
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const a = paceOn(cuts[i], points);
+    const b = paceOn(cuts[i + 1], points);
+    if (a === null || b === null) continue;
+    rides += ((a + b) / 2) * ((cuts[i + 1] - cuts[i]) / 7);
+  }
+  return rides;
+}
+
+export interface QuarterBuild {
+  key: string;
+  year: number;
+  quarter: 1 | 2 | 3 | 4;
+  // The part of the quarter the line covers. The first quarter starts at
+  // the first disclosure and the last ends at the latest one: nothing is
+  // modelled before or after what Waymo has said.
+  from: string;
+  to: string;
+  whole: boolean;
+  days: number;
+  // Model values.
+  rides: number;
+  averageWeeklyRides: number;
+  // Disclosures dated inside this quarter.
+  disclosed: RideDisclosure[];
+}
+
+function quarterDays(year: number, quarter: number): [number, number] {
+  const start = Date.UTC(year, (quarter - 1) * 3, 1) / DAY_MS;
+  const end = Date.UTC(year, quarter * 3, 1) / DAY_MS;
+  return [start, end];
+}
+
+export function buildQuarters(points: readonly RideDisclosure[]): QuarterBuild[] {
+  if (points.length < 2) return [];
+  const first = dayNumber(points[0].asOf);
+  const last = dayNumber(points[points.length - 1].asOf);
+  if (last <= first) return [];
+  const out: QuarterBuild[] = [];
+  const startDate = new Date(first * DAY_MS);
+  let year = startDate.getUTCFullYear();
+  let quarter = Math.floor(startDate.getUTCMonth() / 3) + 1;
+  for (;;) {
+    const [qs, qe] = quarterDays(year, quarter);
+    if (qs > last) break;
+    const from = Math.max(qs, first);
+    const to = Math.min(qe, last);
+    if (to > from) {
+      const rides = ridesBetween(from, to, points);
+      const days = to - from;
+      out.push({
+        key: `${year}-Q${quarter}`,
+        year,
+        quarter: quarter as 1 | 2 | 3 | 4,
+        from: isoOf(from),
+        // The last day covered, not the day after it.
+        to: isoOf(to === qe ? to - 1 : to),
+        whole: from === qs && to === qe,
+        days,
+        rides,
+        averageWeeklyRides: rides / (days / 7),
+        disclosed: points.filter((p) => dayNumber(p.asOf) >= qs && dayNumber(p.asOf) < qe),
+      });
+    }
+    quarter += 1;
+    if (quarter === 5) {
+      quarter = 1;
+      year += 1;
+    }
+  }
+  return out;
+}
+
+export interface YearBuild {
+  year: number;
+  rides: number;
+  // All four quarters, each whole.
+  whole: boolean;
+  from: string;
+  to: string;
+}
+
+export function buildYears(quarters: readonly QuarterBuild[]): YearBuild[] {
+  const byYear = new Map<number, QuarterBuild[]>();
+  for (const q of quarters) byYear.set(q.year, [...(byYear.get(q.year) ?? []), q]);
+  return [...byYear.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([year, qs]) => ({
+      year,
+      rides: qs.reduce((sum, q) => sum + q.rides, 0),
+      whole: qs.length === 4 && qs.every((q) => q.whole),
+      from: qs[0].from,
+      to: qs[qs.length - 1].to,
+    }));
+}
+
+// The fare a reader typed, or why it cannot be used.
+export function readFare(input: string): { fare: number } | { problem: string } {
+  const text = input.trim().replace(/^\$/, "");
+  if (text === "") return { problem: "Enter a fare in dollars." };
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return { problem: "Enter a number, such as 20 or 17.50." };
+  const fare = Number(text);
+  if (fare < FARE_MIN || fare > FARE_MAX) return { problem: `Enter a fare from $${FARE_MIN} to $${FARE_MAX}.` };
+  return { fare };
+}
+
+// --- how the numbers are written ---------------------------------------------
+
+// A model value is rounded where it is shown: it is not known to the ride.
+export function showRides(n: number): string {
+  if (n >= 999_500) return `${(n / 1_000_000).toFixed(n >= 99_950_000 ? 0 : 1)}M`;
+  return (Math.round(n / 1000) * 1000).toLocaleString("en-US");
+}
+
+export function showDollars(n: number): string {
+  if (n >= 999_500_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
+  if (n >= 99_950_000) return `$${Math.round(n / 1_000_000)}M`;
+  if (n >= 999_500) return `$${(n / 1_000_000).toFixed(1)}M`;
+  return `$${Math.round(n / 1000)}K`;
+}
+
+export function showFare(fare: number): string {
+  return Number.isInteger(fare) ? `$${fare}` : `$${fare.toFixed(2)}`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function shortDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+export function quarterLabel(q: QuarterBuild): string {
+  const base = `Q${q.quarter} ${q.year}`;
+  if (q.whole) return base;
+  const [qs, qe] = quarterDays(q.year, q.quarter);
+  const startsLate = dayNumber(q.from) > qs;
+  const endsEarly = dayNumber(q.to) < qe - 1;
+  const monthDay = (iso: string) => shortDay(iso).replace(/, \d{4}$/, "");
+  if (startsLate && endsEarly) return `${base}, ${monthDay(q.from)} to ${monthDay(q.to)}`;
+  return startsLate ? `${base}, from ${monthDay(q.from)}` : `${base}, to ${monthDay(q.to)}`;
+}
+
+export function yearLabel(y: YearBuild): string {
+  if (y.whole) return String(y.year);
+  const monthDay = (iso: string) => shortDay(iso).replace(/, \d{4}$/, "");
+  const startsLate = !y.from.endsWith("-01-01");
+  const endsEarly = !y.to.endsWith("-12-31");
+  if (startsLate && endsEarly) return `${y.year}, ${monthDay(y.from)} to ${monthDay(y.to)}`;
+  return startsLate ? `${y.year}, from ${monthDay(y.from)}` : `${y.year}, to ${monthDay(y.to)}`;
+}
+
+// --- the page's first sentences ---------------------------------------------
+
+// The latest disclosed pace, held for a year, at the fare. One disclosed
+// number, one assumption, one multiplication.
+export function runRate(latest: RideDisclosure, fare: number): number {
+  return latest.weeklyRides * 52 * fare;
+}
+
+export function revenueTakeaway(latest: RideDisclosure | null, fare: number): string {
+  if (!latest) return "Waymo has disclosed no weekly count of paid rides that is on file here, so there is nothing to build from.";
+  return `At ${showFare(fare)} a ride, Waymo's latest disclosed pace of ${latest.weeklyRides.toLocaleString("en-US")} paid rides a week comes to ${showDollars(runRate(latest, fare))} a year. Waymo discloses rides and no fare, so every dollar figure on this page is a model.`;
+}
+
+// --- the download -----------------------------------------------------------
+
+const csvCell = (v: string | number): string => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export const CSV_HEADER = ["quarter", "covered_from", "covered_to", "whole_quarter", "paid_rides_model", "average_weekly_paid_rides_model", "fare_usd_assumption", "revenue_usd_model", "disclosed_in_quarter"] as const;
+
+export function revenueCsv(quarters: readonly QuarterBuild[], fare: number): string {
+  const lines = [CSV_HEADER.join(",")];
+  for (const q of quarters) {
+    const disclosed = q.disclosed.map((d) => `${d.asOf}: ${d.weeklyRides} paid rides a week (${d.sourceUrl})`).join("; ");
+    // Revenue is worked from the rides as written in the file, so a reader
+    // who multiplies the two columns gets the third exactly.
+    const rides = Math.round(q.rides);
+    lines.push([`Q${q.quarter} ${q.year}`, q.from, q.to, q.whole ? "yes" : "no", rides, Math.round(q.averageWeeklyRides), fare, Math.round(rides * fare * 100) / 100, disclosed].map(csvCell).join(","));
+  }
+  return `${lines.join("\n")}\n`;
+}

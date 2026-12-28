@@ -6,6 +6,8 @@ import {
   type DisclosedChartPoint,
 } from "@/components/charts/DisclosedRidesChart";
 import { DisclosedRidesTable } from "@/components/charts/DisclosedRidesTable";
+import { LinkedSentence } from "@/components/ui/LinkedSentence";
+import { PAGE_COPY } from "@/lib/page-copy";
 
 const TARGET_SOURCE_URL = "https://waymo.com/blog/2025/12/2025-year-in-review/";
 
@@ -57,6 +59,10 @@ export async function NationalTrajectory() {
 
             <DisclosedRidesChart points={points} />
             <DisclosedRidesTable points={points} />
+
+            <p className="mt-6 max-w-2xl text-base text-foreground">
+              <LinkedSentence text={PAGE_COPY.waymoFinancials.fromWaymo} phrase="financials page" href="/waymo/financials" />
+            </p>
 
             <p className="mt-6 text-xs text-muted max-w-2xl leading-relaxed">
               Each dot is a public disclosure. Tap a dot for its source, or

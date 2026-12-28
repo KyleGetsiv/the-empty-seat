@@ -18,8 +18,10 @@ See the architecture maintenance block in CLAUDE.md.
 Module: public visibility rule for table fragments (lib/prose.ts)
 
 Module: lane 43c, maps on the Tesla and Zoox deep dives
+
+Module: lane 43d, the Waymo revenue build (the first model on the site)
 Date: 2026-12-28
-Commit: lane 43c work
+Commit: lane 43d work
 
 ---
 
@@ -358,6 +360,24 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **waymo-revenue.ts (lane 43d, pure) and waymo-revenue-data.ts (the one
+  read):** the Waymo revenue build at `/waymo/financials`, the first and
+  only model on the site. `usableDisclosures` keeps a weekly ride count
+  only when it is the company's, in the company tier, with an https
+  source, and names every other row as not used with a reason. `paceOn`
+  is the straight line between two disclosures and null outside them;
+  `ridesBetween` is the area under it; `buildQuarters` and `buildYears`
+  cut that into calendar quarters and years, clipped to the disclosed
+  span and flagged `whole` or not. `readFare` validates the reader's fare
+  ($1 to $200, default $20, the owner's choice). The read filters by
+  Waymo's company id. `components/waymo/RevenueBuild.tsx` is a client
+  component rendered on the server at the default fare, so every figure
+  is in the HTML; typing a fare reworks the dollar columns in place. The
+  CSV route beside the page is the build at the default fare. Rule
+  (AGENTS.md, methodology "Models", version 1.1): a model value is
+  labeled "model", never bold, and never on the scoreboard, in a ranking,
+  in the data files or in the changelog. `test-waymo-revenue.ts` fails if
+  any of those files imports the model.
 - **deep-dive-map.ts (lane 43c, pure):** the cities a deep dive's map
   plots: the same sourced records the page's sentences count
   (`hasStatusSource`), each at its own point or, for a row with none, at

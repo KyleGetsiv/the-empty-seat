@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.1",
+    date: "2026-12-28",
+    // TODO: user to replace with final copy
+    changes: [
+      "The site now carries one model: the Waymo revenue build. Until this version nothing on the site was estimated. A model value is marked as a model wherever it appears, and is kept off the scoreboard, the rankings and the data files.",
+    ],
+  },
+  {
     version: "1.0",
     date: "2026-12-28",
     // TODO: user to replace with final copy
