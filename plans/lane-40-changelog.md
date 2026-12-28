@@ -27,10 +27,11 @@ Watched columns:
 - `disclosed_metrics`: `value`, `as_of`, `source_id`, `source_tier`. Not `notes`.
 - `competitor_snapshots`: the four scoreboard columns and `source_id`, on insert only (a snapshot is a new dated row, not an edit).
 - `cities`: `status`, `status_as_of`, `status_source_id`.
+- `waymo_mentions`: `review_status`. An entry is written when a mention becomes approved ('added') and when an approved mention stops being approved ('removed'). The entry carries the mention id, the earnings event and the subject company, never the quote text; the page reads the quote from the public mention by id. This is the separate read of approval time the roadmap asks for: the table has no approval timestamp of its own, so the trigger records the moment.
 
 History: the table starts empty on the day the migration lands. A one-time backfill from `audit_log` for the same watched columns is a second, separate step, run through the production database workflow after the owner has seen its dry-run count. No backfill is better than a wrong one.
 
-Earnings mentions are not in scope here. `/earnings` already lists documents by date.
+On the page, mention entries are grouped by document and day ("Alphabet Q3 2026 call: 6 quotes published", linking to the document's permalink), so an earnings backfill does not bury the figure changes.
 
 ## Needs the owner's yes
 
@@ -48,8 +49,10 @@ A SQL test named for the migration (`scripts/test-00NN.sql`, the next free numbe
 3. Updating only `notes` writes nothing.
 4. Anon can read `public_changes` and cannot read `audit_log`. Anon cannot insert, update or delete in `public_changes`.
 5. Deleting a watched row writes a 'removed' entry.
+6. A mention moving from pending to approved writes one 'added' entry with its event and subject company and no quote text; an edit to an approved mention that leaves it approved writes nothing; moving it to rejected writes 'removed'.
 
 `scripts/test-changelog.ts`, no database:
-6. Entries render newest first with old value, new value, date, tier word and source link; an entry with no source renders "source not on file" and no link.
-7. The 30-day mark shows for a change 29 days old and not for one 31 days old.
-8. Page text has no em dash.
+7. Entries render newest first with old value, new value, date, tier word and source link; an entry with no source renders "source not on file" and no link.
+8. The 30-day mark shows for a change 29 days old and not for one 31 days old.
+9. Mention entries for one document on one day render as one line with a count and a link to the permalink.
+10. Page text has no em dash.

@@ -18,7 +18,7 @@ Launch traffic is a one-time spike. A visitor can leave an email address on laun
 1. **Owner**: choose and register the domain; give the mailing address; create the Resend account and set `RESEND_API_KEY` in Vercel himself. Secrets never pass through a chat.
 2. **Domain** (6.1): Vercel domain and DNS, `NEXT_PUBLIC_SITE_URL`, Supabase Auth site URL and redirect allowlist, magic-link login retested in a real browser on the new domain, Resend domain verification (SPF, DKIM). `SITE_PUBLIC` stays off.
 3. **Migration**: `subscribers` as specified in dev plan v3 6.2 (`email` citext unique, `status`, `confirm_token`, `unsubscribe_token`, timestamps, `source_path`). No anon access at all; every write goes through a server action with the service role. This is the first table holding personal data, and `schema.md` says so.
-4. **Form and routes**: server action with a honeypot field and a per-address rate limit; double opt-in; tokenized confirm and one-click unsubscribe routes; `List-Unsubscribe` headers on the confirmation email.
+4. **Form and routes**: server action with a honeypot field, a per-IP rate limit (dev plan v3 6.2) and, beside it, no second confirmation to the same address inside a set window; double opt-in; tokenized confirm and one-click unsubscribe routes; `List-Unsubscribe` headers on the confirmation email.
 5. **Privacy paragraph** on `/methodology`: what is collected, that it is never sold, how to leave.
 
 ## If the owner's part slips
@@ -35,6 +35,7 @@ No email is sent to a subscriber other than the confirmation they asked for. Any
 1. A valid address creates a pending row and sends exactly one confirmation.
 2. The same address again sends nothing new inside the rate-limit window and reveals nothing about whether it was already subscribed.
 3. A filled honeypot creates no row and sends nothing.
+3b. Many different addresses from one client inside the window: the first few create rows, the rest are refused and send nothing.
 4. The confirm token flips pending to confirmed once; a second use is harmless.
 5. The unsubscribe token works without login and takes effect at once.
 6. The confirmation email contains the mailing address and the unsubscribe link, and no em dash.
