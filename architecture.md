@@ -21,7 +21,7 @@ Module: lane 43c, maps on the Tesla and Zoox deep dives
 
 Module: lane 43d, the Waymo revenue build (the first model on the site)
 
-Module: lane 44, the revenue build as a statement; one table of operator colors
+Module: lane 44, the revenue build as a statement; one table of operator colors (44b: Zoox in Amazon's orange)
 Date: 2026-12-28
 Commit: lane 44 work
 

@@ -27,3 +27,7 @@ His words: colors "more aligned with their logo"; Waymo "their light blue or the
 ## Tests
 
 `scripts/test-operator-colors.ts` is new; `MIN_TEST_FILES` 61. The layout test in `scripts/test-waymo-revenue.ts` is rewritten for the statement.
+
+## Change the same day: Zoox in Amazon's orange
+
+Kyle, after seeing the palette: "Use Amazon orange for Zoox instead". Zoox is `#FF9900`. DiDi, also orange and not confirmed, moves a step redder (`#F25C2A`) so the two do not read as one operator in the world map's legend. Nothing else changes.

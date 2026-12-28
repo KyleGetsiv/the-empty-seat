@@ -2113,3 +2113,7 @@ Operator colors moved into one file, `lib/operator-colors.ts`, and toward each b
 Not seen: the recolored maps drawn. The cloud browser has no WebGL.
 
 Review, round 1 (Codex, one finding, fixed). The date under a stated count dropped its year, since the column's heading gives it. A latest count dated on a quarter's first day sits in the column before, so a count of January 1, 2026 showed in "Q4 2025" as "Jan 1". A date keeps its year when it differs from its column's.
+
+## Lane 44b: Zoox in Amazon's orange (2026-12-28, Claude build)
+
+Kyle's word after seeing the palette. Zoox moves from its vehicle's green-teal to Amazon's orange, `#FF9900`, on the landscape map, its legend, the CPUC chart and the Zoox deep dive map. DiDi was 28 from it in CIE Lab, inside the test's limit but close to the eye, so DiDi moves a step redder, to `#F25C2A`, 35 apart. DiDi's color was from memory either way.
