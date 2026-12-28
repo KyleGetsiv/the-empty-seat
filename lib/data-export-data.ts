@@ -37,6 +37,7 @@ export async function getScoreboardExport(now = new Date()): Promise<ScoreboardE
   const urls = new Set<string>();
   for (const op of input.ranked) for (const cell of Object.values(op.cells)) if (cell?.sourceUrl) urls.add(cell.sourceUrl);
   for (const lines of Object.values(input.partials)) for (const line of Object.values(lines)) if (line) urls.add(line.sourceUrl);
+  for (const point of Object.values(input.authorized)) urls.add(point.sourceUrl);
   const sources = await readSources([...urls]);
   const rows = scoreboardExportRows(input, board, today, sources);
   const origin = siteOrigin();

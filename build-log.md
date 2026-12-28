@@ -1870,3 +1870,15 @@ The first draft threw the PDF away after reading it. `AGENTS.md` says raw docume
 The second: "which reports are done" was answered by "which have a source row", and the source row is written before the figures. A write failing halfway left a report that looked done forever, with a company missing from it. Finished is now a mark of its own, set after the last figure. The test replays Codex's case: two reports, one write fails, and the next run goes back for it.
 
 I had treated the reconcile check as the whole safety story. It protects what is read. It said nothing about what happens after.
+
+## Lane 36b: the Texas count on the pages (2026-12-27, Claude build)
+
+Plan: `plans/lane-36-texas-dmv.md`, part 36b. Built before the reader's first real run, against rows shaped like the four reports already published, because the reader's pull request was waiting on a merge and this was not.
+
+The figure is useful for exactly one reason: Texas counts every operator the same way, every two weeks. Tesla tells no one its fleet size; Texas says Tesla holds 2,295 authorizations and Waymo 1,535. The risk is the same fact: it is the easiest number on the site to misread as a fleet. So the caveat is one sentence in one constant, used by all three forms of the figure, and a test counts that it appears three times in the component.
+
+The owner chose "show both" under Tesla's fleet cell: the press figure (300+ Cybercabs in Austin) and the Texas count, each labeled. The scoreboard shows the Texas line only under an empty cell. The data files carry it for every operator that has one, Waymo included, as a row with its own status. That is a deliberate difference between the page and the files: a second number in a filled cell reads as a disagreement to a person, and a statused row does not to a program.
+
+On /fleet the comparison first had report links only in its header. The live check requires a source link in every row that holds a figure on that page, and it would have failed on the first deploy. Each number now links to its report, which is the site's rule anyway. The test strips the links and confirms the check then fails.
+
+Not verified: any of this against real stored rows. Nothing is stored until the reader runs. After it does, the plan's order holds: dry run, compare with the reports, real run, then merge this.

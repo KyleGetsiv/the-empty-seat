@@ -13,6 +13,8 @@ import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { CityGroups } from "@/components/operators/CityGroups";
 import { DisclosedFigures } from "@/components/operators/DisclosedFigures";
+import { TexasAuthorizedSeries } from "@/components/regulators/TexasAuthorized";
+import { texasSeries } from "@/lib/texas-authorized";
 import { ProfileMentions } from "@/components/operators/ProfileMentions";
 import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/CityLaunchTimeline";
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
@@ -108,6 +110,8 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
 
       <div className="mt-16 space-y-20">
         <DisclosedFigures figures={figures} milesNote={milesNote} />
+
+        <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
 
         {dated.length > 0 && (
           <section aria-labelledby="where-heading">
