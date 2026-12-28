@@ -239,6 +239,29 @@ export function listItemFollows(html: string, quote: string, item: string, norma
   return false;
 }
 
+// A quote too short for the shared quote check (lib/review/apply-plan.ts
+// refuses anything under ten characters, and that rule is not touched) can
+// still be a list's heading: "Up Next" on Waymo's rides page. Then the
+// test is stricter than the one above, not looser. The heading must be the
+// whole of the last text block before the list, not merely somewhere in
+// it, and the city must be a whole entry of that list (lane 43b).
+export const SHARED_QUOTE_MIN = 10;
+export function isHeadingQuote(quote: string, normalize: (s: string) => string): boolean {
+  return normalize(quote).length < SHARED_QUOTE_MIN;
+}
+export function listUnderHeading(html: string, heading: string, item: string, normalize: (s: string) => string): boolean {
+  const h = normalize(heading);
+  const want = normalize(item);
+  if (!want || !h) return false;
+  for (const [start, end] of allLists(html)) {
+    const before = passagesFromHtml(html.slice(0, start));
+    const last = before[before.length - 1];
+    if (!last || normalize(last.text) !== h) continue;
+    if (listEntries(html.slice(start, end)).some((entry) => normalize(entry) === want)) return true;
+  }
+  return false;
+}
+
 // Is `name` in `text` as whole words, in order?
 export function containsWholeName(text: string, name: string): boolean {
   const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

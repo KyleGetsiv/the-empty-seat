@@ -20,7 +20,7 @@ import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
 import { normalizeForMatch } from "@/lib/extraction/text";
-import { cityRunFailed, entryProblems, explainList, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
+import { cityRunFailed, entryProblems, explainList, isHeadingQuote, listItemFollows, listUnderHeading, planCityUpdate, type CityRowOnFile, type CityStatusEntry, type CityTally } from "@/lib/refresh/city-status";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -88,13 +88,19 @@ async function main() {
       skip(`the page could not be fetched (${err instanceof Error ? err.message : String(err)})`);
       continue;
     }
-    const quote = quoteInPage(html, e.quote);
-    if (quote !== "verified") {
-      skip(`quote not confirmed: ${quote.notVerified} (${describePage(html)})`);
-      continue;
+    // A list's own heading ("Up Next") is too short for the shared quote
+    // check. It is confirmed by the stricter list check below instead: the
+    // heading must be the whole text block directly above the list.
+    const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalizeForMatch);
+    if (!heading) {
+      const quote = quoteInPage(html, e.quote);
+      if (quote !== "verified") {
+        skip(`quote not confirmed: ${quote.notVerified} (${describePage(html)})`);
+        continue;
+      }
     }
 
-    if (e.list_item !== undefined && !listItemFollows(html, e.quote, e.list_item, normalizeForMatch)) {
+    if (e.list_item !== undefined && !(heading ? listUnderHeading(html, e.quote, e.list_item, normalizeForMatch) : listItemFollows(html, e.quote, e.list_item, normalizeForMatch))) {
       if (!explained.has(e.url)) {
         explained.add(e.url);
         console.log(`[cities] list check on ${e.url}: ${explainList(html, e.quote, normalizeForMatch)}`);

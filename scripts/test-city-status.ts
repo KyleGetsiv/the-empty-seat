@@ -5,7 +5,8 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { QUOTE_MIN, QUOTE_MIN_WITH_LIST, cityRunFailed, containsWholeName, entryProblems, placeProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
+import { checkQuote } from "@/lib/review/apply-plan";
+import { SHARED_QUOTE_MIN, isHeadingQuote, listUnderHeading, QUOTE_MIN, QUOTE_MIN_WITH_LIST, cityRunFailed, containsWholeName, entryProblems, placeProblems, saysHumanDrives, explainList, itemNamesCity, listItemFollows, planCityUpdate, type CityRowOnFile, type CityStatusEntry } from "@/lib/refresh/city-status";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -347,6 +348,31 @@ test("a city on Waymo's 'Up Next' list is confirmed, and a city it already serve
   // And the other way: an upcoming city is not confirmed as served.
   assert.equal(listItemFollows(RIDES, "Serving Riders In", "Chicago, IL", norm), false);
   assert.equal(listItemFollows(RIDES, "Serving Riders In", "Dallas, TX", norm), true);
+});
+
+test("a heading too short for the shared quote check is confirmed by a stricter list check, never a looser one", () => {
+  // The shared check is untouched and still refuses it.
+  assert.deepEqual(checkQuote("Up Next", ["Up Next"], norm), { notVerified: "the quote is too short to prove anything." });
+  assert.equal(checkQuote("Up Next x", ["Up Next x"], norm) === "verified", false);
+  assert.equal(checkQuote("Up Next xy", ["Up Next xy"], norm), "verified");
+  assert.equal(SHARED_QUOTE_MIN, 10);
+  assert.equal(isHeadingQuote("Up Next", norm), true);
+  assert.equal(isHeadingQuote("Serving Riders In", norm), false);
+  // Under the heading, as a whole entry.
+  for (const item of ["Chicago, IL", "Baltimore, MD", "St. Louis, MO", "Tokyo, Japan"]) assert.equal(listUnderHeading(RIDES, "Up Next", item, norm), true, item);
+  for (const item of ["Dallas, TX", "Atlanta, GA", "Chicago", "Boston, MA"]) assert.equal(listUnderHeading(RIDES, "Up Next", item, norm), false, item);
+  // Stricter than the sentence check: the heading must be the whole block.
+  const inSentence = "<p>Here is what is Up Next for riders</p><ul><li>Chicago, IL</li></ul>";
+  assert.equal(listItemFollows(inSentence, "Up Next", "Chicago, IL", norm), true);
+  assert.equal(listUnderHeading(inSentence, "Up Next", "Chicago, IL", norm), false);
+  // A heading with text between it and the list does not head that list.
+  assert.equal(listUnderHeading("<h3>Up Next</h3><p>Cities we left</p><ul><li>Chicago, IL</li></ul>", "Up Next", "Chicago, IL", norm), false);
+  assert.equal(listUnderHeading(RIDES, "", "Chicago, IL", norm), false);
+  // The script uses the strict check for a heading and the shared check for everything else.
+  const src = readFileSync("scripts/update-city-status-sources.ts", "utf8");
+  assert.ok(src.includes("const heading = e.list_item !== undefined && isHeadingQuote(e.quote, normalizeForMatch);"));
+  assert.ok(src.includes("if (!heading) {\n      const quote = quoteInPage(html, e.quote);"));
+  assert.ok(src.includes("heading ? listUnderHeading(html, e.quote, e.list_item, normalizeForMatch) : listItemFollows(html, e.quote, e.list_item, normalizeForMatch)"));
 });
 
 test("a list item names its city across punctuation, and a short quote passes only as a list's heading", () => {

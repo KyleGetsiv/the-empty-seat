@@ -2051,3 +2051,5 @@ An announced city is not a city live. The scoreboard, the city ranking and the W
 The coordinates are city centres, a point for the marker. No service area is claimed.
 
 Not done here: the rows are not in the database until the "Update city status sources" workflow runs on this file after merge, dry run first. London and Tokyo are plotted but sit outside the map's opening view, so the sentence above the map names them.
+
+The first dry run against Waymo's live page failed all fourteen, usefully: "the quote is too short to prove anything". That message is from the quote check shared with the review pipeline, which refuses anything under ten characters, and "Up Next" is seven. I did not lower that floor. A heading is now confirmed by a second list check that is stricter than the one a sentence gets: the heading must be the whole of the text block directly above the list, where a sentence only has to be in that block. A test shows the shared check still refusing "Up Next", and shows the same words inside a longer sentence passing the old check and failing the new one.
