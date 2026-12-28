@@ -27,6 +27,16 @@ Nothing new on existing pages except a plain table under each of the three chart
   Each gains a plain table of exactly the points it plots, under a "Show the figures" `details` disclosure so the page reads the same and the table opens with JavaScript off. Where a page already prints the same series as a table (the Zoox deep dive does), that table counts and no second one is added.
 - The two maps draw in the browser too. They plot cities, not figures. The build must confirm that every city a map is given is also listed as text on the same page; where one is not, the page gains a plain list. Test 5c holds it.
 
+## Two pull requests
+
+**39a: the files.** Sitemap, robots, `llms.txt`, the Dataset markup, and `lib/site.ts` as the one switch for `SITE_PUBLIC`. Tests 1 to 4 and 6 to 8.
+
+**39b: figures in the HTML.** The three chart tables, the guard that a new chart needs one, the map check, and the new line in `AGENTS.md`. Tests 5, 5b and 5c.
+
+Added during the 39a build: the live site check is given `/robots.txt`, `/sitemap.xml` and `/llms.txt` by name, because no page links to them. It fails a robots file that is neither fully closed nor fully open (the switch half thrown), a sitemap that is short or lists an admin or localhost address, and an `llms.txt` missing its title, the data file or the methodology. While the site is closed it prints one note saying so, which is how the launch-day run shows the switch moved.
+
+`lib/site.ts` reads each environment variable by name. `proxy.ts` now depends on it, and a switch that read as off there would leave the site unindexed after launch with no error anywhere.
+
 ## The rule this adds
 
 Every published figure is present in the server-rendered HTML as text. A chart that draws in the browser needs a table of the same values on the page. This goes into `AGENTS.md` under Data principles in the same pull request; it is a new principle, not a change to the owner-yes list.
@@ -50,3 +60,6 @@ Any figure. The noindex behavior while `SITE_PUBLIC` is off. Admin, auth and API
 5b. A guard: every client component that imports `recharts` is named in a short registry beside the table that carries its figures, and the test fails for a chart that is not. A new chart cannot ship without its table.
 5c. Every city a map component is given appears as text in the same page's server-rendered output (checked on fixture data for `/waymo` and `/landscape`).
 6. The Dataset markup parses as JSON and carries the license URL.
+7. The site check queues the three files by name and never sends them, or a data file, to the browser pass.
+8. The site check passes the real files and fails: a robots file that allows crawling and names no sitemap, one that blocks everything and names one, a sitemap with under 20 addresses or with a localhost or admin address, and an `llms.txt` without its title.
+1b. Only the exact string `true` opens the site; `proxy.ts`, the root layout and `robots.ts` all ask `isSitePublic()` and none reads `SITE_PUBLIC` itself.

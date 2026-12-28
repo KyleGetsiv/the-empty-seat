@@ -14,6 +14,8 @@ import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@
 import { TestingLine } from "@/components/scoreboard/TestingLine";
 import { PartialLine } from "@/components/scoreboard/PartialLine";
 import type { ReactNode } from "react";
+import { DatasetJsonLd } from "@/components/data/DatasetJsonLd";
+import { siteOrigin } from "@/lib/site";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -63,6 +65,7 @@ export async function WhoIsAhead() {
   }
   return (
     <Container className="py-16">
+      <DatasetJsonLd origin={siteOrigin()} range={range} />
       <Heading level={1}>Who is ahead</Heading>
       {/* TODO: user to replace with final copy */}
       <p className="mt-4 max-w-2xl text-muted">

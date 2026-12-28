@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSitePublic } from "@/lib/site";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -41,7 +42,7 @@ export async function proxy(request: NextRequest) {
   // Discoverability gate: noindex header on every public response unless
   // SITE_PUBLIC=true. Skips /admin (auth-gated), /auth (callback), /api
   // (JSON, no consumer for the header).
-  const sitePublic = process.env.SITE_PUBLIC === "true";
+  const sitePublic = isSitePublic();
   const isPublicPath =
     !isAdminRoute && !path.startsWith("/auth") && !path.startsWith("/api");
   if (!sitePublic && isPublicPath) {

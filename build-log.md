@@ -1770,3 +1770,19 @@ A text field that begins with `=`, `+`, `-` or `@` gets a leading apostrophe in 
 This is 38a. The plan splits the lane in two after Codex pointed out the first draft had dropped half of what the roadmap asks for: 38b adds a citation to each figure on the operator profile and to each earnings permalink. The lane is not done until both are merged.
 
 The accuracy pass this module: the root layout's comment said `NEXT_PUBLIC_SITE_URL` arrives "in 5.2", a phase number from dev plan v2. The function moved to `lib/site.ts` and its comment says what the variable is for.
+
+## Lane 39a: sitemap, robots, llms.txt and Dataset markup (2026-12-27, Claude build)
+
+Plan: `plans/lane-39-machine-readable.md`. The owner asked that the site be easy for a language model to read. This half is the files a crawler asks for first; 39b puts the figures that only a chart shows into the page as text.
+
+One list, `STATIC_ROUTES`, feeds the sitemap and `llms.txt`. A test walks `app/` and fails on any page without a parameter that is neither in the list nor in `EXCLUDED_ROUTES` with a reason, so a new page cannot be left out by forgetting. Three pages are excluded: `/scoreboard` redirects, `/preview/scoreboard` is fixture data, and `/milestones` was unlinked by the owner today.
+
+The switch needed care. Three things say whether the site may be indexed: the header from `proxy.ts`, the meta tag from the root layout, and now `robots.txt`. They had been two copies of `process.env.SITE_PUBLIC === "true"`. They are one function now. It reads the variable by name, because `proxy.ts` is bundled differently from a page and a read through the `process.env` object might not survive there; the first draft of `lib/site.ts`, merged an hour earlier with lane 38a, took the whole object as a default argument. Nothing called it from the proxy yet, so nothing was wrong, but it would have failed silently on launch day in the one direction nobody would notice: closed.
+
+While closed, `robots.txt` blocks everything and the pages also say noindex. Strictly, a crawler that obeys the first never reads the second. Before launch nothing links here, so the belt and the braces cost nothing, and on launch day both open together.
+
+The live site check is given the three files by name, since no page links to them. It fails a robots file that is half open, a sitemap that is short or lists an admin or localhost address, and an `llms.txt` without its title or the data file. While the site is closed it prints one note saying so. That note disappearing is how the launch-day run will show the switch moved.
+
+`llms.txt` is a convention, not a standard, and whether crawlers read it is not established. It is forty lines, built from the same list as the sitemap, and its rules section says the things a model most often gets wrong about this site: a blank is not a zero, there is no overall rank, a press figure is not a disclosure.
+
+The accuracy pass this module: `architecture.md` said `proxy.ts` "still reads `SITE_PUBLIC` itself". It no longer does, and the discoverability entry now names all three places and the one function.
