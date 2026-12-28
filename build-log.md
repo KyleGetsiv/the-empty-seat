@@ -1860,3 +1860,5 @@ There is no XML library in the project and I did not ask for one. The document i
 The site check now reads the feed by name. A feed that stops parsing fails silently for every subscriber at once, and no page looks any different, which is the kind of failure this check exists for.
 
 Accuracy pass: `lib/checks/live-site.ts` said the machine files were three; a test asserted "three files" by listing them. Both now list four.
+
+Codex review of pull request 135 found that the grouped line (quotes approved for one document on one day) took its feed id from the newest row in the group. Approve one more quote that afternoon and the id changes: every subscriber gets a second entry saying "2 quotes" beside the one saying "1 quote". The id is now made from what the line gathers. I had written "ids never change" in the plan and tested it against the site's address moving; I had not tested it against the data moving.

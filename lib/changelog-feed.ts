@@ -29,6 +29,15 @@ export function entryId(id: string): string {
   return UUID.test(id) ? `urn:uuid:${id.toLowerCase()}` : `${TAG}:change:${encodeURIComponent(id)}`;
 }
 
+// A line that gathers several log rows is named for what it gathers (the
+// day, the document, the company, published or withdrawn), not for any one
+// row. A quote approved later the same day then updates the entry a reader
+// already has, instead of arriving as a second entry with an overlapping
+// count (Codex review, pull request 135).
+export function feedEntryId(entry: Pick<ChangelogEntry, "id" | "groupKey">): string {
+  return entry.groupKey ? `${TAG}:quotes:${encodeURIComponent(entry.groupKey)}` : entryId(entry.id);
+}
+
 // Text safe inside an element or an attribute. Characters XML 1.0 does not
 // allow at all (most control characters) are dropped, since one of them
 // makes the whole document unreadable to a strict parser.
@@ -124,7 +133,7 @@ export function changelogAtom({ origin, days, changedAt, began }: FeedInput): st
   for (const { entry, date, updated } of items) {
     lines.push(
       "  <entry>",
-      `    <id>${xmlText(entryId(entry.id))}</id>`,
+      `    <id>${xmlText(feedEntryId(entry))}</id>`,
       `    <title>${xmlText(entryTitle(entry))}</title>`,
       `    <updated>${updated}</updated>`,
       `    <link rel="alternate" type="text/html" href="${xmlText(join(origin, `/changelog#${dayAnchor(date)}`))}"/>`,

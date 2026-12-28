@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ChangelogBody } from "@/components/changelog/ChangelogBody";
 import { LOG_BEGAN, buildChangelog, type ChangeLookups, type ChangeRow } from "@/lib/changelog";
-import { FEED_ID, FEED_LIMIT, FEED_PATH, atomDate, changelogAtom, dayAnchor, entryId, entrySummary, xmlText } from "@/lib/changelog-feed";
+import { FEED_ID, FEED_LIMIT, FEED_PATH, atomDate, changelogAtom, dayAnchor, entryId, entrySummary, feedEntryId, xmlText } from "@/lib/changelog-feed";
 import { MACHINE_FILES, checkPage, machineFileFindings } from "@/lib/checks/live-site";
 import { llmsText } from "@/lib/site-map";
 
@@ -173,6 +173,39 @@ test("5. quotes approved for one document are one entry, linked to the document"
   assert.equal(tag(entries[0], "title"), "New: Alphabet, Alphabet Q3 2026: Earnings call");
   assert.equal(tag(entries[0], "summary"), `Alphabet, Alphabet Q3 2026: Earnings call: 3 quotes published · the document: ${ORIGIN}/earnings/alphabet-q3-2026-earnings-call`);
   assert.equal(wellFormed(xml), null);
+});
+
+test("5b. a quote approved later the same day updates the entry a reader already has", () => {
+  const mention = (over: Partial<ChangeRow>) => row({ table_name: "waymo_mentions", company_id: ALPHABET, earnings_event_id: "e-1", subject: "mention", field: "status", source_id: null, source_tier: null, as_of: null, new_value: "approved", ...over });
+  const morning = [mention({ changed_at: "2026-12-29T09:00:00+00:00" })];
+  const evening = [...morning, mention({ changed_at: "2026-12-29T18:00:00+00:00" })];
+  const before = entriesOf(feed(morning));
+  const after = entriesOf(feed(evening));
+  assert.equal(before.length, 1);
+  assert.equal(after.length, 1);
+  // Same id, so a feed reader replaces the entry; a later date and a new count, so it shows as updated.
+  assert.equal(tag(after[0], "id"), tag(before[0], "id"));
+  assert.ok(tag(before[0], "summary")!.includes("1 quote published"));
+  assert.ok(tag(after[0], "summary")!.includes("2 quotes published"));
+  assert.equal(tag(before[0], "updated"), "2026-12-29T09:00:00Z");
+  assert.equal(tag(after[0], "updated"), "2026-12-29T18:00:00Z");
+  // The id names the group, not a row, and is not built from the site's address.
+  assert.ok(tag(after[0], "id")!.startsWith("tag:the-empty-seat.vercel.app,2026:quotes:"));
+  for (const r of evening) assert.ok(!tag(after[0], "id")!.includes(r.id));
+  // A different day, a different document, a different company and a withdrawal are each their own entry.
+  const others = [
+    mention({ changed_at: "2026-12-30T09:00:00+00:00" }),
+    mention({ earnings_event_id: "e-2" }),
+    mention({ company_id: WAYMO_CO }),
+    mention({ kind: "removed" }),
+  ];
+  const ids = entriesOf(feed([...evening, ...others])).map((e) => tag(e, "id"));
+  assert.equal(ids.length, 5);
+  assert.equal(new Set(ids).size, 5);
+  // An ordinary change keeps its row id.
+  const plain = row({});
+  assert.equal(feedEntryId(buildChangelog([plain], lookups)[0].entries[0]), `urn:uuid:${plain.id}`);
+  assert.equal(wellFormed(feed([...evening, ...others])), null);
 });
 
 test("6. text from the database cannot break the document or add a link", () => {
