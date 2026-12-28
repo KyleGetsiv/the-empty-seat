@@ -230,6 +230,7 @@ export function buildYears(quarters: readonly QuarterBuild[]): YearBuild[] {
 export interface StatementColumn {
   key: string;
   kind: "quarter" | "year";
+  year: number;
   // "Q4 2026" or "2026", and "to Dec 22" under it when the period is a part one.
   head: string;
   note: string | null;
@@ -248,10 +249,10 @@ const headAndNote = (label: string): { head: string; note: string | null } => {
 export function statementColumns(quarters: readonly QuarterBuild[], years: readonly YearBuild[]): StatementColumn[] {
   const out: StatementColumn[] = [];
   for (const [i, q] of quarters.entries()) {
-    out.push({ key: q.key, kind: "quarter", ...headAndNote(quarterLabel(q)), disclosed: q.disclosed, averageWeeklyRides: q.averageWeeklyRides, rides: q.rides });
+    out.push({ key: q.key, kind: "quarter", year: q.year, ...headAndNote(quarterLabel(q)), disclosed: q.disclosed, averageWeeklyRides: q.averageWeeklyRides, rides: q.rides });
     const yearEnds = i === quarters.length - 1 || quarters[i + 1].year !== q.year;
     const y = yearEnds ? years.find((x) => x.year === q.year) : undefined;
-    if (y) out.push({ key: `${y.year}`, kind: "year", ...headAndNote(yearLabel(y)), disclosed: [], averageWeeklyRides: y.days > 0 ? y.rides / (y.days / 7) : 0, rides: y.rides });
+    if (y) out.push({ key: `${y.year}`, kind: "year", year: y.year, ...headAndNote(yearLabel(y)), disclosed: [], averageWeeklyRides: y.days > 0 ? y.rides / (y.days / 7) : 0, rides: y.rides });
   }
   return out;
 }
@@ -273,6 +274,13 @@ export function fareCell(fare: number): string {
 }
 export function monthDay(iso: string): string {
   return shortDay(iso).replace(/, \d{4}$/, "");
+}
+// The date under a stated count. The column's heading already gives the
+// year, so the day is enough, except for a latest count dated on a quarter's
+// first day: that one sits in the column before it, and a January 1 there
+// belongs to the next year. It keeps its year.
+export function statedDate(iso: string, columnYear: number): string {
+  return Number(iso.slice(0, 4)) === columnYear ? monthDay(iso) : shortDay(iso);
 }
 
 // The fare a reader typed, or why it cannot be used.

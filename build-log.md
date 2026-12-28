@@ -2111,3 +2111,5 @@ Looked at before review, for the first time in this project: a local dev server 
 Operator colors moved into one file, `lib/operator-colors.ts`, and toward each brand: Waymo blue, Zoox green-teal, Uber black, Avride purple, WeRide teal, Apollo Go blue, Pony.ai dark blue, May Mobility green, DiDi orange. Tesla's red is unchanged. The file says which were checked and which were not. Three were checked against published listings (Waymo, WeRide, and Zoox's logo guide); the rest are from memory or Kyle's recollection. Avride and Apollo Go, and Zoox and WeRide, were first too close to tell apart; each pair was moved and a test now holds every pair 25 apart in CIE Lab.
 
 Not seen: the recolored maps drawn. The cloud browser has no WebGL.
+
+Review, round 1 (Codex, one finding, fixed). The date under a stated count dropped its year, since the column's heading gives it. A latest count dated on a quarter's first day sits in the column before, so a count of January 1, 2026 showed in "Q4 2025" as "Jan 1". A date keeps its year when it differs from its column's.

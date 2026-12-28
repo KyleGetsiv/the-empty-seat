@@ -15,7 +15,7 @@ import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
 import {
-  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, fareCell, modelMillions, modelThousands, monthDay, statedThousands, statementColumns, revenueTakeaway, ridesBetween, runRate,
+  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, fareCell, modelMillions, modelThousands, monthDay, statedDate, statedThousands, statementColumns, revenueTakeaway, ridesBetween, runRate,
   shortDay, showDollars, showFare, showRides, usableDisclosures, yearLabel, type RideDisclosure, type RideRow,
 } from "@/lib/waymo-revenue";
 
@@ -254,6 +254,17 @@ test("9. the build is laid out as a statement: a column for each period, a row f
   assert.equal(fareCell(20), "$20.00");
   assert.equal(fareCell(17.5), "$17.50");
   assert.equal(monthDay("2026-12-22"), "Dec 22");
+  // A count's date drops the year its column already gives, and keeps a year that differs.
+  assert.equal(statedDate("2026-12-22", 2026), "Dec 22");
+  assert.equal(statedDate("2026-01-01", 2025), "Jan 1, 2026");
+  // The case that needs it: the latest count is dated January 1, so it sits in the fourth quarter of the year before.
+  const newYear = statementColumns(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)]), buildYears(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)])));
+  const q4 = newYear.find((c) => c.key === "2025-Q4")!;
+  assert.deepEqual(q4.disclosed.map((d) => statedDate(d.asOf, q4.year)), ["Jan 1, 2026"]);
+  const q1 = newYear.find((c) => c.key === "2025-Q1")!;
+  assert.deepEqual(q1.disclosed.map((d) => statedDate(d.asOf, q1.year)), ["Jan 1"]);
+  const drawn = visibleText(renderToStaticMarkup(createElement(RevenueBuild, { quarters: buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)]), years: buildYears(buildQuarters([point("2025-01-01", 70_000), point("2026-01-01", 140_000)])), latest: point("2026-01-01", 140_000) })));
+  assert.ok(drawn.includes("Jan 1, 2026"));
 });
 
 test("9b. the statement is in the HTML as text at the default fare, with each kind of number marked", () => {

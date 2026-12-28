@@ -20,7 +20,7 @@ import {
   fareCell,
   modelMillions,
   modelThousands,
-  monthDay,
+  statedDate,
   readFare,
   revenueTakeaway,
   showFare,
@@ -163,7 +163,7 @@ export function RevenueBuild({ quarters, years, latest }: Props) {
                           c.disclosed.map((d, i) => (
                             <a key={`${d.asOf}-${i}`} href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={`block ${link}`}>
                               {statedThousands(d.weeklyRides)}
-                              <span className={small}>{monthDay(d.asOf)}</span>
+                              <span className={`${small} whitespace-nowrap`}>{statedDate(d.asOf, c.year)}</span>
                             </a>
                           ))
                         )}
