@@ -382,10 +382,22 @@ const fetcher = readFileSync("lib/refresh/polite-fetch.ts", "utf8");
 test("fetch never follows a redirect on its own, and robots is checked at every hop", () => {
   assert.ok(!fetcher.includes('redirect: "follow"'));
   assert.ok(fetcher.includes('redirect: "manual"'));
-  const loop = fetcher.slice(fetcher.indexOf("export async function fetchAllowed"));
+  // The hop loop is one function, shared by the page fetch and the file
+  // fetch (lane 36), so neither can skip a rule the other keeps.
+  const start = fetcher.indexOf("async function fetchResponseAllowed");
+  const loop = fetcher.slice(start, fetcher.indexOf("export async function fetchAllowed"));
+  assert.ok(start > 0 && loop.length > 0);
   // Inside the hop loop the robots check precedes the request.
   assert.ok(loop.indexOf("robotsAllows(") > 0 && loop.indexOf("robotsAllows(") < loop.indexOf("politeFetch(at"));
   assert.ok(loop.includes("MAX_REDIRECTS"));
+  // Both public fetchers go through it and make no request of their own.
+  for (const name of ["fetchAllowed", "fetchBytesAllowed"]) {
+    const from = fetcher.indexOf(`export async function ${name}`);
+    const next = fetcher.indexOf("export async function", from + 10);
+    const body = fetcher.slice(from, next > 0 ? next : undefined);
+    assert.ok(body.includes("fetchResponseAllowed(start, userAgent,"), `${name} does not use the shared hop loop`);
+    assert.ok(!/politeFetch\(|[^a-zA-Z]fetch\(/.test(body), `${name} makes a request of its own`);
+  }
   // Every request goes through the throttled fetch, and no script fetches on its own.
   assert.equal((fetcher.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 1, "only politeFetch may call fetch");
   assert.equal((script.match(/[^a-zA-Z]fetch\(/g) ?? []).length, 0, "the script fetches only through fetchAllowed");
@@ -393,7 +405,7 @@ test("fetch never follows a redirect on its own, and robots is checked at every 
 });
 
 test("robots.txt is checked before a page is fetched, with a wait between requests", () => {
-  assert.ok(fetcher.indexOf("robotsAllows(") < fetcher.indexOf("politeFetch(at, userAgent);\n    if (isRedirect"));
+  assert.ok(fetcher.indexOf("robotsAllows(") > 0 && fetcher.indexOf("robotsAllows(") < fetcher.indexOf("politeFetch(at, userAgent, accept);\n    if (isRedirect"));
   assert.ok(/REQUEST_DELAY_MS = 2000/.test(fetcher));
   assert.ok(fetcher.includes('"User-Agent": userAgent'));
 });

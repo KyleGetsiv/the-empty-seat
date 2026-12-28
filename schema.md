@@ -115,6 +115,15 @@ There is no default because a default of 'company_disclosed' would label
 a press figure as a company disclosure whenever a writer forgot the
 column.
 
+Regulator rows (lane 36). Metric `tx_authorized_vehicles` holds the Texas
+DMV's count of vehicles a company has authorized under the state's
+Automated Motor Vehicle Authorization Program: `scope` 'Texas',
+`source_tier` 'regulatory' set explicitly, `stated_by` the regulator,
+`attribution` left at its default because that column has no value for a
+regulator. It is an authorization count, not vehicles in service and not a
+fleet size; no reader may treat it as `fleet_size`. Written only by
+`scripts/run-scraper-txdmv.ts`, one row per company per report date.
+
 #### earnings_events, waymo_mentions (0012, module 4.1)
 `event_type` (0019) also accepts `6-K` and `20-F`, the forms foreign filers
 (Baidu, Pony.ai, WeRide) use for results and annual reports.

@@ -1,0 +1,49 @@
+name: Scrape Texas DMV AV Authorizations
+
+# The Texas DMV posts a one-page "Company and Vehicle Summary Report" about
+# every two weeks. This reads any report not yet on file, and the newest one
+# again in case it was restated. Plan: plans/lane-36-texas-dmv.md.
+
+on:
+  schedule:
+    # Tuesdays and Fridays, 14:23 UTC. Twice a week against a source that
+    # posts every two weeks: a new report is picked up within a few days.
+    - cron: '23 14 * * 2,5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Read and print only. Write nothing.'
+        type: boolean
+        default: false
+
+concurrency:
+  group: scrape-txdmv
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read the Texas DMV reports
+        run: npx tsx scripts/run-scraper-txdmv.ts
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 39b, figures in the page as text
+Module: lane 36a, the Texas DMV reader
 Date: 2026-12-27
-Commit: lane 39b work
+Commit: lane 36a work
 
 ---
 
@@ -353,6 +353,20 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **scrapers/txdmv.ts (lane 36a, pure), txdmv-run.ts, pdf-text.ts:** the
+  Texas DMV "Company and Vehicle Summary Report". `pdfTextItems` returns a
+  PDF's text with coordinates (`pdfjs-dist`, a development dependency used
+  only by scheduled jobs). `parseTxReport` assigns each name to the count
+  nearest it in height and accepts a reading only if it reconciles with
+  the report's own printed totals. `planTxMetrics` turns it into
+  `disclosed_metrics` rows, metric `tx_authorized_vehicles`, tier
+  regulatory. `runTxdmvScrape` takes its fetchers and database as
+  arguments. Runner: `scripts/run-scraper-txdmv.ts`; workflow
+  `scrape-txdmv.yml` (Tuesdays and Fridays, dry run on demand); heartbeat
+  `scrape-txdmv`. Nothing on the site reads the metric until lane 36b.
+- **refresh/polite-fetch.ts:** `fetchBytesAllowed` (lane 36a) fetches a
+  file as bytes under the same robots.txt and per-host wait rules as
+  `fetchAllowed`.
 - **data-export.ts (lane 38, pure) + data-export-data.ts:** the data files.
   `scoreboardExportRows(input, board, today, sources)` takes exactly what
   the homepage renders (`ScoreboardLiveInput` and `buildScoreboard`'s
