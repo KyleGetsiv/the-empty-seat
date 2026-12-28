@@ -52,6 +52,9 @@ export interface ProfileCity {
   status_as_of?: string | null;
   status_source_tier?: string | null;
   status_source_url?: string | null;
+  // A point for the deep dive's map (lane 43c). Not a service area.
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 function formatMonth(iso: string): string {
@@ -292,7 +295,7 @@ export async function getOperatorProfile(slug: string): Promise<OperatorProfile 
     // predate the program column) belong to their company's program.
     supabase
       .from("cities")
-      .select("name, country, status, launch_date, public_access_date, human_driver, status_as_of, status_source_tier, status_source:sources(url)")
+      .select("name, country, status, launch_date, public_access_date, human_driver, status_as_of, status_source_tier, latitude, longitude, status_source:sources(url)")
       .or(`program_id.eq.${programId},and(program_id.is.null,company_id.eq.${lead.id})`),
     supabase
       .from("operator_program_roles")

@@ -2057,3 +2057,19 @@ The first dry run against Waymo's live page failed all fourteen, usefully: "the 
 Found before any row was written, while reading the landscape map for the next lane: that page reads Waymo's cities by company and everyone else's by program, and joins the two lists. Waymo's old rows have no program. A row the route creates is given one. So each of the fourteen would have come back from both readers and been drawn twice, with two lines in the list under the map. The page now joins the lists by row id.
 
 Codex review of pull request 145, two findings, both right. First, the map counted any row marked announced and called it a city "Waymo has announced", including one typed into the admin with no source. An announced city is now drawn only with a source, a date and a company or regulator tier; anything less is left off the map and out of the count. Second, and it would have stalled the write: when a source already has a stored copy, the entry must also be found in that copy, and that branch still used the shared quote check alone. All fourteen entries share one source, so the first would have been written and the other thirteen refused. Today's page and the stored copy now go through one function, `confirmOnPage`.
+
+After lane 43b merged, the "Update city status sources" workflow wrote the fourteen rows: 14 updated, 0 already in place, 0 skipped. Each was confirmed on Waymo's live page in that run before it was written.
+
+## Lane 43c: maps on the Tesla and Zoox deep dives (2026-12-28, Claude build)
+
+Plan: `plans/lane-43-maps-and-financials.md`. The owner asked for a Mapbox map on the Tesla and Zoox deep dives, similar to Waymo's.
+
+Similar, and not the same, for one reason. Waymo's map draws a circle sized to each city's disclosed service area. No service area for Tesla or Zoox is on file with a source, and a circle of a size I chose would be a figure nobody stated. So these maps are markers and state shading, which is what the landscape map does for the same reason.
+
+The map plots the city records the page already counts in its sentences: a source, a date and a tier, or the city is not drawn. Marker shape is the status. Colour is who drives: the operator's ink, or gray for a city where a person drives every car. That matters on Tesla's map. Its Bay Area service is open to the public with a human at the wheel, and without the rule California would take the same shade as Texas. A test runs the shading on two stand-in states and checks that Texas is shaded and California is not.
+
+One thing I could not see from here: which rows have coordinates. Rows the city route created from another row (San Antonio and Fort Worth for Tesla) took a metro area and no point. So a row with no point is placed at its city's centre from a short table in the code, and a city in neither place is named under the map. Nothing is dropped without a word.
+
+The sentence above the map is written from the plotted cities, and the list under it gives each city with its status and its evidence, so the map's content is in the page as text.
+
+Not looked at yet in a browser: that comes after merge. Not done: a click on a marker does not open the city's page.

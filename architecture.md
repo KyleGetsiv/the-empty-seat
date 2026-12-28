@@ -17,9 +17,9 @@ See the architecture maintenance block in CLAUDE.md.
 
 Module: public visibility rule for table fragments (lib/prose.ts)
 
-Module: lane 43b, Waymo's announced cities on the map
+Module: lane 43c, maps on the Tesla and Zoox deep dives
 Date: 2026-12-28
-Commit: lane 43b work
+Commit: lane 43c work
 
 ---
 
@@ -357,6 +357,16 @@ cascade to a child dynamic route (4.6a).
 ## Libraries and integrations
 
 ### lib/
+
+- **deep-dive-map.ts (lane 43c, pure):** the cities a deep dive's map
+  plots: the same sourced records the page's sentences count
+  (`hasStatusSource`), each at its own point or, for a row with none, at
+  its city's centre from a small table in this file. A city with neither
+  is named under the map. `deepDiveMapLine` writes the sentence above the
+  map from the plotted cities. `components/deepdive/DeepDiveMap.tsx` draws
+  markers and the shared state shading; a city where a human drives is
+  gray and never shades its state. No service area is drawn. Registered
+  in `chart-tables.ts` beside `MapCityList`.
 
 - **waymo-map.ts (lane 43b, pure):** which Waymo city rows the operations
   map plots. A launched city as before; an announced city as a hollow

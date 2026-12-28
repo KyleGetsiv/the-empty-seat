@@ -46,9 +46,15 @@ export const BROWSER_DRAWN: readonly BrowserDrawn[] = [
     text: "components/ui/MapCityList.tsx",
     usedIn: [{ file: "app/(public)/landscape/page.tsx" }],
   },
+  {
+    // The map on the Tesla and Zoox deep dives (lane 43c).
+    component: "components/deepdive/DeepDiveMapClient.tsx",
+    text: "components/ui/MapCityList.tsx",
+    usedIn: [{ file: "components/deepdive/OperatorDeepDive.tsx" }],
+  },
 ];
 
 // Files that import a drawing library without being a chart or map a page
-// renders directly: the inner halves of the two maps, loaded by their
+// renders directly: the inner halves of the three maps, loaded by their
 // client wrappers above.
-export const DRAWN_INNER: readonly string[] = ["components/operations/CoverageMap.tsx", "components/landscape/OperatorMap.tsx"];
+export const DRAWN_INNER: readonly string[] = ["components/operations/CoverageMap.tsx", "components/landscape/OperatorMap.tsx", "components/deepdive/DeepDiveMap.tsx"];
