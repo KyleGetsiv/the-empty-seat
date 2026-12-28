@@ -154,7 +154,8 @@ test("5c. the list under a map names every city the map is given, grouped by ope
   const ops = readFileSync("components/sections/Operations.tsx", "utf8");
   assert.ok(ops.includes("<CoverageMapClient cities={mapCities} />") && ops.includes("<MapCityList cities={mapCities.map("));
   const land = readFileSync("app/(public)/landscape/page.tsx", "utf8");
-  assert.ok(land.includes("cities={usCities}") && land.includes("<MapCityList cities={usCities.map("));
+  // One map on the landscape page since lane 47, with a switch between two views; its list names every city in both.
+  assert.equal(land.split("<OperatorMapClient").length, 2);
   assert.ok(land.includes("<OperatorMapClient cities={allCities}") && land.includes("<MapCityList cities={allCities.map("));
 });
 

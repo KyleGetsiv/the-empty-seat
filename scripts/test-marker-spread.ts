@@ -86,7 +86,8 @@ test("4. a chain of near neighbours is one group, and separate groups do not tou
 
 test("5. the landscape map uses it, at load and after each zoom, in a fixed order", () => {
   const map = readFileSync("components/landscape/OperatorMap.tsx", "utf8");
-  assert.ok(map.includes("spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p))"));
+  // Since lane 47 it groups: one marker per operator within a group (test-world-view.ts).
+  assert.ok(map.includes("groupOverlaps(") && map.includes("ordered.map((c) => c.program_slug)") && map.includes("MARKER.gap"));
   assert.ok(map.includes("a.program_slug.localeCompare(b.program_slug) || a.name.localeCompare(b.name)"));
   assert.ok(map.includes('map.addSource("ops", { type: "geojson", data: placed() })'));
   assert.ok(map.includes('map.on("zoomend", () => {') && map.includes("setData(placed())"));
@@ -114,10 +115,10 @@ test("7. on the landscape page the map comes straight after the opening, and say
   assert.ok(order.every((i) => i >= 0), "every section is still there");
   assert.deepEqual([...order].sort((a, b) => a - b), order, "the map is the first section after the opening");
   assert.equal(page.split('id="map"').length, 2, "the map section is there once");
-  assert.ok(page.includes("Markers that would overlap are set side by side"));
+  assert.ok(page.includes("Where markers would overlap, each operator gets one marker for its cities there"));
   // The list of cities under the map moved with it.
   const mapSection = page.slice(page.indexOf('id="map"'), page.indexOf('id="operators"'));
-  assert.ok(mapSection.includes('region="us"') && mapSection.includes("<MapCityList"));
+  assert.ok(mapSection.includes("<OperatorMapClient cities={allCities}") && mapSection.includes("<MapCityList"));
 });
 
 test("8. on a map: a city that is not moved keeps its exact coordinates, and a moved one comes back through the map's own projection", () => {
@@ -150,8 +151,9 @@ test("9. the deep dive maps match the landscape map: same sizes, same spreading"
   const files = { waymo: "components/operations/CoverageMap.tsx", teslaAndZoox: "components/deepdive/DeepDiveMap.tsx", landscape: "components/landscape/OperatorMap.tsx" };
   for (const [name, file] of Object.entries(files)) {
     const src = readFileSync(file, "utf8");
-    assert.ok(src.includes('import { MARKER, spreadOnMap } from "@/lib/marker-spread";'), name);
-    assert.ok(src.includes("spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p))"), `${name} spreads`);
+    // A deep dive map shows one operator, so each city keeps its own marker. The landscape map groups by operator.
+    if (name === "landscape") assert.ok(src.includes('import { MARKER, groupOverlaps } from "@/lib/marker-spread";') && src.includes("groupOverlaps("), name);
+    else assert.ok(src.includes('import { MARKER, spreadOnMap } from "@/lib/marker-spread";') && src.includes("spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p))"), `${name} spreads`);
     assert.ok(src.includes('map.on("zoomend", () => {') && src.includes("setData("), `${name} spreads again after a zoom`);
     assert.ok(src.includes('"circle-radius": MARKER.halo'), `${name} halo`);
     assert.ok(src.includes("MARKER.filled") && src.includes("MARKER.ringStroke"), `${name} sizes`);

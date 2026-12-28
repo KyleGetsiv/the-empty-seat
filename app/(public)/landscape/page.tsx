@@ -71,7 +71,6 @@ export default async function LandscapePage() {
   }
 
   const allCities = uniqueById(waymoCities, competitorCities);
-  const usCities = allCities.filter((c) => c.country === "US");
 
   // Supervision per program drives the state fill: a program running with a
   // safety operator or a human legal driver does not shade a state, so Tesla's
@@ -100,20 +99,17 @@ export default async function LandscapePage() {
         <Container className="pt-12 pb-20 sm:pt-16 sm:pb-24">
           <Heading level={2}>Where they operate</Heading>
           <p className="mt-3 mb-8 text-muted text-base max-w-2xl">
-            United States deployments by operator. Solid markers are public service, ringed
-            markers are employee-only or waitlisted, and hollow markers are announced. Service
-            areas are not drawn because most operators do not disclose them. State shading marks
-            the most advanced driverless service each state has reached. A program running with a
-            safety operator or a human legal driver leaves the state unshaded, however many
-            markets it has entered. Markers that would overlap are set side by side, so a marker
-            can sit a little off its city.
+            Deployments by operator, in the United States or across the world. Solid markers are
+            public service, ringed markers are employee-only or waitlisted, and hollow markers are
+            announced. Service areas are not drawn because most operators do not disclose them.
+            Shading marks the most advanced driverless service each state has reached, or each
+            country on the World view. A program running with a safety operator or a human legal
+            driver leaves its state or country unshaded, however many markets it has entered.
+            Where markers would overlap, each operator gets one marker for its cities there, set
+            beside the others. Zooming in separates them.
           </p>
-          <OperatorMapClient
-            cities={usCities}
-            region="us"
-            supervisionByProgram={supervisionByProgram}
-          />
-          <MapCityList cities={usCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
+          <OperatorMapClient cities={allCities} supervisionByProgram={supervisionByProgram} />
+          <MapCityList cities={allCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
         </Container>
       </section>
 
@@ -180,10 +176,12 @@ export default async function LandscapePage() {
           <div className="mt-8 max-w-3xl">
             <MarkdownBody content={ownerTextOrDraft(china, COPY_DRAFTS.landscape_china)} />
           </div>
-          <div className="mt-12">
-            <OperatorMapClient cities={allCities} region="world" />
-            <MapCityList cities={allCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
-          </div>
+          <p className="mt-8 max-w-2xl text-sm text-muted">
+            <a href="#map" className="underline underline-offset-2 hover:text-foreground">
+              The map at the top of this page
+            </a>{" "}
+            has a World view with these markets on it.
+          </p>
         </Container>
       </section>
 

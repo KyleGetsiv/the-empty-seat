@@ -15,7 +15,10 @@ import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
 import { supervisionCountsAsDriverless, type StateTier } from "@/lib/state-tiers";
 import { programColor } from "@/lib/operator-colors";
-import { MARKER, spreadOnMap } from "@/lib/marker-spread";
+import { MARKER, groupOverlaps } from "@/lib/marker-spread";
+import { leadStatus, markerLabel, markerNote } from "@/lib/landscape-markers";
+import { boundsOf } from "@/lib/country-tiers";
+import { addCountryFill } from "@/lib/country-fill-layer";
 
 interface Props {
   cities: LandscapeCity[];
@@ -37,6 +40,7 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
     if (!containerRef.current || mapRef.current) return;
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 
+    const frame = region === "world" ? boundsOf(cities) : null;
     const container = containerRef.current;
     const started = startMap(
       container,
@@ -48,6 +52,9 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
             center: region === "us" ? [-96, 37.5] : [30, 25],
             zoom: region === "us" ? 3.4 : 1.4,
             projection: region === "us" ? "mercator" : "naturalEarth",
+            // The world view opens on the box that holds every city, so a
+            // phone shows the United States and East Asia in one frame.
+            ...(region === "world" && frame ? { bounds: frame, fitBoundsOptions: { padding: 28, maxZoom: 3 } } : {}),
         }),
     );
     if (!started) return;
@@ -66,8 +73,24 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         }
       }
 
-      // State presence fill, US frame only: the world map uses naturalEarth and
-      // a states layer would be both projection-mismatched and parochial.
+      // The world view shades countries, the United States as one of them
+      // (lib/country-tiers.ts). The same rule as the states: a program running
+      // with a safety operator or a human driver shades nothing.
+      if (region === "world") {
+        addCountryFill(
+          map,
+          cities.map((c) => ({
+            status: c.status,
+            country: c.country,
+            driverless: supervisionCountsAsDriverless(supervisionByProgram?.[c.program_slug] ?? null),
+          })),
+          { fillOpacity: 1 }
+        ).then((tiers) => {
+          if (tiers) onTiers?.(tiers);
+        });
+      }
+
+      // State presence fill, on the United States view.
       if (region === "us") {
         addStateFill(
           map,
@@ -86,25 +109,38 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
       }
 
       // Markers that would overlap on screen are set side by side
-      // (lib/marker-spread.ts). In a fixed order, so the picture is the same
-      // on every load: by program, then by city.
+      // (lib/marker-spread.ts). Within a group each operator gets one
+      // marker, standing for all its cities there, so the world view on a
+      // phone shows who is in a country without a marker per city. In a fixed
+      // order, so the picture is the same on every load: by program, then city.
       const ordered = [...cities].sort((a, b) => a.program_slug.localeCompare(b.program_slug) || a.name.localeCompare(b.name));
       const placed = (): GeoJSON.FeatureCollection => {
-        const at = spreadOnMap(ordered, (p) => map.project(p), (p) => map.unproject(p));
+        const groups = groupOverlaps(
+          ordered.map((c) => {
+            const p = map.project([c.longitude, c.latitude]);
+            return { x: p.x, y: p.y };
+          }),
+          ordered.map((c) => c.program_slug),
+          MARKER.gap,
+        );
         return {
           type: "FeatureCollection",
-          features: ordered.map((c, i) => {
+          features: groups.map((g) => {
+            const under = g.members.map((i) => ordered[i]);
+            const first = under[0];
+            const status = leadStatus(under);
+            const moved = g.moved ? map.unproject([g.at.x, g.at.y]) : null;
             return {
               type: "Feature",
-              geometry: { type: "Point", coordinates: at[i] },
+              geometry: { type: "Point", coordinates: moved ? [moved.lng, moved.lat] : [first.longitude, first.latitude] },
               properties: {
-                name: c.name,
-                program: c.program_name,
-                status: c.status,
-                color: programColor(c.program_slug),
-                notes: c.notes ?? "",
-                isPublic: c.status === "public" ? 1 : 0,
-                isAnnounced: c.status === "announced" ? 1 : 0,
+                name: markerLabel(under),
+                program: first.program_name,
+                status,
+                color: programColor(first.program_slug),
+                notes: markerNote(under),
+                isPublic: status === "public" ? 1 : 0,
+                isAnnounced: status === "announced" ? 1 : 0,
               },
             };
           }),
@@ -154,14 +190,16 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         const f = e.features?.[0];
         if (!f) return;
         const p = f.properties as { name: string; program: string; status: string; notes: string };
+        const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const [lng, lat] = (f.geometry as GeoJSON.Point).coordinates as [number, number];
         popup
           .setLngLat([lng, lat])
           .setHTML(
             `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;">${p.name}</div>
-              <div style="color:#6B6B6B;">${p.program}</div>
-              <div style="color:#6B6B6B;">${statusLabel[p.status] ?? p.status}</div>
+              <div style="font-weight:600;">${esc(p.name)}</div>
+              <div style="color:#6B6B6B;">${esc(p.program)}</div>
+              <div style="color:#6B6B6B;">${esc(statusLabel[p.status] ?? p.status)}</div>
+              ${p.notes ? `<div style="color:#6B6B6B;">${esc(p.notes)}</div>` : ""}
             </div>`
           )
           .addTo(map);
@@ -184,7 +222,7 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
     <div
       ref={containerRef}
       className="w-full overflow-hidden rounded-md border border-border"
-      style={{ height: region === "us" ? "55vh" : "45vh", minHeight: "320px" }}
+      style={{ height: "55vh", minHeight: "320px" }}
       aria-label={region === "us" ? "US robotaxi deployment map by operator" : "Global robotaxi deployment map by operator"}
     />
   );

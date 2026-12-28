@@ -26,8 +26,10 @@ Module: lane 44, the revenue build as a statement; one table of operator colors 
 Module: lane 45, the landscape map: first on its page, smaller markers, overlapping markers set side by side
 
 Module: lane 46, the deep dive maps match the landscape map; the Waymo map sits above its city timeline
+
+Module: lane 47, the landscape map's World view: a switch, country shading, one marker per operator where cities crowd
 Date: 2026-12-28
-Commit: lane 46 work
+Commit: lane 47 work
 
 ---
 
@@ -366,14 +368,26 @@ cascade to a child dynamic route (4.6a).
 
 ### lib/
 
+- **country-tiers.ts (lane 47, pure), country-fill-layer.ts and
+  `public/world-countries.json`:** the World view's shading.
+  `computeCountryTiers` gives each country (the ISO code on its city
+  rows) the highest tier any city has reached, by `tierForStatus`, the
+  states' rule; the United States is one country. `boundsOf` frames the
+  view. The outlines are Natural Earth, 110m plus 50m shapes for small
+  places, a code and a name each. `landscape-markers.ts` words a marker
+  that stands for several cities. The landscape page has one map,
+  `OperatorMapClient`, with a United States / World switch; each view
+  mounts its own `OperatorMap`.
 - **marker-spread.ts (lane 45, pure):** `spreadOverlaps(points, gap)`
   takes markers in screen pixels and sets apart any that would overlap:
   two side by side, three or more on a ring, a lone one untouched.
   `MARKER` holds the landscape map's marker sizes.
   `spreadOnMap` wraps it for a map, taking the map's own project and
-  unproject. All three maps run it at load and on every `zoomend`
-  (lane 46): `components/landscape/OperatorMap.tsx` (cities sorted by
-  program then name), `components/operations/CoverageMap.tsx` (live and
+  unproject. `groupOverlaps` (lane 47) is the landscape map's version:
+  within a group one marker per operator, groups joined when their
+  markers would touch. Each map runs its function at load and on every
+  `zoomend`: `components/landscape/OperatorMap.tsx` groups (cities
+  sorted by program then name); `components/operations/CoverageMap.tsx` (live and
   announced cities as one set; service areas stay true) and
   `components/deepdive/DeepDiveMap.tsx`. State shading keeps each city's
   true point everywhere.
