@@ -797,6 +797,63 @@ export type Database = {
           },
         ]
       }
+      public_changes: {
+        Row: {
+          as_of: string | null
+          changed_at: string
+          company_id: string | null
+          earnings_event_id: string | null
+          field: string
+          hidden: boolean
+          id: string
+          kind: string
+          new_value: string | null
+          old_value: string | null
+          program_id: string | null
+          record_id: string
+          source_id: string | null
+          source_tier: string | null
+          subject: string
+          table_name: string
+        }
+        Insert: {
+          as_of?: string | null
+          changed_at?: string
+          company_id?: string | null
+          earnings_event_id?: string | null
+          field: string
+          hidden?: boolean
+          id?: string
+          kind: string
+          new_value?: string | null
+          old_value?: string | null
+          program_id?: string | null
+          record_id: string
+          source_id?: string | null
+          source_tier?: string | null
+          subject: string
+          table_name: string
+        }
+        Update: {
+          as_of?: string | null
+          changed_at?: string
+          company_id?: string | null
+          earnings_event_id?: string | null
+          field?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          new_value?: string | null
+          old_value?: string | null
+          program_id?: string | null
+          record_id?: string
+          source_id?: string | null
+          source_tier?: string | null
+          subject?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
       ride_estimates: {
         Row: {
           avg_fare_usd: number | null
@@ -1017,6 +1074,7 @@ export type Database = {
         Returns: string
       }
       is_admin: { Args: never; Returns: boolean }
+      public_change_number: { Args: { v: number }; Returns: string }
     }
     Enums: {
       [_ in never]: never

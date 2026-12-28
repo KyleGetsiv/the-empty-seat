@@ -10,7 +10,7 @@ A reader sees what changed on the site, when, and from which source. A reader wh
 
 - `/changelog`, newest first. Each entry: the date, the operator, what the figure or city is, the old value, the new value, the as-of date, the source tier and a source link. A changed value on a row that was already public is labeled "Correction" when the as-of date did not move, and "Update" when it did.
 - A "Changelog" link in the footer.
-- On the homepage, a cell whose figure changed in the last 30 days carries a small "new" mark.
+- On the homepage, a cell whose figure was added or changed in the last 30 days carries a small "changed" mark, and a line above the table says how many and links here. (The first draft said "new". A correction to an old figure is not new, so the word is "changed".) A cell is marked only when the log holds the very figure it shows, same number and same date: an older reading entered late does not mark it.
 - `/methodology` opens with a version number, a date and a short log of rule changes.
 
 ## The design question, and the answer proposed
@@ -36,6 +36,13 @@ On the page, mention entries are grouped by document and day ("Alphabet Q3 2026 
 ## Two pull requests
 
 **40a: the table and its triggers** (migration 0023, `scripts/test-0023.sql`, the RLS test). The owner merges it. Nothing reads the table yet.
+
+Decided while writing 40b:
+- Quotes are grouped per document, per company they are about, per day. The line's subject is the company quoted about; the document's label names who filed it.
+- The page states the day the log began (2026-12-28 UTC, when 0023 reached production) and that nothing earlier is listed, so a short log is not read as "nothing ever changed". An empty log says so in a sentence.
+- Days are UTC, and the page says so.
+- The homepage reads the last 30 days of the log on each render. A failed read throws, like every other read on that page, and the last good render keeps serving.
+- The methodology version list lives in code (`lib/methodology-versions.ts`), not in the editable page text: a rule change is a code change, and its entry ships in the same pull request.
 
 **40b: the page.** `/changelog`, the footer link, the 30-day mark on the scoreboard and the methodology version line. Built after 40a is merged and applied, and it adds the table to `lib/supabase/types.ts`.
 
@@ -70,3 +77,6 @@ RLS on `audit_log`. Any existing trigger. Any published figure.
 8. The 30-day mark shows for a change 29 days old and not for one 31 days old.
 9. Mention entries for one document on one day render as one line with a count and a link to the permalink.
 10. Page text has no em dash.
+11. `/changelog` is in the sitemap list, the site check's start pages, the footer and the refresh helper.
+12. The methodology version list is newest first, each entry with a version, a date and at least one change, and the page renders the current version, the log and a link to `/changelog`.
+8b. The cell renders "changed" only when told to; the scoreboard passes the key through; an undisclosed cell is never marked.

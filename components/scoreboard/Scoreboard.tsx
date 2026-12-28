@@ -101,6 +101,7 @@ export const TIER_WORD: Record<SourceTier, string | null> = {
   community_tracked: "community",
 };
 
+const CHANGED_NOTE = "This figure was added or changed in the last 30 days. The changelog lists what it was before.";
 const STALE_SINCE = "No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than 100 days old.";
 const STALE_RECORDED = "This figure was recorded more than 100 days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.";
 
@@ -122,10 +123,13 @@ export function CellBody({
   staleSince = false,
   below = null,
   compact = false,
+  changed = false,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
   stale: boolean;
+  // The shown figure was written in the last 30 days (lib/changelog.ts).
+  changed?: boolean;
   note: string | null;
   withheld: boolean;
   dateLabel: DateLabel;
@@ -179,6 +183,7 @@ export function CellBody({
               {caveat && <span>{caveat}</span>}
               {note && <span>{note}</span>}
               {stale && <span>{staleSince ? STALE_SINCE : STALE_RECORDED}</span>}
+              {changed && <span>{CHANGED_NOTE}</span>}
             </span>
           }
         >
@@ -197,6 +202,7 @@ export function CellBody({
             ))}
           {tierWord && <span>· {tierWord}</span>}
           {stale && <span className="text-foreground">· old</span>}
+          {changed && <span className="text-foreground">· changed</span>}
         </span>
         {below}
       </div>
@@ -304,6 +310,9 @@ export interface ScoreboardProps {
   measureLabels?: Partial<Record<Measure, { label: string; note: string; explain?: string }>>;
   // Two-line cells: the number, then the date linking to the source.
   compact?: boolean;
+  // "slug:measure" keys of cells whose shown figure changed in the last 30
+  // days. Marked in the compact layout only.
+  changedCells?: readonly string[];
 }
 
 export function Scoreboard({
@@ -320,8 +329,10 @@ export function Scoreboard({
   cellBelow = {},
   measureLabels = {},
   compact = false,
+  changedCells = [],
 }: ScoreboardProps) {
   const stale = new Set(staleCells);
+  const changed = new Set(changedCells);
   const withheld = new Set(withheldCells);
   const datedAsOf = new Set(asOfCells);
   const lastRow = data.rows.length - 1;
@@ -400,6 +411,7 @@ export function Scoreboard({
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                     below={cellBelow[c.slug]?.[row.measure]?.(c.cell.value !== null) ?? null}
                     compact={compact}
+                    changed={changed.has(`${c.slug}:${row.measure}`)}
                   />
                 </td>
               ))}

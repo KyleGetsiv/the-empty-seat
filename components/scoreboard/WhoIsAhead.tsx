@@ -16,6 +16,8 @@ import { PartialLine } from "@/components/scoreboard/PartialLine";
 import type { ReactNode } from "react";
 import { DatasetJsonLd } from "@/components/data/DatasetJsonLd";
 import { siteOrigin } from "@/lib/site";
+import { CHANGED_WITHIN_DAYS, changedCellKeys } from "@/lib/changelog";
+import { getChangelog } from "@/lib/changelog-data";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -34,6 +36,10 @@ export async function WhoIsAhead() {
   const today = new Date().toISOString().slice(0, 10);
   const stale = staleCellKeys(input.ranked, today);
   const range = asOfRange(input.ranked);
+  // Cells whose shown figure the change log wrote in the last 30 days.
+  const now = new Date();
+  const log = await getChangelog({ since: new Date(now.getTime() - CHANGED_WITHIN_DAYS * 86_400_000), withEvents: false });
+  const changed = changedCellKeys(log.rows, log.lookups, data, now);
 
   // The miles column holds each operator's own definition of autonomous
   // miles. Where a program does not run fully driverless, say so in the cell.
@@ -82,6 +88,16 @@ export async function WhoIsAhead() {
           {stale.length > 0 && `${stale.length} are more than ${STALE_AFTER_DAYS} days old and are marked "old".`}
         </p>
       )}
+      {changed.length > 0 && (
+        <p className="mt-2 max-w-2xl text-sm text-foreground">
+          {changed.length === 1 ? "One figure is" : `${changed.length} figures are`} marked &quot;changed&quot;: added or changed in the last{" "}
+          {CHANGED_WITHIN_DAYS} days. The{" "}
+          <a href="/changelog" className="underline underline-offset-2 hover:text-accent">
+            changelog
+          </a>{" "}
+          lists each one.
+        </p>
+      )}
       <div className="mt-10">
         <Scoreboard
           data={data}
@@ -97,6 +113,7 @@ export async function WhoIsAhead() {
           cellBelow={cellBelow}
           measureLabels={{ driverless_miles: AUTONOMOUS_MILES_LABEL }}
           compact
+          changedCells={changed}
         />
       </div>
       {input.withheld.length > 0 && (
