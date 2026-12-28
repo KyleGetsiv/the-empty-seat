@@ -357,7 +357,7 @@ test("11. the form is one field and a button, with a hidden trap, and passes the
   assert.ok(visibleText(html).includes(SUBSCRIBE_PROMISE));
   assert.ok(html.includes('href="/methodology#privacy"'));
   assert.ok(!html.includes('id="page-email"'));
-  const page = `<main>${renderToStaticMarkup(createElement(Notice, { title: "Check your inbox" }, createElement("p", null, "If that address is not already subscribed, a confirmation email is on its way.")))}${html}</main>`;
+  const page = `<main>${renderToStaticMarkup(Notice({ title: "Check your inbox", children: createElement("p", null, "If that address is not already subscribed, a confirmation email is on its way.") }))}${html}</main>`;
   assert.deepEqual(checkPage("/subscribe/sent", 200, page).filter((f) => f.kind === "error"), []);
   assert.ok(!page.includes("\u2014"));
 });
