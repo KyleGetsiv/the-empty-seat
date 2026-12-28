@@ -15,14 +15,15 @@ Owner:
 5. **Click every page below** on a phone and on a laptop.
 6. **Domain and mailing address.** Choose and register the custom domain, and give a physical mailing address for the email footer. Both are needed for the subscribe box. If either is missing at the freeze, subscribe ships in week 1 and launch goes ahead.
 7. **Resend key.** Set it as a secret in Vercel and GitHub yourself. It never goes in a chat.
-8. **Merge the migrations** the launch additions need (subscribers, and the changelog's public read if its plan calls for one). Agents prepare them; you merge.
+8. **Merge the migrations** the launch additions need. The changelog's (0023) was merged and applied on 2026-12-27. The subscribe box's (`subscribers`) is not written yet. Agents prepare them; you merge.
+9. **Two new public statements to read**, both drafts in the code: the license line and the citation on `/data`, and the first entry under "Rule changes" on `/methodology`.
 
 Agents:
 
-9. Site check ("Check live site" in Actions) green on two consecutive days.
-10. `/admin/health` green for 48 hours.
-11. No open Codex finding on any merged or open pull request.
-12. The four launch additions built, each from its own plan file: changelog, data download, machine-readable layer, subscribe box.
+10. Site check ("Check live site" in Actions) green on two consecutive days.
+11. `/admin/health` green for 48 hours.
+12. No open Codex finding on any merged or open pull request.
+13. The four launch additions. Built and live as of 2026-12-27: the data download (lane 38), the machine-readable layer (lane 39) and the changelog (lane 40). Not started: the subscribe box (lane 41), which waits on the domain, the mailing address and the Resend key.
 
 ## Pages to click
 
@@ -32,15 +33,20 @@ Agents:
 | `/operators/waymo-one`, `/operators/tesla-robotaxi`, `/operators/zoox`, `/operators/apollo-go`, `/operators/pony-ai`, `/operators/weride` | A summary, cities grouped by status, figures over time, and quotes that are whole sentences. Tesla's Bay Area says "human driver on board". |
 | `/fleet` | Company figures and press figures in separate columns. Dates read as dates. |
 | `/cities` | Five ranked cities, then the rest. |
-| `/cities/san-francisco-bay-area`, `/cities/dallas-fort-worth`, `/cities/austin-metro`, `/cities/houston-metro`, `/cities/las-vegas-valley` | One line per operator, each with a source line or "source not on file". Tesla in the Bay Area is marked "Human driver on board". |
+| The five city pages, which are whichever five rank highest that day. On 2026-12-27 the sitemap listed `/cities/dallas-fort-worth`, `/cities/guangzhou`, `/cities/san-francisco-bay-area`, `/cities/austin-metro` and `/cities/houston-metro`; Las Vegas, named here before, was not among them. | One line per operator, each with a source line or "source not on file". Tesla in the Bay Area is marked "Human driver on board". |
 | `/earnings` | Eight companies. Quotes are whole sentences. Documents that said nothing are listed. |
 | `/earnings/<any document>` | The quotes, each with a link to the source document. |
 | `/landscape` | The table, the supervision groups, the California chart, both maps. |
 | `/waymo` | The ride-count chart, the city timeline, the California chart, the map, milestones. |
 | `/deep-dives` | Links to the Waymo, Tesla and Zoox pages. (Shipped 2026-12-27.) |
 | `/tesla`, `/zoox` | City sentences, groups and the timeline use only city rows with a source, a date and a tier; other rows are listed as "not counted". Every milestone has a source. (Shipped 2026-12-27.) |
-| `/changelog` | Launch addition. Newest first. Each entry shows the old value, the new value, the date, the tier and a source link. No typo fixes. |
-| `/data` | Launch addition. The CSV and JSON files download and match the scoreboard. A license line and a "cite this" block. |
+| `/changelog` | Live. Newest first, by day. Each entry shows the old value, the new value, the date, who stated it and a source link. It says the log began on December 28, 2026. To see an entry appear: change a city's status date in Admin and reload. A figure with no source is listed without its numbers. |
+| `/data` | Live. The CSV and JSON files download and match the scoreboard. A license line and a "cite this" block. |
+| `/operators/<any>` | Under each figure that has one, "Cite" opens a citation to copy. An undisclosed figure has none. A press figure's citation says the company did not state it. |
+| `/earnings/<any document>`, at the foot | "Cite this", with a copy button. |
+| `/waymo`, `/landscape` | Under each chart, "Show the figures" opens a table of what the chart plots. Under each map, a list of its cities. |
+| `/robots.txt`, `/sitemap.xml`, `/llms.txt` | Robots says `Disallow: /` until launch day. The sitemap lists about 95 addresses. `llms.txt` is readable plain text. |
+| `/` when a figure has changed in the last 30 days | That cell reads "changed", and a line above the table links to the changelog. |
 | Footer, any page | Launch addition, if the domain is ready. Subscribe, receive the confirmation email, confirm, then unsubscribe in one click. |
 | `/methodology` and `/methodology/sources` | The text describes a multi-operator site. Every source opens. |
 
@@ -49,7 +55,7 @@ Agents:
 1. Owner: read the morning's site check and `/admin/health`.
 2. Owner: in Vercel, Settings, Environment Variables, set `SITE_PUBLIC` to `true` for Production and redeploy. Until then every page tells search engines not to index it. No agent holds Vercel access, and this setting is on the owner-yes list.
 3. Owner: point the domain, if one is being used (also on the owner-yes list).
-4. Agent: run the site check against the public address and read every page in the table once more.
+4. Agent: run the site check against the public address and read every page in the table once more. The run's note "site is closed to search engines" must be gone; if it is still there, `robots.txt` is still blocking and the redeploy in step 2 did not take. Open `/robots.txt` and confirm it says `Allow: /` and names the sitemap.
 5. Owner: post.
 
 ## After launch, in order
