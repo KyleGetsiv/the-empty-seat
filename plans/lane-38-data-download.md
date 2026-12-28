@@ -29,6 +29,19 @@ Rules:
 
 The citation block gives one plain-text citation: site name, page title, the range of figure dates, the URL. The copy button is the only client component.
 
+## Two pull requests
+
+The roadmap asks for two things under this heading: the files, and a copyable citation on each scoreboard figure and each earnings permalink. They touch different pages, so they ship as two small pull requests under this one plan. Lane 38 is not done until both are merged.
+
+**38a: the files.** Everything above.
+
+**38b: citations on figures and permalinks.**
+- Operator profile (`/operators/[slug]`): each of the four figures gets an anchor (`#fleet-size`, `#cities-live`, `#autonomous-miles`, `#paid-rides`) and a "Cite" disclosure under it holding one plain-text citation and a copy button. The disclosure is a `details` element, so it opens with JavaScript off.
+- A figure's citation reads: operator, measure, the number with its floor or rounding mark, who stated it, what the date means and the date, the source URL, then "via The Empty Seat" and the permalink to that anchor. An undisclosed or withheld figure has no citation.
+- Scoreboard (`/`): one line under the table says each figure can be cited from its operator's page, and each operator name already links there. The compact cell itself does not change; it is held by several tests and the live site check.
+- Earnings permalink (`/earnings/[slug]`): a "Cite this" block in the provenance section: the filer, the document type and date, the document's own URL, then "quotes verified by The Empty Seat" and the permalink.
+- One pure function per citation in `lib/citations.ts`, so the wording is tested without rendering a page.
+
 ## Must not change
 
 Any scoreboard value, order, label or rule. The scoreboard's database reads. `AGENTS.md`.
@@ -45,3 +58,12 @@ Any scoreboard value, order, label or rule. The scoreboard's database reads. `AG
 7. A value with a comma or a quote in a note is escaped so the CSV parses back to the same rows.
 8. Every figure row in the JSON equals the matching cell in `buildScoreboard`'s output for the same input.
 9. The `/data` page text names the license and both files, and contains no em dash.
+
+`scripts/test-citations.ts` (38b), no database:
+10. A company figure's citation holds the operator, the measure, the number, "as of" and the date, the source URL and the permalink with the right anchor.
+11. A floor is cited as `7,000+` and a rounding as `~2,000,000`. A press figure's citation says press.
+12. A figure dated by its recording day says "recorded", not "as of".
+13. An undisclosed cell and a withheld cell render no citation and no "Cite" disclosure.
+14. The profile renders four anchors, and a "Cite" disclosure for each figure that has one, as `details` elements.
+15. An earnings permalink's citation holds the filer, the document type, the event date, the document URL and the permalink. A document with no approved quotes still gets one, worded without "quotes".
+16. No citation contains an em dash.
