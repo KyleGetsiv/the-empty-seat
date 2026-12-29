@@ -12,7 +12,8 @@ import { LatestDisclosures } from "@/components/home/LatestDisclosures";
 import type { ChangelogDay, ChangelogEntry } from "@/lib/changelog";
 import { checkPage, visibleText } from "@/lib/checks/live-site";
 import type { PublicEarningsEvent, PublicMention } from "@/lib/earnings-types";
-import { CHANGES_SHOWN, DISCLOSURES_PER_DOCUMENT, DISCLOSURES_SHOWN, foldedCities, latestChanges, latestDisclosures, moreChanges, operatingFigure, statesFigure } from "@/lib/home-latest";
+import { MENTION_TYPES } from "@/lib/earnings-mentions";
+import { CHANGES_SHOWN, DISCLOSURES_PER_DOCUMENT, DISCLOSURES_SHOWN, GUIDANCE_TYPE, foldedCities, latestChanges, latestDisclosures, moreChanges, operatingFigure, statesFigure } from "@/lib/home-latest";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { voiceProblems } from "@/lib/voice";
 
@@ -58,6 +59,22 @@ test("1b. the list holds operating figures: fleet, cities, rides and miles, not 
   assert.equal(f("fleet_size", "fleet_size", null), false, "no number, no figure");
   const got = latestDisclosures([event("doc", "2026-11-20", [mention("rev", { metricSlug: "revenue_usd", mentionType: "financial" }), mention("fleet"), mention("capex", { metricSlug: "capex_usd", mentionType: "financial" })])]);
   assert.deepEqual(got.map((d) => d.mention.id), ["fleet"]);
+});
+
+
+test("1c. a target is not a current figure: a quote filed as guidance stays off the list", () => {
+  // Found on the live look, 2026-12-28: Pony.ai's "pipeline of over 4,000 Robotaxi vehicles" sat beside its fleet of 2,768.
+  assert.equal(operatingFigure({ metricSlug: "fleet_size", mentionType: GUIDANCE_TYPE, metricValue: 4000 }), false);
+  assert.equal(operatingFigure({ metricSlug: "other", mentionType: GUIDANCE_TYPE, metricValue: 4000 }), false);
+  assert.equal(operatingFigure({ metricSlug: "fleet_size", mentionType: "fleet_size", metricValue: 2768 }), true);
+  // The type is one the extraction vocabulary really has.
+  assert.ok((MENTION_TYPES as readonly string[]).includes(GUIDANCE_TYPE));
+  const got = latestDisclosures([event("doc", "2026-11-25", [mention("target", { mentionType: GUIDANCE_TYPE, metricValue: 4000 }), mention("fleet", { mentionType: "fleet_size", metricValue: 2768 })])]);
+  assert.deepEqual(got.map((d) => d.mention.id), ["fleet"]);
+  // A document that holds only a target gives the list nothing, and the next document fills the place.
+  const two = latestDisclosures([event("new", "2026-11-25", [mention("t", { mentionType: GUIDANCE_TYPE })]), event("old", "2026-11-20", [mention("f")])]);
+  assert.deepEqual(two.map((d) => d.mention.id), ["f"]);
+  assert.match(PAGE_COPY.home.disclosuresRead, /targets/i);
 });
 
 test("2. newest document first, at most two from one document, five in all", () => {

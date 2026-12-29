@@ -2185,3 +2185,9 @@ The waiting-time column is left out. The decision gives its unit as hours betwee
 Tested the same way as 0023 and 0024: all 24 earlier migrations in an in-memory Postgres with one existing row, the acceptance test run first to see it fail, then the migration twice, then the test, the policy check and the three previous migrations' tests, then as the `anon` role (reads the row, an update changes no rows). Row count and the sums of the two existing numeric columns are the same before and after.
 
 Nothing reads or writes the columns yet. Lane 50c does both once the production workflow has applied this. `lib/supabase/types.ts` gains the columns there.
+
+## Lane 49c: targets stay off the homepage filings list (2026-12-28, Claude build)
+
+The list's rule was "a quote a fleet, city, ride or mile number was read from". Pony.ai's pipeline of over 4,000 vehicles is such a quote, and it sat one line under the company's fleet of 2,768 as if both were counts of cars on the road. Its Guidance label was true and too quiet. Asked on a card, the owner chose to drop targets from the list.
+
+`operatingFigure` now refuses a quote filed as guidance, whatever number it carries. Nothing is removed from the record: the quote is on its document's page as before. The intro gains one sentence so a reader who knows the filing does not wonder where the target went.
