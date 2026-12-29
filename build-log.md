@@ -2393,3 +2393,13 @@ Plan: `plans/lane-62-zoox-las-vegas.md`. The owner's yes of 2026-12-29.
 - The owner asked for a note naming which three cities the press report counts. The cited article gives no count, a snapshot's note is shown nowhere, and the route never edits a snapshot. Built instead: a computed line under a press or community count of cities live, stating the page's own sourced records when they differ. A company's own count gets no such line.
 - Found and left for the owner: Zoox's fleet figure of 105 cites an article that states no fleet size; by the seed's note it is the fleet covered by the July 2026 recall.
 
+Lane 62 live on 2026-12-29 after pull request 174: the date fix applied (run 52601600151, open date 2026-08-10 became 2025-09-10); `/operators/zoox` read "Las Vegas, launched Sep 2025" and the line under the cities cell. Site check run 52601797816: 122 pages, 0 problems.
+
+## Lane 63: Waymo, Tesla and Zoox in the first three columns (2026-12-29)
+
+Plan: `plans/lane-63-column-order.md`. The owner's instruction of 2026-12-29.
+
+- `FIRST_COLUMNS` places the three operators with a deep dive first, in the owner's order. The rule (rows led, paid rides, name) orders the rest.
+- The overall leader used to be "the first column, if it leads a row". It is now decided by the rule before any column is placed, so placement cannot hand the mark to a column that leads nothing.
+- Methodology version 1.5 and the methodology draft say the new rule; `AGENTS.md` records it.
+

@@ -4,6 +4,7 @@
 // Run with: npx tsx scripts/test-scoreboard.ts
 
 import { firstSentence } from "@/components/scoreboard/Scoreboard";
+import { FIRST_COLUMNS } from "@/lib/scoreboard";
 import { strict as assert } from "assert";
 import {
   buildScoreboard,
@@ -176,6 +177,32 @@ test("9. the input is unchanged after the call", () => {
   assert.equal(JSON.stringify(ops), before);
   // The result does not hand back the caller's cell objects.
   assert.notEqual(sb.rows[0].cells[0].cell, ops[1].cells.fleet_size);
+});
+
+test("the first columns are placed by the owner's choice; the rule orders the rest and still picks the leader", () => {
+  assert.deepEqual([...FIRST_COLUMNS], ["waymo-one", "tesla-robotaxi", "zoox"]);
+  // By the rule alone: apollo (2 rows), waymo (1), pony (1, fewer rides), then weride, tesla, zoox with none.
+  const ops = [
+    op("zoox", "Zoox", [null, 1, null, null]),
+    op("weride", "WeRide", [50, 2, null, null]),
+    op("apollo-go", "Apollo Go", [null, 28, 900, null]),
+    op("tesla-robotaxi", "Tesla", [null, 3, null, null]),
+    op("pony-ai", "Pony.ai", [900, 4, null, 10]),
+    op("waymo-one", "Waymo", [800, 15, 800, 500]),
+  ];
+  const sb = buildScoreboard(ops);
+  assert.deepEqual(sb.columns.map((col) => col.slug), ["waymo-one", "tesla-robotaxi", "zoox", "apollo-go", "pony-ai", "weride"]);
+  // Placement changes no count and no bold cell.
+  assert.deepEqual(Object.fromEntries(sb.columns.map((col) => [col.slug, col.rowsLed])), { "waymo-one": 1, "tesla-robotaxi": 0, zoox: 0, "apollo-go": 2, "pony-ai": 1, weride: 0 });
+  assert.deepEqual(leaders(ops), { fleet_size: ["pony-ai"], cities_live: ["apollo-go"], driverless_miles: ["apollo-go"], paid_rides: ["waymo-one"] });
+  // The leader's mark follows rows led, here to the fourth column.
+  assert.deepEqual(sb.columns.filter((col) => col.isOverallLeader).map((col) => col.slug), ["apollo-go"]);
+  // Row cells follow the same column order.
+  for (const row of sb.rows) assert.deepEqual(row.cells.map((cell) => cell.slug), sb.columns.map((col) => col.slug));
+  // A first column that is absent leaves no gap, and the others keep their order.
+  assert.deepEqual(order(ops.filter((o) => o.slug !== "tesla-robotaxi")), ["waymo-one", "zoox", "apollo-go", "pony-ai", "weride"]);
+  // With none of the three present the rule alone decides: two rows each, and paid rides break the tie.
+  assert.deepEqual(order(ops.filter((o) => !FIRST_COLUMNS.includes(o.slug))), ["pony-ai", "apollo-go", "weride"]);
 });
 
 test("10. the fixture contains no real operator name", () => {
