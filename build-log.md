@@ -2460,3 +2460,11 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - `data/vehicles/2026-12-29-cost.json` repeats the Ojai and the Jaguar I-PACE unchanged and adds one cost each, marked as an estimate, approximate ("roughly", "approximately" in the sentence), stated by Morgan Stanley.
 - No code. The cards already print an estimate with who made it.
 
+## Lane 67b: Waymo unit economics, and the page's new name (2026-12-29)
+
+- The owner asked for unit economics built from vehicle cost, revenue and utilization, on the structure of Freda Duan's Robonomics model. He chose the financials page for it and renamed the page "Estimated financials and unit economics".
+- Her model gives a ratio of remote workers to cars and a price per kWh, and no cost for a worker and no energy per mile. Those two inputs start at this site's assumption beside a public figure (Bureau of Labor Statistics median pay for customer service representatives; the EPA rating for the Jaguar I-PACE), and are marked as this site's.
+- The vehicle's cost comes from `vehicle_facts`, so it carries its source and its "estimate by" onto the page. Lane 66c's card view gained the number itself for this.
+- The result lines are named for what they are: what is left before the vehicle's cost, and what is left for costs not listed. At the starting values that is most of the fare, because the list of costs is short. Calling it a margin would have been a claim about Waymo's profit that nothing on file supports.
+- Two tests that named the page were re-pointed to its new name.
+

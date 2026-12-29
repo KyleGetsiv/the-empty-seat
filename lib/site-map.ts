@@ -24,7 +24,7 @@ export const STATIC_ROUTES: readonly StaticRoute[] = [
   { path: "/changelog", title: "Changelog", about: "Every figure added, updated, corrected or removed, each city status that moved and each set of earnings quotes published, newest first." },
   { path: "/deep-dives", title: "Deep dives", about: "Index of the longer pages on Waymo, Tesla and Zoox." },
   { path: "/waymo", title: "Waymo", about: "Disclosed weekly rides over time, cities, California regulator filings and milestones." },
-  { path: "/waymo/financials", title: "Waymo financials", about: "Two models, each marked as one: ride revenue from disclosed weekly paid rides at an assumed fare, and paid rides per vehicle per day. Also California miles with and without a passenger, as filed with the regulator." },
+  { path: "/waymo/financials", title: "Waymo: estimated financials and unit economics", about: "Three models, each marked as one: ride revenue from disclosed weekly paid rides at an assumed fare, paid rides per vehicle per day, and one vehicle's year of fares and costs. Also California miles with and without a passenger, as filed with the regulator." },
   { path: "/tesla", title: "Tesla", about: "Cities, figures, earnings quotes and milestones, and what is not disclosed." },
   { path: "/zoox", title: "Zoox", about: "Cities, figures, California regulator filings, earnings quotes and milestones." },
   { path: "/landscape", title: "Landscape", about: "All tracked programs by supervision level, with regulator data and maps." },

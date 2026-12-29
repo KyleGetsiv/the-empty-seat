@@ -1,5 +1,6 @@
-// Waymo financials, part of the Waymo deep dive (named so by the owner on
-// 2026-12-28, when it came to hold three things). The revenue build, the
+// Estimated financials and unit economics, part of the Waymo deep dive
+// (renamed by the owner on 2026-12-29 from "Waymo financials", when unit
+// economics joined it; the address is unchanged). The revenue build, the
 // first model on the site: disclosed weekly paid rides times an assumed
 // fare. Then rides per vehicle, the second model, and California miles with
 // and without a passenger, the regulator's record.
@@ -15,6 +16,9 @@ import { OtherBets } from "@/components/waymo/OtherBets";
 import { getEarningsTimeline } from "@/lib/earnings-public";
 import { otherBetsRevenue } from "@/lib/other-bets";
 import { Utilization } from "@/components/waymo/Utilization";
+import { UnitEconomics } from "@/components/waymo/UnitEconomics";
+import { getVehiclesForCompanySlug } from "@/lib/vehicles";
+import { unitRides, unitVehicles } from "@/lib/waymo-unit-economics";
 import { getWaymoCpucMiles } from "@/lib/cpuc-miles-data";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { notUsedLine, shortDay } from "@/lib/waymo-revenue";
@@ -24,7 +28,7 @@ import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Waymo financials | The Empty Seat",
+  title: "Waymo: estimated financials and unit economics | The Empty Seat",
   description: PAGE_COPY.waymoFinancials.description,
 };
 
@@ -37,6 +41,11 @@ export default async function WaymoFinancials() {
   // The same ride counts the build stands on, so the two models cannot differ on them.
   const use = await getWaymoUtilization(build.used);
   const miles = await getWaymoCpucMiles();
+  // Unit economics needs a vehicle cost on file and a rides-per-vehicle
+  // figure. With either missing, the section and its link are left off.
+  const unitCars = unitVehicles(await getVehiclesForCompanySlug("waymo"));
+  const unitStart = unitRides(use.points);
+  const showUnit = unitCars.length > 0 && unitStart !== null;
   // What Alphabet reports for the segment Waymo sits in: readings already on
   // the earnings pages, chosen by lib/other-bets.ts. Disclosed, not modelled.
   const otherBets = otherBetsRevenue(await getEarningsTimeline());
@@ -72,6 +81,13 @@ export default async function WaymoFinancials() {
             {PAGE_COPY.waymoUtilization.jump}
           </a>
         </li>
+        {showUnit && (
+          <li>
+            <a href="#unit-economics" className={link}>
+              {PAGE_COPY.unitEconomics.jump}
+            </a>
+          </li>
+        )}
         <li>
           <a href="#miles-split" className={link}>
             {PAGE_COPY.cpucMiles.jump}
@@ -184,6 +200,7 @@ export default async function WaymoFinancials() {
       )}
 
       <Utilization points={use.points} unpaired={use.unpaired} excluded={use.excluded} />
+      <UnitEconomics vehicles={unitCars} rides={unitStart} />
       <MilesSplit name="Waymo" quarters={miles.quarters} leftOut={miles.leftOut} permit={PAGE_COPY.cpucMiles.waymoPermit} />
     </Container>
   );

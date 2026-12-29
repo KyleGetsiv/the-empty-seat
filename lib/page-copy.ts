@@ -65,7 +65,7 @@ export const PAGE_COPY = {
     description: "When The Empty Seat last read each scheduled source successfully: regulator reports, SEC filings and earnings calls, with the newest record from each.",
   },
   waymoFinancials: {
-    heading: "Waymo financials",
+    heading: "Estimated financials and unit economics",
     buildHeading: "Revenue build",
     buildJump: "Revenue build, a model of ride revenue.",
     units: "Rides in thousands. Dollars in millions, except the fare.",
@@ -95,12 +95,13 @@ export const PAGE_COPY = {
   },
   waymoFinancialsTeaser: {
     heading: "Financials",
-    lead: "Alphabet reports no revenue for Waymo alone. The financials page sets what Alphabet does report beside two models built on Waymo's stated ride counts.",
+    lead: "Alphabet reports no revenue for Waymo alone. The financials page sets what Alphabet does report beside three models built on Waymo's stated ride counts.",
     holdsReported: "Other Bets revenue by quarter, as Alphabet reports it.",
     holdsBuild: "A revenue build from stated weekly paid rides, at a fare the reader can change.",
     holdsUtilization: "Paid rides per vehicle per day, a second model.",
+    holdsUnit: "Unit economics: one vehicle's year of fares and costs, a third model.",
     holdsMiles: "California miles with and without a passenger, from the regulator.",
-    button: "Open Waymo financials",
+    button: "Open estimated financials and unit economics",
   },
   waymoSections: {
     navLabel: "Sections of this page",
@@ -133,6 +134,26 @@ export const PAGE_COPY = {
     maker: "Maker",
     baseVehicle: "Base vehicle",
     driverSystem: "Driving system",
+  },
+  // Waymo unit economics, the third model (lane 67b). The first sentence is
+  // worked out from the statement (lib/waymo-unit-economics.ts, unitTakeaway).
+  unitEconomics: {
+    heading: "Unit economics",
+    jump: "Unit economics, a model of one vehicle for one year.",
+    notProfit: "This is no profit figure. Depots, field staff, rider support, software and overhead are left out: nothing on file states them.",
+    credit: "The lines follow Freda Duan's model of Waymo in Robonomics.",
+    inputsHeading: "Inputs you can change",
+    fromDuan: "starts at the value in",
+    fromSite: "this site's assumption, near",
+    fareNote: "this site's assumption, the same fare as the revenue build",
+    ridesNote: "starts at this site's model figure for",
+    scrollHint: "Scroll sideways for the second vehicle.",
+    perYear: "One vehicle, one year. Every figure in this table is a model value.",
+    vehicleCost: "Vehicle cost",
+    shareBefore: "Share of fares left before the vehicle's cost",
+    shareAfter: "Share of fares left for costs not listed",
+    payback: "Years of running to pay for the vehicle",
+    reset: "Back to the starting values",
   },
   otherBets: {
     heading: "Reported by Alphabet",

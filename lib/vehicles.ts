@@ -50,6 +50,8 @@ export interface SourceLink {
 export interface VehicleFactView {
   fact: VehicleFact;
   label: string;
+  // The number itself, for arithmetic (the unit economics model reads a cost).
+  value: number;
   // The glossary entry that explains the label, where one is needed.
   term: GlossaryKey | null;
   text: string;
@@ -119,7 +121,7 @@ export function buildVehicleViews(rows: readonly VehicleRow[]): VehicleView[] {
       if (!f || !(f.bound in BOUND_WORD) || !Number.isFinite(Number(f.value))) continue;
       const fs = sourceLink(f.source, f.as_of, f.source_tier);
       if (!fs) continue;
-      facts.push({ fact: key, label: VEHICLE_FACTS[key].label, term: termFor(key), text: factText(key, Number(f.value), f.bound), estimateBy: f.is_estimate ? `estimate by ${f.stated_by}` : null, source: fs });
+      facts.push({ fact: key, label: VEHICLE_FACTS[key].label, term: termFor(key), value: Number(f.value), text: factText(key, Number(f.value), f.bound), estimateBy: f.is_estimate ? `estimate by ${f.stated_by}` : null, source: fs });
     }
     views.push({ id: r.id, slug: r.slug, name: r.name, status: r.status, maker: r.maker, baseVehicle: r.base_vehicle, driverSystem: r.driver_system, summary: r.summary, imagePath: r.image_path, source, facts });
   }
