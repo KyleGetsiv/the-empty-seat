@@ -23,9 +23,11 @@ approved quote on the earnings pages. `otherBetsRevenue`
 (`lib/other-bets.ts`) picks a quarter's figure only when the document is
 Alphabet's, the row is "Other Bets" and not under the operating loss
 section, it was read as revenue for the document's own quarter, the column
-check passes, and the figure is one of the row's cells. Where the earnings
+check passes, and the figure is the cell under the document's own year (the
+heading must name one year per cell, or the table is not used). Where the earnings
 release and the 10-Q agree, the release is cited. Where they differ, the
-quarter is withheld and named.
+quarter is withheld and named, and it stays named even when it is the only
+quarter on file.
 
 So each figure has a source (the filing), a period (the quarter) and a tier
 (company). Only quarters with such a reading on file appear. How many that

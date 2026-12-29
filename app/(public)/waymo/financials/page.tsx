@@ -55,7 +55,7 @@ export default async function WaymoFinancials() {
         {COPY.heading}
       </Heading>
       <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
-        {otherBets.quarters.length > 0 && (
+        {(otherBets.quarters.length > 0 || otherBets.withheld.length > 0) && (
           <li>
             <a href="#other-bets" className={link}>
               {PAGE_COPY.otherBets.jump}

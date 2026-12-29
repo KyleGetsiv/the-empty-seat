@@ -14,8 +14,9 @@
 //     revenue section (the operating loss row has the same label);
 //   - it was read as revenue, for the document's own quarter, and the column
 //     check finds nothing wrong (lib/review/reading-audit.ts);
-//   - the figure is one of the row's own cells, in millions, and that cell
-//     is not in brackets (a loss).
+//   - the figure is the cell under the document's own year, in millions,
+//     and that cell is not in brackets (a loss). A table whose heading does
+//     not name one year per cell is not used: the column cannot be checked.
 //
 // Two documents can report one quarter (the earnings release and the 10-Q).
 // If they agree, the earnings release is cited. If they disagree, the quarter
@@ -82,7 +83,16 @@ export function otherBetsRevenue(events: readonly PublicEarningsEvent[]): OtherB
       if (reading.section && !/revenue/i.test(reading.section)) continue;
       if (readingColumnProblem({ quote_text: m.quoteText, value: m.metricValue, period: m.metricPeriod })) continue;
       const millions = m.metricValue / 1_000_000;
-      if (!Number.isInteger(millions) || !reading.values.some((c) => cellMillions(c) === millions)) continue;
+      if (!Number.isInteger(millions)) continue;
+      // The figure must sit in the document's own year's column. A release
+      // prints last year beside this year, and a reading that picked last
+      // year's cell under this quarter's label would otherwise pass (Codex
+      // review, pull request 172). The column is known only when the
+      // heading names one year per cell; any other table is not used.
+      const years: string[] = reading.columns.match(/\b20\d{2}\b/g) ?? [];
+      const docYear = QUARTER.exec(ev.fiscalPeriod)![2];
+      if (years.length !== reading.values.length || years.filter((y) => y === docYear).length !== 1) continue;
+      if (cellMillions(reading.values[years.indexOf(docYear)]) !== millions) continue;
       const list = found.get(ev.fiscalPeriod) ?? [];
       list.push({ quarter: ev.fiscalPeriod, revenueUsd: m.metricValue, slug: ev.slug, eventType: ev.eventType });
       found.set(ev.fiscalPeriod, list);

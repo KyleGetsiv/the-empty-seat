@@ -50,6 +50,12 @@ test("nothing else on file is mistaken for it", () => {
   // The prior year's column, or a nine-month total: not this document's quarter.
   none(event({}, [mention({ metricPeriod: "Q3 2025", metricValue: 344_000_000 })]));
   none(event({}, [mention({ metricPeriod: "nine months ended September 30, 2026" })]));
+  // Last year's cell under this quarter's label: the column is checked, not just the row.
+  none(event({}, [mention({ metricValue: 344_000_000 })]));
+  // A heading that does not name one year per cell: the column cannot be checked.
+  none(event({}, [mention({ quoteText: "[Quarter Ended September 30] Other Bets 344 372" })]));
+  none(event({}, [mention({ quoteText: "[Three Months Ended September 30, 2025 2026 | Nine Months Ended September 30] Other Bets 344 372 1,100 1,204" })]));
+  none(event({}, [mention({ quoteText: "[2026 2026] Other Bets 344 372" })]));
   // A figure that is not one of the row's cells, or not whole millions.
   none(event({}, [mention({ metricValue: 373_000_000 })]));
   none(event({}, [mention({ metricValue: 372_500_000 })]));
@@ -86,6 +92,11 @@ test("the section: each figure links to its filing's page, nothing is bold, and 
   assert.ok(html.includes('<a href="/earnings/alphabet-q3-2026-8-k-2026-10-27"') && />372<\/a>/.test(html));
   assert.ok(!/font-bold|font-semibold|font-medium/.test(readFileSync("components/waymo/OtherBets.tsx", "utf8")));
   assert.equal(renderToStaticMarkup(createElement(OtherBets, { result: { quarters: [], withheld: [] } })), "");
+  // The only quarter on file was withheld: it is still named, with no table and no first sentence.
+  const only = renderToStaticMarkup(createElement(OtherBets, { result: { quarters: [], withheld: [{ quarter: "Q3 2026", why: "two filings on file give different figures" }] } }));
+  assert.ok(visibleText(only).includes("Not shown: Q3 2026: two filings on file give different figures.") && visibleText(only).includes(PAGE_COPY.otherBets.heading));
+  assert.ok(!only.includes("<table") && !visibleText(only).includes("Alphabet reported $"));
+  assert.ok(readFileSync("app/(public)/waymo/financials/page.tsx", "utf8").includes("(otherBets.quarters.length > 0 || otherBets.withheld.length > 0) &&"));
   const withheld = visibleText(renderToStaticMarkup(createElement(OtherBets, { result: { quarters: otherBetsRevenue([event()]).quarters, withheld: [{ quarter: "Q2 2026", why: "two filings on file give different figures" }] } })));
   assert.ok(withheld.includes("Not shown: Q2 2026: two filings on file give different figures."));
 });
