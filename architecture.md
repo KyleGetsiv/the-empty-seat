@@ -66,8 +66,10 @@ Module: lane 66b, the route that enters vehicles and their sourced numbers
 Module: lane 66c, the vehicles section on the Waymo, Tesla and Zoox deep dives
 
 Module: lane 67a, cost per vehicle for Waymo's two vehicles in service (data only)
+
+Module: lane 67b, Waymo unit economics (the third model); the financials page renamed
 Date: 2026-12-29
-Commit: lane 67a work
+Commit: lane 67b work
 
 ---
 
@@ -1344,6 +1346,23 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 67b, 2026-12-29): Waymo unit economics, the third model, on
+  `/waymo/financials`, which the owner renamed "Estimated financials and
+  unit economics" (address unchanged). `lib/waymo-unit-economics.ts` holds
+  the arithmetic and the inputs; `components/waymo/UnitEconomics.tsx` draws
+  it, server-rendered at the starting values and reworked in the browser
+  as the reader types. One vehicle, one year: fares, five running costs in
+  the order of Freda Duan's published model (credited, linked), then the
+  vehicle's cost over its life, with a column for each vehicle in service
+  that has a cost on file in `vehicle_facts`. Each input prints where its
+  starting value comes from: hers, or this site's assumption beside a
+  public figure (a remote worker's pay, energy per mile), which her model
+  leaves open. The result is never called a profit or a margin: depots,
+  field staff, support, software and overhead are not in it, and the
+  section says so. Why that wording matters: at the starting values most
+  of the fare is left, which is a property of a short list of costs and
+  would read as a claim about Waymo's profit if it were named like one.
+  Methodology version 1.6. Tests in `scripts/test-unit-economics.ts`.
 - ON (lane 66c, 2026-12-29): the deep dives show a Vehicles section.
   `lib/vehicles.ts` reads `vehicles` and `vehicle_facts` through the public
   client and shapes cards (`buildVehicleViews`); `components/deepdive/Vehicles.tsx`

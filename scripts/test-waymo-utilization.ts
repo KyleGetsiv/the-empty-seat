@@ -197,16 +197,17 @@ test("10. the model is kept apart from the record, and written down", () => {
   // One read of ride counts for both models on the page.
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
   assert.ok(page.includes("getWaymoUtilization(build.used)") && page.includes('href="#rides-per-vehicle"'));
-  // The page is Waymo financials; the revenue build is its first section, with its own heading and a link to it.
-  assert.equal(PAGE_COPY.waymoFinancials.heading, "Waymo financials");
-  assert.ok(page.includes('title: "Waymo financials | The Empty Seat"') && page.includes('<h2 id="revenue-build"') && page.includes('href="#revenue-build"'));
+  // The page is "Estimated financials and unit economics" (the owner's name, 2026-12-29); the revenue build is its first section, with its own heading and a link to it.
+  assert.equal(PAGE_COPY.waymoFinancials.heading, "Estimated financials and unit economics");
+  assert.ok(page.includes('title: "Waymo: estimated financials and unit economics | The Empty Seat"') && page.includes('<h2 id="revenue-build"') && page.includes('href="#revenue-build"'));
   assert.ok(page.indexOf('<h2 id="revenue-build"') < page.indexOf("<RevenueBuild ") && page.indexOf("<RevenueBuild ") < page.indexOf("<Utilization "));
   const read = readFileSync("lib/waymo-utilization-data.ts", "utf8");
   assert.ok(read.includes('.eq("company_id", company.data.id)') && read.includes('.eq("metric", "fleet_size")'), "Waymo's fleet rows only");
   assert.ok(!/\.catch\(/.test(read), "a failed read throws; it is not swallowed");
   // Listed as a model wherever the page is listed.
   const route = STATIC_ROUTES.find((r) => r.path === "/waymo/financials");
-  assert.ok(route && route.about.startsWith("Two models, each marked as one") && route.about.includes("rides per vehicle"));
+  // Three since lane 67b brought unit economics in.
+  assert.ok(route && route.about.startsWith("Three models, each marked as one") && route.about.includes("rides per vehicle"));
   // Version 1.2 is the one that brought this model in; test-cpuc-miles holds the current version.
   const v12 = METHODOLOGY_VERSIONS.find((v) => v.version === "1.2");
   assert.ok(v12 && v12.changes[0].includes("rides per vehicle"));

@@ -1,0 +1,119 @@
+// Waymo unit economics, the third model (lane 67b). No database, no network.
+// Run: npx tsx scripts/test-unit-economics.ts
+// Plan: plans/lane-67-unit-economics.md.
+
+import { strict as assert } from "assert";
+import { readFileSync } from "fs";
+import { INPUTS, LINES, START, modelDollars, modelShare, modelYears, readInput, readRides, unitRides, unitStatement, unitTakeaway, unitVehicles, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { buildVehicleViews, type VehicleRow } from "@/lib/vehicles";
+import { PAGE_COPY } from "@/lib/page-copy";
+import type { UtilizationPoint } from "@/lib/waymo-utilization";
+
+let failures = 0;
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    console.log(`ok    ${name}`);
+  } catch (err) {
+    failures++;
+    console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+const SRC = { url: "https://example.com/tnw", publisher: "The Next Web" };
+const car = (name: string, cost: number | null, status = "in_service"): VehicleRow => ({
+  id: name, slug: name.toLowerCase(), name, status, maker: null, base_vehicle: null, driver_system: null, summary: null, image_path: null, as_of: "2026-05-28", source_tier: "press_reported", sort_order: name === "Ojai" ? 1 : 2, source: SRC,
+  facts: cost === null ? [] : [{ fact: "cost_usd", value: cost, bound: "approximate", is_estimate: true, stated_by: "Morgan Stanley", as_of: "2026-05-28", source_tier: "press_reported", source: SRC }],
+});
+
+test("1. each line is one multiplication or division of the inputs", () => {
+  const s = unitStatement(30, 125000, START);
+  assert.ok(near(s.revenue, 30 * 365 * 20), "rides a day, times 365, times the fare");
+  assert.ok(near(s.remoteAssistance, 45000 / 5));
+  assert.ok(near(s.insurance, s.revenue * 0.1));
+  assert.ok(near(s.charging, 35000 * 0.44 * 0.24));
+  assert.ok(near(s.cleaning, 2.5 * 52 * 40));
+  assert.ok(near(s.repairs, 2000));
+  assert.ok(near(s.operatingCosts, s.remoteAssistance + s.insurance + s.charging + s.cleaning + s.repairs));
+  assert.ok(near(s.beforeDepreciation, s.revenue - s.operatingCosts));
+  assert.ok(near(s.depreciation, 125000 / 4));
+  assert.ok(near(s.afterDepreciation, s.beforeDepreciation - s.depreciation));
+  assert.ok(near(s.marginBefore as number, s.beforeDepreciation / s.revenue) && near(s.paybackYears as number, 125000 / s.beforeDepreciation));
+  // A dearer vehicle changes only its own cost line and what follows it.
+  const dear = unitStatement(30, 200000, START);
+  assert.ok(near(dear.beforeDepreciation, s.beforeDepreciation) && near(dear.depreciation, 50000) && dear.afterDepreciation < s.afterDepreciation);
+});
+
+test("2. a vehicle that cannot pay for itself is said to, and nothing divides by zero", () => {
+  const idle = unitStatement(1, 125000, START);
+  assert.ok(idle.beforeDepreciation < 0 && idle.paybackYears === null && idle.afterDepreciation < 0);
+  assert.equal(modelYears(idle.paybackYears), "never, on these inputs");
+  const none = unitStatement(0, 125000, { ...START, fare: 0 });
+  assert.ok(none.marginBefore === null && none.marginAfter === null && modelShare(none.marginAfter) === "n/a");
+  assert.equal(modelDollars(-1234), "($1,200)");
+  assert.equal(modelDollars(145954), "$146,000");
+  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "about $125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
+  assert.ok(unitTakeaway(v, idle).includes("it falls") && unitTakeaway(v, idle).includes("short"));
+});
+
+test("3. the first sentence says model before any number and never says profit or margin", () => {
+  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "about $125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
+  const line = unitTakeaway(v, unitStatement(30, 125000, START));
+  assert.equal(line, "On these inputs, a model: one Ojai takes in $219,000 a year in fares. After the costs listed and its own cost, $146,000 is left to cover everything not listed.");
+  assert.ok(line.indexOf("model") < line.search(/\d/));
+  const shown = [line, ...Object.values(PAGE_COPY.unitEconomics), ...LINES.map((l) => l.label)].join(" ").toLowerCase();
+  assert.ok(!/\bprofit(s|able|ability)?\b/.test(shown.replace("this is no profit figure", "")) && !/\bmargin/.test(shown) && !/\bebitda\b/.test(shown));
+  assert.ok(PAGE_COPY.unitEconomics.notProfit.includes("left out"));
+});
+
+test("4. every input says where its starting value comes from, and a bad entry never reaches the arithmetic", () => {
+  for (const i of INPUTS) {
+    assert.ok(i.start >= i.min && i.start <= i.max, i.key);
+    assert.ok(i.key === "fare" ? i.source === null : i.source !== null && /^https:\/\//.test(i.source.url), `${i.key} has no source`);
+  }
+  assert.equal(new Set(INPUTS.map((i) => i.key)).size, Object.keys(START).length);
+  // The two inputs the borrowed model leaves open are marked as this site's, not hers.
+  for (const k of ["remoteWorkerCost", "kwhPerMile"]) assert.equal(INPUTS.find((i) => i.key === k)?.basis, "site", k);
+  for (const k of ["carsPerRemoteWorker", "insuranceShare", "pricePerKwh", "repairsPerYear", "lifeYears", "milesPerYear"]) assert.ok(INPUTS.find((i) => i.key === k)?.source?.url.includes("robonomics.substack.com"), k);
+  const fare = INPUTS[0];
+  assert.deepEqual(readInput(fare, " 25 "), { value: 25 });
+  for (const bad of ["", "abc", "-5", "0", "1e3", "999"]) assert.ok("problem" in readInput(fare, bad), bad);
+  assert.deepEqual(readRides("31.5"), { value: 31.5 });
+  for (const bad of ["", "0", "500", "x"]) assert.ok("problem" in readRides(bad), bad);
+});
+
+test("5. a column only for a vehicle in service with a cost on file, and the cost keeps its source", () => {
+  const cars = unitVehicles(buildVehicleViews([car("Jaguar I-PACE", 200000), car("Ojai", 125000), car("Hyundai Ioniq 5", 90000, "announced"), car("Model X", null)]));
+  assert.deepEqual(cars.map((c) => [c.name, c.cost, c.costText, c.estimateBy]), [["Ojai", 125000, "about $125,000", "estimate by Morgan Stanley"], ["Jaguar I-PACE", 200000, "about $200,000", "estimate by Morgan Stanley"]]);
+  assert.deepEqual(cars[0].source, { url: "https://example.com/tnw", label: "The Next Web, May 2026", tierWord: "press" });
+  assert.deepEqual(unitVehicles([]), []);
+});
+
+test("6. the starting rides figure is the site's own, for the latest fleet date", () => {
+  const point = (asOf: string, v: number) => ({ fleet: { asOf }, ridesPerVehiclePerDay: v }) as unknown as UtilizationPoint;
+  assert.deepEqual(unitRides([point("2026-11-10", 33.26), point("2026-02-01", 21)]), { value: 33.3, asOf: "Nov 2026" });
+  assert.equal(unitRides([]), null);
+});
+
+test("7. the section is marked a model, never bold, drawn only with its inputs on file, and kept out of the data files", () => {
+  const src = readFileSync("components/waymo/UnitEconomics.tsx", "utf8");
+  assert.ok(src.includes("if (vehicles.length === 0 || !rides) return null;"));
+  assert.ok(!/font-(bold|semibold|medium)|<strong|<b>/.test(src), "a model value is never bold");
+  assert.ok((src.match(/<span className=\{tag\}>model<\/span>/g) ?? []).length >= 5 && src.includes("<span className={tag}>estimate</span>"));
+  // Terms a reader may not know open a glossary entry.
+  assert.ok(src.includes('<Term term="unit_economics">') && src.includes("<Term term={line.term}>") && LINES.find((l) => l.key === "remoteAssistance")?.term === "remote_assist");
+  assert.ok(src.includes("{COPY.notProfit}") && src.includes("{COPY.credit}") && src.includes('target="_blank"'));
+  const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
+  assert.ok(page.includes("{showUnit && (") && page.includes('href="#unit-economics"') && page.includes("<UnitEconomics vehicles={unitCars} rides={unitStart} />"));
+  assert.ok(page.indexOf("<Utilization ") < page.indexOf("<UnitEconomics ") && page.indexOf("<UnitEconomics ") < page.indexOf("<MilesSplit "));
+  // A model is never in a data file, on the scoreboard or in a ranking.
+  assert.ok(!/MACHINE_FILES[^;]*unit/.test(readFileSync("lib/site-map.ts", "utf8")));
+  for (const f of ["lib/scoreboard.ts", "lib/changelog.ts", "components/scoreboard/Scoreboard.tsx"]) assert.ok(!readFileSync(f, "utf8").includes("unit-economics"), f);
+});
+
+if (failures > 0) {
+  console.error(`\n${failures} test(s) failed`);
+  process.exit(1);
+}
+console.log("\nall unit economics tests passed");

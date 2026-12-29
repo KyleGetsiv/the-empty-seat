@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.6",
+    date: "2026-12-29",
+    // TODO: user to replace with final copy
+    changes: [
+      "A third model: Waymo unit economics, one vehicle for one year. Its vehicle cost is a third party's estimate with a source. Its other inputs are assumptions a reader can change. Like every model, it is marked as one and kept off the scoreboard, the rankings and the data files.",
+    ],
+  },
+  {
     version: "1.5",
     date: "2026-12-29",
     // TODO: user to replace with final copy

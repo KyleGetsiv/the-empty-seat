@@ -20,7 +20,7 @@ export function WaymoFinancialsTeaser() {
         <Heading level={2}>{copy.heading}</Heading>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">{copy.lead}</p>
         <ul className="mt-6 max-w-2xl list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-foreground">
-          {[copy.holdsReported, copy.holdsBuild, copy.holdsUtilization, copy.holdsMiles].map((line) => (
+          {[copy.holdsReported, copy.holdsBuild, copy.holdsUtilization, copy.holdsUnit, copy.holdsMiles].map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>

@@ -55,9 +55,11 @@ Everything else waits for review. That includes any disagreement between the two
 
 ## Models
 
-Two figures on the [Waymo financials](/waymo/financials) page are models. The first is the revenue build. It multiplies the weekly paid ride counts Waymo and Alphabet have stated by an assumed fare, and fills the time between two stated counts with a straight line. Waymo discloses no fare, so no dollar figure there is a reported one.
+Three figures on the [Waymo estimated financials](/waymo/financials) page are models. The first is the revenue build. It multiplies the weekly paid ride counts Waymo and Alphabet have stated by an assumed fare, and fills the time between two stated counts with a straight line. Waymo discloses no fare, so no dollar figure there is a reported one.
 
 The second is Waymo's paid rides per vehicle per day: a stated paid ride count, over seven days, over a stated fleet size. Waymo states both inputs and does not state the result, so the result is a model. No other operator states both.
+
+The third is Waymo's unit economics: one vehicle's fares for a year, less five running costs and the vehicle's own cost spread over its life. The vehicle's cost is a third party's estimate, shown with its source. Every other input is an assumption the reader can change, and each says where its starting value comes from. The lines follow Freda Duan's published model. Depots, field staff, rider support, software and overhead are left out, so what remains is no profit figure.
 
 A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each figure a model stands on is listed with its source, and the fare is an assumption the reader can change.
 
