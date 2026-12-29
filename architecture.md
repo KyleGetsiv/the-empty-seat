@@ -33,6 +33,13 @@ Module: lane 48, the operator first in the landscape map's popup; a fix operatio
 
 Module: lane 49, latest disclosures and latest changes on the homepage
 
+Module: lane 49, latest disclosures and latest changes on the homepage
+
+Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
+
+Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
+Date: 2026-12-28
+Commit: lane 50b work
 Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
 
 Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
