@@ -14,6 +14,8 @@ const HIDE_FROM = {
   lg: "lg:hidden",
   // A table with a column per period never fits: the hint always shows.
   never: "",
+  // A table known to fit a phone (a statement with one or two periods): no hint.
+  always: "hidden",
 } as const;
 
 interface WideTableProps {

@@ -132,7 +132,43 @@ function toNumber(s: string): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
-export interface MonthRow {
+// A cell of the mileage split (lane 50c). Null when the column is missing
+// from the file or the cell is not a number ("REDACTED", blank): the figure
+// is then not on file, which is not the same as zero.
+function toNumberOrNull(s: string | undefined): number | null {
+  if (s === undefined) return null;
+  const text = s.replace(/,/g, "").trim();
+  // A workbook can hold a large number in exponent form (1.5025144E7).
+  if (!/^\d+(\.\d+)?([eE][+-]?\d+)?$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// The filing's split of its miles and its passenger counts, as CPUC defines
+// them in D.20-11-046 Appendix A. Each is null when not on file.
+export interface MileageSplit {
+  // Miles with no passenger and no pickup under way (TotalVMTPeriod1).
+  vmtPeriod1: number | null;
+  // Miles from accepting a trip to the pickup point (TotalVMTPeriod2).
+  vmtPeriod2: number | null;
+  // Miles from pickup to drop-off (TotalVMTPeriod3).
+  vmtPeriod3: number | null;
+  // TotalPassengersCarried.
+  passengersCarried: number | null;
+  // TotalPMT: passengers times the miles traveled with them on board.
+  passengerMiles: number | null;
+}
+
+export const SPLIT_KEYS = ["vmtPeriod1", "vmtPeriod2", "vmtPeriod3", "passengersCarried", "passengerMiles"] as const;
+const SPLIT_HEADERS: Record<(typeof SPLIT_KEYS)[number], string> = {
+  vmtPeriod1: "TotalVMTPeriod1",
+  vmtPeriod2: "TotalVMTPeriod2",
+  vmtPeriod3: "TotalVMTPeriod3",
+  passengersCarried: "TotalPassengersCarried",
+  passengerMiles: "TotalPMT",
+};
+
+export interface MonthRow extends MileageSplit {
   year: number;
   month: number;
   totalTrips: number;
@@ -161,21 +197,27 @@ export function parseMonthCsv(text: string): MonthRow[] {
     );
   }
 
+  // The split's columns are optional: a file without one still parses, and
+  // that figure is simply not on file for its months.
+  const iSplit = Object.fromEntries(SPLIT_KEYS.map((k) => [k, col(SPLIT_HEADERS[k])])) as Record<(typeof SPLIT_KEYS)[number], number>;
+
   const rows: MonthRow[] = [];
   for (const line of lines.slice(1)) {
     const cells = parseCsvLine(line);
     if (cells.length <= Math.max(iYear, iMonth, iTrips, iVmtZev)) continue;
+    const split = Object.fromEntries(SPLIT_KEYS.map((k) => [k, iSplit[k] < 0 ? null : toNumberOrNull(cells[iSplit[k]])])) as unknown as MileageSplit;
     rows.push({
       year: toNumber(cells[iYear]),
       month: toNumber(cells[iMonth]),
       totalTrips: toNumber(cells[iTrips]),
       totalVmtZev: toNumber(cells[iVmtZev]),
+      ...split,
     });
   }
   return rows;
 }
 
-export interface QuarterTotals {
+export interface QuarterTotals extends MileageSplit {
   totalTrips: number;
   totalVmtZev: number;
   monthsFound: number;
@@ -189,11 +231,62 @@ export function aggregateQuarter(rows: MonthRow[], qt: Quarter): QuarterTotals {
     (r) => r.year === qt.year && months.includes(r.month)
   );
   const distinctMonths = new Set(inQuarter.map((r) => r.month));
+  // A split figure is the quarter's only when every month row has it. Two
+  // months of three would be a smaller number passed off as the quarter's.
+  const sumOrNull = (k: (typeof SPLIT_KEYS)[number]): number | null =>
+    inQuarter.length > 0 && inQuarter.every((r) => r[k] !== null) ? inQuarter.reduce((s, r) => s + (r[k] as number), 0) : null;
   return {
     totalTrips: inQuarter.reduce((s, r) => s + r.totalTrips, 0),
     totalVmtZev: inQuarter.reduce((s, r) => s + r.totalVmtZev, 0),
     monthsFound: distinctMonths.size,
+    vmtPeriod1: sumOrNull("vmtPeriod1"),
+    vmtPeriod2: sumOrNull("vmtPeriod2"),
+    vmtPeriod3: sumOrNull("vmtPeriod3"),
+    passengersCarried: sumOrNull("passengersCarried"),
+    passengerMiles: sumOrNull("passengerMiles"),
   };
+}
+
+// The six columns migration 0025 added, as a quarter's totals fill them.
+export interface SplitColumns {
+  trips_total: number | null;
+  vmt_period_1: number | null;
+  vmt_period_2: number | null;
+  vmt_period_3: number | null;
+  passengers_carried: number | null;
+  passenger_miles: number | null;
+}
+export const SPLIT_COLUMNS = ["trips_total", "vmt_period_1", "vmt_period_2", "vmt_period_3", "passengers_carried", "passenger_miles"] as const;
+
+// Miles are kept to the hundredth, as filed; a sum of three floats is not.
+const cents = (n: number | null): number | null => (n === null ? null : Math.round(n * 100) / 100);
+export function splitColumns(totals: QuarterTotals): SplitColumns {
+  return {
+    trips_total: totals.totalTrips,
+    vmt_period_1: cents(totals.vmtPeriod1),
+    vmt_period_2: cents(totals.vmtPeriod2),
+    vmt_period_3: cents(totals.vmtPeriod3),
+    passengers_carried: totals.passengersCarried,
+    passenger_miles: cents(totals.passengerMiles),
+  };
+}
+
+// Whether a stored row already holds exactly this split. A row written
+// before lane 50c holds nulls and does not, so the next read of its quarter
+// fills it in.
+export function sameSplit(existing: Partial<Record<(typeof SPLIT_COLUMNS)[number], number | string | null>>, next: SplitColumns): boolean {
+  return SPLIT_COLUMNS.every((c) => {
+    const have = existing[c] === null || existing[c] === undefined ? null : Number(existing[c]);
+    const want = next[c];
+    return have === null || want === null ? have === want : Math.abs(have - want) < 0.005;
+  });
+}
+
+// A row the scraper has not read since the split was added: its exact trip
+// count is missing, and every read fills that. Such a quarter is fetched
+// again on the next run, whatever its age, and then never for this reason.
+export function needsSplit(existing: { trips_total?: number | string | null } | undefined): boolean {
+  return existing !== undefined && (existing.trips_total === null || existing.trips_total === undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -326,6 +419,14 @@ export function extractPilotMonthCsv(
 // Scrape run
 // ---------------------------------------------------------------------------
 
+// A stored quarter as the run reads it back.
+type ExistingQuarter = {
+  id: string;
+  period_start: string;
+  rides_per_week: number;
+  vehicle_miles_traveled: number | string | null;
+} & Partial<Record<(typeof SPLIT_COLUMNS)[number], number | string | null>>;
+
 export interface CpucScrapeResult {
   inserted: number;
   updated: number;
@@ -446,13 +547,17 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
     const deepVerify = now.getUTCDate() <= 7;
 
     // What is already in the database?
-    const { data: existingRows } = await client
+    // A failed read must stop the run. Read as "nothing on file", it would
+    // insert every quarter a second time (lane 50c: the select names columns
+    // that exist only once migration 0025 is applied).
+    const { data: existingRows, error: existingError } = await client
       .from("ride_estimates")
-      .select("id, period_start, rides_per_week, vehicle_miles_traveled")
+      .select(`id, period_start, rides_per_week, vehicle_miles_traveled, ${SPLIT_COLUMNS.join(", ")}`)
       .eq("company_id", waymoId)
       .is("city_id", null);
+    if (existingError) throw new Error(`reading existing Waymo quarters: ${existingError.message}`);
     const byPeriodStart = new Map(
-      (existingRows ?? []).map((r) => [r.period_start as string, r])
+      ((existingRows ?? []) as unknown as ExistingQuarter[]).map((r) => [r.period_start, r])
     );
 
     const userAgent = process.env.SCRAPER_USER_AGENT ?? "TheEmptySeat/1.0";
@@ -465,7 +570,7 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
       const isRecent =
         expected.indexOf(qt) >= expected.length - 2; /* last two expected */
 
-      if (existing && !deepVerify && !isRecent) continue;
+      if (existing && !deepVerify && !isRecent && !needsSplit(existing)) continue;
 
       try {
         if (fetchedAny) await sleep(REQUEST_DELAY_MS);
@@ -511,12 +616,13 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
           `monthly rollup summed across the quarter. California operations only. ` +
           `Rides per week normalized using ${WEEKS_PER_QUARTER} weeks per quarter.`;
 
+        const split = splitColumns(totals);
         if (existing) {
-          const matches =
+          const sameFigures =
             existing.rides_per_week === ridesPerWeek &&
             Math.round(Number(existing.vehicle_miles_traveled ?? 0)) ===
               Math.round(totals.totalVmtZev);
-          if (matches) {
+          if (sameFigures && sameSplit(existing, split)) {
             result.unchanged++;
           } else {
             const { error: updateError } = await client
@@ -524,13 +630,14 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
               .update({
                 rides_per_week: ridesPerWeek,
                 vehicle_miles_traveled: totals.totalVmtZev,
+                ...split,
                 source_id: sourceId,
                 methodology_note: methodologyNote,
               })
               .eq("id", existing.id as string);
             if (updateError) throw new Error(updateError.message);
             result.updated++;
-            console.log(`[cpuc] ${label} restated; updated in place`);
+            console.log(sameFigures ? `[cpuc] ${label}: mileage split filled in` : `[cpuc] ${label} restated; updated in place`);
           }
         } else {
           const { error: insertError } = await client
@@ -543,6 +650,7 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
               period_end,
               rides_per_week: ridesPerWeek,
               vehicle_miles_traveled: totals.totalVmtZev,
+              ...split,
               source_id: sourceId,
               confidence: "high",
               methodology_note: methodologyNote,
@@ -584,12 +692,13 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
       );
     const companyIdBySlug = new Map((companyRows ?? []).map((c) => [c.slug, c.id]));
 
-    const { data: existingPilot } = await client
+    const { data: existingPilot, error: existingPilotError } = await client
       .from("ride_estimates")
-      .select("id, program_id, period_start, rides_per_week, vehicle_miles_traveled")
+      .select(`id, program_id, period_start, rides_per_week, vehicle_miles_traveled, ${SPLIT_COLUMNS.join(", ")}`)
       .eq("tier", "pilot");
+    if (existingPilotError) throw new Error(`reading existing pilot quarters: ${existingPilotError.message}`);
     const pilotByKey = new Map(
-      (existingPilot ?? []).map((r) => [`${r.program_id}|${r.period_start}`, r])
+      ((existingPilot ?? []) as unknown as (ExistingQuarter & { program_id: string | null })[]).map((r) => [`${r.program_id}|${r.period_start}`, r])
     );
 
     for (const qt of expected) {
@@ -599,7 +708,8 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
       const allPresent = PILOT_CARRIERS.every((c) =>
         pilotByKey.has(`${programIdBySlug.get(c.programSlug)}|${period_start}`)
       );
-      if (allPresent && !deepVerify && !isRecent) continue;
+      const pilotNeedsSplit = PILOT_CARRIERS.some((c) => needsSplit(pilotByKey.get(`${programIdBySlug.get(c.programSlug)}|${period_start}`)));
+      if (allPresent && !deepVerify && !isRecent && !pilotNeedsSplit) continue;
 
       let zipBytes: Uint8Array;
       try {
@@ -669,10 +779,12 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
 
           const key = `${programId}|${period_start}`;
           const existing = pilotByKey.get(key);
+          const split = splitColumns(totals);
           if (existing) {
             const matches =
               existing.rides_per_week === ridesPerWeek &&
-              Math.round(Number(existing.vehicle_miles_traveled ?? 0)) === Math.round(totals.totalVmtZev);
+              Math.round(Number(existing.vehicle_miles_traveled ?? 0)) === Math.round(totals.totalVmtZev) &&
+              sameSplit(existing, split);
             if (matches) {
               result.pilot.unchanged++;
             } else {
@@ -681,6 +793,7 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
                 .update({
                   rides_per_week: ridesPerWeek,
                   vehicle_miles_traveled: totals.totalVmtZev,
+                  ...split,
                   source_id: sourceId,
                   methodology_note: methodologyNote,
                 })
@@ -698,6 +811,7 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
               period_end,
               rides_per_week: ridesPerWeek,
               vehicle_miles_traveled: totals.totalVmtZev,
+              ...split,
               source_id: sourceId,
               confidence: "high",
               methodology_note: methodologyNote,

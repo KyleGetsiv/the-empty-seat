@@ -90,7 +90,11 @@ board) are CPUC's three periods as defined in D.20-11-046 Appendix A;
 `passengers_carried` and `passenger_miles` are the filing's TotalPassengersCarried
 and TotalPMT. All six are nullable, null means not on file, and a check
 refuses a negative. They are filled only for rows that come from a CPUC
-month-level table. Null until lane 50c teaches the scraper to keep them.
+month-level table. The scraper writes them from lane 50c on (`splitColumns`
+in `lib/scrapers/cpuc.ts`): a figure is the quarter's only when all three
+month rows have it, and a missing, blank or redacted cell leaves it null.
+A row with `trips_total` null has not been read since the columns were
+added; the scraper fetches that quarter again on its next run.
 
 #### financial_periods
 Disclosed or modeled financials by fiscal period; `is_disclosed`

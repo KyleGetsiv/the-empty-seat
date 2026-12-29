@@ -2201,3 +2201,27 @@ Whole numbers. 925,000 over 7,000 is 18.9 a day, and the nine tenths is not know
 Seen at phone width on a local page with stand-in figures (three fleet dates, one press-reported row): the table holds three dates without scrolling at 500 pixels, and the model marks sit under the numbers they belong to. What production shows depends on which fleet rows are filed as company disclosed, so the first live look is the real check.
 
 One existing test was re-pointed: `test-waymo-revenue.ts` pinned the methodology's current version to 1.1. It now finds version 1.1 by its number and the new test holds the current one.
+
+## Lane 50c: California miles with and without a passenger (2026-12-28, Claude build)
+
+Plan: `plans/lane-50-utilization.md`. Migration 0025 was merged by the owner and applied to production by the production workflow (run 52419564299) before this was opened.
+
+**The scraper.** It now keeps what it used to drop: the three mileages, passengers carried and passenger miles, and the exact trip count. Three decisions:
+
+- A cell that is missing, blank or "REDACTED" is null. The existing `toNumber` turns anything unreadable into zero, which is tolerable for a trip count the run then sanity-checks and wrong for a figure whose zero means something. The new columns use their own reader.
+- A quarter's figure exists only when all three months have it. Two months summed would be a smaller number filed under the quarter's name.
+- Old rows fill themselves. A row with no exact trip count has not been read since the columns were added, and the run goes back for that quarter even though it would otherwise skip it. After one run no row is in that state, so this costs one pass.
+
+Reading the code for this turned up a way the run could have doubled the series: both reads of existing rows ignored their error and treated a failed read as an empty table, after which every quarter is "new" and is inserted. Naming a column in the select that the database does not have yet is exactly such a failure, which is why this pull request waited for the migration to be live. Both reads now stop the run.
+
+**The page.** The filed lines are the record and are shown as filed, to the mile, each quarter's heading linking to its filing. Under a ruled total sit three derived lines. Derived is a new word on the site and deliberately not "model": nothing is assumed, a reader with the filing gets the same number. It is still not something a carrier states, so it carries its mark and stays off the scoreboard and out of the data files. Methodology 1.3 records the third kind.
+
+A quarter is shown only if its three mileages add up to the total the same filing gives, within half a percent. In both real Waymo quarters and the real Zoox quarter kept as fixtures they agree to the cent. The check is there for the filing that one day does not.
+
+The three shares are rounded so they read as one hundred. Rounded one at a time, Waymo's first quarter of 2026 is 57, 14 and 29, which is fine; a quarter at 54.5, 22.5 and 23 would read as 101.
+
+Tested on the real filings: `test-cpuc-miles.ts` builds its rows by running the fixture files through the scraper's own parser and `splitColumns`, so the page is tested on what the scraper will actually store. Seen at phone width on a local page with two real quarters and stand-ins for the rest: the table opens on the newest quarter, the label column stays put, and a single-quarter table (Zoox) carries no scroll hint.
+
+One thing in the real data to know about: Waymo's passengers per trip is 1.26 in the first quarter of 2026 and 1.58 in the second. Passenger miles jump the same way. Both are as filed. Whether Waymo changed how it counts is not something the filing says.
+
+Not done: the waiting-hours column, Nuro (no template filing), and any state but California.
