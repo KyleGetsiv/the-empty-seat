@@ -2452,4 +2452,4 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The section's first sentence is counted from the cards ("2 in service, 1 announced.").
 - The Waymo page became an async page so the row of section links can leave out "Vehicles" when there is none.
 - No cost per vehicle is shown yet: none is on file until the owner picks between the estimates.
-
+- Codex review, pull request 180: the labels had no explanations. "Lidars", "Radars", "Battery" and "Driving system" are now glossary terms with tooltips. Found while adding them: the existing glossary entry for the sixth-generation Waymo Driver said it was first deployed in 2023 and powers the Jaguar I-PACE fleet. The sources entered today put it on the Ojai and the fifth generation on the I-PACE. The entry was corrected; nothing on the site used it.

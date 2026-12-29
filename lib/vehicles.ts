@@ -10,6 +10,7 @@
 
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { VEHICLE_FACTS, VEHICLE_FACT_ORDER, type VehicleFact } from "@/lib/refresh/vehicles";
+import { glossary, type GlossaryKey } from "@/lib/glossary";
 
 export interface VehicleFactRow {
   fact: string;
@@ -49,6 +50,8 @@ export interface SourceLink {
 export interface VehicleFactView {
   fact: VehicleFact;
   label: string;
+  // The glossary entry that explains the label, where one is needed.
+  term: GlossaryKey | null;
   text: string;
   // "estimate by Morgan Stanley", for a third party's estimate.
   estimateBy: string | null;
@@ -82,6 +85,16 @@ function sourceLink(source: { url: string; publisher: string | null } | null, as
   return { url: source.url, label: `${source.publisher ? `${source.publisher}, ` : ""}${monthYear(asOf)}`, tierWord: TIER_WORD[tier] };
 }
 
+// Labels a general reader may not know get a glossary entry (AGENTS.md,
+// Tooltips everywhere; Codex review, pull request 180). Seats, cameras, top
+// speed and cost explain themselves.
+export const FACT_TERM: Partial<Record<VehicleFact, GlossaryKey>> = { lidars: "lidar", radars: "radar", battery_kwh: "battery_capacity" };
+export const DRIVING_SYSTEM_TERM: GlossaryKey = "driving_system";
+const termFor = (fact: VehicleFact): GlossaryKey | null => {
+  const key = FACT_TERM[fact];
+  return key && glossary[key] ? key : null;
+};
+
 const BOUND_WORD: Record<string, string> = { exact: "", at_most: "up to ", at_least: "at least ", approximate: "about " };
 
 // The number as a card prints it: "13", "up to 75 mph", "133 kWh", "about $125,000".
@@ -106,7 +119,7 @@ export function buildVehicleViews(rows: readonly VehicleRow[]): VehicleView[] {
       if (!f || !(f.bound in BOUND_WORD) || !Number.isFinite(Number(f.value))) continue;
       const fs = sourceLink(f.source, f.as_of, f.source_tier);
       if (!fs) continue;
-      facts.push({ fact: key, label: VEHICLE_FACTS[key].label, text: factText(key, Number(f.value), f.bound), estimateBy: f.is_estimate ? `estimate by ${f.stated_by}` : null, source: fs });
+      facts.push({ fact: key, label: VEHICLE_FACTS[key].label, term: termFor(key), text: factText(key, Number(f.value), f.bound), estimateBy: f.is_estimate ? `estimate by ${f.stated_by}` : null, source: fs });
     }
     views.push({ id: r.id, slug: r.slug, name: r.name, status: r.status, maker: r.maker, baseVehicle: r.base_vehicle, driverSystem: r.driver_system, summary: r.summary, imagePath: r.image_path, source, facts });
   }

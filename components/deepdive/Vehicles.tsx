@@ -10,7 +10,9 @@
 
 import Image from "next/image";
 import type { VehicleView, SourceLink } from "@/lib/vehicles";
-import { vehiclesLine } from "@/lib/vehicles";
+import { DRIVING_SYSTEM_TERM, vehiclesLine } from "@/lib/vehicles";
+import { Term } from "@/components/ui/Term";
+import type { GlossaryKey } from "@/lib/glossary";
 import { PAGE_COPY } from "@/lib/page-copy";
 
 function Source({ source }: { source: SourceLink }) {
@@ -24,10 +26,12 @@ function Source({ source }: { source: SourceLink }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+// A label a general reader may not know is a glossary term with a tooltip.
+// The label itself is still plain text in the page.
+function Row({ label, term = null, children }: { label: string; term?: GlossaryKey | null; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-t border-border py-2">
-      <dt className="shrink-0 text-sm text-muted">{label}</dt>
+      <dt className="shrink-0 text-sm text-muted">{term ? <Term term={term}>{label}</Term> : label}</dt>
       <dd className="text-right text-sm text-foreground">{children}</dd>
     </div>
   );
@@ -53,9 +57,9 @@ function VehicleCard({ vehicle }: { vehicle: VehicleView }) {
       <dl className="mt-4 border-b border-border">
         {vehicle.maker && <Row label={copy.maker}>{vehicle.maker}</Row>}
         {vehicle.baseVehicle && <Row label={copy.baseVehicle}>{vehicle.baseVehicle}</Row>}
-        {vehicle.driverSystem && <Row label={copy.driverSystem}>{vehicle.driverSystem}</Row>}
+        {vehicle.driverSystem && <Row label={copy.driverSystem} term={DRIVING_SYSTEM_TERM}>{vehicle.driverSystem}</Row>}
         {vehicle.facts.map((f) => (
-          <Row key={f.fact} label={f.label}>
+          <Row key={f.fact} label={f.label} term={f.term}>
             <span className="tabular-nums">{f.text}</span>
             {f.estimateBy ? <span className="text-muted">, {f.estimateBy}</span> : null} <Source source={f.source} />
           </Row>

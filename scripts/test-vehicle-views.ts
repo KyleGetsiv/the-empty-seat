@@ -4,7 +4,8 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { buildVehicleViews, factText, monthYear, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
+import { DRIVING_SYSTEM_TERM, FACT_TERM, buildVehicleViews, factText, monthYear, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
+import { glossary } from "@/lib/glossary";
 import { PAGE_COPY } from "@/lib/page-copy";
 
 let failures = 0;
@@ -78,6 +79,16 @@ test("5. the section: a drawing marked as an illustration with no credit, links 
   // The owner, 2026-12-29: no credit line on the images.
   assert.ok(!/image_credit|imageCredit|Credit:|credit\}/.test(src));
   assert.ok(src.includes('id="vehicles-heading"') && !src.includes('"use client"'));
+});
+
+test("7. labels a reader may not know carry a glossary term, and every term named exists", () => {
+  for (const key of [...Object.values(FACT_TERM), DRIVING_SYSTEM_TERM]) assert.ok(glossary[key as string]?.shortDefinition, `glossary has no ${key}`);
+  const [v] = buildVehicleViews([row({ facts: [fact(), fact({ fact: "lidars", value: 4 }), fact({ fact: "radars", value: 6 }), fact({ fact: "battery_kwh", value: 133 })] })]);
+  assert.deepEqual(v.facts.map((f) => [f.fact, f.term]), [["cameras", null], ["lidars", "lidar"], ["radars", "radar"], ["battery_kwh", "battery_capacity"]]);
+  const src = readFileSync("components/deepdive/Vehicles.tsx", "utf8");
+  assert.ok(src.includes("<Term term={term}>{label}</Term>") && src.includes("term={DRIVING_SYSTEM_TERM}") && src.includes("term={f.term}"));
+  // The older entry no longer puts the sixth generation on the Jaguar.
+  assert.ok(!/powers the Jaguar/.test(glossary.waymo_driver_gen6.longDefinition ?? "") && !/2023/.test(glossary.waymo_driver_gen6.shortDefinition));
 });
 
 test("6. each of the three deep dives draws the section and links to it only when there is a vehicle", () => {
