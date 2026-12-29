@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, type MentionForReview, type ReviewMentionOp } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, decideMetricSource, hostOf, type MentionForReview, type ReviewMentionOp, type SetMetricSourceOp } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -129,7 +129,14 @@ test("the script writes only five text fields and a few kinds of new row, approv
   // them"): the route may set the status of a quote still waiting, where the
   // inbox report itself advises it and no figure would publish, and may mark
   // a document reviewed once nothing in it is waiting, as Admin does.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "disclosed_metrics.update.source_id", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
+  // Widened again on purpose by lane 56 (owner's yes of 2026-12-28, "Yes,
+  // repoint"): the route may point a figure at the source row of a filing
+  // already on file, and nothing else about the figure. No address is
+  // typed: the script inserts no source for this operation.
+  assert.ok(src.includes('update({ source_id: d.to }).eq("id", d.id).eq("source_id", d.from)'));
+  const repoint = src.slice(src.indexOf('if (f.op === "set_metric_source")'), src.indexOf('if (f.op === "set_metric_note")'));
+  assert.ok(repoint.length > 200 && !repoint.includes(".insert(") && repoint.includes("loadPassages(db, key)") && repoint.indexOf("decideMetricSource(") < repoint.indexOf(".update("));
   // A quote's status is written only from the decision, only on a row still
   // waiting, and the advice is the inbox report's own function.
   // An approval made by rule carries the mark the owner's undo page lists by
@@ -454,6 +461,47 @@ test("the Waymo name file: one fix, valid, and the seed agrees so a re-seed does
   assert.ok(landscape.includes('.from("operator_programs").select("display_name").eq("slug", "waymo-one")') && landscape.includes("program_name: programName,"));
   // The address is unchanged: nothing in the app spells the old slug differently.
   assert.ok(readFileSync("lib/operator-colors.ts", "utf8").includes('"waymo-one": "#0078FF"'));
+});
+
+// --- lane 56: which filing a figure cites ------------------------------------
+
+const repointFix: SetMetricSourceOp = { op: "set_metric_source", program: "weride", metric: "fleet_size", value: 2300, as_of: "2026-10-31", expect_source_host: "finviz.com", filing: { company: "weride", event_type: "6-K", fiscal_period: "Q3 2026" }, document_says: "more than 2,300 Robotaxis", why: "The figure links to a stock site's copy of the release; the company's own filing is on file. Owner's yes of 2026-12-28." };
+const cited = (over: object = {}) => ({ id: "m1", source_id: "old", source_url: "https://finviz.com/news/425691/overseas-revenue", ...over });
+const filed = (over: object = {}) => ({ source_id: "new", storage_key: "earnings/weride-q3.json", ...over });
+
+test("a source fix names the figure, the host it cites today, a filing on file and the filing's own words", () => {
+  assert.deepEqual(fixProblems(repointFix), []);
+  assert.ok(fixProblems({ ...repointFix, expect_source_host: "https://finviz.com/news" }).some((m) => m.includes("expect_source_host")));
+  assert.ok(fixProblems({ ...repointFix, filing: { company: "WeRide", event_type: "6-K", fiscal_period: "Q3 2026" } }).some((m) => m.includes("filer's slug")));
+  assert.ok(fixProblems({ ...repointFix, filing: { company: "weride" } }).some((m) => m.includes("event_type")));
+  assert.ok(fixProblems({ ...repointFix, document_says: "2,300" }).some((m) => m.includes("document_says")));
+  assert.ok(fixProblems({ ...repointFix, value: 0 }).some((m) => m.includes("positive number")));
+  // There is nowhere in the fix to type a new address.
+  assert.ok(!("url" in repointFix) && !("source" in repointFix));
+  assert.ok(describeFix(repointFix).includes("cites the weride 6-K of Q3 2026 in place of finviz.com"));
+  assert.equal(hostOf("https://www.Finviz.com/news/1"), "finviz.com");
+  assert.equal(hostOf("not an address"), null);
+});
+
+test("a figure is repointed only to a filing that is on file, has a stored copy and is shown to state it", () => {
+  assert.deepEqual(decideMetricSource([cited()], [filed()], "finviz.com", true), { action: "write", id: "m1", from: "old", to: "new" });
+  assert.deepEqual(decideMetricSource([cited({ source_url: "https://www.finviz.com/x" })], [filed()], "www.finviz.com", true).action, "write");
+  assert.deepEqual(decideMetricSource([cited({ source_id: "new" })], [filed()], "finviz.com", true), { action: "already" });
+  const refusals: [ReturnType<typeof decideMetricSource>, string][] = [
+    [decideMetricSource([], [filed()], "finviz.com", true), "no figure matches"],
+    [decideMetricSource([cited(), cited({ id: "m2" })], [filed()], "finviz.com", true), "exactly one"],
+    [decideMetricSource([cited()], [], "finviz.com", true), "no such filing"],
+    [decideMetricSource([cited()], [filed(), filed({ source_id: "other" })], "finviz.com", true), "exactly one"],
+    [decideMetricSource([cited()], [filed({ source_id: null })], "finviz.com", true), "no source on file"],
+    [decideMetricSource([cited({ source_id: null, source_url: null })], [filed()], "finviz.com", true), "cites no source today"],
+    // Someone already moved it somewhere else: not overwritten.
+    [decideMetricSource([cited({ source_url: "https://ir.weride.ai/news/q3" })], [filed()], "finviz.com", true), "someone has changed it"],
+    [decideMetricSource([cited()], [filed({ storage_key: null })], "finviz.com", null), "could not be opened"],
+    [decideMetricSource([cited()], [filed()], "finviz.com", null), "could not be opened"],
+    // The filing does not say it: the citation stays where it is.
+    [decideMetricSource([cited()], [filed()], "finviz.com", false), "does not contain the words"],
+  ];
+  for (const [d, why] of refusals) assert.ok(d.action === "refuse" && d.reason.includes(why), why);
 });
 
 // --- lane 54: a decision on a quote waiting in the inbox ---------------------

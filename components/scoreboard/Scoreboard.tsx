@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { WideTable } from "@/components/ui/WideTable";
 import type { Measure, Scoreboard as ScoreboardData, ScoreboardCell, SourceTier } from "@/lib/scoreboard";
-import { figureBound } from "@/lib/figure-bound";
+import { figureBound, shownValue } from "@/lib/figure-bound";
 
 export const MEASURE_LABEL: Record<Measure, { label: string; note: string }> = {
   fleet_size: { label: "Fleet size", note: "Vehicles" },
@@ -89,7 +89,7 @@ export { figureBound };
 
 export function formatBounded(value: number, caveat: string | null | undefined): string {
   const bound = figureBound(caveat);
-  return `${bound === "approximate" ? "~" : ""}${formatValue(value)}${bound === "floor" ? "+" : ""}`;
+  return `${bound === "approximate" ? "~" : ""}${formatValue(shownValue(value, caveat))}${bound === "floor" ? "+" : ""}`;
 }
 
 // The one word a compact cell shows for a figure that is not the company's
@@ -222,7 +222,7 @@ export function CellBody({
   return (
     <div className="flex flex-col gap-1">
       <span className={`tabular-nums text-lg ${isLeader ? "font-bold text-foreground" : "font-normal text-foreground"}`}>
-        {formatValue(cell.value)}
+        {formatValue(shownValue(cell.value, caveat))}
       </span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
         {tier && (

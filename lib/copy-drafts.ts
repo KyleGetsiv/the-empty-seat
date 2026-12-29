@@ -31,7 +31,7 @@ An empty cell reads "Not disclosed". That is a finding about the company, and it
 
 Each figure has a date. "As of" means the date the figure describes, as stated in its source. "Recorded" means only the date it was entered here, and the disclosure behind it can be older. A figure more than ${STALE_AFTER_DAYS} days old is marked.
 
-Operators count differently. One company's fleet is vehicles in service and another's is vehicles built. One company's miles are fully driverless and another's include a safety operator. Where a figure is a floor, an approximation, or narrower than the row's definition, a note beside it says so.
+Operators count differently. One company's fleet is vehicles in service and another's is vehicles built. One company's miles are fully driverless and another's include a safety operator. Where a figure is a floor, an approximation, or narrower than the row's definition, a note beside it says so. A figure converted from kilometers is shown to three digits, and its note gives the source's own number.
 
 ## Cities
 

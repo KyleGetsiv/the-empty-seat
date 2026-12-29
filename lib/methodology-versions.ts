@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.4",
+    date: "2026-12-28",
+    // TODO: user to replace with final copy
+    changes: [
+      "A figure converted from kilometers is shown to three digits. The note beside it gives the source's own number and the arithmetic. Rankings and the data files keep the full value.",
+    ],
+  },
+  {
     version: "1.3",
     date: "2026-12-28",
     // TODO: user to replace with final copy

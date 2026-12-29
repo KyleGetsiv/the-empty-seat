@@ -15,7 +15,7 @@ import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
 import {
-  CSV_HEADER, DEFAULT_FARE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, fareCell, modelMillions, modelThousands, monthDay, statedDate, statedThousands, statementColumns, revenueTakeaway, ridesBetween, runRate,
+  CSV_HEADER, DEFAULT_FARE, FARE_REASON_SOURCE, REVENUE_BUILD_FILE, FARE_MAX, FARE_MIN, buildQuarters, buildYears, dayNumber, paceOn, quarterLabel, notAllPaidNote, readFare, revenueCsv, fareCell, modelMillions, modelThousands, monthDay, statedDate, statedThousands, statementColumns, revenueTakeaway, ridesBetween, runRate,
   shortDay, showDollars, showFare, showRides, usableDisclosures, yearLabel, type RideDisclosure, type RideRow,
 } from "@/lib/waymo-revenue";
 
@@ -304,6 +304,12 @@ test("9b. the statement is in the HTML as text at the default fare, with each ki
   assert.match(html, /<input[^>]*id="fare"/);
   assert.ok(html.includes('aria-describedby="fare-note fare-problem"') && html.includes('id="fare-problem"') && html.includes('aria-live="polite"'));
   assert.ok(text.includes(PAGE_COPY.waymoFinancials.fareNote));
+  // The one outside number in the note links to where it was reported
+  // (lane 56), and the build itself never reads it.
+  assert.ok(PAGE_COPY.waymoFinancials.fareNote.includes("$19.69") && PAGE_COPY.waymoFinancials.fareNote.includes(`$${DEFAULT_FARE} is this site's assumption`));
+  assert.ok(src.includes(`<a href="${FARE_REASON_SOURCE.url}" target="_blank" rel="noopener noreferrer"`));
+  assert.ok(html.includes(FARE_REASON_SOURCE.url) && text.includes(PAGE_COPY.waymoFinancials.fareSource));
+  assert.equal((readFileSync("lib/waymo-revenue.ts", "utf8").match(/FARE_REASON_SOURCE/g) ?? []).length, 1, "the source is recorded, and no function reads it");
   // A model value is never bold. The one heavier weight is on the word "Revenue", a label.
   assert.ok(!/font-bold|font-semibold/.test(src));
   assert.equal((src.match(/font-medium/g) ?? []).length, 2, "the fare box's label and the Revenue line's label");

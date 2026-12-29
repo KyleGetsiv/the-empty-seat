@@ -120,7 +120,11 @@ export function RevenueBuild({ quarters, years, latest }: Props) {
           {problem}
         </p>
         <p id="fare-note" className="text-sm leading-relaxed text-muted">
-          {PAGE_COPY.waymoFinancials.fareNote}
+          {PAGE_COPY.waymoFinancials.fareNote}{" "}
+          <a href="https://techcrunch.com/2026/01/27/the-price-gap-between-waymo-and-uber-is-narrowing" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-accent">
+            {PAGE_COPY.waymoFinancials.fareSource}
+          </a>
+          .
         </p>
       </div>
 

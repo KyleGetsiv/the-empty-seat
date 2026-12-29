@@ -8,8 +8,9 @@
 // find there. If the row is missing, is not the only match, or no longer
 // holds the expected text, nothing is written for that operation and the
 // run fails. A fix can change a note, a summary, the title a source is
-// listed under or the name a program is shown under. It cannot change a
-// value, a date, a tier, or which source a figure cites.
+// listed under or the name a program is shown under. Since lane 56 it can
+// point a figure at a filing already on file that is shown to state it. It
+// cannot change a value, a date or a tier.
 
 export type FixOp =
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
@@ -21,7 +22,66 @@ export type FixOp =
   | AddPartnerOp
   | SetSourceTitleOp
   | SetProgramNameOp
-  | ReviewMentionOp;
+  | ReviewMentionOp
+  | SetMetricSourceOp;
+
+// Which document a figure cites (lane 56). Until 2026-12-28 no fix could
+// change that. The owner's yes of that day: two scoreboard figures linked to
+// a stock site's copy of a company release while the company's own filing
+// was on file, and a reader who clicks a date should land on the filing.
+//
+// Nobody types the new address. The fix names a filing already on file
+// (filer, type, fiscal period), and the figure is pointed at that filing's
+// own source row. Three things must hold or nothing is written: the figure
+// still cites a page on the host the fix expects; exactly one such filing is
+// on file with a stored copy; and the words the fix gives are found in that
+// stored copy, so the filing is shown to state the figure. The value, the
+// date, the tier and the note are never touched.
+export interface SetMetricSourceOp {
+  op: "set_metric_source";
+  program: string;
+  metric: string;
+  value: number;
+  as_of: string;
+  expect_source_host: string;
+  filing: { company: string; event_type: string; fiscal_period: string };
+  document_says: string;
+  why: string;
+}
+
+export const hostOf = (url: string | null | undefined): string | null => {
+  try {
+    return new URL(url ?? "").hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
+export type MetricSourceDecision = { action: "write"; id: string; from: string; to: string } | { action: "already" } | { action: "refuse"; reason: string };
+
+// rows: the figures that match the fix. filings: the filings that match.
+// stated: whether the fix's words were found in the filing's stored copy
+// (null when it could not be opened).
+export function decideMetricSource(
+  rows: readonly { id: string; source_id: string | null; source_url: string | null }[],
+  filings: readonly { source_id: string | null; storage_key: string | null }[],
+  expectHost: string,
+  stated: boolean | null,
+): MetricSourceDecision {
+  if (rows.length === 0) return { action: "refuse", reason: "no figure matches" };
+  if (rows.length > 1) return { action: "refuse", reason: `${rows.length} figures match; a fix must name exactly one` };
+  if (filings.length === 0) return { action: "refuse", reason: "no such filing is on file" };
+  if (filings.length > 1) return { action: "refuse", reason: `${filings.length} filings match; a fix must name exactly one` };
+  const row = rows[0];
+  const filing = filings[0];
+  if (!filing.source_id) return { action: "refuse", reason: "the filing has no source on file to point at" };
+  if (row.source_id === filing.source_id) return { action: "already" };
+  if (!row.source_id) return { action: "refuse", reason: "the figure cites no source today; this route only repoints an existing citation" };
+  if (hostOf(row.source_url) !== expectHost.replace(/^www\./, "").toLowerCase()) return { action: "refuse", reason: `the figure cites ${hostOf(row.source_url) ?? "an unreadable address"}, not ${expectHost}; someone has changed it since this fix was written` };
+  if (!filing.storage_key || stated === null) return { action: "refuse", reason: "the filing's stored copy could not be opened; nothing is repointed without it" };
+  if (!stated) return { action: "refuse", reason: "the filing's stored copy does not contain the words given, so it is not shown to state this figure" };
+  return { action: "write", id: row.id, from: row.source_id, to: filing.source_id };
+}
 
 // A decision on one quote waiting in the review inbox (lane 54). On
 // 2026-12-28 the owner said: "If there are obvious approvals and rejections
@@ -188,12 +248,18 @@ export function fixProblems(f: unknown): string[] {
   // A source and a waiting quote belong to no program; every other fix names one.
   if (o.op !== "set_source_title" && o.op !== "review_mention") need(text(o.program, 2), "program is required");
   need(text(o.why, 20), "why must say, in a sentence, what is wrong and who decided");
-  if (o.op === "set_metric_note" || o.op === "approve_proposal") {
+  if (o.op === "set_metric_note" || o.op === "approve_proposal" || o.op === "set_metric_source") {
     need(text(o.metric, 2), "metric is required");
     need(typeof o.value === "number" && Number.isFinite(o.value) && o.value > 0, "value must be a positive number");
     need(typeof o.as_of === "string" && ISO.test(o.as_of), "as_of must be YYYY-MM-DD");
   }
-  if (o.op === "review_mention") {
+  if (o.op === "set_metric_source") {
+    need(typeof o.expect_source_host === "string" && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(o.expect_source_host), "expect_source_host must be the host the figure cites today, such as example.com");
+    const filing = (o.filing ?? {}) as Record<string, unknown>;
+    need(typeof filing.company === "string" && /^[a-z][a-z0-9-]*$/.test(filing.company), "filing.company must be the filer's slug");
+    need(text(filing.event_type, 2) && text(filing.fiscal_period, 4), "filing.event_type and filing.fiscal_period are required, as the earnings page shows them");
+    need(text(o.document_says, 12), "document_says must give at least 12 characters of the filing's own words that state the figure");
+  } else if (o.op === "review_mention") {
     need(typeof o.mention === "string" && /^[0-9a-f]{8}$/.test(o.mention), "mention must be the first eight characters of the quote's id, as the inbox report prints them");
     need((MENTION_DECISIONS as readonly unknown[]).includes(o.decision), `decision must be one of ${MENTION_DECISIONS.join(", ")}`);
     need(text(o.quote_starts_with, 8), "quote_starts_with must give at least 8 characters of the quote's opening words");
@@ -382,6 +448,7 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 }
 
 export function describeFix(f: FixOp): string {
+  if (f.op === "set_metric_source") return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of} cites the ${f.filing.company} ${f.filing.event_type} of ${f.filing.fiscal_period} in place of ${f.expect_source_host}`;
   if (f.op === "review_mention") return `quote ${f.mention}: ${f.decision === "reject" ? "reject" : "approve the quote"} ("${f.quote_starts_with.slice(0, 50)}")`;
   if (f.op === "set_source_title") return `source ${f.url}: title "${f.expect_title}" becomes "${f.new_title}"`;
   if (f.op === "set_program_name") return `${f.program}: shown as "${f.new_name}" in place of "${f.expect_name}"`;

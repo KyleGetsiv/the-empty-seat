@@ -7,6 +7,7 @@ import { readFileSync } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CellBody, figureBound, formatBounded } from "@/components/scoreboard/Scoreboard";
+import { figureConverted, shownValue } from "@/lib/figure-bound";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { unsourcedFigures, visibleText, warnings } from "@/lib/checks/live-site";
 import type { ScoreboardCell, SourceTier } from "@/lib/scoreboard";
@@ -39,6 +40,32 @@ const render = (c: ScoreboardCell, extra: Extra = {}) =>
       compact: extra.compact ?? true,
     })),
   );
+
+test("a converted figure is shown to three digits, a floor rounded down, and the stored value is never changed (lane 56)", () => {
+  const KM = "A floor: the source says \"more than\" or similar, so the true figure is higher. Converted: the source states 390,000,000 kilometers. 390,000,000 km x 0.621371 = 242,334,690 miles.";
+  assert.equal(figureConverted(KM), true);
+  assert.equal(figureConverted("Converted: the source states 100 kilometers."), true);
+  // The word inside a sentence is not the route's mark.
+  assert.equal(figureConverted("The company converted its fleet to a new model."), false);
+  assert.equal(figureConverted(null), false);
+  assert.equal(shownValue(242_334_690, KM), 242_000_000);
+  assert.equal(formatBounded(242_334_690, KM), "242,000,000+");
+  // A floor never rounds up past the true figure; an approximation rounds to nearest.
+  assert.equal(shownValue(242_990_000, KM), 242_000_000);
+  assert.equal(formatBounded(1_242_750, "Approximate: about two thousand kilometers. Converted: the source states 2,000,000 kilometers."), "~1,240,000");
+  assert.equal(shownValue(186_550, "Converted: the source states 300,225 kilometers."), 187_000);
+  // Three digits or fewer are already no more precise than that.
+  assert.equal(shownValue(621, "Converted: the source states 1,000 kilometers."), 621);
+  // A figure that was not converted keeps every digit, floor or not.
+  assert.equal(formatBounded(2_768, null), "2,768");
+  assert.equal(formatBounded(925_000, "A floor: the source says more than."), "925,000+");
+  // The profile page's larger figure goes through the same rule.
+  const cell = readFileSync("components/scoreboard/Scoreboard.tsx", "utf8");
+  assert.equal((cell.match(/formatValue\(shownValue\(/g) ?? []).length, 2);
+  assert.ok(!/formatValue\((cell\.)?value\)/.test(cell));
+  // The data files and rankings never import the display rule.
+  for (const f of ["lib/data-export.ts", "lib/scoreboard.ts"]) assert.ok(!readFileSync(f, "utf8").includes("shownValue"), f);
+});
 
 test("1. a company figure is a number and a date that links to the source, and nothing else", () => {
   const out = render(cell(7000, "company_disclosed"), { caveat: "From the company's results release for the third quarter of 2026." });

@@ -1,0 +1,17 @@
+{
+  "approved_by_owner_on": "2026-12-28",
+  "note": "The owner's yes of 2026-12-28 (\"Yes, repoint\"): WeRide's fleet figure on the scoreboard links to a Finviz copy of the company's results release. The company's own 6-K for the same quarter is on file and states the figure. The figure is pointed at that filing. Value, date, tier and note are unchanged.",
+  "fixes": [
+    {
+      "op": "set_metric_source",
+      "program": "weride",
+      "metric": "fleet_size",
+      "value": 2300,
+      "as_of": "2026-10-31",
+      "expect_source_host": "finviz.com",
+      "filing": { "company": "weride", "event_type": "6-K", "fiscal_period": "Q3 2026" },
+      "document_says": "more than 2,300 Robotaxis",
+      "why": "A reader who clicks the date on the scoreboard lands on a stock site's copy of the release. The company's own filing is on file. Owner's yes of 2026-12-28."
+    }
+  ]
+}

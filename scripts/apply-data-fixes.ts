@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideMentionReview, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -186,6 +186,36 @@ async function main() {
         .select("id");
       if (w.error || !w.data?.length) return `write failed: ${w.error?.message ?? "the row was not created"}`;
       console.log(`[fixes]   new milestone ${w.data[0].id}`);
+      return "done";
+    }
+    if (f.op === "set_metric_source") {
+      const rows = await db.from("disclosed_metrics").select("id, source_id, source:sources(url)").eq("company_id", program.lead_company_id).eq("metric", f.metric).eq("value", f.value).eq("as_of", f.as_of);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const filer = await db.from("companies").select("id").eq("slug", f.filing.company).limit(1);
+      if (filer.error) return `read failed: ${filer.error.message}`;
+      const filerId = filer.data?.[0]?.id as string | undefined;
+      if (!filerId) return `no company "${f.filing.company}" on file`;
+      const filings = await db.from("earnings_events").select("source_id, storage_key").eq("company_id", filerId).eq("event_type", f.filing.event_type).eq("fiscal_period", f.filing.fiscal_period);
+      if (filings.error || !filings.data) return `read failed: ${filings.error?.message ?? "no data"}`;
+      // Does the filing's stored copy state the figure, in the words given?
+      let stated: boolean | null = null;
+      const key = filings.data.length === 1 ? filings.data[0].storage_key : null;
+      if (key) {
+        try {
+          const passages = await loadPassages(db, key);
+          const want = normalizeForMatch(f.document_says);
+          stated = want.length >= 10 && normalizeForMatch(passages.map((p) => p.text).join(" ")).includes(want);
+        } catch (err) {
+          console.log(`[fixes]   the stored copy could not be opened: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      const d = decideMetricSource(rows.data.map((r) => ({ id: r.id, source_id: r.source_id, source_url: (r.source as unknown as { url: string } | null)?.url ?? null })), filings.data, f.expect_source_host, stated);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      // The citation and nothing else, and only while it still points where it did.
+      const w = await db.from("disclosed_metrics").update({ source_id: d.to }).eq("id", d.id).eq("source_id", d.from).select("id");
+      if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+      const now = await db.from("sources").select("url").eq("id", d.to).maybeSingle();
+      console.log(`[fixes]   before: ${(rows.data[0].source as unknown as { url: string } | null)?.url ?? ""}\n[fixes]   after:  ${now.data?.url ?? d.to}`);
       return "done";
     }
     if (f.op === "set_metric_note") {
