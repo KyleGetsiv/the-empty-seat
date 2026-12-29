@@ -33,9 +33,15 @@ Module: lane 48, the operator first in the landscape map's popup; a fix operatio
 
 Module: lane 49, latest disclosures and latest changes on the homepage
 
+<<<<<<< HEAD
 Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
 Date: 2026-12-28
 Commit: lane 50b work
+=======
+Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
+Date: 2026-12-28
+Commit: lane 50a work
+>>>>>>> lane-50a-mileage-columns
 
 ---
 
@@ -98,6 +104,9 @@ because they are conventions, not reference.
   `cities.status_source_tier` (nullable, the four tier values). 0021 adds
   `waymo_mentions.auto_approved_at` (nullable; set when approved by rule). 0022 adds
   `cities.human_driver` (boolean, default false; no row marked by the migration).
+  0025 (2026-12-28, lane 50a) adds six nullable columns to `ride_estimates` for the
+  CPUC mileage split (`trips_total`, `vmt_period_1`, `vmt_period_2`, `vmt_period_3`,
+  `passengers_carried`, `passenger_miles`); no backfill, nothing reads them until 50c.
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
