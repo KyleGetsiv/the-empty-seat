@@ -2172,6 +2172,20 @@ A first draft swallowed a failed read and left the list out. That is the quiet f
 
 Three things the first live look showed, none of which the tests could have: the lists were correct and not useful. Two of five disclosures were revenue and capex. The heading promised the latest disclosures while the list can only hold earnings documents, so Waymo's newest figures were absent. And all five changes were one run of fourteen announced cities. The list is operating figures only, the heading says where it draws from, and a run of cities that took the same status on one day is one line. Details in `plans/lane-49-home-latest.md`.
 
+## Lane 50a: columns for the California mileage split (2026-12-28, Claude build; the owner merges the migration)
+
+Plan: `plans/lane-50-utilization.md`. The second outside review asked for utilization and empty miles. Before promising either I read what the regulator's file holds against what the site keeps. The monthly table the scraper has parsed since module 2.2 has fifteen columns and the scraper keeps two. Among the thirteen it drops are the three the request needs: miles waiting for a request, miles driving to a pickup, and miles with a passenger on board, as CPUC defines them in Appendix A of Decision 20-11-046. In Waymo's first quarter of 2026 they sum to the filed total within a hundredth of a mile, so the split is the total, taken apart, and not a second measure that could disagree with it.
+
+The owner chose new columns over storing the figures as ordinary disclosed metrics. The second route needed no migration and would have written some eighty lines into the public changelog for figures nobody had changed.
+
+Six columns, all nullable, all null for every row that exists. A null is "not on file". A check on each refuses a negative and nothing else: a zero is a real filing (a carrier with no wheelchair-accessible requests files zeros today, and a pilot could file zero waiting miles). `trips_total` is there because `rides_per_week` is the count divided by thirteen and rounded down, and miles per trip should be cut from the count the carrier filed, not from a rate this site rounded.
+
+The waiting-time column is left out. The decision gives its unit as hours between one trip ending and the next starting, summed over vehicles. Without a count of vehicles in service the site has nothing honest to say with it, and a column should not be added for a number no page can yet explain. The raw files are archived, so it can be read later without scraping again.
+
+Tested the same way as 0023 and 0024: all 24 earlier migrations in an in-memory Postgres with one existing row, the acceptance test run first to see it fail, then the migration twice, then the test, the policy check and the three previous migrations' tests, then as the `anon` role (reads the row, an update changes no rows). Row count and the sums of the two existing numeric columns are the same before and after.
+
+Nothing reads or writes the columns yet. Lane 50c does both once the production workflow has applied this. `lib/supabase/types.ts` gains the columns there.
+
 ## Lane 49c: targets stay off the homepage filings list (2026-12-28, Claude build)
 
 The list's rule was "a quote a fleet, city, ride or mile number was read from". Pony.ai's pipeline of over 4,000 vehicles is such a quote, and it sat one line under the company's fleet of 2,768 as if both were counts of cars on the road. Its Guidance label was true and too quiet. Asked on a card, the owner chose to drop targets from the list.
