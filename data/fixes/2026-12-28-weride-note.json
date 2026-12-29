@@ -1,0 +1,16 @@
+{
+  "approved_by_owner_on": "2026-12-28",
+  "note": "Follows the source fix of the same day (owner's yes of 2026-12-28, \"Yes, repoint\"). WeRide's fleet figure now cites the company's own 6-K, and its note still said it was read from a third party's copy. The note is brought in line. The floor and the robotaxis-only sentences are kept word for word.",
+  "fixes": [
+    {
+      "op": "set_metric_note",
+      "program": "weride",
+      "metric": "fleet_size",
+      "value": 2300,
+      "as_of": "2026-10-31",
+      "expect_contains": "Read from a third party's copy of WeRide's results release.",
+      "new_note": "A floor: the source says \"more than\" or similar, so the true figure is higher. Robotaxis only: the same release counts 4,100 autonomous vehicles of all kinds, which include buses, vans and sweepers. From the company's results release for the third quarter of 2026, furnished on Form 6-K on November 20, 2026.",
+      "why": "The figure was repointed to the company's own filing on 2026-12-28, so the sentence saying it was read from a third party's copy is no longer true. Data fix after the owner's yes to repoint."
+    }
+  ]
+}
