@@ -37,6 +37,10 @@ taken from a different filing, places the figure in this year's column. A
 row placed this way never places another: the year-earlier figure must
 have been placed by a heading with years.
 
+A year-earlier quarter with any no-year reading on file that gives another
+figure is in dispute and anchors nothing, whether or not that reading could
+itself be placed (Codex review, pull request 173).
+
 It still has to agree with any other filing for its own quarter, or the
 quarter is withheld and named, as before.
 

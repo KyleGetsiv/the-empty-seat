@@ -121,6 +121,13 @@ export function otherBetsRevenue(events: readonly PublicEarningsEvent[]): OtherB
     const values = new Set(list.map((l) => l.revenueUsd));
     if (values.size === 1) placed.set(quarter, list[0].revenueUsd / 1_000_000);
   }
+  // A quarter with any no-year reading on file that gives another figure is
+  // in dispute, whether or not that reading is placed below. It anchors
+  // nothing (Codex review, pull request 173).
+  for (const u of unplaced) {
+    const own = placed.get(u.hit.quarter);
+    if (own != null && own !== u.hit.revenueUsd / 1_000_000) placed.delete(u.hit.quarter);
+  }
   for (const u of unplaced) {
     const q = QUARTER.exec(u.hit.quarter)!;
     const yearEarlier = placed.get(`Q${q[1]} ${Number(q[2]) - 1}`);
