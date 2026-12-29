@@ -1,0 +1,27 @@
+{
+  "researched_on": "2026-12-28",
+  "note": "The owner asked on 2026-12-28 for Baidu's city list to be filled with sourced cities. Baidu's results release for the third quarter of 2026, as furnished to the SEC, states a status for two places: Hong Kong, where it reports testing with no riders, and Shenzhen, where it reports fully driverless operational rides. Hong Kong is entered here. Shenzhen is not: over four dry runs the city route could not find its sentence word for word on the SEC page, and an entry is never written on a quote the route has not confirmed. Beijing, Shanghai and Chongqing are named in the press only inside a count of cities that also includes test cities, so they are not entered. Wuhan is left alone at the owner's request.",
+  "entries": [
+    {
+      "company": "baidu-apollo",
+      "city": "Hong Kong",
+      "status": "announced",
+      "status_as_of": "2026-11-16",
+      "tier": "company_disclosed",
+      "url": "https://www.sec.gov/Archives/edgar/data/1329099/000119312526462286/d767848dex991.htm",
+      "publisher": "Baidu",
+      "title": "Baidu Announces Third Quarter 2026 Results (Form 6-K, Exhibit 99.1)",
+      "published": "2026-11-16",
+      "quote": "In Hong Kong, Apollo Go continued fully driverless testing on Airport Island.",
+      "note": "Fully driverless testing on Airport Island, per Baidu's results release for the third quarter of 2026. No riders are stated.",
+      "create": {
+        "place": {
+          "metro_area": "Hong Kong",
+          "country": "HK",
+          "latitude": 22.3193,
+          "longitude": 114.1694
+        }
+      }
+    }
+  ]
+}
