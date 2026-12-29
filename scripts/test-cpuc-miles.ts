@@ -163,10 +163,18 @@ test("6b. the total shown is the filing's own, and a gap between it and the thre
   assert.ok(visibleText(out).includes("Q1 2026: the three mileages add up to 121,301. The filing gives 121,297 as its total, and that is shown."));
   // Shares still come from the three mileages, which are what they divide.
   assert.ok(Math.abs(quarters[0].shareWithPassenger - 37_255 / 121_301) < 1e-12);
-  // No filed total: the sum is shown and nothing is said. An exact filing: nothing is said.
+  // No filed total: the sum is shown, marked as added up, and is never called filed (Codex review, pull request 160).
   const bare = milesQuarters([{ ...row, vehicle_miles_traveled: null }]).quarters;
   assert.equal(shownTotal(bare[0]), 121_301);
   assert.deepEqual(totalGaps(bare), []);
+  const bareOut = html({ name: "Zoox", quarters: bare, leftOut: [], permit: PAGE_COPY.cpucMiles.zooxPermit });
+  assert.ok(/>121,301<span[^>]*>added up<\/span><\/td>/.test(bareOut));
+  assert.ok(/Total miles <span[^>]*>filed, or added up where marked<\/span>/.test(bareOut));
+  // Every quarter with its own total: the line says filed and no cell is marked.
+  assert.ok(/Total miles <span[^>]*>filed<\/span>/.test(out) && !out.includes(">added up<"));
+  // Mixed: only the quarter without a filed total carries the mark.
+  const mixed = html({ name: "Zoox", quarters: milesQuarters([{ ...row, vehicle_miles_traveled: null }, ZOOX_Q2]).quarters, leftOut: [], permit: PAGE_COPY.cpucMiles.zooxPermit });
+  assert.equal((mixed.match(/>added up<\/span>/g) ?? []).length, 1);
   assert.deepEqual(totalGaps(milesQuarters([WAYMO_Q1, WAYMO_Q2, ZOOX_Q2]).quarters), []);
 });
 

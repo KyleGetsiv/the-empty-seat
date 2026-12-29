@@ -2246,3 +2246,5 @@ The Zoox page showed two more things. Its older table gave 35,672 trips for the 
 
 And the new table's total was the three mileages added up, which for Zoox's first quarter of 2026 is 121,301 where the filing's own total, shown in the table above, is 121,297. The table now shows the filing's total, marked filed, and a line under it names any quarter whose three mileages add up to something else. The shares are still worked out from the three mileages, since those are what they divide.
 
+Codex review, on the total: a quarter whose filing gives no total of its own still shows the three mileages added up, and the line called that filed. Such a cell is now marked "added up" and the line's label says so.
+

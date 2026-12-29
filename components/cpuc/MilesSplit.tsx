@@ -79,7 +79,18 @@ export function MilesSplit({ name, quarters, leftOut, permit, className = "mt-16
                 {row("Miles with a passenger", "filed, Period 3", (q) => showCount(q.withPassenger))}
                 {row("Miles to a pickup", "filed, Period 2", (q) => showCount(q.toPickup))}
                 {row("Miles waiting for a request", "filed, Period 1", (q) => showCount(q.waiting))}
-                {row("Total miles", "filed", (q) => showCount(shownTotal(q)), total)}
+                <tr>
+                  <th scope="row" className={`${stub} ${total} align-top`}>
+                    Total miles <span className={tag}>{quarters.every((q) => q.filedTotal !== null) ? "filed" : "filed, or added up where marked"}</span>
+                  </th>
+                  {quarters.map((q) => (
+                    <td key={q.periodStart} className={`${num} ${total} align-top`}>
+                      {showCount(shownTotal(q))}
+                      {/* A filing with no total of its own: the three lines above, added up, and marked so. */}
+                      {q.filedTotal === null && <span className={tag}>added up</span>}
+                    </td>
+                  ))}
+                </tr>
                 {row("Share with a passenger", "derived", (q) => `${wholeShares(q).withPassenger}%`)}
                 {row("Miles per trip, passenger on board", "derived", (q) => showMilesPerTrip(q.milesPerTrip))}
                 {row("Passengers per trip", "derived", (q) => (q.passengersPerTrip === null ? "not filed" : showPassengersPerTrip(q.passengersPerTrip)))}
