@@ -59,6 +59,8 @@ export function FreshnessBody({ lines, asOf }: { lines: readonly SourceLine[]; a
 
       <section className="mt-12 flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-foreground" aria-label="How to read this page">
         <p>{COPY.how}</p>
+        <p>{COPY.quiet}</p>
+        <p>{COPY.log}</p>
         <p>{COPY.notScheduled}</p>
         <p>
           {COPY.changes}{" "}
