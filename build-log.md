@@ -2324,3 +2324,13 @@ The owner widened one rule: obvious approvals and rejections in the review inbox
 Reading the report's reject group found something the report does not say. A rejection is remembered by measure and value, so rejecting the fragment "20 million." would also hold back Apollo Go's 20 million rides when a fuller quote states it. Four of the five advised rejections carry a figure. They are left for the owner with that reason, and only the heading with no figure is rejected.
 
 The guard test on what the fix script may write is widened on purpose, with the reason in the test: a quote's status, and a document's reviewed mark.
+
+## Lane 55: preparing a preview for a few industry readers (2026-12-28, Claude build)
+
+Plan: `plans/lane-55-preview-prep.md`.
+
+The owner wants to know whether the people he sends a preview to open it. The site had promised, in a test as well as in its privacy lines, to carry no tracking package. That promise was about cookies and about following people, and it can still be kept: Vercel's count sets no cookie and resets its visitor hash every day. So the guard was not removed. It now allows this one package by name, and only while the site says in plain words what it counts.
+
+Read as a first-time reader, the site's weakest point is not wording. Baidu leads the Cities live row with 28, a number Baidu calls a footprint, while the site's own rule holds back the newer 30 for being a footprint and its own city list shows 3. That is a scoreboard decision and is left for the owner, with the other findings, in the reading packet.
+
+Fixed here: the methodology page's missing tab title, and one Baidu quote cut mid-sentence.

@@ -12,6 +12,7 @@ import { SUBSCRIBE_PROMISE, SubscribeForm } from "@/components/subscribe/Subscri
 import { checkPage, visibleText } from "@/lib/checks/live-site";
 import { EmailSendError, sendWithResend } from "@/lib/email/resend";
 import { EXCLUDED_ROUTES, STATIC_ROUTES } from "@/lib/site-map";
+import { VISIT_LINES, isCountedPath } from "@/lib/visits";
 import {
   MAX_ATTEMPTS_PER_HOUR,
   PRIVACY_LINES,
@@ -337,8 +338,11 @@ test("7. with the switch off, or anything missing, the box is closed and every a
   // Leaving is never behind the switch.
   for (const page of ["unsubscribe/page.tsx", "unsubscribed/page.tsx"]) assert.ok(!readFileSync(`app/(public)/subscribe/${page}`, "utf8").includes("isSubscribeOpen"), page);
   assert.ok(!readFileSync("app/api/unsubscribe/route.ts", "utf8").includes("isSubscribeOpen"));
-  // The privacy paragraph shows with the form and only then.
-  assert.ok(/\{isSubscribeOpen\(\) && \(\s*<div id="privacy"/.test(readFileSync("app/(public)/methodology/page.tsx", "utf8")));
+  // The email privacy lines show with the form and only then. Re-pointed
+  // by lane 55: the privacy block itself is now always shown, because it
+  // also says what the site counts about a visit; the email lines inside
+  // it are still behind the switch.
+  assert.ok(readFileSync("app/(public)/methodology/page.tsx", "utf8").includes("{isSubscribeOpen() && PRIVACY_LINES.map((line) => <p key={line}>{line}</p>)}"));
 });
 
 test("8. a failed send is told to the person, records no send, and does not block trying again", async () => {
@@ -553,7 +557,29 @@ test("13. the privacy paragraph says what is stored, and stays true", () => {
   // must be rewritten first.
   assert.ok(text.includes("no advertising or tracking cookies"));
   const pkg = readFileSync("package.json", "utf8");
-  assert.ok(!/analytics|gtag|plausible|posthog|segment|mixpanel|hotjar|adsense/i.test(pkg), "a tracking package was added: update PRIVACY_LINES in lib/subscribe.ts");
+  // Lane 55 (owner's yes of 2026-12-28, "See who visited"): one counting
+  // package is allowed, Vercel Web Analytics, which sets no cookie. It is
+  // allowed only while the site says what it counts (VISIT_LINES, shown on
+  // the methodology page at all times) and while the layout loads it
+  // through the component that drops admin pages. Any other tracking
+  // package still fails here.
+  const others = pkg.replace(/"@vercel\/analytics": "[^"]+",?/, "");
+  assert.ok(!/analytics|gtag|plausible|posthog|segment|mixpanel|hotjar|adsense/i.test(others), "a tracking package was added: update PRIVACY_LINES in lib/subscribe.ts");
+  if (pkg.includes("@vercel/analytics")) {
+    const said = VISIT_LINES.join(" ");
+    assert.ok(said.includes("counts page views") && said.includes("no cookies") && said.includes("does not identify"));
+    const page = readFileSync("app/(public)/methodology/page.tsx", "utf8");
+    assert.ok(page.includes("<p>{VISIT_LINES.join(\" \")}</p>") && !/isSubscribeOpen\(\) && \(\s*<div id="privacy"/.test(page), "the visit lines must be shown whether or not the subscribe box is open");
+    const layout = readFileSync("app/layout.tsx", "utf8");
+    assert.ok(layout.includes("<VisitCount />") && !layout.includes("@vercel/analytics"), "the layout loads the count only through VisitCount");
+    const comp = readFileSync("components/site/VisitCount.tsx", "utf8");
+    assert.ok(comp.includes("isCountedPath(event.url) ? event : null"));
+  }
+  assert.equal(isCountedPath("https://the-empty-seat.vercel.app/waymo/financials"), true);
+  assert.equal(isCountedPath("/"), true);
+  for (const p of ["/admin", "/admin/earnings/abc", "https://the-empty-seat.vercel.app/admin/health", "/auth/callback", "/api/subscribe"]) assert.equal(isCountedPath(p), false, p);
+  // A page that only starts with the same letters is a public page.
+  assert.equal(isCountedPath("/administrators"), true);
 });
 
 Promise.all(pending).then(() => {

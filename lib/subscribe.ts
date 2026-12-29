@@ -207,7 +207,7 @@ export const SUBSCRIBE_PROBLEMS: Record<string, string> = {
 // The privacy paragraph on /methodology, shown while the box is open.
 // TODO: user to replace with final copy
 export const PRIVACY_LINES: readonly string[] = [
-  "If you subscribe, the site stores your email address, the page you signed up on, and the dates you asked, confirmed and (if you do) left. Nothing else is collected about you, and the site sets no advertising or tracking cookies.",
+  "If you subscribe, the site stores your email address, the page you signed up on, and the dates you asked, confirmed and (if you do) left. Nothing else is stored about you, and the site sets no advertising or tracking cookies.",
   "Your address is used for one thing: sending you the email you asked for. It is never sold, rented or shared, and it is not shown to anyone, the site's owner included, except as a count.",
   "Every email has a link that removes you in one click, with no login. Sending is handled by an email service (Resend), which receives your address in order to deliver the message.",
 ];

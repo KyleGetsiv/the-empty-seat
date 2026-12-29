@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Container } from "@/components/ui/Container";
 import { PRIVACY_LINES } from "@/lib/subscribe";
+import { VISIT_LINES } from "@/lib/visits";
 import { isSubscribeOpen } from "@/lib/subscribe-env";
 import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
@@ -11,6 +12,11 @@ import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodolo
 import { longDate } from "@/lib/changelog";
 
 export const revalidate = 3600;
+
+export const metadata = {
+  title: "Methodology | The Empty Seat",
+  description: "How The Empty Seat compares robotaxi operators: four kinds of evidence, what is published by rule, which figures are models, and every rule change.",
+};
 
 // The methodology text in the database (site_content, methodology_body) was
 // written when the site covered Waymo alone. Until the owner edits that row,
@@ -102,18 +108,16 @@ export default async function MethodologyPage() {
           </dl>
         </div>
 
-        {/* Shown with the subscribe box, and only then: it describes what
-            the box collects (lane 41). */}
-        {isSubscribeOpen() && (
-          <div id="privacy" className="mt-16 scroll-mt-24 border-t border-border pt-8">
-            <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Email and privacy</h2>
-            <div className="mt-4 flex flex-col gap-3 text-sm text-muted leading-relaxed">
-              {PRIVACY_LINES.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
+        {/* What the site counts about a visit is always shown (lane 55).
+            The email lines are shown with the subscribe box, and only then:
+            they describe what the box collects (lane 41). */}
+        <div id="privacy" className="mt-16 scroll-mt-24 border-t border-border pt-8">
+          <h2 className="text-xs uppercase tracking-wide font-medium text-muted">{isSubscribeOpen() ? "Email and privacy" : "Privacy"}</h2>
+          <div className="mt-4 flex flex-col gap-3 text-sm text-muted leading-relaxed">
+            <p>{VISIT_LINES.join(" ")}</p>
+            {isSubscribeOpen() && PRIVACY_LINES.map((line) => <p key={line}>{line}</p>)}
           </div>
-        )}
+        </div>
 
         <div id="rule-changes" className="mt-16 scroll-mt-24 border-t border-border pt-8">
           <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Rule changes</h2>

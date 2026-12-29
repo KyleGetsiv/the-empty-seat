@@ -48,8 +48,10 @@ Module: lane 51b, the public data-freshness page (51c: a source whose log is you
 Module: lane 53, launch readiness pass: the California chart's sentence, two Waymo milestones, the checklist brought up to date
 
 Module: lane 54, the fix route can decide a quote waiting in the inbox, only as the inbox report advises and never where a figure would publish
+
+Module: lane 55, visit counts (Vercel Web Analytics, cookieless, admin paths dropped), the line that says what is counted, a title for the methodology page
 Date: 2026-12-28
-Commit: lane 54 work
+Commit: lane 55 work
 
 ---
 
@@ -407,6 +409,15 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **visits.ts (lane 55):** `VISIT_LINES`, the two sentences that say what
+  the site counts about a visit, shown on the methodology page at all
+  times, and `isCountedPath`, which keeps admin, sign-in and API paths out
+  of the count. The count itself is `@vercel/analytics`, loaded only by
+  `components/site/VisitCount.tsx` from the root layout, and collects
+  nothing until Web Analytics is switched on in the Vercel project.
+  `scripts/test-subscribe.ts` allows this one counting package and no
+  other, and only while the lines are shown. Plan
+  `plans/lane-55-preview-prep.md`.
 - **data-fixes.ts, `review_mention` (lane 54):** the fix route can approve
   or reject one quote still waiting in the review inbox, named by the eight
   id characters the inbox report prints and by its opening words.
