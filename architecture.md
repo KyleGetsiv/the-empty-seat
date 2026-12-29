@@ -54,8 +54,10 @@ Module: lane 55, visit counts (Vercel Web Analytics, cookieless, admin paths dro
 Module: lane 56, a figure can be pointed at a filing on file that states it; a converted figure is shown to three digits (methodology 1.4); the fare sentence cites Obi
 
 Module: lane 57, WeRide's fleet note brought in line with its new source; launch checklist item 10 closed
+
+Module: lane 58, the footer names the author; the landscape regulator paragraph's counts are written from the newest filed quarter
 Date: 2026-12-28
-Commit: lane 57 work
+Commit: lane 58 work
 
 ---
 
@@ -413,6 +415,11 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **landscape-types.ts, `regulatorLatest` (lane 58):** one sentence from
+  the newest quarter each California carrier has filed, shown under the
+  regulator paragraph on `/landscape`. The paragraph's draft is framing
+  only and states no count. `SITE_AUTHOR` (`lib/site.ts`) is the name in
+  the footer of every page (`PageShell.tsx`).
 - **data-fixes.ts, `set_metric_source` (lane 56):** the fix route can
   point a figure at the source row of a filing already on file, named by
   filer, type and fiscal period. `decideMetricSource` refuses unless the

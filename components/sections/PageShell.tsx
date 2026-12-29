@@ -5,6 +5,7 @@ import { subscribeAction } from "@/app/(public)/subscribe/actions";
 import { SubscribeForm } from "@/components/subscribe/SubscribeForm";
 import { getGlobalLastUpdated } from "@/lib/last-updated";
 import { isSubscribeOpen } from "@/lib/subscribe-env";
+import { SITE_AUTHOR } from "@/lib/site";
 import { format } from "date-fns";
 
 // Only routes that exist are linked. Planned sections (financials,
@@ -122,6 +123,7 @@ export async function PageShell({ children }: PageShellProps) {
               >
                 Changelog
               </a>
+              <p>By {SITE_AUTHOR}</p>
               <a
                 href="mailto:getsivkyle@gmail.com"
                 className="hover:text-foreground transition-colors"

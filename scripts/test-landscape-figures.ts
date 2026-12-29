@@ -5,7 +5,9 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { landscapeFigure, MEASURE_FOR_COLUMN, type SnapshotFigures } from "@/lib/landscape-figures";
 import type { ScoreboardCell } from "@/lib/scoreboard";
-import { bandOf, supervisionBands, type LandscapeProgram } from "@/lib/landscape-types";
+import { bandOf, regulatorLatest, regulatorSentence, supervisionBands, type CpucComparisonSeries, type LandscapeProgram } from "@/lib/landscape-types";
+import { COPY_DRAFTS } from "@/lib/copy-drafts";
+import { SITE_AUTHOR } from "@/lib/site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -22,6 +24,44 @@ function test(name: string, fn: () => void) {
 const AUGUST: SnapshotFigures = { snapshot_date: "2026-08-15", cities_serving_public: 11, vehicle_count: 3000, weekly_rides: 500000, disclosure_quality: "company_disclosed" };
 const cell = (value: number | null, asOf: string | null, tier: ScoreboardCell["tier"] = "company_disclosed"): ScoreboardCell => ({ value, asOf, tier, sourceUrl: value === null ? null : "https://example.com/s" });
 const DECEMBER = { cities_live: cell(15, "2026-12-22"), fleet_size: cell(7000, "2026-12-22"), paid_rides: cell(925000, "2026-12-22") };
+
+test("the regulator paragraph's counts come from the newest filed quarter, each with its filing, and the draft holds none (lane 58)", () => {
+  const pt = (quarter: string, period_start: string, trips: number, source_url: string | null = `https://www.cpuc.ca.gov/${period_start}.zip`, trips_filed = true) => ({ quarter, period_start, trips, vmt: null, source_url, trips_filed });
+  const waymo: CpucComparisonSeries = { key: "waymo", label: "Waymo (deployment tier)", tier: "deployment", points: [pt("Q3 2026", "2026-07-01", 4_083_283), pt("Q2 2026", "2026-04-01", 4_220_075)] };
+  const zoox: CpucComparisonSeries = { key: "zoox", label: "Zoox (pilot tier)", tier: "pilot", points: [pt("Q2 2026", "2026-04-01", 9_000), pt("Q3 2026", "2026-07-01", 12_345)] };
+  // The newest quarter, whatever order the rows arrive in, to the last digit, with its filing.
+  const both = regulatorLatest([waymo, zoox]);
+  assert.deepEqual(both.map(regulatorSentence), ["For Q3 2026, Waymo filed 4,083,283 trips in California.", "For Q3 2026, Zoox filed 12,345 trips in California."]);
+  assert.deepEqual(both.map((l) => l.sourceUrl), ["https://www.cpuc.ca.gov/2026-07-01.zip", "https://www.cpuc.ca.gov/2026-07-01.zip"]);
+  // A carrier a quarter behind says its own quarter.
+  assert.equal(regulatorSentence(regulatorLatest([{ ...zoox, points: [pt("Q2 2026", "2026-04-01", 9_000)] }])[0]), "For Q2 2026, Zoox filed 9,000 trips in California.");
+  // A newest row with no filing gives no count. The older, sourced quarter
+  // is not put in its place (Codex review, pull request 170).
+  const unsourced = { ...waymo, points: [pt("Q3 2026", "2026-07-01", 4_083_283, null), pt("Q2 2026", "2026-04-01", 4_220_075)] };
+  assert.deepEqual(regulatorLatest([unsourced, zoox]).map((l) => l.name), ["Zoox"]);
+  assert.deepEqual(regulatorLatest([{ ...waymo, points: [pt("Q3 2026", "2026-07-01", 4_083_283, "not an address")] }]), []);
+  // A count rebuilt from the weekly rate is not what the carrier filed, and is not called that.
+  assert.deepEqual(regulatorLatest([{ ...zoox, points: [pt("Q3 2026", "2026-07-01", 35_672, undefined, false)] }]), []);
+  assert.deepEqual(regulatorLatest([{ ...zoox, points: [{ quarter: "Q3 2026", period_start: "2026-07-01", trips: 35_672, vmt: null, source_url: "https://www.cpuc.ca.gov/x.zip" }] }]), []);
+  assert.equal((readFileSync("lib/landscape.ts", "utf8").match(/trips_filed: r\.trips_total != null/g) ?? []).length, 2);
+  // No rows, or a carrier with none, says nothing about it.
+  assert.deepEqual(regulatorLatest([]), []);
+  assert.deepEqual(regulatorLatest([{ ...zoox, points: [] }]), []);
+  // The draft is framing only: no trip count can go stale in it.
+  const draft = COPY_DRAFTS.landscape_regulatory;
+  assert.ok(!/\d[\d,.]*\s*(million|trips)|\d{1,3},\d{3}/.test(draft), "the regulator draft states a count");
+  // The page links each count to its filing, and the Waymo rows carry theirs.
+  const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
+  assert.ok(page.includes("<a href={l.sourceUrl} target=\"_blank\" rel=\"noopener noreferrer\"") && page.includes("{regulatorCount(l)}"));
+  const read = readFileSync("lib/landscape.ts", "utf8");
+  assert.equal((read.match(/source:sources\(url\)/g) ?? []).length >= 2, true, "both the deployment and the pilot rows are read with their source");
+});
+
+test("the footer names who runs the site (lane 58)", () => {
+  assert.equal(SITE_AUTHOR, "Kyle Getsiv");
+  const shell = readFileSync("components/sections/PageShell.tsx", "utf8");
+  assert.ok(shell.includes("<p>By {SITE_AUTHOR}</p>") && shell.indexOf("<p>By {SITE_AUTHOR}</p>") < shell.indexOf('href="mailto:'));
+});
 
 test("where the scoreboard has a figure the table shows it, with its own date", () => {
   assert.deepEqual(landscapeFigure("weeklyRides", AUGUST, DECEMBER), { value: 925000, approx: false, asOf: "2026-12-22", tier: "company_disclosed", fromScoreboard: true, sourceUrl: "https://example.com/s", qualifiers: [], ownProvenance: true });

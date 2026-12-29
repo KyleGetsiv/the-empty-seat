@@ -93,10 +93,12 @@ Two caveats travel with those numbers. Chinese fares are lower, so ride counts d
 
 For US observers the export matters most. Apollo Go and WeRide run driverless commercial service in Dubai and Abu Dhabi on the Uber app. Pony.ai operates in Zagreb, Doha, Singapore and Seoul, and has committed 2,000 vehicles across five European cities with Uber. Uber is the common rail for nearly every operator other than Waymo, which says as much about Uber as about them.`;
 
+// Framing only since lane 58: the counts are written from the filed rows
+// (regulatorLatest, lib/landscape-types.ts), so they cannot go stale here.
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_regulatory)
 const landscape_regulatory = `The closest like-for-like comparison in the United States comes from the California Public Utilities Commission. It requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.
 
-Waymo completed roughly 3.9 million California trips in the first quarter of 2026. Zoox completed about 23,000. Zoox's level is small and its growth is fast. Its monthly driverless trips doubled across that quarter, from 5,219 in January to 10,685 in March, before it had charged a fare. Nuro's filings join the chart as they are published, and will show whether the Uber program follows that curve.`;
+Nuro's filings join the chart as they are published. The newest quarter each carrier has filed is given below, from the filings themselves.`;
 
 // The deep dives (lane 34). Framing only: no count, date or city status.
 // Those are written from the rows themselves (deepDiveFacts,
