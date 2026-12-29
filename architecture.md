@@ -46,8 +46,10 @@ Module: lane 52, the page is Waymo financials; one popup function for every map;
 Module: lane 51b, the public data-freshness page (51c: a source whose log is younger than its limit is waiting, not never)
 
 Module: lane 53, launch readiness pass: the California chart's sentence, two Waymo milestones, the checklist brought up to date
+
+Module: lane 54, the fix route can decide a quote waiting in the inbox, only as the inbox report advises and never where a figure would publish
 Date: 2026-12-28
-Commit: lane 53 work
+Commit: lane 54 work
 
 ---
 
@@ -405,6 +407,17 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **data-fixes.ts, `review_mention` (lane 54):** the fix route can approve
+  or reject one quote still waiting in the review inbox, named by the eight
+  id characters the inbox report prints and by its opening words.
+  `decideMentionReview` allows only what the report itself advises
+  (`recommendMention`, worked out again from the live row), and an approval
+  only where `approvalPublishesFigure` (`lib/review/triage.ts`, the admin
+  page's own rule) is false. It writes `review_status`, and on an approval `auto_approved_at`, so the
+  approval is listed on `/admin/auto-published` with its undo. It marks a
+  document reviewed once nothing in it is waiting. "Needs your eye"
+  is always refused. Owner's yes of 2026-12-28; plan
+  `plans/lane-54-inbox-obvious.md`.
 - **data-fixes.ts, `set_program_name` (lane 48):** the fix route can
   change the name a program is shown under (`operator_programs.display_name`),
   guarded by the name it expects to find; never the slug. Every page reads

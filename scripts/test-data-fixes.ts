@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, type MentionForReview, type ReviewMentionOp } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -124,7 +124,21 @@ test("the script writes only five text fields and a few kinds of new row, approv
   // "just say Waymo, not waymo one, throughout the website"): the route may
   // change the name a program is shown under, and nothing else about a
   // program. Never its slug.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text"]);
+  // Widened again on purpose by lane 54 (owner's instruction of 2026-12-28:
+  // "If there are obvious approvals and rejections in the inbox, you can do
+  // them"): the route may set the status of a quote still waiting, where the
+  // inbox report itself advises it and no figure would publish, and may mark
+  // a document reviewed once nothing in it is waiting, as Admin does.
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
+  // A quote's status is written only from the decision, only on a row still
+  // waiting, and the advice is the inbox report's own function.
+  // An approval made by rule carries the mark the owner's undo page lists by
+  // (Codex review, pull request 166). A rejection carries none. Both write
+  // only to a row still waiting.
+  assert.ok(src.includes('update({ review_status: "approved", auto_approved_at: new Date().toISOString() }).eq("id", d.id).eq("review_status", "pending")'));
+  assert.ok(src.includes('update({ review_status: "rejected" }).eq("id", d.id).eq("review_status", "pending")'));
+  assert.ok(src.indexOf("recommendMention(pending).advice") > 0 && src.indexOf("recommendMention(pending).advice") < src.indexOf('update({ review_status: "approved"'));
+  assert.ok(src.indexOf("approvalPublishesFigure(pending)") > 0);
   // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored
   // document and verified against it, on a row still approved and unchanged.
@@ -440,6 +454,60 @@ test("the Waymo name file: one fix, valid, and the seed agrees so a re-seed does
   assert.ok(landscape.includes('.from("operator_programs").select("display_name").eq("slug", "waymo-one")') && landscape.includes("program_name: programName,"));
   // The address is unchanged: nothing in the app spells the old slug differently.
   assert.ok(readFileSync("lib/operator-colors.ts", "utf8").includes('"waymo-one": "#0078FF"'));
+});
+
+// --- lane 54: a decision on a quote waiting in the inbox ---------------------
+
+const review: ReviewMentionOp = { op: "review_mention", mention: "5e24580f", decision: "approve_quote", quote_starts_with: "Other Bets is a combination", why: "The inbox report advises approving it; the owner said on 2026-12-28 to do the obvious ones." };
+const waiting = (over: Partial<MentionForReview> = {}): MentionForReview => ({ id: "5e24580f-1111-2222-3333-444444444444", quote_text: "Other Bets is a combination of multiple operating segments that are not individually material.", review_status: "pending", advice: "approve", publishesFigure: false, linkedFigure: false, ...over });
+
+test("a quote decision names the quote by the report's eight characters and its opening words, and needs no program", () => {
+  assert.deepEqual(fixProblems(review), []);
+  assert.ok(fixProblems({ ...review, mention: "5e24580" }).some((m) => m.includes("first eight characters")));
+  assert.ok(fixProblems({ ...review, mention: "5E24580F" }).some((m) => m.includes("first eight characters")));
+  assert.ok(fixProblems({ ...review, decision: "approve" }).some((m) => m.includes("decision must be one of")));
+  assert.ok(fixProblems({ ...review, decision: "approve_figure" }).some((m) => m.includes("decision must be one of")));
+  assert.ok(fixProblems({ ...review, quote_starts_with: "Other" }).some((m) => m.includes("opening words")));
+  assert.ok(fixProblems({ ...review, why: "obvious" }).some((m) => m.includes("why must say")));
+  assert.ok(describeFix(review).startsWith("quote 5e24580f: approve the quote"));
+  assert.ok(describeFix({ ...review, decision: "reject" }).startsWith("quote 5e24580f: reject"));
+});
+
+test("a quote is approved only where the report advises it and no figure would publish", () => {
+  assert.deepEqual(decideMentionReview(review, [waiting()]), { action: "write", id: waiting().id, status: "approved" });
+  assert.deepEqual(decideMentionReview(review, [waiting({ advice: "approve_quote_only" })]), { action: "write", id: waiting().id, status: "approved" });
+  // "Approve" on a figure both models agreed on would publish it: not here.
+  const figure = decideMentionReview(review, [waiting({ publishesFigure: true })]);
+  assert.ok(figure.action === "refuse" && figure.reason.includes("would publish a figure"));
+  for (const advice of ["look", "reject"] as const) {
+    const d = decideMentionReview(review, [waiting({ advice })]);
+    assert.ok(d.action === "refuse" && d.reason.includes("does not advise approving"));
+  }
+});
+
+test("a quote is rejected only where the report advises rejecting it", () => {
+  const reject: ReviewMentionOp = { ...review, decision: "reject" };
+  assert.deepEqual(decideMentionReview(reject, [waiting({ advice: "reject" })]), { action: "write", id: waiting().id, status: "rejected" });
+  for (const advice of ["look", "approve", "approve_quote_only"] as const) {
+    const d = decideMentionReview(reject, [waiting({ advice })]);
+    assert.ok(d.action === "refuse" && d.reason.includes("does not advise rejecting"));
+  }
+});
+
+test("a quote decision touches nothing that is missing, ambiguous, changed, already decided or tied to a figure", () => {
+  const none = decideMentionReview(review, []);
+  assert.ok(none.action === "refuse" && none.reason.includes("no quote on file"));
+  const two = decideMentionReview(review, [waiting(), waiting({ id: "5e24580f-9999-2222-3333-444444444444" })]);
+  assert.ok(two.action === "refuse" && two.reason.includes("exactly one"));
+  const edited = decideMentionReview(review, [waiting({ quote_text: "Revenues from Other Bets are generated primarily" })]);
+  assert.ok(edited.action === "refuse" && edited.reason.includes("does not open with"));
+  assert.deepEqual(decideMentionReview(review, [waiting({ review_status: "approved" })]), { action: "already" });
+  assert.deepEqual(decideMentionReview({ ...review, decision: "reject" }, [waiting({ review_status: "rejected", advice: "reject" })]), { action: "already" });
+  // The owner decided the other way: never flipped here.
+  const flipped = decideMentionReview(review, [waiting({ review_status: "rejected" })]);
+  assert.ok(flipped.action === "refuse" && flipped.reason.includes("already rejected"));
+  const linked = decideMentionReview({ ...review, decision: "reject" }, [waiting({ advice: "reject", linkedFigure: true })]);
+  assert.ok(linked.action === "refuse" && linked.reason.includes("published figure rests"));
 });
 
 if (failures > 0) {

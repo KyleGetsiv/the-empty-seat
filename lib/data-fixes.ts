@@ -20,7 +20,69 @@ export type FixOp =
   | AddMilestoneOp
   | AddPartnerOp
   | SetSourceTitleOp
-  | SetProgramNameOp;
+  | SetProgramNameOp
+  | ReviewMentionOp;
+
+// A decision on one quote waiting in the review inbox (lane 54). On
+// 2026-12-28 the owner said: "If there are obvious approvals and rejections
+// in the inbox, you can do them." Obvious is not this file's opinion. It is
+// the inbox report's own advice (lib/review/triage.ts), worked out again
+// from the row at the moment of the write:
+//
+//   approve_quote  only where the report says approve or approve the quote
+//                  only, and only where approving publishes no figure. A
+//                  quote whose approval would put a number on the scoreboard
+//                  is never approved here; that stays in Admin.
+//   reject         only where the report says reject: a table fragment or
+//                  heading, a quote that did not verify, a figure the owner
+//                  rejected before.
+//
+// Anything the report marks "needs your eye" is refused. The fix names the
+// quote by the first eight characters of its id, as the report prints them,
+// and by its opening words, so a row that was edited or re-read since is
+// not touched.
+export interface ReviewMentionOp {
+  op: "review_mention";
+  mention: string;
+  decision: "approve_quote" | "reject";
+  quote_starts_with: string;
+  why: string;
+}
+
+export const MENTION_DECISIONS = ["approve_quote", "reject"] as const;
+
+export interface MentionForReview {
+  id: string;
+  quote_text: string;
+  review_status: string;
+  // The inbox report's advice for this row, computed by the caller with
+  // recommendMention, and whether approving it would publish a figure.
+  advice: "approve" | "approve_quote_only" | "reject" | "look";
+  publishesFigure: boolean;
+  // A figure on the scoreboard already rests on this quote.
+  linkedFigure: boolean;
+}
+
+export type MentionReviewDecision = { action: "write"; id: string; status: "approved" | "rejected" } | { action: "already" } | { action: "refuse"; reason: string };
+
+// rows: every mention whose id begins with the fix's eight characters.
+export function decideMentionReview(f: ReviewMentionOp, rows: readonly MentionForReview[]): MentionReviewDecision {
+  const want = f.decision === "reject" ? "rejected" : "approved";
+  if (rows.length === 0) return { action: "refuse", reason: "no quote on file has an id that begins with these characters" };
+  if (rows.length > 1) return { action: "refuse", reason: `${rows.length} quotes have ids that begin with these characters; a fix must name exactly one` };
+  const row = rows[0];
+  if (!row.quote_text.trim().startsWith(f.quote_starts_with.trim())) return { action: "refuse", reason: "the quote does not open with the expected words; it was edited or read again since this fix was written" };
+  if (row.review_status === want) return { action: "already" };
+  if (row.review_status !== "pending") return { action: "refuse", reason: `the quote is already ${row.review_status}; this route decides only quotes still waiting` };
+  if (row.linkedFigure) return { action: "refuse", reason: "a published figure rests on this quote; that is decided in Admin, not here" };
+  if (f.decision === "reject") {
+    if (row.advice !== "reject") return { action: "refuse", reason: "the inbox report does not advise rejecting this quote; it is left for the owner" };
+    return { action: "write", id: row.id, status: "rejected" };
+  }
+  if (row.advice !== "approve" && row.advice !== "approve_quote_only") return { action: "refuse", reason: "the inbox report does not advise approving this quote; it is left for the owner" };
+  if (row.publishesFigure) return { action: "refuse", reason: "approving this quote would publish a figure; that is decided in Admin, not here" };
+  return { action: "write", id: row.id, status: "approved" };
+}
 
 // The name a program is shown under, everywhere on the site: the scoreboard,
 // the maps, the tables, the data files, the changelog. This replaces the
@@ -123,15 +185,19 @@ export function fixProblems(f: unknown): string[] {
   const need = (ok: boolean, msg: string) => {
     if (!ok) p.push(msg);
   };
-  // A source belongs to no program; every other fix names one.
-  if (o.op !== "set_source_title") need(text(o.program, 2), "program is required");
+  // A source and a waiting quote belong to no program; every other fix names one.
+  if (o.op !== "set_source_title" && o.op !== "review_mention") need(text(o.program, 2), "program is required");
   need(text(o.why, 20), "why must say, in a sentence, what is wrong and who decided");
   if (o.op === "set_metric_note" || o.op === "approve_proposal") {
     need(text(o.metric, 2), "metric is required");
     need(typeof o.value === "number" && Number.isFinite(o.value) && o.value > 0, "value must be a positive number");
     need(typeof o.as_of === "string" && ISO.test(o.as_of), "as_of must be YYYY-MM-DD");
   }
-  if (o.op === "set_metric_note") {
+  if (o.op === "review_mention") {
+    need(typeof o.mention === "string" && /^[0-9a-f]{8}$/.test(o.mention), "mention must be the first eight characters of the quote's id, as the inbox report prints them");
+    need((MENTION_DECISIONS as readonly unknown[]).includes(o.decision), `decision must be one of ${MENTION_DECISIONS.join(", ")}`);
+    need(text(o.quote_starts_with, 8), "quote_starts_with must give at least 8 characters of the quote's opening words");
+  } else if (o.op === "set_metric_note") {
     need(text(o.expect_contains, 12), "expect_contains must quote at least 12 characters of the note being replaced");
     need(text(o.new_note, 20), "new_note is required");
   } else if (o.op === "set_program_summary") {
@@ -316,6 +382,7 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 }
 
 export function describeFix(f: FixOp): string {
+  if (f.op === "review_mention") return `quote ${f.mention}: ${f.decision === "reject" ? "reject" : "approve the quote"} ("${f.quote_starts_with.slice(0, 50)}")`;
   if (f.op === "set_source_title") return `source ${f.url}: title "${f.expect_title}" becomes "${f.new_title}"`;
   if (f.op === "set_program_name") return `${f.program}: shown as "${f.new_name}" in place of "${f.expect_name}"`;
   if (f.op === "set_program_summary") return `${f.program}: summary`;

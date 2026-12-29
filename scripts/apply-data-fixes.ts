@@ -11,10 +11,12 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideMentionReview, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
+import { approvalPublishesFigure, recommendMention, type PendingMention } from "@/lib/review/triage";
+import type { StoredReading } from "@/lib/review/mention-flags";
 import { checkQuote, isApplyTable, planApply, validateDisclosedMetric, type ApplyContext, type ProposalForApply } from "@/lib/review/apply-plan";
 
 async function main() {
@@ -55,6 +57,52 @@ async function main() {
       const w = await db.from("sources").update({ title: f.new_title }).in("id", d.ids).eq("title", f.expect_title).select("id");
       if (w.error || (w.data?.length ?? 0) !== d.ids.length) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       console.log(`[fixes]   before: ${f.expect_title}\n[fixes]   after:  ${f.new_title}`);
+      return "done";
+    }
+    if (f.op === "review_mention") {
+      // ids are uuids; the eight characters the report prints bound a range.
+      const rows = await db
+        .from("waymo_mentions")
+        .select("id, quote_text, mention_type, review_status, extracted_metric, disclosed_metric_id, subject_company_id, earnings_event_id, event:earnings_events(company_id, subject_company_id)")
+        .gte("id", `${f.mention}-0000-0000-0000-000000000000`)
+        .lte("id", `${f.mention}-ffff-ffff-ffff-ffffffffffff`);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const companies = await db.from("companies").select("id, slug");
+      if (companies.error || !companies.data) return `read failed: ${companies.error?.message ?? "no data"}`;
+      const slugOf = new Map(companies.data.map((c) => [c.id, c.slug]));
+      // The inbox report's advice, worked out again from the row as it is now.
+      const forReview: MentionForReview[] = rows.data.map((r) => {
+        const e = r.event as unknown as { company_id: string | null; subject_company_id: string | null } | null;
+        const pending: PendingMention = {
+          quote_text: r.quote_text,
+          mention_type: r.mention_type,
+          reading: (r.extracted_metric ?? null) as StoredReading | null,
+          filerSlug: (e?.company_id ? slugOf.get(e.company_id) : null) ?? null,
+          subjectSlug: slugOf.get(r.subject_company_id ?? e?.subject_company_id ?? "") ?? null,
+        };
+        return { id: r.id, quote_text: r.quote_text, review_status: r.review_status, advice: recommendMention(pending).advice, publishesFigure: approvalPublishesFigure(pending), linkedFigure: r.disclosed_metric_id !== null };
+      });
+      const d = decideMentionReview(f, forReview);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      // The status, and for an approval the mark of a decision made by rule,
+      // so the owner sees it on /admin/auto-published and can undo it there
+      // (lib/auto-published.ts lists only rows that carry the mark). Nothing
+      // else, and only while the quote is still waiting.
+      const w =
+        d.status === "approved"
+          ? await db.from("waymo_mentions").update({ review_status: "approved", auto_approved_at: new Date().toISOString() }).eq("id", d.id).eq("review_status", "pending").select("id, earnings_event_id")
+          : await db.from("waymo_mentions").update({ review_status: "rejected" }).eq("id", d.id).eq("review_status", "pending").select("id, earnings_event_id");
+      if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+      console.log(`[fixes]   ${d.status}: "${rows.data[0].quote_text.replace(/\s+/g, " ").slice(0, 110)}"`);
+      // As Admin does: a document with nothing left waiting is marked reviewed.
+      const eventId = w.data[0].earnings_event_id;
+      const left = await db.from("waymo_mentions").select("id", { count: "exact", head: true }).eq("earnings_event_id", eventId).eq("review_status", "pending");
+      if (left.error) return `the quote is ${d.status}, but the document's remaining count could not be read: ${left.error.message}`;
+      if ((left.count ?? 0) === 0) {
+        const s = await db.from("earnings_events").update({ processing_status: "reviewed" }).eq("id", eventId).select("id");
+        if (s.error || s.data?.length !== 1) return `the quote is ${d.status}, but the document could not be marked reviewed: ${s.error?.message ?? "no row"}`;
+        console.log("[fixes]   nothing is left waiting in this document; it is marked reviewed");
+      }
       return "done";
     }
     const program = bySlug.get(f.program);

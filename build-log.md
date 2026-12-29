@@ -2314,3 +2314,13 @@ The same paragraph said California is Waymo's largest market. Probably true, and
 The checklist had drifted further than any page. It still told the owner to merge a migration that was applied the day before and described two maps on a page that now has one. A checklist that is wrong in small ways gets skimmed, and the three items that matter (the maps nobody has seen, and two judgment calls) would have been skimmed with it.
 
 The desktop browser on the owner's computer came online for a few minutes during this pass. It could have drawn the maps. The computer was offline again before the first page loaded, so the maps are still his to check.
+
+## Lane 54: the obvious quotes in the inbox (2026-12-28, Claude build)
+
+Plan: `plans/lane-54-inbox-obvious.md`.
+
+The owner widened one rule: obvious approvals and rejections in the review inbox may be done for him. "Obvious" needed a definition that was not an agent's opinion, and one already existed. The inbox report sorts every waiting quote, and its rules were written and reviewed before anyone wanted to act on them. The new fix operation `review_mention` runs those same rules on the row at the moment of the write and does only what they advise. An approval that would put a figure on the scoreboard is refused however clear it looks; that stays in Admin.
+
+Reading the report's reject group found something the report does not say. A rejection is remembered by measure and value, so rejecting the fragment "20 million." would also hold back Apollo Go's 20 million rides when a fuller quote states it. Four of the five advised rejections carry a figure. They are left for the owner with that reason, and only the heading with no figure is rejected.
+
+The guard test on what the fix script may write is widened on purpose, with the reason in the test: a quote's status, and a document's reviewed mark.
