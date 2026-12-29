@@ -106,6 +106,7 @@ export const PAGE_COPY = {
     navLabel: "Sections of this page",
     trajectory: "Trajectory",
     operations: "Operations",
+    vehicles: "Vehicles",
     milestones: "Milestones",
     financials: "Financials",
   },
@@ -115,10 +116,23 @@ export const PAGE_COPY = {
     texas: "Texas",
     map: "Where it runs",
     cities: "Cities",
+    vehicles: "Vehicles",
     filings: "Regulator filings",
     earnings: "Earnings",
     milestones: "Milestones",
     gaps: "Not disclosed",
+  },
+  // The vehicles section of a deep dive (lane 66c). The first sentence is
+  // counted from the cards (lib/vehicles.ts, vehiclesLine); `lead` follows it.
+  vehicles: {
+    heading: "Vehicles",
+    lead: "Each number links to the page that states it.",
+    illustration: "Illustration",
+    inService: "In service",
+    announced: "Announced, not yet in service",
+    maker: "Maker",
+    baseVehicle: "Base vehicle",
+    driverSystem: "Driving system",
   },
   otherBets: {
     heading: "Reported by Alphabet",

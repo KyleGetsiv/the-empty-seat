@@ -12,6 +12,7 @@ import { ownerTextOrDraft } from "@/lib/methodology";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { getOperatorProfile } from "@/lib/operators";
 import { getSiteContent } from "@/lib/site-content";
+import { getVehiclesForCompany } from "@/lib/vehicles";
 
 export const revalidate = 3600;
 
@@ -27,12 +28,13 @@ const REGULATOR_NOTE =
 export default async function ZooxDeepDive() {
   const profile = await getOperatorProfile("zoox");
   if (!profile) notFound();
-  const [intro, gaps, series, milestones, miles] = await Promise.all([
+  const [intro, gaps, series, milestones, miles, vehicles] = await Promise.all([
     getSiteContent(DEEP_DIVE_COPY.zoox.intro),
     getSiteContent(DEEP_DIVE_COPY.zoox.gaps),
     getCpucComparison(),
     getMilestonesForCompany(profile.leadCompanyId),
     getPilotCpucMiles("zoox"),
+    getVehiclesForCompany(profile.leadCompanyId),
   ]);
   const quarters = quarterRowsFor(series, "zoox");
   // The chart draws only Zoox's quarters, and only those the table lists, so
@@ -48,6 +50,7 @@ export default async function ZooxDeepDive() {
       intro={ownerTextOrDraft(intro, COPY_DRAFTS.deepdive_zoox_intro)}
       gaps={ownerTextOrDraft(gaps, COPY_DRAFTS.deepdive_zoox_gaps)}
       milestones={milestones}
+      vehicles={vehicles}
       regulatorHasQuarters={quarters.rows.length > 0}
       regulator={
         <>

@@ -181,7 +181,7 @@ Goal: a vehicle or a number about it reaches the database only from a file
 in `data/vehicles/`, after its quote is confirmed on the live page.
 
 What the owner sees: nothing on the site yet (66c draws the section). In
-the database after a write run: seven rows in `vehicles` (Waymo's Ojai,
+the database after a write run: six rows in `vehicles` (Waymo's Ojai,
 Jaguar I-PACE and Hyundai Ioniq 5; Tesla's Model Y and Cybercab; the Zoox
 robotaxi) and eight rows in `vehicle_facts`.
 
@@ -209,4 +209,27 @@ Still the owner's call: cost per vehicle. Morgan Stanley, as reported by
 The Next Web on 2026-05-28: about $125,000 per Ojai, about $200,000 per
 Jaguar I-PACE. Gary Black, as reported by Benzinga (no date on the page):
 $75,000 and $150,000 to $200,000.
+
+## 66c as built (2026-12-29)
+
+Goal: each of the three deep dives shows its operator's vehicles.
+
+What the owner sees: a "Vehicles" link in the row of section links on
+`/waymo`, `/tesla` and `/zoox`, and a section of cards. Each card: his
+drawing, marked "Illustration" with no credit line; the name; in service or
+announced, with the source; maker and driving system; then the numbers on
+file, each with its own source link. Waymo has three cards, Tesla two, Zoox
+one. No cost yet.
+
+What must not change: every other section, the scoreboard, the data files.
+
+Acceptance tests (`scripts/test-vehicle-views.ts`):
+1. A number prints with its unit and its bound ("up to 75 mph").
+2. A card carries the vehicle's source and each number's own; press says
+   press, a company's own says nothing.
+3. Nothing without a source, a date and a tier reaches a card.
+4. Vehicles keep their set order; the first sentence is counted.
+5. The drawing is marked as an illustration, with no credit; links open in
+   a new tab; nothing is drawn with no vehicle on file.
+6. Each page draws the section and its link only when there is a vehicle.
 

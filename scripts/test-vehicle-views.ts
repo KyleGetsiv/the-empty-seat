@@ -1,0 +1,113 @@
+// The vehicles section of the deep dives (lane 66c). No database, no network.
+// Run: npx tsx scripts/test-vehicle-views.ts
+// Plan: plans/lane-66-vehicles.md.
+
+import { strict as assert } from "assert";
+import { readFileSync } from "fs";
+import { DRIVING_SYSTEM_TERM, FACT_TERM, buildVehicleViews, factText, monthYear, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
+import { glossary } from "@/lib/glossary";
+import { PAGE_COPY } from "@/lib/page-copy";
+
+let failures = 0;
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    console.log(`ok    ${name}`);
+  } catch (err) {
+    failures++;
+    console.error(`FAIL  ${name}\n      ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+const SRC = { url: "https://example.com/a", publisher: "TechCrunch" };
+const fact = (over: Partial<VehicleFactRow> = {}): VehicleFactRow => ({ fact: "cameras", value: 13, bound: "exact", is_estimate: false, stated_by: "TechCrunch", as_of: "2026-05-28", source_tier: "press_reported", source: SRC, ...over });
+const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
+  id: "v1", slug: "ojai", name: "Ojai", status: "in_service", maker: "Zeekr", base_vehicle: null, driver_system: "Sixth-generation Waymo Driver", summary: null,
+  image_path: "/vehicles/waymo-ojai.png", as_of: "2026-05-28", source_tier: "press_reported", sort_order: 1, source: SRC, facts: [fact()], ...over,
+});
+
+test("1. a number prints with its unit and with the bound its quote gave it", () => {
+  assert.equal(factText("cameras", 13, "exact"), "13");
+  assert.equal(factText("top_speed_mph", 75, "at_most"), "up to 75 mph");
+  assert.equal(factText("battery_kwh", 133, "exact"), "133 kWh");
+  assert.equal(factText("cost_usd", 125000, "approximate"), "about $125,000");
+  assert.equal(factText("seats", 4, "at_least"), "at least 4");
+  assert.equal(monthYear("2026-05-28"), "May 2026");
+});
+
+test("2. a card carries the vehicle's source and each number's own; a press figure says press, a company's says nothing", () => {
+  const [v] = buildVehicleViews([row({ facts: [fact({ fact: "radars", value: 6 }), fact(), fact({ fact: "cost_usd", value: 125000, bound: "approximate", is_estimate: true, stated_by: "Morgan Stanley", source: { url: "https://example.com/b", publisher: "The Next Web" } })] })]);
+  assert.deepEqual(v.source, { url: "https://example.com/a", label: "TechCrunch, May 2026", tierWord: "press" });
+  // Numbers come in the site's order, whatever order the rows arrive in.
+  assert.deepEqual(v.facts.map((f) => [f.label, f.text]), [["Cameras", "13"], ["Radars", "6"], ["Cost per vehicle", "about $125,000"]]);
+  assert.equal(v.facts[2].estimateBy, "estimate by Morgan Stanley");
+  assert.equal(v.facts[2].source.url, "https://example.com/b");
+  assert.equal(v.facts[0].estimateBy, null);
+  const [own] = buildVehicleViews([row({ source_tier: "company_disclosed", source: { url: "https://example.com/w", publisher: "Waymo" } })]);
+  assert.deepEqual(own.source, { url: "https://example.com/w", label: "Waymo, May 2026", tierWord: null });
+});
+
+test("3. nothing without a source, a date and a tier reaches a card", () => {
+  assert.equal(buildVehicleViews([row({ source: null })]).length, 0);
+  assert.equal(buildVehicleViews([row({ as_of: null })]).length, 0);
+  assert.equal(buildVehicleViews([row({ source_tier: null })]).length, 0);
+  assert.equal(buildVehicleViews([row({ source_tier: "rumor" })]).length, 0);
+  assert.equal(buildVehicleViews([row({ status: "retired" })]).length, 0);
+  const drop = (f: Partial<VehicleFactRow>) => assert.equal(buildVehicleViews([row({ facts: [fact(f)] })])[0].facts.length, 0, JSON.stringify(f));
+  drop({ source: null });
+  drop({ source_tier: "rumor" });
+  drop({ fact: "wheels" });
+  drop({ bound: "roughly" });
+  // A vehicle with no numbers still has a card: its words are sourced.
+  assert.equal(buildVehicleViews([row({ facts: [] })]).length, 1);
+});
+
+test("4. vehicles keep their set order, and the first sentence is counted from the cards", () => {
+  const views = buildVehicleViews([row({ id: "c", slug: "ioniq", name: "Hyundai Ioniq 5", status: "announced", sort_order: 3 }), row({ id: "b", slug: "ipace", name: "Jaguar I-PACE", sort_order: 2 }), row()]);
+  assert.deepEqual(views.map((v) => v.name), ["Ojai", "Jaguar I-PACE", "Hyundai Ioniq 5"]);
+  assert.equal(vehiclesLine(views), "2 in service, 1 announced.");
+  assert.equal(vehiclesLine(views.slice(0, 1)), "1 in service.");
+  assert.equal(vehiclesLine(views.slice(2)), "1 announced.");
+  assert.equal(vehiclesLine([]), "");
+});
+
+test("5. the section: a drawing marked as an illustration with no credit, links in a new tab, nothing when no vehicle is on file", () => {
+  const src = readFileSync("components/deepdive/Vehicles.tsx", "utf8");
+  assert.ok(src.includes("if (vehicles.length === 0) return null;"));
+  assert.ok(src.includes('target="_blank"') && src.includes('rel="noopener noreferrer"'));
+  assert.ok(src.includes("{copy.illustration}") && PAGE_COPY.vehicles.illustration === "Illustration");
+  // The owner, 2026-12-29: no credit line on the images.
+  assert.ok(!/image_credit|imageCredit|Credit:|credit\}/.test(src));
+  assert.ok(src.includes('id="vehicles-heading"') && !src.includes('"use client"'));
+});
+
+test("7. labels a reader may not know carry a glossary term, and every term named exists", () => {
+  for (const key of [...Object.values(FACT_TERM), DRIVING_SYSTEM_TERM]) assert.ok(glossary[key as string]?.shortDefinition, `glossary has no ${key}`);
+  const [v] = buildVehicleViews([row({ facts: [fact(), fact({ fact: "lidars", value: 4 }), fact({ fact: "radars", value: 6 }), fact({ fact: "battery_kwh", value: 133 })] })]);
+  assert.deepEqual(v.facts.map((f) => [f.fact, f.term]), [["cameras", null], ["lidars", "lidar"], ["radars", "radar"], ["battery_kwh", "battery_capacity"]]);
+  const src = readFileSync("components/deepdive/Vehicles.tsx", "utf8");
+  assert.ok(src.includes("<Term term={term}>{label}</Term>") && src.includes("term={DRIVING_SYSTEM_TERM}") && src.includes("term={f.term}"));
+  // The older entry no longer puts the sixth generation on the Jaguar.
+  assert.ok(!/powers the Jaguar/.test(glossary.waymo_driver_gen6.longDefinition ?? "") && !/2023/.test(glossary.waymo_driver_gen6.shortDefinition));
+});
+
+test("6. each of the three deep dives draws the section and links to it only when there is a vehicle", () => {
+  const waymo = readFileSync("app/(public)/waymo/page.tsx", "utf8");
+  assert.ok(waymo.includes('getVehiclesForCompanySlug("waymo")') && waymo.includes('...(vehicles.length > 0 ? [{ id: "vehicles-heading"') && waymo.includes("{vehicles.length > 0 && ("));
+  assert.ok(waymo.indexOf("<Operations />") < waymo.indexOf("<Vehicles ") && waymo.indexOf("<Vehicles ") < waymo.indexOf("<RecentMilestones />"));
+  const dive = readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8");
+  assert.ok(dive.includes('...(vehicles.length > 0 ? [{ id: "vehicles-heading", label: names.vehicles }] : [])') && dive.includes('<Vehicles vehicles={vehicles} variant="operator" />'));
+  for (const page of ["tesla", "zoox"]) {
+    const p = readFileSync(`app/(public)/${page}/page.tsx`, "utf8");
+    assert.ok(p.includes("getVehiclesForCompany(profile.leadCompanyId)") && p.includes("vehicles={vehicles}"), page);
+  }
+  // The loader reads through the public client: the table's own policy decides what is public.
+  const lib = readFileSync("lib/vehicles.ts", "utf8");
+  assert.ok(lib.includes("createSupabasePublicClient") && !lib.includes("supabase/admin"));
+});
+
+if (failures > 0) {
+  console.error(`\n${failures} test(s) failed`);
+  process.exit(1);
+}
+console.log("\nall vehicle view tests passed");

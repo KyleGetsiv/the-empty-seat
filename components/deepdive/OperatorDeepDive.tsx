@@ -27,6 +27,8 @@ import { deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel } from "@
 import { supervisionCountsAsDriverless } from "@/lib/state-tiers";
 import { SectionNav, type SectionLink } from "@/components/sections/SectionNav";
 import { PAGE_COPY } from "@/lib/page-copy";
+import { Vehicles } from "@/components/deepdive/Vehicles";
+import type { VehicleView } from "@/lib/vehicles";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
@@ -45,6 +47,8 @@ export interface OperatorDeepDiveProps {
   // request 177).
   regulatorHasQuarters?: boolean;
   milestones?: readonly DeepDiveMilestone[];
+  // The operator's vehicles (lane 66c). With none, no section and no link.
+  vehicles?: readonly VehicleView[];
 }
 
 const CITY_TIER_WORD: Record<string, string> = { regulatory: "regulator", press_reported: "press", community_tracked: "community" };
@@ -52,7 +56,7 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 
 const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:space-y-3 [&_ul]:pl-5";
 
-export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, regulatorHasQuarters = false, milestones = [] }: OperatorDeepDiveProps) {
+export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, regulatorHasQuarters = false, milestones = [], vehicles = [] }: OperatorDeepDiveProps) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
   // Only a city record with a source, a date and a tier is grouped, counted
   // or placed on the timeline. The rest are named apart, uncounted.
@@ -95,6 +99,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
     ...(texasSeries(profile.metrics).length > 0 ? [{ id: "texas-heading", label: names.texas }] : []),
     ...(mapData.plotted.length > 0 ? [{ id: "map-heading", label: names.map }] : []),
     { id: "cities-heading", label: names.cities },
+    ...(vehicles.length > 0 ? [{ id: "vehicles-heading", label: names.vehicles }] : []),
     ...(regulator && regulatorHasQuarters ? [{ id: "regulator-heading", label: names.filings }] : []),
     { id: "mentions-heading", label: names.earnings },
     ...(milestones.length > 0 ? [{ id: "milestones-heading", label: names.milestones }] : []),
@@ -178,6 +183,8 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
             </p>
           )}
         </div>
+
+        <Vehicles vehicles={vehicles} variant="operator" />
 
         {regulator}
 

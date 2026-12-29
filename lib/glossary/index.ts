@@ -70,13 +70,46 @@ export const glossary: Record<string, GlossaryEntry> = {
       "ODD defines the boundaries of a system's competence: geographic area, weather conditions, road types, speed ranges, and time of day. Operating outside the ODD is not permitted. Expanding the ODD is a primary technical goal for AV companies.",
     seeAlso: ["service_area"],
   },
+  // Corrected 2026-12-29 (lane 66c). It said the sixth generation was first
+  // deployed in 2023 and powers the Jaguar I-PACE fleet; the vehicles
+  // section's sources (TechCrunch and The Next Web, 2026-05-28) put the
+  // sixth generation on the Ojai and the fifth on the I-PACE.
   waymo_driver_gen6: {
     term: "6th-Generation Waymo Driver",
     shortDefinition:
-      "Waymo's current autonomous driving system, first deployed commercially in 2023.",
+      "Waymo's newest driving system: the sensors and computer that drive the car. It runs on the Ojai.",
     longDefinition:
-      "The 6th-generation Waymo Driver features a new sensor suite (lidars, cameras, radars) and onboard compute. It powers the Jaguar I-PACE fleet currently in commercial service. Waymo has stated that Gen 6 hardware costs are substantially lower than prior generations, though it has not disclosed specific figures.",
-    seeAlso: ["autonomous_miles", "odd"],
+      "The Ojai began carrying riders in May 2026 with the sixth generation. The Jaguar I-PACE fleet runs the fifth, which uses more sensors.",
+    seeAlso: ["driving_system", "lidar"],
+  },
+  driving_system: {
+    term: "Driving System",
+    shortDefinition:
+      "The sensors, computer and software that drive the vehicle in place of a person.",
+    longDefinition:
+      "Operators name theirs: the Waymo Driver, Tesla's Full Self-Driving. The same system can run on different vehicles, and one vehicle can be refitted with a newer one.",
+    seeAlso: ["lidar", "radar"],
+  },
+  lidar: {
+    term: "Lidar",
+    shortDefinition:
+      "A sensor that measures distance with laser pulses and builds a 3D picture of what surrounds the vehicle.",
+    longDefinition:
+      "Lidar works in the dark and gives distance directly, where a camera has to estimate it. It costs more than a camera. Waymo and Zoox use it; Tesla does not.",
+    seeAlso: ["radar", "driving_system"],
+  },
+  radar: {
+    term: "Radar",
+    shortDefinition:
+      "A sensor that measures distance and speed with radio waves. It sees through rain and fog better than a camera or lidar.",
+    seeAlso: ["lidar", "driving_system"],
+  },
+  battery_capacity: {
+    term: "Battery Capacity (kWh)",
+    shortDefinition:
+      "How much energy the battery holds, in kilowatt-hours. A larger battery runs longer between charges.",
+    longDefinition:
+      "A kilowatt-hour is energy: one kilowatt for one hour. It is a different thing from a motor's power, which is in kilowatts.",
   },
   other_bets: {
     term: "Other Bets (Alphabet Segment)",

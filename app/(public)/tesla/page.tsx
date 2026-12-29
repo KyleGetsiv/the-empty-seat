@@ -7,6 +7,7 @@ import { DEEP_DIVE_COPY, getMilestonesForCompany } from "@/lib/deep-dives";
 import { ownerTextOrDraft } from "@/lib/methodology";
 import { getOperatorProfile } from "@/lib/operators";
 import { getSiteContent } from "@/lib/site-content";
+import { getVehiclesForCompany } from "@/lib/vehicles";
 
 export const revalidate = 3600;
 
@@ -18,10 +19,11 @@ export const metadata = {
 export default async function TeslaDeepDive() {
   const profile = await getOperatorProfile("tesla-robotaxi");
   if (!profile) notFound();
-  const [intro, gaps, milestones] = await Promise.all([
+  const [intro, gaps, milestones, vehicles] = await Promise.all([
     getSiteContent(DEEP_DIVE_COPY.tesla.intro),
     getSiteContent(DEEP_DIVE_COPY.tesla.gaps),
     getMilestonesForCompany(profile.leadCompanyId),
+    getVehiclesForCompany(profile.leadCompanyId),
   ]);
   return (
     <OperatorDeepDive
@@ -30,6 +32,7 @@ export default async function TeslaDeepDive() {
       intro={ownerTextOrDraft(intro, COPY_DRAFTS.deepdive_tesla_intro)}
       gaps={ownerTextOrDraft(gaps, COPY_DRAFTS.deepdive_tesla_gaps)}
       milestones={milestones}
+      vehicles={vehicles}
     />
   );
 }
