@@ -83,6 +83,15 @@ series (Zoox; Nuro is configured but its Q2 2026 filing is Drivered and
 non-template, so no row) sets program_id and tier 'pilot'. Pilot rows are
 driverless trips only (fix(2.2) removed the fallback to Drivered data).
 
+The mileage split (0025, lane 50): `trips_total` is the exact trip count
+the weekly rate was cut from; `vmt_period_1` (waiting for a request),
+`vmt_period_2` (driving to a pickup) and `vmt_period_3` (passenger on
+board) are CPUC's three periods as defined in D.20-11-046 Appendix A;
+`passengers_carried` and `passenger_miles` are the filing's TotalPassengersCarried
+and TotalPMT. All six are nullable, null means not on file, and a check
+refuses a negative. They are filled only for rows that come from a CPUC
+month-level table. Null until lane 50c teaches the scraper to keep them.
+
 #### financial_periods
 Disclosed or modeled financials by fiscal period; `is_disclosed`
 separates filing-sourced from estimated.
