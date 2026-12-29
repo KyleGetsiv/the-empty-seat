@@ -61,6 +61,8 @@ The second is Waymo's paid rides per vehicle per day: a stated paid ride count, 
 
 A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each figure a model stands on is listed with its source, and the fare is an assumption the reader can change.
 
+Above the models the page shows what Alphabet itself reports: revenue for Other Bets, the segment Waymo sits in. Other Bets holds other businesses too, so that line is not Waymo's revenue, and no model reads it.
+
 ## Regulator data
 
 Two regulator series are shown. California Public Utilities Commission quarterly filings give trip counts and miles in California, on the Waymo and Zoox deep dives and the landscape page. The Texas Department of Motor Vehicles publishes how many vehicles each company has authorized. That count is shown beside fleet figures. It is not a fleet size and it never ranks.

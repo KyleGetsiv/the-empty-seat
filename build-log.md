@@ -2364,3 +2364,11 @@ Plan: `plans/lane-59-china.md`.
 
 - The landscape page's China paragraph was the one place on the site where figures stood with no source. Each claim that a source supports is kept and linked. Three claims no source supported as written are cut, and so is every figure: a number on a page needs a source row, and a linked sentence needs only to be true to its source.
 - Baidu's own release for the third quarter of 2026 states a status for Shenzhen and Hong Kong. Hong Kong is entered through the city route. Shenzhen is not: the route could not confirm its sentence on the SEC page in four dry runs, and nothing is written on an unconfirmed quote. Three other cities are named in the press only inside footprint counts and are not entered.
+
+## Lane 60: what Alphabet reports, above the Waymo model (built 2026-12-28, pushed 2026-12-29)
+
+Plan: `plans/lane-60-other-bets.md`.
+
+A page called Waymo financials had no reported financial figure on it. The owner asked for one line: Alphabet's Other Bets revenue, marked as the segment and not Waymo alone. The figures were already on the site as approved table readings, so nothing new is entered. The work is in the choosing: the loss row has the same label, a release prints the prior year beside the current one, and a 10-Q prints nine months beside three. Each of those is a test.
+
+Built on the evening of December 28 and held back a night: Vercel's daily deployment limit had been reached after five quick pushes to test one city quote. Pushed once the limit cleared, in one push.

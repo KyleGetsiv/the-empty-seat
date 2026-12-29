@@ -58,8 +58,10 @@ Module: lane 57, WeRide's fleet note brought in line with its new source; launch
 Module: lane 58, the footer names the author; the landscape regulator paragraph's counts are written from the newest filed quarter
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
-Date: 2026-12-28
-Commit: lane 59 work
+
+Module: lane 60, Alphabet's reported Other Bets revenue above the Waymo model, chosen from approved table readings
+Date: 2026-12-29
+Commit: lane 60 work
 
 ---
 
@@ -417,6 +419,16 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **other-bets.ts (lane 60):** `otherBetsRevenue` picks each quarter's
+  reported Other Bets revenue from approved Alphabet table readings already
+  on the earnings pages, under strict rules (Alphabet's document, the Other
+  Bets row outside the loss section, read as revenue for the document's own
+  quarter, column check clean, the figure one of the row's cells). Two
+  filings that disagree withhold the quarter. Shown by
+  `components/waymo/OtherBets.tsx` above the revenue build on
+  `/waymo/financials`, each figure linked to its filing's page. Disclosed,
+  never a model input; `scripts/test-other-bets.ts` fails if a model file
+  imports it.
 - **landscape-types.ts, `regulatorLatest` (lane 58):** one sentence from
   the newest quarter each California carrier has filed, shown under the
   regulator paragraph on `/landscape`. The paragraph's draft is framing
