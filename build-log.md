@@ -2439,4 +2439,4 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Cost per vehicle is left out. The estimates found run from about $75,000 to about $125,000 for the Ojai and $150,000 to $200,000 for the Jaguar I-PACE, and the one dated page that states a figure in a quotable phrase credits Morgan Stanley with the higher pair. The owner picks before any cost is entered.
 - `lib/supabase/types.ts` gained the two tables by hand, as after earlier migrations.
 - The drawings were flattened onto white, turned to 16 greys and cut to 1200 pixels wide: 0.4 to 1.1 MB each became 53 to 109 KB.
-
+- Codex review, pull request 179: "twenty-four cameras" verified four cameras. The check now refuses a number that is the tail of a larger number expression, words between the number and the thing that change the count ("four of five", "four to six", "four more", "4 million"), and a cost written as a difference, a range or a multiple ("$75,000 less per unit", which is in one of the pages cited).

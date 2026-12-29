@@ -42,6 +42,14 @@ test("1. a quote states a count only when the number sits beside the thing count
   // A cost is dollars: the number with a dollar sign, whole.
   assert.ok(factStatesValue("cost_usd", 75000, "is estimated to cost $75,000 delivered") && factStatesValue("cost_usd", 75000, "about $75000 each"));
   assert.ok(!factStatesValue("cost_usd", 75000, "75,000 vehicles") && !factStatesValue("cost_usd", 75000, "$175,000") && !factStatesValue("cost_usd", 75000, "$75,000,000") && !factStatesValue("cost_usd", 7500, "$75,000"));
+  // A number inside a larger number expression is another number (Codex
+  // review, pull request 179), and the words between must not change the count.
+  for (const q of ["twenty-four cameras", "twenty four cameras", "one hundred four cameras", "four of five cameras", "four to six cameras", "four or five cameras", "four more cameras", "four additional cameras", "4 million cameras", "four dozen cameras", "fourteen cameras", "sixty-four cameras"]) assert.ok(!factStatesValue("cameras", 4, q), q);
+  assert.ok(factStatesValue("cameras", 24, "24 cameras") && factStatesValue("cameras", 5, "four or five cameras") && factStatesValue("cameras", 4, "Four cameras and one lidar") && factStatesValue("lidars", 1, "Four cameras and one lidar"));
+  assert.ok(factStatesValue("cameras", 4, "twenty-four radars and four cameras"));
+  // A cost is not a difference, a range or a multiple.
+  for (const q of ["costs roughly $75,000 less per unit", "$75,000 more than the Jaguar", "$75,000-$100,000 per unit", "$75,000 to $100,000", "between $50,000-$75,000", "$75,000 million", "$75,000k"]) assert.ok(!factStatesValue("cost_usd", 75000, q), q);
+  assert.ok(factStatesValue("cost_usd", 75000, "up to $75,000 per vehicle") && factStatesValue("cost_usd", 125000, "about $125,000 per Ojai versus about $200,000"));
   // A fact the route does not know states nothing.
   assert.ok(!factStatesValue("wheels", 4, "four wheels"));
 });

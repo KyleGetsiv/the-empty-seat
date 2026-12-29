@@ -97,17 +97,35 @@ function numberForms(value: number): string[] {
   return [...new Set(forms)].map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 }
 
+// Words that make a number part of a larger or different number. Before the
+// number: "twenty-four cameras" is not four. Between the number and the
+// thing: "four of five cameras", "four to six", "four more", "4 million".
+const NUMBERISH = new Set([...NUMBER_WORDS, "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "dozen", "half"]);
+const NOT_BETWEEN = new Set([...NUMBERISH, "of", "to", "or", "and", "in", "per", "than", "out", "more", "fewer", "less", "additional", "extra", "new", "other"]);
+
 // Does the quote state this fact's number? For a count, the number must come
 // just before the thing counted, with at most two words between ("four
-// lidar sensors", "two-seat", "133 kilowatt-hour"). For a cost, the number
-// must be written as dollars.
+// lidar sensors", "two-seat", "133 kilowatt-hour"), must be a whole number
+// expression and not the tail of one ("twenty-four"), and the words between
+// must not change what is counted. For a cost, the number must be written
+// as dollars, whole, and not as a difference, a range or a multiple.
+// (Compound number words: Codex review, pull request 179.)
 export function factStatesValue(fact: string, value: number, quote: string): boolean {
   const def = VEHICLE_FACTS[fact as VehicleFact];
   if (!def || !Number.isFinite(value)) return false;
-  const q = quote.replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ");
+  const q = quote.replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").toLowerCase();
   const num = `(?:${numberForms(value).join("|")})`;
-  if (fact === "cost_usd") return new RegExp(`\\$\\s?${num}(?![\\d,.]*\\d)`, "i").test(q);
-  return new RegExp(`(?<![\\d,.$])${num}(?![\\d,]*\\d)[\\s-]+(?:[a-z-]+[\\s-]+){0,2}${def.near}\\b`, "i").test(q);
+  if (fact === "cost_usd") {
+    return new RegExp(`(?<![-\\d]\\s?)\\$\\s?${num}(?![\\d,.]*\\d)(?!\\s*(?:-|to\\b|and\\b|or\\b|less\\b|more\\b|cheaper\\b|lower\\b|higher\\b|hundred\\b|thousand\\b|million\\b|billion\\b|k\\b|m\\b|bn\\b))`).test(q);
+  }
+  const re = new RegExp(`(?<![\\d,.$a-z])(${num})(?![\\d,]*\\d)[\\s-]+((?:[a-z-]+[\\s-]+){0,2}?)${def.near}\\b`, "g");
+  for (const m of q.matchAll(re)) {
+    const before = q.slice(0, m.index).match(/([a-z]+)[\s-]+$/)?.[1];
+    if (before && NUMBERISH.has(before)) continue;
+    if (m[2].split(/[\s-]+/).filter(Boolean).some((w) => NOT_BETWEEN.has(w))) continue;
+    return true;
+  }
+  return false;
 }
 
 export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string): string[] {
