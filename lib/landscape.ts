@@ -4,6 +4,7 @@
 // per program, and competitor cities. Server-only. Types and display
 // helpers live in lib/landscape-types.ts (client-safe).
 
+import { quarterTrips } from "./cpuc-trips";
 import { createSupabaseServerClient } from "./supabase/server";
 import type {
   Supervision,
@@ -169,7 +170,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
     waymo
       ? supabase
           .from("ride_estimates")
-          .select("period_start, period_end, rides_per_week, vehicle_miles_traveled")
+          .select("period_start, period_end, rides_per_week, trips_total, vehicle_miles_traveled")
           .eq("company_id", waymo.id)
           .is("city_id", null)
           .is("program_id", null)
@@ -177,7 +178,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       : Promise.resolve({ data: [] as never[] }),
     supabase
       .from("ride_estimates")
-      .select("period_start, period_end, rides_per_week, vehicle_miles_traveled, program:operator_programs(slug, display_name), source:sources(url)")
+      .select("period_start, period_end, rides_per_week, trips_total, vehicle_miles_traveled, program:operator_programs(slug, display_name), source:sources(url)")
       .eq("tier", "pilot")
       .order("period_start", { ascending: true }),
   ]);
@@ -194,7 +195,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
     .map((r) => ({
       quarter: quarterLabelFrom(r.period_start),
       period_start: r.period_start,
-      trips: (r.rides_per_week ?? 0) * 13,
+      trips: quarterTrips(r),
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
     }));
   if (wPoints.length > 0) {
@@ -209,7 +210,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
     s.points.push({
       quarter: quarterLabelFrom(r.period_start),
       period_start: r.period_start,
-      trips: (r.rides_per_week ?? 0) * 13,
+      trips: quarterTrips(r),
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
       source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
     });

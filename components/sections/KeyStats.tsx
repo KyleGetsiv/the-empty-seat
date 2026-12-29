@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { quarterTrips } from "@/lib/cpuc-trips";
 import { getLatestDisclosedWeeklyRides } from "@/lib/disclosed-metrics";
 import { Container } from "@/components/ui/Container";
 import { Metric } from "@/components/ui/Metric";
@@ -49,7 +50,7 @@ async function getCpucStats(waymoId: string): Promise<CpucStats> {
 
   const { data } = await supabase
     .from("ride_estimates")
-    .select("rides_per_week, vehicle_miles_traveled, period_end, period_start")
+    .select("rides_per_week, trips_total, vehicle_miles_traveled, period_end, period_start")
     .eq("company_id", waymoId)
     .is("city_id", null)
     .order("period_end", { ascending: false });
@@ -91,13 +92,14 @@ async function getCpucStats(waymoId: string): Promise<CpucStats> {
   for (const row of quarterRows) {
     const r = row as {
       rides_per_week: number;
+      trips_total: number | null;
       vehicle_miles_traveled: number | null;
       period_start: string;
     };
     const year = new Date(r.period_start + "T00:00:00Z").getUTCFullYear();
     const agg = byYear.get(year) ?? { count: 0, trips: 0, miles: 0 };
     agg.count++;
-    agg.trips += (r.rides_per_week ?? 0) * 13;
+    agg.trips += quarterTrips(r);
     agg.miles += Number(r.vehicle_miles_traveled ?? 0);
     byYear.set(year, agg);
   }

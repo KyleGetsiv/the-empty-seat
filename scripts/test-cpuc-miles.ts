@@ -11,7 +11,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MilesSplit } from "@/components/cpuc/MilesSplit";
 import { visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
-import { SUM_TOLERANCE, milesQuarters, milesTakeaway, quarterName, showCount, showMilesPerTrip, showPassengersPerTrip, wholeShares, type MilesRow } from "@/lib/cpuc-miles";
+import { SUM_TOLERANCE, milesQuarters, milesTakeaway, quarterName, showCount, showMilesPerTrip, showPassengersPerTrip, shownTotal, totalGaps, wholeShares, type MilesRow } from "@/lib/cpuc-miles";
+import { quarterTrips } from "@/lib/cpuc-trips";
 import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { aggregateQuarter, parseMonthCsv, splitColumns } from "@/lib/scrapers/cpuc";
@@ -136,7 +137,7 @@ test("6. the section: filed lines add up to a total, derived lines are marked, e
   // The shown parts add up to the shown total, give or take the rounding of three numbers.
   assert.ok(Math.abs(15_025_144 + 3_765_605 + 7_598_818 - 26_389_567) <= 2);
   // Every filed line says filed, every worked-out line says derived.
-  assert.equal((out.match(/>filed[^<]*<\/span>/g) ?? []).length, 4);
+  assert.equal((out.match(/>filed[^<]*<\/span>/g) ?? []).length, 5, "trips, three mileages and the total");
   assert.equal((out.match(/>derived<\/span>/g) ?? []).length, 3);
   assert.ok(/Share with a passenger <span[^>]*>derived<\/span>/.test(out) && out.includes(">57%</td>") && out.includes(">59%</td>"));
   assert.ok(out.includes(">3.8</td>") && out.includes(">1.26</td>") && out.includes(">1.58</td>"));
@@ -147,6 +148,40 @@ test("6. the section: filed lines add up to a total, derived lines are marked, e
   assert.ok(!/font-bold|font-semibold|font-medium|<strong|<b>/.test(src), "nothing in the section is bold");
   // Three quarters or more scroll and say so; one or two fit a phone and carry no hint.
   assert.ok(src.includes('fitsFrom={quarters.length > 2 ? "never" : "always"}'));
+});
+
+test("6b. the total shown is the filing's own, and a gap between it and the three mileages is said, not hidden", () => {
+  // Seen live on 2026-12-28: Zoox's Q1 2026 mileages add to 121,301 and the filing's total is 121,297, shown in the table above.
+  const row = { ...ZOOX_Q2, period_start: "2026-01-01", period_end: "2026-03-31", vmt_period_1: "65968", vmt_period_2: "18078", vmt_period_3: "37255", vehicle_miles_traveled: "121297", trips_total: "23068" };
+  const { quarters } = milesQuarters([row, ZOOX_Q2]);
+  assert.equal(quarters[0].total, 121_301);
+  assert.equal(quarters[0].filedTotal, 121_297);
+  assert.equal(shownTotal(quarters[0]), 121_297);
+  assert.deepEqual(totalGaps(quarters), [{ quarter: "Q1 2026", parts: 121_301, filed: 121_297 }]);
+  const out = html({ name: "Zoox", quarters, leftOut: [], permit: PAGE_COPY.cpucMiles.zooxPermit });
+  assert.ok(out.includes(">121,297</td>") && !out.includes(">121,301</td>"));
+  assert.ok(visibleText(out).includes("Q1 2026: the three mileages add up to 121,301. The filing gives 121,297 as its total, and that is shown."));
+  // Shares still come from the three mileages, which are what they divide.
+  assert.ok(Math.abs(quarters[0].shareWithPassenger - 37_255 / 121_301) < 1e-12);
+  // No filed total: the sum is shown and nothing is said. An exact filing: nothing is said.
+  const bare = milesQuarters([{ ...row, vehicle_miles_traveled: null }]).quarters;
+  assert.equal(shownTotal(bare[0]), 121_301);
+  assert.deepEqual(totalGaps(bare), []);
+  assert.deepEqual(totalGaps(milesQuarters([WAYMO_Q1, WAYMO_Q2, ZOOX_Q2]).quarters), []);
+});
+
+test("6c. a quarter's trips are the count as filed wherever the site shows them", () => {
+  assert.equal(quarterTrips({ trips_total: "35684", rides_per_week: 2744 }), 35_684);
+  assert.equal(quarterTrips({ trips_total: 0, rides_per_week: 0 }), 0);
+  // A row not read since migration 0025: the old arithmetic, which can be up to twelve short.
+  assert.equal(quarterTrips({ trips_total: null, rides_per_week: 2744 }), 35_672);
+  assert.equal(quarterTrips({ rides_per_week: 2744 }), 35_672);
+  assert.equal(quarterTrips({}), 0);
+  for (const f of ["lib/landscape.ts", "components/sections/Operations.tsx", "components/sections/KeyStats.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(src.includes("quarterTrips(") && src.includes("trips_total"), `${f} reads the filed count`);
+    assert.ok(!/rides_per_week \?\? 0\) \* 13/.test(src), `${f} still rebuilds trips from the weekly rate`);
+  }
 });
 
 test("7. with no quarter to show, the section says so and draws no table; a missing passenger count says not filed", () => {

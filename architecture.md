@@ -37,7 +37,7 @@ Module: lane 50a, six columns on ride_estimates for the California mileage split
 
 Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
 
-Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split
+Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split (50d: trips as filed everywhere; the filing's own total)
 Date: 2026-12-28
 Commit: lane 50c work
 Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
@@ -494,6 +494,14 @@ cascade to a child dynamic route (4.6a).
   `components/ui/OpenAtEnd.tsx` opens a statement-shaped table at its
   newest column; `WideTable` gains `fitsFrom="always"` for a table that
   needs no hint.
+- **cpuc-trips.ts (lane 50d, pure):** `quarterTrips(row)` is a CPUC
+  quarter's trip count: `trips_total` as filed when the row has it, else
+  the old `rides_per_week * 13` (up to twelve short). Every page that shows
+  California trips reads through it (`lib/landscape.ts`,
+  `components/sections/Operations.tsx`, `KeyStats.tsx`); a test fails if
+  one rebuilds trips from the weekly rate. The mileage table shows the
+  filing's own total (`shownTotal`) and names any quarter whose three
+  mileages add up to something else (`totalGaps`).
 - **The scraper and the split (lane 50c):** `parseMonthCsv` reads the
   split's columns by header name and yields null for one that is missing or
   not a number; `aggregateQuarter` sums a figure only when every month has

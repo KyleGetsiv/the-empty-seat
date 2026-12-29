@@ -45,6 +45,9 @@ export interface MilesQuarter {
   waiting: number;
   // The three periods added up. Checked against the filed total.
   total: number;
+  // The total the filing itself gives, when it gives one. The page shows
+  // this one, so it matches the miles shown elsewhere for the quarter.
+  filedTotal: number | null;
   passengers: number | null;
   // Derived.
   shareWithPassenger: number;
@@ -116,6 +119,7 @@ export function milesQuarters(rows: readonly MilesRow[]): { quarters: MilesQuart
           toPickup: p2,
           waiting: p1,
           total,
+          filedTotal: filedTotal !== null && filedTotal > 0 ? filedTotal : null,
           passengers,
           shareWithPassenger: p3 / total,
           shareToPickup: p2 / total,
@@ -130,6 +134,19 @@ export function milesQuarters(rows: readonly MilesRow[]): { quarters: MilesQuart
 }
 
 // --- how the page writes it ---------------------------------------------------
+
+// The total the page shows: the filing's own when it gives one.
+export const shownTotal = (q: Pick<MilesQuarter, "total" | "filedTotal">): number => q.filedTotal ?? q.total;
+
+// Quarters whose three mileages, shown to the mile, do not add up to the
+// total shown. The gap is the filing's (always inside SUM_TOLERANCE, or the
+// quarter would not be shown at all), and a reader who adds the column up
+// should be told before they find it. Zoox, Q1 2026: 121,301 against 121,297.
+export function totalGaps(quarters: readonly MilesQuarter[]): { quarter: string; parts: number; filed: number }[] {
+  return quarters
+    .filter((q) => q.filedTotal !== null && Math.round(q.total) !== Math.round(q.filedTotal))
+    .map((q) => ({ quarter: q.quarter, parts: Math.round(q.total), filed: Math.round(q.filedTotal as number) }));
+}
 
 export const showCount = (n: number): string => Math.round(n).toLocaleString("en-US");
 
