@@ -2453,3 +2453,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The Waymo page became an async page so the row of section links can leave out "Vehicles" when there is none.
 - No cost per vehicle is shown yet: none is on file until the owner picks between the estimates.
 - Codex review, pull request 180: the labels had no explanations. "Lidars", "Radars", "Battery" and "Driving system" are now glossary terms with tooltips. Found while adding them: the existing glossary entry for the sixth-generation Waymo Driver said it was first deployed in 2023 and powers the Jaguar I-PACE fleet. The sources entered today put it on the Ojai and the fifth generation on the I-PACE. The entry was corrected; nothing on the site used it.
+
+## Lane 67a: cost per vehicle, the owner's pick (2026-12-29)
+
+- The owner chose Morgan Stanley's estimate over Gary Black's and Freda Duan's. It is the only one on a dated page with a sentence that can be quoted: The Next Web, 2026-05-28.
+- `data/vehicles/2026-12-29-cost.json` repeats the Ojai and the Jaguar I-PACE unchanged and adds one cost each, marked as an estimate, approximate ("roughly", "approximately" in the sentence), stated by Morgan Stanley.
+- No code. The cards already print an estimate with who made it.
+

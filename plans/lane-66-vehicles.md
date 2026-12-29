@@ -233,3 +233,18 @@ Acceptance tests (`scripts/test-vehicle-views.ts`):
    a new tab; nothing is drawn with no vehicle on file.
 6. Each page draws the section and its link only when there is a vehicle.
 
+## Cost per vehicle: the owner's pick (2026-12-29, lane 67a)
+
+The owner chose Morgan Stanley's estimate, as reported by The Next Web on
+2026-05-28: about $125,000 per Ojai and about $200,000 per Jaguar I-PACE.
+`data/vehicles/2026-12-29-cost.json` enters both as a third party's
+estimate, approximate, each with its own quoted words. No code changes.
+
+What the owner sees: on `/waymo`, the Ojai and Jaguar I-PACE cards gain a
+"Cost per vehicle" line, "about $125,000, estimate by Morgan Stanley" and
+"about $200,000, estimate by Morgan Stanley", each linked to the report and
+marked press. In the database: two new rows in `vehicle_facts`.
+
+Acceptance: the file passes `scripts/test-vehicles.ts` (test 6), a dry run
+of "Update vehicles" confirms both quotes, and a write run enters two rows.
+

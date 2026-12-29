@@ -64,8 +64,10 @@ Module: lane 66a, two tables for the vehicles section of the deep dives (migrati
 Module: lane 66b, the route that enters vehicles and their sourced numbers
 
 Module: lane 66c, the vehicles section on the Waymo, Tesla and Zoox deep dives
+
+Module: lane 67a, cost per vehicle for Waymo's two vehicles in service (data only)
 Date: 2026-12-29
-Commit: lane 66c work
+Commit: lane 67a work
 
 ---
 
@@ -1356,7 +1358,10 @@ cascade to a child dynamic route (4.6a).
   drawings are served as they are (`unoptimized`): they are already small,
   and this keeps them off the image optimizer's monthly count. Tests in
   `scripts/test-vehicle-views.ts`. First write, 2026-12-29 (run
-  52625900117): six vehicles, eight numbers.
+  52625900117): six vehicles, eight numbers. Lane 67a adds cost per
+  vehicle for the Ojai and the Jaguar I-PACE: Morgan Stanley's estimate as
+  reported by The Next Web, the owner's pick of 2026-12-29, entered as an
+  estimate and shown as one ("about $125,000, estimate by Morgan Stanley").
 - ON (lane 66b, 2026-12-29): vehicles and their numbers are entered from
   researched files in `data/vehicles/`, applied by
   `scripts/update-vehicles.ts` (workflow "Update vehicles", manual, dry
