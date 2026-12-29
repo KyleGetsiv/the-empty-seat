@@ -32,7 +32,8 @@ export default function ScoreboardPreviewPage() {
       <Heading level={2}>Who is ahead</Heading>
       <p className="mb-10 mt-4 max-w-2xl text-muted">
         Operators are columns and measures are rows. The highest eligible figure in each row is bold. The operator
-        that leads the most rows sits on the left with a border. There is no blended score.
+        that leads the most rows carries a border. On the live page three operators take the first columns by the
+        choice of the owner; the rest follow by rows led. There is no blended score.
       </p>
       <Scoreboard
         data={data}

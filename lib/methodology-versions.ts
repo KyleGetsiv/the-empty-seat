@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.5",
+    date: "2026-12-29",
+    // TODO: user to replace with final copy
+    changes: [
+      "Scoreboard columns: Waymo, Tesla and Zoox come first, in that order. The other operators follow by rows led. Column order is placement and ranks no one; bold still marks each row's leader.",
+    ],
+  },
+  {
     version: "1.4",
     date: "2026-12-28",
     // TODO: user to replace with final copy

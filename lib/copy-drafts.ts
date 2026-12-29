@@ -25,7 +25,7 @@ The label is shown beside the number, and it changes what the number is allowed 
 
 ## The scoreboard
 
-Six operators are compared on four measures: fleet size, cities open to public riders, cumulative autonomous miles, and paid rides per week. The highest figure in each row is bold. The operator that leads the most rows sits in the left column, with ties settled by paid rides. There is no blended score. The four measures are different kinds of quantity, and most operators disclose only some of them.
+Six operators are compared on four measures: fleet size, cities open to public riders, cumulative autonomous miles, and paid rides per week. The highest figure in each row is bold. Waymo, Tesla and Zoox sit in the first three columns; each has a deep dive on this site. The other operators follow by rows led, with ties settled by paid rides. Column order is placement and ranks no one. There is no blended score. The four measures are different kinds of quantity, and most operators disclose only some of them.
 
 An empty cell reads "Not disclosed". That is a finding about the company, and it is left empty on purpose. Nothing is estimated to fill it.
 

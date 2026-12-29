@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 62, a fix op that sets a public city's open date to its own launch date, and a computed line beside a press count of cities live
+Module: lane 63, scoreboard column order: Waymo, Tesla and Zoox first by the owner's choice, the rest by rows led
 Date: 2026-12-29
-Commit: lane 62 work
+Commit: lane 63 work
 
 ---
 
@@ -419,6 +419,11 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **scoreboard.ts, `FIRST_COLUMNS` (lane 63):** Waymo, Tesla and Zoox take
+  the first three scoreboard columns in that order (the owner's decision of
+  2026-12-29); every other column follows by rows led, then paid rides, then
+  name. Placement only: bold cells, rows led and the overall leader's mark
+  are still decided by the figures. The data files follow the same order.
 - **deep-dives.ts, `cityRecordsNote` (lane 62):** under a "Cities live"
   figure from the press or a community count, the page's own sourced city
   records are stated beside it when they differ ("This page's city records
