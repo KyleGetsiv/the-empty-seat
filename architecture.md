@@ -31,9 +31,9 @@ Module: lane 47, the landscape map's World view: a switch, country shading, one 
 
 Module: lane 48, the operator first in the landscape map's popup; a fix operation for a program's display name
 
-Module: lane 49, latest disclosures and latest changes on the homepage
+Module: lane 49, latest disclosures and latest changes on the homepage (49c: targets stay off the filings list)
 Date: 2026-12-28
-Commit: lane 49 work
+Commit: lane 49c work
 
 ---
 
@@ -374,7 +374,8 @@ cascade to a child dynamic route (4.6a).
 
 - **home-latest.ts (lane 49, pure):** the two lists under the homepage's
   scoreboard. `latestDisclosures` picks the newest approved quotes that
-  state an operating figure (fleet, cities, rides, miles) out of
+  state an operating figure (fleet, cities, rides, miles; a quote filed as
+  guidance is a target and is left out, 49c) out of
   `getEarningsTimeline()`, newest document first, two per document, five
   in all; `latestChanges` takes the newest lines of `buildChangelog`,
   folding cities that took the same status on one day into one line and

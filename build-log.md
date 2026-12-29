@@ -2171,3 +2171,9 @@ A first draft swallowed a failed read and left the list out. That is the quiet f
 ## Lane 49b: the two lists, tightened after the live look (2026-12-28, Claude build)
 
 Three things the first live look showed, none of which the tests could have: the lists were correct and not useful. Two of five disclosures were revenue and capex. The heading promised the latest disclosures while the list can only hold earnings documents, so Waymo's newest figures were absent. And all five changes were one run of fourteen announced cities. The list is operating figures only, the heading says where it draws from, and a run of cities that took the same status on one day is one line. Details in `plans/lane-49-home-latest.md`.
+
+## Lane 49c: targets stay off the homepage filings list (2026-12-28, Claude build)
+
+The list's rule was "a quote a fleet, city, ride or mile number was read from". Pony.ai's pipeline of over 4,000 vehicles is such a quote, and it sat one line under the company's fleet of 2,768 as if both were counts of cars on the road. Its Guidance label was true and too quiet. Asked on a card, the owner chose to drop targets from the list.
+
+`operatingFigure` now refuses a quote filed as guidance, whatever number it carries. Nothing is removed from the record: the quote is on its document's page as before. The intro gains one sentence so a reader who knows the filing does not wonder where the target went.
