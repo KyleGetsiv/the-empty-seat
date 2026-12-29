@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { quarterTrips } from "@/lib/cpuc-trips";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { CityLaunchTimeline } from "@/components/operations/CityLaunchTimeline";
@@ -42,21 +43,21 @@ async function getCpucChartData(waymoId: string): Promise<ChartDataPoint[]> {
 
   const { data } = await supabase
     .from("ride_estimates")
-    .select("period_start, rides_per_week")
+    .select("period_start, rides_per_week, trips_total")
     .eq("company_id", waymoId)
     .is("city_id", null)
     .order("period_start", { ascending: true });
 
   if (!data || data.length === 0) return [];
 
-  const rows = data as { period_start: string; rides_per_week: number }[];
+  const rows = data as { period_start: string; rides_per_week: number; trips_total: number | null }[];
 
   return rows.map((row, i) => {
     const d = new Date(row.period_start + "T00:00:00Z");
     const year = d.getUTCFullYear();
     const q = Math.floor(d.getUTCMonth() / 3) + 1;
-    const trips = (row.rides_per_week ?? 0) * 13;
-    const prevTrips = i > 0 ? (rows[i - 1].rides_per_week ?? 0) * 13 : null;
+    const trips = quarterTrips(row);
+    const prevTrips = i > 0 ? quarterTrips(rows[i - 1]) : null;
     const qoqGrowth =
       prevTrips && prevTrips > 0 ? ((trips - prevTrips) / prevTrips) * 100 : null;
     return { label: `Q${q} ${year}`, trips, qoqGrowth };

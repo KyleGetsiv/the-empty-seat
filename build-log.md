@@ -2237,3 +2237,14 @@ Tested on the real filings: `test-cpuc-miles.ts` builds its rows by running the 
 One thing in the real data to know about: Waymo's passengers per trip is 1.26 in the first quarter of 2026 and 1.58 in the second. Passenger miles jump the same way. Both are as filed. Whether Waymo changed how it counts is not something the filing says.
 
 Not done: the waiting-hours column, Nuro (no template filing), and any state but California.
+
+## Lane 50d: a quarter whose split will never arrive (2026-12-28, Claude build)
+
+After #159 merged the California scraper ran once on main (run 52423625195, no errors) and filled the split for Waymo's six quarters from Q2 2025 to Q3 2026. The live page then showed one line the tests could not have: "Not shown: Q1 2025: the split has not been read from this filing yet." Q1 2025 is on file from before the scraper's file pattern begins, so no run will ever read it, and "yet" promised one would. The line now says the split is not on file for that quarter, which is true of it and of any quarter waiting for a run.
+
+The Zoox page showed two more things. Its older table gave 35,672 trips for the second quarter of 2026 and the new table under it gave 35,684. The series has always been stored as a weekly rate, trips over thirteen rounded down, and four places multiplied it back up, losing as many as twelve trips a quarter. The count as filed is on the row now, so `quarterTrips` (`lib/cpuc-trips.ts`) returns it, and the landscape chart, the Waymo page's California chart and figures and the Zoox table all read through it. The old arithmetic remains only for a row not yet read again.
+
+And the new table's total was the three mileages added up, which for Zoox's first quarter of 2026 is 121,301 where the filing's own total, shown in the table above, is 121,297. The table now shows the filing's total, marked filed, and a line under it names any quarter whose three mileages add up to something else. The shares are still worked out from the three mileages, since those are what they divide.
+
+Codex review, on the total: a quarter whose filing gives no total of its own still shows the three mileages added up, and the line called that filed. Such a cell is now marked "added up" and the line's label says so.
+
