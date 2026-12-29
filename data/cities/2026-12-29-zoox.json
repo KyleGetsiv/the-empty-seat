@@ -1,6 +1,6 @@
 {
   "researched_on": "2026-12-29",
-  "note": "The owner asked on 2026-12-29 for Los Angeles and Atlanta to be added to Zoox's cities as announced, from Zoox's own city pages. Zoox's site lists six cities under Where to Ride. Four are on file. Its Los Angeles and Atlanta pages, as read on 2026-12-29, say 'Get ready to Zoox' and invite the reader to download the app to get on the list; neither states that anyone rides there today. Not entered: the cities where Zoox runs only a test fleet with safety drivers (the press names Seattle, Washington, Dallas and Phoenix, and Amazon's release names San Diego and Houston). The site has no status for a test fleet with no riders.",
+  "note": "The owner asked on 2026-12-29 for Los Angeles and Atlanta to be added to Zoox's cities as announced, from Zoox's own site. Zoox's site lists six cities under Where to Ride. Four are on file. Its Los Angeles and Atlanta pages, as read in a browser on 2026-12-29, say 'Get ready to Zoox' and invite the reader to download the app to get on the list; neither states that anyone rides there today. Those two pages are drawn by script and the city route cannot read their sentences (dry run 52605977733), so each entry cites the Where to Ride list, which the page serves as text. Not entered: the cities where Zoox runs only a test fleet with safety drivers. The site has no status for a test fleet with no riders.",
   "entries": [
     {
       "company": "zoox",
@@ -8,13 +8,12 @@
       "status": "announced",
       "status_as_of": "2026-12-29",
       "tier": "company_disclosed",
-      "url": "https://zoox.com/los-angeles",
+      "url": "https://zoox.com/where-to-ride",
       "publisher": "Zoox",
-      "title": "Zoox: Los Angeles (as read 2026-12-29)",
+      "title": "Zoox: Where to Ride (as read 2026-12-29)",
       "published": "2026-12-29",
-      "quote": "The new way to move through L.A.",
-      "named_as": "L.A.",
-      "note": "Zoox's Los Angeles page, as read on 2026-12-29, says 'Get ready to Zoox' and offers a sign-up list in its app. It states no riders and no date.",
+      "quote": "Where to Ride",
+      "note": "Listed under 'Where to Ride' on Zoox's site as read on 2026-12-29. Zoox's Los Angeles page says 'Get ready to Zoox' and offers a sign-up list in its app. It states no riders and no date.",
       "create": {
         "place": {
           "metro_area": "Los Angeles Metro",
@@ -22,7 +21,8 @@
           "latitude": 34.0522,
           "longitude": -118.2437
         }
-      }
+      },
+      "list_item": "Los Angeles"
     },
     {
       "company": "zoox",
@@ -30,12 +30,12 @@
       "status": "announced",
       "status_as_of": "2026-12-29",
       "tier": "company_disclosed",
-      "url": "https://zoox.com/atlanta",
+      "url": "https://zoox.com/where-to-ride",
       "publisher": "Zoox",
-      "title": "Zoox: Robotaxi in Atlanta, GA (as read 2026-12-29)",
+      "title": "Zoox: Where to Ride (as read 2026-12-29)",
       "published": "2026-12-29",
-      "quote": "A robotaxi built for the movers, makers, and shakers of Atlanta.",
-      "note": "Zoox's Atlanta page, as read on 2026-12-29, says 'Get ready to Zoox' and offers a sign-up list in its app. It states no riders and no date.",
+      "quote": "Where to Ride",
+      "note": "Listed under 'Where to Ride' on Zoox's site as read on 2026-12-29. Zoox's Atlanta page says 'Get ready to Zoox' and offers a sign-up list in its app. It states no riders and no date.",
       "create": {
         "place": {
           "metro_area": "Atlanta Metro",
@@ -43,7 +43,8 @@
           "latitude": 33.749,
           "longitude": -84.388
         }
-      }
+      },
+      "list_item": "Atlanta"
     }
   ]
 }

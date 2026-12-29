@@ -27,8 +27,12 @@ six more with a test fleet and no riders.
 ## Card answer 1: "Add LA and Atlanta (Recommended)"
 
 `data/cities/2026-12-29-zoox.json`: Los Angeles and Atlanta, `announced`,
-company tier, each from its own page on zoox.com, through the city status
-route (which fetches the page and confirms the quote before it writes).
+company tier, each from the "Where to Ride" list on zoox.com, through the
+city status route (which fetches the page and confirms the entry before it
+writes). The two city pages themselves are drawn by script: the first dry
+run (52605977733) read 462 and 384 characters of text from them and could
+not find their sentences, so the list is cited and each note says what the
+city's own page states.
 They show under Announced on the Zoox pages and as hollow markers on the
 maps. They never count toward cities live.
 
@@ -44,7 +48,7 @@ reports that name both cities, at press tier, in a second file.
 The cell read 3 from the August 2026 snapshot. The article that snapshot
 cites gives no count of cities.
 
-`data/refresh/2026-12-29-zoox-cities.json`: one candidate, cities live 1,
+`data/refresh/2026-12-29-zoox-cities-candidates.json`: one candidate, cities live 1,
 press, as of 2026-10-13, from the Built In page, with the quote that page
 is already cited for ("Offers paid rides in Las Vegas"). "Propose data
 refresh" fetches the page, checks the quote and files a proposal. A press
