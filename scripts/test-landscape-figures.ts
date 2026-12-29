@@ -26,7 +26,7 @@ const cell = (value: number | null, asOf: string | null, tier: ScoreboardCell["t
 const DECEMBER = { cities_live: cell(15, "2026-12-22"), fleet_size: cell(7000, "2026-12-22"), paid_rides: cell(925000, "2026-12-22") };
 
 test("the regulator paragraph's counts come from the newest filed quarter, each with its filing, and the draft holds none (lane 58)", () => {
-  const pt = (quarter: string, period_start: string, trips: number, source_url: string | null = `https://www.cpuc.ca.gov/${period_start}.zip`) => ({ quarter, period_start, trips, vmt: null, source_url });
+  const pt = (quarter: string, period_start: string, trips: number, source_url: string | null = `https://www.cpuc.ca.gov/${period_start}.zip`, trips_filed = true) => ({ quarter, period_start, trips, vmt: null, source_url, trips_filed });
   const waymo: CpucComparisonSeries = { key: "waymo", label: "Waymo (deployment tier)", tier: "deployment", points: [pt("Q3 2026", "2026-07-01", 4_083_283), pt("Q2 2026", "2026-04-01", 4_220_075)] };
   const zoox: CpucComparisonSeries = { key: "zoox", label: "Zoox (pilot tier)", tier: "pilot", points: [pt("Q2 2026", "2026-04-01", 9_000), pt("Q3 2026", "2026-07-01", 12_345)] };
   // The newest quarter, whatever order the rows arrive in, to the last digit, with its filing.
@@ -40,6 +40,10 @@ test("the regulator paragraph's counts come from the newest filed quarter, each 
   const unsourced = { ...waymo, points: [pt("Q3 2026", "2026-07-01", 4_083_283, null), pt("Q2 2026", "2026-04-01", 4_220_075)] };
   assert.deepEqual(regulatorLatest([unsourced, zoox]).map((l) => l.name), ["Zoox"]);
   assert.deepEqual(regulatorLatest([{ ...waymo, points: [pt("Q3 2026", "2026-07-01", 4_083_283, "not an address")] }]), []);
+  // A count rebuilt from the weekly rate is not what the carrier filed, and is not called that.
+  assert.deepEqual(regulatorLatest([{ ...zoox, points: [pt("Q3 2026", "2026-07-01", 35_672, undefined, false)] }]), []);
+  assert.deepEqual(regulatorLatest([{ ...zoox, points: [{ quarter: "Q3 2026", period_start: "2026-07-01", trips: 35_672, vmt: null, source_url: "https://www.cpuc.ca.gov/x.zip" }] }]), []);
+  assert.equal((readFileSync("lib/landscape.ts", "utf8").match(/trips_filed: r\.trips_total != null/g) ?? []).length, 2);
   // No rows, or a carrier with none, says nothing about it.
   assert.deepEqual(regulatorLatest([]), []);
   assert.deepEqual(regulatorLatest([{ ...zoox, points: [] }]), []);

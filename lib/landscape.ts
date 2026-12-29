@@ -196,6 +196,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       quarter: quarterLabelFrom(r.period_start),
       period_start: r.period_start,
       trips: quarterTrips(r),
+      trips_filed: r.trips_total != null,
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
       // The filing the quarter was read from (lane 58). A count with none is
       // never written into a sentence (regulatorLatest).
@@ -214,6 +215,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       quarter: quarterLabelFrom(r.period_start),
       period_start: r.period_start,
       trips: quarterTrips(r),
+      trips_filed: r.trips_total != null,
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
       source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
     });

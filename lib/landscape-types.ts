@@ -110,6 +110,9 @@ export interface CpucSeriesPoint {
   vmt: number | null;
   // The filing this quarter was read from, where the row names one.
   source_url?: string | null;
+  // True when `trips` is the filing's own count (trips_total). False when it
+  // was rebuilt from a weekly rate, which can be a few trips off.
+  trips_filed?: boolean;
 }
 
 export interface CpucComparisonSeries {
@@ -126,7 +129,8 @@ export interface CpucComparisonSeries {
 // A count is given only with the filing it was read from. A carrier whose
 // newest row names no filing is left out: an older quarter is never put in
 // its place as if it were the newest, and a row typed in by hand is never
-// called a filing (Codex review, pull request 170).
+// called a filing (Codex review, pull request 170). The same holds for a row
+// whose trip count was rebuilt from a weekly rate.
 export interface RegulatorLatest {
   name: string;
   quarter: string;
@@ -140,6 +144,10 @@ export function regulatorLatest(series: readonly CpucComparisonSeries[]): Regula
     const p = [...s.points].sort((a, b) => a.period_start.localeCompare(b.period_start)).at(-1);
     if (!p || !Number.isFinite(p.trips) || p.trips <= 0) continue;
     if (!p.source_url || !/^https:\/\/\S+$/.test(p.source_url)) continue;
+    // "Filed" is said only of the filing's own total. A count rebuilt from
+    // the weekly rate is close and is not the number in the filing
+    // (Codex review, pull request 170).
+    if (p.trips_filed !== true) continue;
     out.push({ name: s.label.replace(/\s*\([^)]*\)\s*$/, ""), quarter: p.quarter, trips: Math.round(p.trips), sourceUrl: p.source_url });
   }
   return out;
