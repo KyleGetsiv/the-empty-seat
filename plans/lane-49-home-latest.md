@@ -43,3 +43,7 @@ Seen on the live homepage an hour after the merge:
 - Two of the five disclosures were a company's total revenue and its capital expenditure. The list now holds operating figures only: fleet, cities, rides and miles, the kinds the scoreboard measures. Other stated figures stay on the document's page.
 - The newest disclosure anywhere, Waymo's year-in-review of Dec 22, is a blog post and not an earnings document, so it can never be in this list. The heading said "Latest disclosures", which claimed more than the list holds. It now reads "Latest from earnings filings". A figure stated elsewhere shows under "Latest changes" when it reaches the scoreboard.
 - All five changes were five of the fourteen cities Waymo's page listed as announced that day. Cities that took the same status on one day, for the same operator and from the same source, are now one line that names three and counts the rest. The changelog page still lists each.
+
+## 49c: targets (2026-12-28)
+
+The list showed Pony.ai's "pipeline of over 4,000 Robotaxi vehicles" beside its fleet of 2,768. A target read as a fleet. The owner chose to keep targets off the list. A quote filed as guidance is no longer an operating figure for this list; it stays on its document's page under the Guidance label. The intro line says so.

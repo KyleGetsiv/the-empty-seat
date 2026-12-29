@@ -2186,6 +2186,12 @@ Tested the same way as 0023 and 0024: all 24 earlier migrations in an in-memory 
 
 Nothing reads or writes the columns yet. Lane 50c does both once the production workflow has applied this. `lib/supabase/types.ts` gains the columns there.
 
+## Lane 49c: targets stay off the homepage filings list (2026-12-28, Claude build)
+
+The list's rule was "a quote a fleet, city, ride or mile number was read from". Pony.ai's pipeline of over 4,000 vehicles is such a quote, and it sat one line under the company's fleet of 2,768 as if both were counts of cars on the road. Its Guidance label was true and too quiet. Asked on a card, the owner chose to drop targets from the list.
+
+`operatingFigure` now refuses a quote filed as guidance, whatever number it carries. Nothing is removed from the record: the quote is on its document's page as before. The intro gains one sentence so a reader who knows the filing does not wonder where the target went.
+
 ## Lane 50b: Waymo's paid rides per vehicle per day (2026-12-28, Claude build)
 
 Plan: `plans/lane-50-utilization.md`. The half of the utilization build that needs nothing new in the database: Waymo states a weekly paid ride count and a fleet size, and on December 22, 2026 it stated both in one post.
