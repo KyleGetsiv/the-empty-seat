@@ -43,7 +43,7 @@ Module: lane 51a, a public function over the job heartbeat for the freshness pag
 
 Module: lane 52, the page is Waymo financials; one popup function for every map; a computed note where passengers per trip jumps
 
-Module: lane 51b, the public data-freshness page
+Module: lane 51b, the public data-freshness page (51c: a source whose log is younger than its limit is waiting, not never)
 Date: 2026-12-28
 Commit: lane 51b work
 
@@ -501,7 +501,8 @@ cascade to a child dynamic route (4.6a).
   (`components/data/FreshnessBody.tsx`). One entry per job in
   `JOB_EXPECTATIONS`, the list `/admin/health` uses; `SOURCE_WORDS` adds
   the reader's wording and a test fails for a job without any. A source is
-  current, late or never read: late when its last successful read is older
+  current, late, waiting (no success yet and a log younger than its limit,
+  51c) or never read: late when its last successful read is older
   than `cadenceHours * (toleratedEmptyRuns + 1)`, the tolerance the health
   page gives it. The last success comes from `public_source_checks()`
   (0026) through the public client; `job_runs` is never read directly and

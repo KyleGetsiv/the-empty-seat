@@ -69,6 +69,32 @@ test("3. no success on record, an unreadable time or a time in the future all re
   assert.equal(sourceLines([row("scrape-edgar", 1)], [e], NOW)[0].state, "never");
 });
 
+test("3b. no success yet and a log younger than the limit: waiting, as the health page reads it, with the day the log began", () => {
+  // Seen live on 2026-12-28: the transcripts job had run once since the log began and found no new call.
+  const e = JOB_EXPECTATIONS.find((x) => x.job === "scrape-transcripts")!;
+  const young = sourceLines([{ job: "scrape-transcripts", last_success_at: null, first_run_at: ago(24 * 5 + 12) }], [e], NOW)[0];
+  assert.deepEqual([young.state, young.lastSuccess, young.daysSince, young.lateAfterDays], ["waiting", null, null, 56]);
+  assert.equal(lastReadText(young), "None yet. Its log began on Dec 23, 2026, and its limit is 56 days");
+  // Once the log is older than the limit, a success was due and there is none: never.
+  const old = sourceLines([{ job: "scrape-transcripts", last_success_at: null, first_run_at: ago(24 * 57) }], [e], NOW)[0];
+  assert.equal(old.state, "never");
+  assert.equal(lastReadText(old), "No successful read on record");
+  // A daily job gets the same grace, and no more: three days.
+  const edgar = JOB_EXPECTATIONS.find((x) => x.job === "scrape-edgar")!;
+  assert.equal(sourceLines([{ job: "scrape-edgar", last_success_at: null, first_run_at: ago(70) }], [edgar], NOW)[0].state, "waiting");
+  assert.equal(sourceLines([{ job: "scrape-edgar", last_success_at: null, first_run_at: ago(80) }], [edgar], NOW)[0].state, "never");
+  // No row, an unreadable first run or one in the future: there is no log to be young.
+  for (const first of [null, "soon", ago(-3)]) assert.equal(sourceLines([{ job: "scrape-transcripts", last_success_at: null, first_run_at: first }], [e], NOW)[0].state, "never");
+  // A success always wins over the age of the log.
+  assert.equal(sourceLines([{ job: "scrape-transcripts", last_success_at: ago(2), first_run_at: ago(24 * 5) }], [e], NOW)[0].state, "current");
+  // The sentence says it without alarm, and adds up.
+  const lines = sourceLines([...ALL_CURRENT.filter((r) => r.job !== "scrape-transcripts"), { job: "scrape-transcripts", last_success_at: null, first_run_at: ago(24 * 5) }], JOB_EXPECTATIONS, NOW);
+  assert.equal(freshnessTakeaway(lines), "Four of five scheduled sources were read successfully within their schedule. One has none yet and is inside its limit.");
+  const three = sourceLines([row("scrape-cpuc", 30), row("scrape-edgar", 100), { job: "scrape-transcripts", last_success_at: null, first_run_at: ago(24 * 5) }, { job: "extract-earnings", last_success_at: null, first_run_at: ago(24 * 40) }, { job: "scrape-txdmv", last_success_at: null, first_run_at: ago(24) }], JOB_EXPECTATIONS, NOW);
+  assert.equal(freshnessTakeaway(three), "One of five scheduled sources was read successfully within its schedule. One is late, one has no successful read on record and two have none yet and are inside their limit.");
+  for (const l of [lines, three]) assert.deepEqual(voiceProblems(freshnessTakeaway(l), "takeaway"), []);
+});
+
 test("4. the cell says the day, and for a late source how late and what its limit is", () => {
   const lines = sourceLines([row("scrape-cpuc", 30), row("scrape-txdmv", 24 * 9)], JOB_EXPECTATIONS, NOW, { "scrape-cpuc": "Q3 2026" });
   const cpuc = lines.find((l) => l.job === "scrape-cpuc")!;
@@ -109,7 +135,7 @@ test("6. the page: one entry per source with its facts, dates as text, nothing b
   assert.equal((text.match(/on file (?:Q\d|[A-Z][a-z]{2} \d|None)/g) ?? []).length, 4);
   assert.ok(text.includes("Dec 20, 2026. Late: no successful read in 9 days, and 5 is its limit"));
   assert.ok(text.includes("This page was built on Dec 29, 2026."));
-  assert.ok(text.includes(PAGE_COPY.freshness.how) && text.includes(PAGE_COPY.freshness.notScheduled));
+  assert.ok(text.includes(PAGE_COPY.freshness.how) && text.includes(PAGE_COPY.freshness.notScheduled) && text.includes(PAGE_COPY.freshness.quiet) && text.includes(PAGE_COPY.freshness.log));
   const src = readFileSync("components/data/FreshnessBody.tsx", "utf8");
   assert.ok(!/font-bold|font-semibold|font-medium|text-red|text-green|bg-red|bg-green/.test(src));
   // Links stay on the site and are written out, so the link test can read them.

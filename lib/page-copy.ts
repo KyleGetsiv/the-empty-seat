@@ -57,6 +57,8 @@ export const PAGE_COPY = {
     read: "Each entry is a scheduled job that reads one outside source. Dates are in UTC.",
     asOf: "This page was built on",
     how: "A read is successful when the source answered and gave the job what it expected. A source is late when no read has succeeded within the time its schedule allows.",
+    quiet: "For earnings calls, a check that finds no new call is not counted as a successful read. Most weeks no company holds one, so that source has the longest limit.",
+    log: "The log of reads began in December 2026. A source with no successful read since then says so, with the day its log began.",
     notScheduled: "Company statements and press reports are not on a schedule. They are entered as they are found, and each figure carries its own date.",
     changes: "What each read changed on the site is in the",
     fromData: "When each source was last read is on the",

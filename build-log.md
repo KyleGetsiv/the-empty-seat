@@ -2294,3 +2294,11 @@ Sources with no schedule are named as such: company statements and press reports
 Seen at phone width on a local page with stand-in dates, one source late. What production shows depends on the real runs, so the first live look is the check.
 
 A mistake in the making, caught before review: with this page half built I switched to the lane 52 branch to bring it up to date, and `git stash` left the new, untracked files in place. The merge commit there swept them in with `git add -A` and I pushed it with the suite failing. The files were removed from that branch in the next commit, before the review ran. Untracked work is stashed with `-u` from now on, and a merge commit stages named files.
+
+## Lane 51c: a source whose log is too young to judge (2026-12-28, Claude build)
+
+The first live look at `/data/freshness` read: "Four of five scheduled sources were read successfully within their schedule. One has no successful read on record." The one was earnings call transcripts, beside a newest call of October 29. Every word was true. The heartbeat began on December 22, the weekly transcripts job has run once since, and it found no new call, which is not a success. It still read as a broken job, and `/admin/health` calls that same job healthy.
+
+The function already returns when each job's log begins. A source with no success whose log is younger than its limit is now "waiting": the cell says none yet, the day the log began and the limit, and the first sentence says it is inside its limit. Once the log is older than the limit and there is still no success, it is "never", as before. So the public page and the health page agree, and no second migration was needed.
+
+Two paragraphs were added under the list: that for earnings calls a check which finds no new call is not a successful read, and that the log of reads began in December 2026. A first draft of the first one said a successful read is one that "gave the job something new". That is wrong for the California and reading jobs, which count a correct empty answer as a success, and it was corrected before it shipped.
