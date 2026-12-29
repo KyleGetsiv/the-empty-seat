@@ -1,0 +1,17 @@
+{
+  "approved_by_owner_on": "2026-12-28",
+  "note": "The owner's yes of 2026-12-28 (\"Yes, repoint\"): Baidu Apollo Go's cumulative miles on the scoreboard link to a Finviz copy of Baidu's results release. Baidu's own 6-K for the same quarter is on file. The figure is pointed at that filing only if its stored copy contains the words below; if it does not, the operation is refused and nothing changes.",
+  "fixes": [
+    {
+      "op": "set_metric_source",
+      "program": "apollo-go",
+      "metric": "autonomous_miles_cumulative",
+      "value": 242334690,
+      "as_of": "2026-10-31",
+      "expect_source_host": "finviz.com",
+      "filing": { "company": "baidu", "event_type": "6-K", "fiscal_period": "Q3 2026" },
+      "document_says": "390 million autonomous kilometers",
+      "why": "A reader who clicks the date on the scoreboard lands on a stock site's copy of the release. The company's own filing is on file. Owner's yes of 2026-12-28."
+    }
+  ]
+}

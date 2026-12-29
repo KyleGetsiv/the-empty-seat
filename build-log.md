@@ -2334,3 +2334,13 @@ The owner wants to know whether the people he sends a preview to open it. The si
 Read as a first-time reader, the site's weakest point is not wording. Baidu leads the Cities live row with 28, a number Baidu calls a footprint, while the site's own rule holds back the newer 30 for being a footprint and its own city list shows 3. That is a scoreboard decision and is left for the owner, with the other findings, in the reading packet.
 
 Fixed here: the methodology page's missing tab title, and one Baidu quote cut mid-sentence.
+
+## Lane 56: three decisions from the cold read (2026-12-28, Claude build)
+
+Plan: `plans/lane-56-preview-fixes.md`.
+
+The fix route had one ban with no exception: a fix could never change which source a figure cites. The ban existed because a swapped citation is the easiest way to make a number look better sourced than it is. The owner wanted two figures moved off a stock site's copy and onto the company's filing, which is the opposite case. So the ban became a proof: the new operation takes no address at all, only the name of a filing already on file, and it refuses unless words from that filing's stored copy state the figure.
+
+A converted figure is now printed to three digits. The note on Baidu's miles had said since it was written that the value "is our arithmetic and must be labeled as converted", and the scoreboard printed nine digits of it anyway.
+
+Baidu's "28 cities" was not changed. The owner questioned the finding, and nothing on the scoreboard moves on a question.

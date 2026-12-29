@@ -240,8 +240,10 @@ test("8. derived figures are kept apart from the record, on both pages, and writ
   assert.ok(read.includes('.is("city_id", null).is("program_id", null)') && read.includes('.eq("program_id", program.data.id).eq("tier", "pilot")'));
   assert.ok(!/\.catch\(/.test(read) && (read.match(/throw new Error\(/g) ?? []).length === 4, "a failed read throws; it is not swallowed");
   // The rule is in the methodology and its version log.
-  assert.equal(currentMethodologyVersion().version, "1.3");
-  assert.ok(METHODOLOGY_VERSIONS[0].changes[0].includes("derived"));
+  // Re-pointed by lane 56, which added 1.4: the entry is found by number.
+  assert.ok(METHODOLOGY_VERSIONS.some((v) => v.version === "1.3"));
+  assert.ok(Number(currentMethodologyVersion().version) >= 1.3);
+  assert.ok(METHODOLOGY_VERSIONS.find((v) => v.version === "1.3")!.changes[0].includes("derived"));
   assert.ok(COPY_DRAFTS.methodology_body.includes("marked derived") && COPY_DRAFTS.methodology_body.includes("with a passenger on board"));
 });
 

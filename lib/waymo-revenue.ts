@@ -16,6 +16,17 @@
 import { figureBound } from "./figure-bound";
 
 export const DEFAULT_FARE = 20;
+
+// Where the one outside number in the fare note comes from (lane 56). Obi, a
+// ride price tracker, simulated more than 94,000 requests in the San
+// Francisco Bay Area between November 27, 2025 and January 1, 2026 and put
+// Waymo's average price at $19.69. Read on 2026-12-28. It is context for
+// the assumption, never an input: the build uses DEFAULT_FARE.
+export const FARE_REASON_SOURCE = {
+  url: "https://techcrunch.com/2026/01/27/the-price-gap-between-waymo-and-uber-is-narrowing",
+  publisher: "TechCrunch",
+  published: "2026-01-27",
+} as const;
 export const FARE_MIN = 1;
 export const FARE_MAX = 200;
 

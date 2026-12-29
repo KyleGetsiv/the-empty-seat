@@ -50,8 +50,10 @@ Module: lane 53, launch readiness pass: the California chart's sentence, two Way
 Module: lane 54, the fix route can decide a quote waiting in the inbox, only as the inbox report advises and never where a figure would publish
 
 Module: lane 55, visit counts (Vercel Web Analytics, cookieless, admin paths dropped), the line that says what is counted, a title for the methodology page
+
+Module: lane 56, a figure can be pointed at a filing on file that states it; a converted figure is shown to three digits (methodology 1.4); the fare sentence cites Obi
 Date: 2026-12-28
-Commit: lane 55 work
+Commit: lane 56 work
 
 ---
 
@@ -409,6 +411,17 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **data-fixes.ts, `set_metric_source` (lane 56):** the fix route can
+  point a figure at the source row of a filing already on file, named by
+  filer, type and fiscal period. `decideMetricSource` refuses unless the
+  figure still cites the expected host, exactly one filing matches, and the
+  words the fix gives are found in the filing's stored copy. No address is
+  typed and no source is inserted. Value, date, tier and note are untouched.
+- **figure-bound.ts, `shownValue` (lane 56):** a figure whose reviewed note
+  carries the refresh route's "Converted:" mark is printed to its first
+  three digits, a floor rounded down. Display only: `formatBounded` and the
+  profile figure in `Scoreboard.tsx` use it; rankings, data files and
+  citations read the stored value.
 - **visits.ts (lane 55):** `VISIT_LINES`, the two sentences that say what
   the site counts about a visit, shown on the methodology page at all
   times, and `isCountedPath`, which keeps admin, sign-in and API paths out
