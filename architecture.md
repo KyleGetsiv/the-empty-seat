@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 61, a 10-Q row with no year in its heading is placed by the year-earlier quarter's own filing
+Module: lane 62, a fix op that sets a public city's open date to its own launch date, and a computed line beside a press count of cities live
 Date: 2026-12-29
-Commit: lane 61 work
+Commit: lane 62 work
 
 ---
 
@@ -419,6 +419,20 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **deep-dives.ts, `cityRecordsNote` (lane 62):** under a "Cities live"
+  figure from the press or a community count, the page's own sourced city
+  records are stated beside it when they differ ("This page's city records
+  show one city open to the public."). Never under a company or regulator
+  figure, never when an open city's record has no source. Passed to
+  `DisclosedFigures` as `citiesNote` by the operator profile and the deep
+  dive. Reason: the Zoox cell read 3 above a sentence counting one, and
+  the cited article gives no count, so no hand-written note could be true.
+- **data-fixes.ts, `city_open_since_launch` (lane 62):** the one fix op
+  that touches a city. It sets `public_access_date` to the row's own
+  `launch_date` on a public city still holding an open date in the
+  expected month, and requires the cited page to be a source on file. No
+  date is typed. The fix route still cannot change a figure's value, date
+  or tier.
 - **other-bets.ts (lane 60):** `otherBetsRevenue` picks each quarter's
   reported Other Bets revenue from approved Alphabet table readings already
   on the earnings pages, under strict rules (Alphabet's document, the Other

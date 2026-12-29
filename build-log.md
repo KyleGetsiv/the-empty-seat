@@ -2382,3 +2382,14 @@ Plan: `plans/lane-61-other-bets-prior-year.md`.
 - Seen live after lane 60: the line jumped from Q4 2025 to Q3 2026. Q2 2026's reading was on file and approved, but the 10-Q's heading as stored names no year, so lane 60 could not place its column.
 - Such a row is now used only when the cell before the figure equals the same quarter a year earlier, as that quarter's own filing reported it under a heading with years. A row placed this way never places another.
 - Q1 2026 stays absent: no revenue reading of it is on file, and a quarter is never worked out from a six-month total.
+
+Live on 2026-12-29 after pull request 173: eleven quarters; Q2 2026 reads 382 and links to the 10-Q's page. Live site check run 52592646807: 122 pages, 0 problems.
+
+## Lane 62: Zoox's Las Vegas date and a press city count beside the page's own records (2026-12-29)
+
+Plan: `plans/lane-62-zoox-las-vegas.md`. The owner's yes of 2026-12-29.
+
+- The Zoox page read "launched Sep 2025, open to all Aug 2026". Las Vegas opened to any adult on launch day; August 2026 is when fares began. The seed had put the fare date in `public_access_date`. New fix op `city_open_since_launch`: it sets the open date to the row's own launch date and nothing else, so no date is typed.
+- The owner asked for a note naming which three cities the press report counts. The cited article gives no count, a snapshot's note is shown nowhere, and the route never edits a snapshot. Built instead: a computed line under a press or community count of cities live, stating the page's own sourced records when they differ. A company's own count gets no such line.
+- Found and left for the owner: Zoox's fleet figure of 105 cites an article that states no fleet size; by the seed's note it is the fleet covered by the July 2026 recall.
+

@@ -20,7 +20,7 @@ import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/C
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
-import { deepDiveFacts, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
+import { cityRecordsNote, deepDiveFacts, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
 import { DeepDiveMapClient } from "@/components/deepdive/DeepDiveMapClient";
 import { MapCityList } from "@/components/ui/MapCityList";
 import { deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel } from "@/lib/deep-dive-map";
@@ -115,7 +115,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
       <MarkdownBody content={intro} className={`mt-5 ${PROSE}`} />
 
       <div className="mt-16 space-y-20">
-        <DisclosedFigures figures={figures} milesNote={milesNote} />
+        <DisclosedFigures figures={figures} milesNote={milesNote} citiesNote={cityRecordsNote(figures.cells.cities_live, profile.cities)} />
 
         <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
 

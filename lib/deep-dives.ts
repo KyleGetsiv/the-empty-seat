@@ -177,6 +177,22 @@ const count = (n: number) => NUMBER_WORDS[n] ?? String(n);
 const cities = (n: number) => `${count(n)} ${n === 1 ? "city" : "cities"}`;
 const list = (parts: string[]) => (parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
 
+// A press or community count of "cities live" can sit on one screen with
+// city records that say something else (Zoox, 2026-12-29: the cell read 3,
+// the records one, and the cited article gives no count). Where they
+// differ, the cell carries the records' own count beside it (lane 62).
+// Never under a figure the company or a regulator stated: that is the
+// operator's own claim and is shown as stated. Never when an open city's
+// record has no source, since the records' count would then be partial.
+export function cityRecordsNote(cell: ScoreboardCell, cityRows: readonly FactCity[]): string | null {
+  if (cell.value === null || isDisclosed(cell)) return null;
+  if (!cityRows.some((c) => countable(c) !== null)) return null;
+  if (cityRows.some((c) => c.status === "public" && countable(c) === null)) return null;
+  const open = cityRows.filter((c) => c.status === "public").length;
+  if (open === cell.value) return null;
+  return open === 0 ? "This page's city records show no city open to the public." : `This page's city records show ${cities(open)} open to the public.`;
+}
+
 function monthYear(iso: string): string {
   return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }

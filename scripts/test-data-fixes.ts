@@ -3,7 +3,7 @@
 
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, decideMetricSource, hostOf, type MentionForReview, type ReviewMentionOp, type SetMetricSourceOp } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, decideMetricSource, decideCityOpenSinceLaunch, hostOf, type MentionForReview, type ReviewMentionOp, type SetMetricSourceOp } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -129,7 +129,11 @@ test("the script writes only five text fields and a few kinds of new row, approv
   // them"): the route may set the status of a quote still waiting, where the
   // inbox report itself advises it and no figure would publish, and may mark
   // a document reviewed once nothing in it is waiting, as Admin does.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "disclosed_metrics.update.source_id", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
+  // Widened again on purpose by lane 62 (owner's yes of 2026-12-29 to
+  // correcting Zoox's Las Vegas line): the route may set a public city's open
+  // date to the launch date that row already holds, and nothing else about
+  // a city. No date is typed.
+  assert.deepEqual(writes.sort(), ["cities.update.public_access_date", "companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "disclosed_metrics.update.source_id", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
   // Widened again on purpose by lane 56 (owner's yes of 2026-12-28, "Yes,
   // repoint"): the route may point a figure at the source row of a filing
   // already on file, and nothing else about the figure. No address is
@@ -556,6 +560,78 @@ test("a quote decision touches nothing that is missing, ambiguous, changed, alre
   assert.ok(flipped.action === "refuse" && flipped.reason.includes("already rejected"));
   const linked = decideMentionReview({ ...review, decision: "reject" }, [waiting({ advice: "reject", linkedFigure: true })]);
   assert.ok(linked.action === "refuse" && linked.reason.includes("published figure rests"));
+});
+
+const openFix = (over: Record<string, unknown> = {}) => ({
+  op: "city_open_since_launch",
+  program: "zoox",
+  city: "Las Vegas",
+  expect_open_month: "2026-08",
+  source_url: "https://techcrunch.com/2025/09/10/zoox-opens-its-las-vegas-robotaxi-service-to-the-public",
+  why: "The page read open to all Aug 2026; the city opened to everyone at launch. Owner's yes of 2026-12-29.",
+  ...over,
+});
+
+test("a city open date fix names the city, the month it expects and a source, and carries no date of its own", () => {
+  assert.deepEqual(fixProblems(openFix()), []);
+  const bad = (over: Record<string, unknown>, re: RegExp) => assert.ok(fixProblems(openFix(over)).some((m) => re.test(m)), JSON.stringify(over));
+  bad({ program: undefined }, /program is required/);
+  bad({ city: "" }, /city must be/);
+  bad({ city: " Las Vegas" }, /city must be/);
+  bad({ expect_open_month: "2026-08-10" }, /YYYY-MM/);
+  bad({ expect_open_month: "2026-13" }, /YYYY-MM/);
+  bad({ source_url: "http://example.com/x" }, /https address/);
+  bad({ source_url: undefined }, /https address/);
+  bad({ why: "wrong" }, /why must say/);
+  // Nobody types the date.
+  bad({ new_date: "2025-09-10" }, /carries no date of its own/);
+  bad({ public_access_date: "2025-09-10" }, /carries no date of its own/);
+  bad({ launch_date: "2025-09-01" }, /carries no date of its own/);
+  assert.equal(describeFix(openFix() as never), "zoox: Las Vegas open to everyone since its launch (open date in 2026-08 replaced by the launch date on file)");
+});
+
+test("a city's open date is set to its own launch date, only on a public city still holding the expected month", () => {
+  const row = (over: Record<string, unknown> = {}) => ({ id: "c1", status: "public", launch_date: "2025-09-10", public_access_date: "2026-08-10", ...over }) as { id: string; status: string | null; launch_date: string | null; public_access_date: string | null };
+  assert.deepEqual(decideCityOpenSinceLaunch([row()], "2026-08"), { action: "write", id: "c1", before: "2026-08-10", date: "2025-09-10" });
+  // Run twice: the second run finds it done.
+  assert.deepEqual(decideCityOpenSinceLaunch([row({ public_access_date: "2025-09-10" })], "2026-08"), { action: "already" });
+  const refused = (rows: ReturnType<typeof row>[], re: RegExp) => {
+    const d = decideCityOpenSinceLaunch(rows, "2026-08");
+    assert.ok(d.action === "refuse" && re.test(d.reason), JSON.stringify(d));
+  };
+  refused([], /no such city/);
+  refused([row(), row({ id: "c2" })], /2 city rows match/);
+  // A waitlist city has no open date to correct.
+  refused([row({ status: "waitlist" })], /not public/);
+  refused([row({ status: null })], /not public/);
+  refused([row({ launch_date: null })], /no launch date/);
+  // Someone changed it in Admin since: nothing is overwritten.
+  refused([row({ public_access_date: "2026-07-01" })], /not in 2026-08/);
+  refused([row({ public_access_date: null })], /empty, not in 2026-08/);
+});
+
+test("the script's city branch writes the open date and nothing else, after the source and the row are checked", () => {
+  const src = readFileSync("scripts/apply-data-fixes.ts", "utf8");
+  const a = src.indexOf('if (f.op === "city_open_since_launch") {');
+  const branch = src.slice(a, src.indexOf('if (f.op === "set_program_summary") {'));
+  assert.ok(a > 0 && branch.includes('from("sources").select("id").eq("url", f.source_url)') && branch.includes("the page cited is not a source on file"));
+  assert.ok(branch.includes("decideCityOpenSinceLaunch(rows.data, f.expect_open_month)"));
+  assert.ok(branch.indexOf("not a source on file") < branch.indexOf("decideCityOpenSinceLaunch(") && branch.indexOf("decideCityOpenSinceLaunch(") < branch.indexOf(".update("), "source, then decision, then write");
+  assert.ok(branch.includes('.update({ public_access_date: d.date }).eq("id", d.id).eq("public_access_date", d.before).eq("launch_date", d.date).eq("status", "public")'));
+  assert.ok(!/\.(insert|delete|upsert)\(/.test(branch));
+  // The only place the fix route writes a city, and it writes one column.
+  assert.equal((src.match(/from\("cities"\)\.update\(/g) ?? []).length, 1);
+  assert.ok(!/from\("cities"\)\s*\.(delete|upsert|insert)\(/.test(src));
+});
+
+test("the Zoox Las Vegas file: one fix, valid, and the seed agrees so a re-seed does not undo it", () => {
+  const file = JSON.parse(readFileSync("data/fixes/2026-12-29-zoox-las-vegas.json", "utf8")) as { approved_by_owner_on: string; fixes: Record<string, unknown>[] };
+  assert.deepEqual(fileProblems(file), []);
+  assert.equal(file.approved_by_owner_on, "2026-12-29");
+  assert.deepEqual(file.fixes.map((f) => [f.op, f.program, f.city, f.expect_open_month]), [["city_open_since_launch", "zoox", "Las Vegas", "2026-08"]]);
+  const seed = readFileSync("scripts/seed-competitor-snapshots.ts", "utf8");
+  const line = seed.split("\n").find((l) => l.includes('program: "zoox"') && l.includes('name: "Las Vegas"')) ?? "";
+  assert.ok(line.includes('launch_date: "2025-09-10", public_access_date: "2025-09-10"'), line.slice(0, 200));
 });
 
 if (failures > 0) {

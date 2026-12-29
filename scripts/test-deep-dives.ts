@@ -10,10 +10,12 @@ import { OperatorDeepDive } from "@/components/deepdive/OperatorDeepDive";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { START_PAGES, visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS, missingDraftKeys } from "@/lib/copy-drafts";
-import { DEEP_DIVES, DEEP_DIVE_COPY, deepDiveFacts, deepDiveForCompany, deepDiveForProgram, quarterRowsFor } from "@/lib/deep-dives";
+import { DEEP_DIVES, DEEP_DIVE_COPY, cityRecordsNote, deepDiveFacts, deepDiveForCompany, deepDiveForProgram, quarterRowsFor } from "@/lib/deep-dives";
 import type { CpucComparisonSeries } from "@/lib/landscape-types";
 import type { OperatorProfile } from "@/lib/operators";
 import { RANKED_PROGRAMS } from "@/lib/scoreboard-data";
+import type { ScoreboardCell } from "@/lib/scoreboard";
+import { voiceProblems } from "@/lib/voice";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -236,6 +238,33 @@ test("9. a draft with no row can be found and saved in the admin", () => {
   assert.ok(editor.includes("if (!row && draft === null) notFound();"), "an unknown key is still a 404");
   assert.ok(editor.includes('.upsert({ key, markdown_body: formData.get("markdown_body") as string }, { onConflict: "key" })'));
   for (const path of ["/tesla", "/zoox"]) assert.ok(editor.includes(`revalidatePath("${path}")`), path);
+});
+
+test("8. a press count of cities live carries the page's own city records beside it when they differ", () => {
+  const cell = (over: Partial<ScoreboardCell> = {}) => ({ value: 3, asOf: "2026-08-15", tier: "press_reported", sourceUrl: "https://example.com/c", ...over }) as ScoreboardCell;
+  const lv = profile.cities[0];
+  const mia = profile.cities[1];
+  // One sourced city open to the public, a press count of three.
+  assert.equal(cityRecordsNote(cell(), [lv, mia]), "This page's city records show one city open to the public.");
+  assert.equal(cityRecordsNote(cell({ tier: "community_tracked" }), [lv, mia]), "This page's city records show one city open to the public.");
+  assert.equal(cityRecordsNote(cell(), [mia]), "This page's city records show no city open to the public.");
+  assert.equal(cityRecordsNote(cell({ value: 3 }), [lv, { ...lv, name: "Austin" }, mia]), "This page's city records show two cities open to the public.");
+  // The count agrees: nothing to say.
+  assert.equal(cityRecordsNote(cell({ value: 1 }), [lv, mia]), null);
+  // A figure the company or a regulator stated is the operator's own claim and is left as stated.
+  assert.equal(cityRecordsNote(cell({ tier: "company_disclosed", value: 28 }), [lv, mia]), null);
+  assert.equal(cityRecordsNote(cell({ tier: "regulatory" }), [lv, mia]), null);
+  // No figure, no sourced record, or an open city with no source: the records' count is absent or partial.
+  assert.equal(cityRecordsNote(cell({ value: null }), [lv, mia]), null);
+  assert.equal(cityRecordsNote(cell(), []), null);
+  assert.equal(cityRecordsNote(cell(), [{ ...lv, status_source_url: null }]), null);
+  assert.equal(cityRecordsNote(cell(), [mia, { ...lv, status_source_url: null }]), null);
+  for (const line of [cityRecordsNote(cell(), [lv, mia]), cityRecordsNote(cell(), [mia])]) assert.deepEqual(voiceProblems(line as string, "line"), []);
+  // On the page: under the cities cell, and only there.
+  const withPress = { ...profile, metrics: [...profile.metrics, { metric: "cities_count", value: 3, as_of: "2026-08-15", source_tier: "press_reported", scope: "worldwide", notes: null, source_url: "https://example.com/c" }] } as OperatorProfile;
+  const page = render({ profile: withPress });
+  assert.equal(page.split("This page's city records show one city open to the public.").length - 1, 1);
+  assert.ok(!render().includes("This page's city records show"));
 });
 
 test("7. the site check starts from the new pages", () => {
