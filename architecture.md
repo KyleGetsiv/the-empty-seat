@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 63, scoreboard column order: Waymo, Tesla and Zoox first by the owner's choice, the rest by rows led
+Module: lane 64, Zoox data only: Los Angeles and Atlanta as announced, from Zoox's Where to Ride list (no code)
 Date: 2026-12-29
-Commit: lane 63 work
+Commit: lane 64 work
 
 ---
 
