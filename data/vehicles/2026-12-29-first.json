@@ -1,0 +1,197 @@
+{
+  "researched_on": "2026-12-29",
+  "note": "First vehicles for the deep dives, asked for by the owner on 2026-12-29: in service with riders, or announced. Each row cites a page that names the vehicle and says where it stands, and each number's quote states the number beside the thing counted. Left out on purpose: cost per vehicle (estimates found on 2026-12-29 disagree, from about $75,000 to about $125,000 for the Ojai and $150,000 to $200,000 for the Jaguar I-PACE, and the owner has not yet chosen); the Jaguar I-PACE's lidar and radar counts, the Ojai's seats and the Model Y's seats and cameras (no dated page with a quotable count was confirmed); the Zoox robotaxi's sensor count (its page gives one total across four kinds).",
+  "entries": [
+    {
+      "company": "waymo",
+      "program": "waymo-one",
+      "slug": "ojai",
+      "name": "Ojai",
+      "status": "in_service",
+      "maker": "Zeekr",
+      "driver_system": "Sixth-generation Waymo Driver",
+      "image_path": "/vehicles/waymo-ojai.png",
+      "sort_order": 1,
+      "url": "https://techcrunch.com/2026/05/28/waymos-newest-robotaxi-is-chinese-made-built-to-make-money-and-now-accepting-riders/",
+      "publisher": "TechCrunch",
+      "title": "Waymo's newest robotaxi is Chinese-made, built to make money, and now accepting riders",
+      "published": "2026-05-28",
+      "as_of": "2026-05-28",
+      "tier": "press_reported",
+      "quote": "a modified Zeekr-made minivan called the Ojai",
+      "facts": [
+        {
+          "fact": "cameras",
+          "value": 13,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        },
+        {
+          "fact": "lidars",
+          "value": 4,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        },
+        {
+          "fact": "radars",
+          "value": 6,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        }
+      ]
+    },
+    {
+      "company": "waymo",
+      "program": "waymo-one",
+      "slug": "jaguar-i-pace",
+      "name": "Jaguar I-PACE",
+      "status": "in_service",
+      "maker": "Jaguar",
+      "driver_system": "Fifth-generation Waymo Driver",
+      "image_path": "/vehicles/waymo-jaguar-i-pace.png",
+      "sort_order": 2,
+      "url": "https://thenextweb.com/news/waymo-ojai-robotaxi-geely-sixth-generation-fleet-cost",
+      "publisher": "The Next Web",
+      "title": "Waymo's new Ojai robotaxi is cheaper to build, harder to break, and made in China",
+      "published": "2026-05-28",
+      "as_of": "2026-05-28",
+      "tier": "press_reported",
+      "quote": "The Ojai replaces the Jaguar I-PACE that has served as Waymo's primary robotaxi since 2020",
+      "facts": [
+        {
+          "fact": "cameras",
+          "value": 29,
+          "stated_by": "The Next Web",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "29 cameras on the fifth-generation I-PACE fleet"
+        }
+      ]
+    },
+    {
+      "company": "waymo",
+      "program": "waymo-one",
+      "slug": "hyundai-ioniq-5",
+      "name": "Hyundai Ioniq 5",
+      "status": "announced",
+      "maker": "Hyundai",
+      "driver_system": "Sixth-generation Waymo Driver",
+      "image_path": "/vehicles/waymo-hyundai-ioniq-5.png",
+      "sort_order": 3,
+      "url": "https://waymo.com/blog/2024/10/waymo-and-hyundai-enter-partnership/",
+      "publisher": "Waymo",
+      "title": "Waymo and Hyundai enter multi-year, strategic partnership",
+      "published": "2024-10-04",
+      "as_of": "2024-10-04",
+      "tier": "company_disclosed",
+      "quote": "The Hyundai IONIQ 5 will be delivered to Waymo with specific autonomous-ready modifications"
+    },
+    {
+      "company": "tesla",
+      "program": "tesla-robotaxi",
+      "slug": "model-y",
+      "name": "Model Y",
+      "status": "in_service",
+      "maker": "Tesla",
+      "driver_system": "Cameras and end-to-end AI",
+      "image_path": "/vehicles/tesla-model-y.png",
+      "sort_order": 1,
+      "url": "https://techcrunch.com/2025/06/22/tesla-launches-robotaxi-rides-in-austin-with-big-promises-and-unanswered-questions",
+      "publisher": "TechCrunch",
+      "title": "Tesla launches robotaxi rides in Austin with big promises and unanswered questions",
+      "published": "2025-06-22",
+      "as_of": "2025-06-22",
+      "tier": "press_reported",
+      "quote": "Tesla has started giving rides in driverless Model Y SUVs in Austin"
+    },
+    {
+      "company": "tesla",
+      "program": "tesla-robotaxi",
+      "slug": "cybercab",
+      "name": "Cybercab",
+      "status": "in_service",
+      "maker": "Tesla",
+      "driver_system": "Cameras only",
+      "image_path": "/vehicles/tesla-cybercab.png",
+      "sort_order": 2,
+      "url": "https://builtin.com/articles/tesla-cybercab",
+      "publisher": "Built In",
+      "title": "Tesla's Cybercab Is Finally Here. Now Comes the Hard Part.",
+      "published": "2026-09-09",
+      "as_of": "2026-09-09",
+      "tier": "press_reported",
+      "quote": "the two-seat car relies solely on cameras",
+      "facts": [
+        {
+          "fact": "seats",
+          "value": 2,
+          "stated_by": "Built In",
+          "as_of": "2026-09-09",
+          "tier": "press_reported",
+          "quote": "the two-seat car relies solely on cameras"
+        }
+      ]
+    },
+    {
+      "company": "zoox",
+      "program": "zoox",
+      "slug": "zoox-robotaxi",
+      "name": "Zoox robotaxi",
+      "status": "in_service",
+      "maker": "Zoox",
+      "image_path": "/vehicles/zoox-robotaxi.png",
+      "sort_order": 1,
+      "url": "https://techcrunch.com/2025/09/10/zoox-opens-its-las-vegas-robotaxi-service-to-the-public",
+      "publisher": "TechCrunch",
+      "title": "Zoox opens its Las Vegas robotaxi service to the public",
+      "published": "2025-09-10",
+      "as_of": "2025-09-10",
+      "tier": "press_reported",
+      "quote": "can now be hailed by the public in Las Vegas",
+      "facts": [
+        {
+          "fact": "seats",
+          "value": 4,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "capable of transporting four people at speeds of up to 75 miles per hour",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14"
+        },
+        {
+          "fact": "top_speed_mph",
+          "value": 75,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "capable of transporting four people at speeds of up to 75 miles per hour",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14"
+        },
+        {
+          "fact": "battery_kwh",
+          "value": 133,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "133 kilowatt-hour battery",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14"
+        }
+      ]
+    }
+  ]
+}

@@ -174,3 +174,39 @@ estimate was found.
 
 - Confirm or change the proposed cost picks.
 - Whether the drawings are his own work, and the credit line he wants.
+
+## 66b as built (2026-12-29)
+
+Goal: a vehicle or a number about it reaches the database only from a file
+in `data/vehicles/`, after its quote is confirmed on the live page.
+
+What the owner sees: nothing on the site yet (66c draws the section). In
+the database after a write run: seven rows in `vehicles` (Waymo's Ojai,
+Jaguar I-PACE and Hyundai Ioniq 5; Tesla's Model Y and Cybercab; the Zoox
+robotaxi) and eight rows in `vehicle_facts`.
+
+What must not change: no page, no scoreboard figure, no other table.
+
+Acceptance tests (`scripts/test-vehicles.ts`):
+1. A quote states a count only when the number sits beside the thing
+   counted; a cost only as dollars.
+2. An entry needs a dated source, a tier and a quote; an estimate is never
+   a company's or regulator's own figure; a cost nobody at the company
+   stated must be marked an estimate.
+3. A fact cites its own page or the vehicle's; the page names the vehicle.
+4. A run that skipped anything fails.
+5. Every quote is confirmed before the first write; the script writes only
+   `vehicles`, `vehicle_facts` and `sources`; a dry run touches no database.
+6. Every file in `data/vehicles/` is valid and every picture it names is in
+   `public/vehicles/`.
+
+Sources changed from the research notes above: the Ioniq 5 cites Waymo's
+own post; the Zoox robotaxi cites TechCrunch's 2025-09-10 launch report for
+the vehicle and the 2020 report for its numbers; Tesla's Model Y cites
+TechCrunch's 2025-06-22 launch report.
+
+Still the owner's call: cost per vehicle. Morgan Stanley, as reported by
+The Next Web on 2026-05-28: about $125,000 per Ojai, about $200,000 per
+Jaguar I-PACE. Gary Black, as reported by Benzinga (no date on the page):
+$75,000 and $150,000 to $200,000.
+

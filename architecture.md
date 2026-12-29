@@ -60,8 +60,10 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
 Module: lane 66a, two tables for the vehicles section of the deep dives (migration 0027)
+
+Module: lane 66b, the route that enters vehicles and their sourced numbers
 Date: 2026-12-29
-Commit: lane 66a work
+Commit: lane 66b work
 
 ---
 
@@ -1338,6 +1340,24 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 66b, 2026-12-29): vehicles and their numbers are entered from
+  researched files in `data/vehicles/`, applied by
+  `scripts/update-vehicles.ts` (workflow "Update vehicles", manual, dry
+  run by default, no database key in a dry run). Rules in
+  `lib/refresh/vehicles.ts`, tests in `scripts/test-vehicles.ts`. For each
+  entry every cited page is fetched and every quote confirmed before the
+  first write, so a vehicle is never on file with half its facts. The
+  vehicle's page must name the vehicle. A number's quote must state the
+  number beside the thing counted ("four lidar sensors"), with at most two
+  words between: a number that is merely somewhere in the quote would let
+  "13 cameras, four lidar" enter 13 lidars. A cost must be written as
+  dollars. A fact cites its own page or takes the vehicle's. A run fails
+  if anything was skipped. Only the facts listed in `VEHICLE_FACTS` can be
+  entered (seats, cameras, lidars, radars, battery, top speed, cost). Cost
+  per vehicle is not in the first file: the estimates found disagree and
+  the owner has not chosen. The six drawings the owner supplied are in
+  `public/vehicles/` (16 greys, 1200 wide, 53 to 109 KB); nothing draws
+  them until 66c.
 - ON (lane 12, 2026-12-24): city statuses get their evidence from
   researched files in `data/cities/`, applied by
   `scripts/update-city-status-sources.ts` (workflow "Update city status
@@ -1788,5 +1808,6 @@ scripts/                     run-scraper-*, run-extraction, run-tests.mjs,
                              check-live-site, eval-wide-extraction,
                              propose-refresh, report-review-inbox,
                              seed-earnings-companies,
-                             update-city-status-sources
+                             update-city-status-sources,
+                             update-vehicles (manual; lane 66b)
 ```

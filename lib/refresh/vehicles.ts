@@ -1,0 +1,221 @@
+// lib/refresh/vehicles.ts
+// The rules of the vehicles route (lane 66b, plans/lane-66-vehicles.md).
+// Pure: no network, no database. scripts/update-vehicles.ts does the
+// fetching and the writing and asks this file what is allowed.
+//
+// A file in data/vehicles/ lists vehicles and, under each, the numbered
+// facts about it. Nothing is written on an entry's say-so:
+//
+//   - a vehicle's quote must be on its source page, word for word, and the
+//     page must name the vehicle;
+//   - a fact's quote must be on its source page, and the quote itself must
+//     state the fact's number beside the thing counted ("13 cameras",
+//     "four lidar sensors"). A number that is only somewhere in the quote
+//     is not enough: "13 cameras, four lidar" does not make 13 lidars;
+//   - a third party's estimate is marked as one and names who made it. A
+//     company's or regulator's own figure is never an estimate.
+
+import { STATUS_TIERS } from "@/lib/refresh/city-status";
+
+export const VEHICLE_STATUSES = ["in_service", "announced"] as const;
+
+// The facts the site shows, in the order a card lists them. `near` is what
+// the number must sit beside in the quote. A fact not listed here cannot be
+// entered through the route, though the table would hold it.
+export const VEHICLE_FACTS = {
+  seats: { label: "Seats", near: "(?:seats?|seaters?|riders?|passengers?|people|persons?)", unit: "" },
+  cameras: { label: "Cameras", near: "cameras?", unit: "" },
+  lidars: { label: "Lidars", near: "lidars?", unit: "" },
+  radars: { label: "Radars", near: "radars?", unit: "" },
+  battery_kwh: { label: "Battery", near: "(?:kwh|kilowatt)", unit: "kWh" },
+  top_speed_mph: { label: "Top speed", near: "(?:mph|miles per hour|miles an hour)", unit: "mph" },
+  cost_usd: { label: "Cost per vehicle", near: "", unit: "USD" },
+} as const;
+
+export type VehicleFact = keyof typeof VEHICLE_FACTS;
+export const VEHICLE_FACT_ORDER = Object.keys(VEHICLE_FACTS) as VehicleFact[];
+
+export interface SourceRef {
+  url: string;
+  publisher: string;
+  title: string;
+  published: string;
+}
+
+export interface FactEntry extends Partial<SourceRef> {
+  fact: string;
+  value: number;
+  bound?: "exact" | "at_least" | "at_most" | "approximate";
+  is_estimate?: boolean;
+  stated_by: string;
+  as_of: string;
+  tier: string;
+  quote: string;
+  note?: string;
+}
+
+export interface VehicleEntry extends SourceRef {
+  company: string;
+  program: string;
+  slug: string;
+  name: string;
+  status: string;
+  maker?: string;
+  base_vehicle?: string;
+  driver_system?: string;
+  summary?: string;
+  image_path?: string;
+  sort_order?: number;
+  as_of: string;
+  tier: string;
+  quote: string;
+  facts?: FactEntry[];
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (d: unknown): d is string => typeof d === "string" && ISO.test(d) && !Number.isNaN(Date.parse(d));
+const text = (v: unknown, min: number, max: number) => typeof v === "string" && v.trim() === v && v.length >= min && v.length <= max;
+const isHttps = (v: unknown) => typeof v === "string" && /^https:\/\/\S+$/.test(v);
+
+function sourceProblems(s: Partial<SourceRef>, today: string, what: string): string[] {
+  const p: string[] = [];
+  if (!isHttps(s.url)) p.push(`${what}: url must be an https address`);
+  if (!text(s.publisher, 2, 80)) p.push(`${what}: publisher is required`);
+  if (!text(s.title, 5, 300)) p.push(`${what}: title is required`);
+  if (!isDate(s.published)) p.push(`${what}: published must be YYYY-MM-DD`);
+  else if (s.published > today) p.push(`${what}: published is in the future`);
+  return p;
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+
+// The ways a quote can write a whole number: digits, digits with commas, or
+// a word up to twenty.
+function numberForms(value: number): string[] {
+  const forms = [String(value), value.toLocaleString("en-US")];
+  if (Number.isInteger(value) && value >= 0 && value <= 20) forms.push(NUMBER_WORDS[value]);
+  return [...new Set(forms)].map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+}
+
+// Does the quote state this fact's number? For a count, the number must come
+// just before the thing counted, with at most two words between ("four
+// lidar sensors", "two-seat", "133 kilowatt-hour"). For a cost, the number
+// must be written as dollars.
+export function factStatesValue(fact: string, value: number, quote: string): boolean {
+  const def = VEHICLE_FACTS[fact as VehicleFact];
+  if (!def || !Number.isFinite(value)) return false;
+  const q = quote.replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ");
+  const num = `(?:${numberForms(value).join("|")})`;
+  if (fact === "cost_usd") return new RegExp(`\\$\\s?${num}(?![\\d,.]*\\d)`, "i").test(q);
+  return new RegExp(`(?<![\\d,.$])${num}(?![\\d,]*\\d)[\\s-]+(?:[a-z-]+[\\s-]+){0,2}${def.near}\\b`, "i").test(q);
+}
+
+export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string): string[] {
+  const p: string[] = [];
+  const what = `${vehicle.slug} ${f.fact}`;
+  if (!(f.fact in VEHICLE_FACTS)) return [`${what}: not a fact this route enters (${VEHICLE_FACT_ORDER.join(", ")})`];
+  if (typeof f.value !== "number" || !Number.isFinite(f.value) || f.value < 0) p.push(`${what}: value must be a number, zero or more`);
+  if (f.bound !== undefined && !["exact", "at_least", "at_most", "approximate"].includes(f.bound)) p.push(`${what}: unknown bound`);
+  if (!text(f.stated_by, 2, 160)) p.push(`${what}: stated_by must name who stated or estimated it`);
+  if (!isDate(f.as_of)) p.push(`${what}: as_of must be YYYY-MM-DD`);
+  else if (f.as_of > today) p.push(`${what}: as_of is in the future`);
+  if (!(STATUS_TIERS as readonly string[]).includes(f.tier)) p.push(`${what}: unknown tier`);
+  if (f.is_estimate && (f.tier === "company_disclosed" || f.tier === "regulatory")) p.push(`${what}: a company's or regulator's own figure is not an estimate`);
+  if (fact_is_cost(f.fact) && !f.is_estimate && f.tier !== "company_disclosed" && f.tier !== "regulatory") p.push(`${what}: a cost the company did not state must be marked is_estimate`);
+  if (typeof f.quote !== "string" || f.quote.trim().length < 10 || f.quote.length > 1000) p.push(`${what}: quote is missing or too short`);
+  else if (typeof f.value === "number" && !factStatesValue(f.fact, f.value, f.quote)) p.push(`${what}: the quote does not state ${f.value} beside what is counted`);
+  if (f.note !== undefined && (!text(f.note, 5, 600) || f.note.includes("\u2014"))) p.push(`${what}: note must be 5 to 600 characters with no em dash`);
+  // A fact cites its own page, or none and takes the vehicle's. Never half.
+  const own = [f.url, f.publisher, f.title, f.published].filter((v) => v !== undefined).length;
+  if (own !== 0 && own !== 4) p.push(`${what}: give url, publisher, title and published together, or none to use the vehicle's source`);
+  else if (own === 4) p.push(...sourceProblems(f, today, what));
+  return p;
+}
+
+const fact_is_cost = (fact: string) => fact === "cost_usd";
+
+export function vehicleProblems(e: VehicleEntry, today: string): string[] {
+  const p: string[] = [];
+  const what = typeof e.slug === "string" ? e.slug : "entry";
+  if (!text(e.company, 2, 40) || !/^[a-z][a-z0-9-]*$/.test(e.company)) p.push(`${what}: company must be the company's slug`);
+  if (!text(e.program, 2, 40) || !/^[a-z][a-z0-9-]*$/.test(e.program)) p.push(`${what}: program must be the program's slug`);
+  if (typeof e.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.slug) || e.slug.length > 60) p.push(`${what}: slug must be lower case words joined by hyphens`);
+  if (!text(e.name, 2, 80)) p.push(`${what}: name is required`);
+  if (!(VEHICLE_STATUSES as readonly string[]).includes(e.status)) p.push(`${what}: status must be in_service or announced`);
+  for (const k of ["maker", "base_vehicle", "driver_system"] as const) if (e[k] !== undefined && !text(e[k], 2, 120)) p.push(`${what}: ${k} must be 2 to 120 characters`);
+  if (e.summary !== undefined && (!text(e.summary, 20, 600) || e.summary.includes("\u2014"))) p.push(`${what}: summary must be 20 to 600 characters with no em dash`);
+  if (e.image_path !== undefined && !/^\/vehicles\/[a-z0-9-]+\.(png|webp|jpg)$/.test(e.image_path)) p.push(`${what}: image_path must be a file under /vehicles/`);
+  if (e.sort_order !== undefined && !Number.isInteger(e.sort_order)) p.push(`${what}: sort_order must be a whole number`);
+  p.push(...sourceProblems(e, today, what));
+  if (!isDate(e.as_of)) p.push(`${what}: as_of must be YYYY-MM-DD`);
+  else if (e.as_of > today) p.push(`${what}: as_of is in the future`);
+  if (!(STATUS_TIERS as readonly string[]).includes(e.tier)) p.push(`${what}: unknown tier`);
+  if (typeof e.quote !== "string" || e.quote.trim().length < 10 || e.quote.length > 1000) p.push(`${what}: quote is missing or too short`);
+  const facts = e.facts ?? [];
+  if (!Array.isArray(facts)) return [...p, `${what}: facts must be a list`];
+  const seen = new Set<string>();
+  for (const f of facts) {
+    if (seen.has(f.fact)) p.push(`${what} ${f.fact}: listed twice; a vehicle has one row per fact`);
+    seen.add(f.fact);
+    p.push(...factProblems(f, e, today));
+  }
+  return p;
+}
+
+// Where a fact's page is: its own, or the vehicle's.
+export function factSource(f: FactEntry, vehicle: VehicleEntry): SourceRef {
+  return f.url ? { url: f.url, publisher: f.publisher as string, title: f.title as string, published: f.published as string } : { url: vehicle.url, publisher: vehicle.publisher, title: vehicle.title, published: vehicle.published };
+}
+
+// Is the vehicle named on the page? Whole words, any case, hyphens and
+// spaces alike ("I-PACE", "I Pace").
+export function pageNamesVehicle(pageText: string, name: string): boolean {
+  const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return ` ${clean(pageText)} `.includes(` ${clean(name)} `);
+}
+
+export interface VehicleTally {
+  written: string[];
+  already: string[];
+  skipped: string[];
+}
+
+// A run fails when the file is empty, or anything in it was skipped: a
+// vehicle or a fact that did not apply is a card that reads differently
+// from what the owner was told.
+export function vehicleRunFailed(t: VehicleTally, entries: number): string | null {
+  if (entries === 0) return "the file has no entries";
+  if (t.skipped.length > 0) return `${t.skipped.length} item(s) could not be applied`;
+  return null;
+}
+
+// The words of a vehicle row, as the route writes them.
+export function vehicleFields(e: VehicleEntry) {
+  return {
+    name: e.name,
+    status: e.status,
+    maker: e.maker ?? null,
+    base_vehicle: e.base_vehicle ?? null,
+    driver_system: e.driver_system ?? null,
+    summary: e.summary ?? null,
+    image_path: e.image_path ?? null,
+    sort_order: e.sort_order ?? 0,
+    as_of: e.as_of,
+    source_tier: e.tier,
+    is_published: true,
+  };
+}
+
+export function factFields(f: FactEntry) {
+  return {
+    fact: f.fact,
+    value: f.value,
+    bound: f.bound ?? "exact",
+    is_estimate: f.is_estimate === true,
+    stated_by: f.stated_by,
+    as_of: f.as_of,
+    source_tier: f.tier,
+    quote_text: f.quote,
+    note: f.note ?? null,
+  };
+}

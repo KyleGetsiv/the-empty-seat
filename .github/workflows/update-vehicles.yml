@@ -1,0 +1,59 @@
+name: Update vehicles
+
+# Manual only. Enters vehicles and the numbered facts about them from a
+# researched file in data/vehicles/ (plans/lane-66-vehicles.md). Every quote
+# is confirmed on its live page first, and the page is stored.
+#
+# Starts as a dry run: fetch and check, write nothing, no database key.
+# Tick "write" to apply. Safe to re-run: rows already in place are left.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Vehicles file'
+        required: true
+        default: 'data/vehicles/2026-12-29-first.json'
+      write:
+        description: 'Write to the live database (leave unticked for a dry run)'
+        type: boolean
+        default: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Dry run
+        if: ${{ !inputs.write }}
+        # Inputs reach the shell through env, never string interpolation.
+        env:
+          VEHICLES_FILE: ${{ inputs.file }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+        run: |
+          case "$VEHICLES_FILE" in
+            data/vehicles/*.json) ;;
+            *) echo "::error::file must be data/vehicles/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/update-vehicles.ts --file "$VEHICLES_FILE"
+      - name: Write
+        if: ${{ inputs.write }}
+        env:
+          VEHICLES_FILE: ${{ inputs.file }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPER_USER_AGENT: ${{ secrets.SCRAPER_USER_AGENT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          case "$VEHICLES_FILE" in
+            data/vehicles/*.json) ;;
+            *) echo "::error::file must be data/vehicles/<name>.json"; exit 1 ;;
+          esac
+          npx tsx scripts/update-vehicles.ts --file "$VEHICLES_FILE" --write
