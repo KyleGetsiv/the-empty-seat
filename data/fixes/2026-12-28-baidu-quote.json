@@ -1,0 +1,12 @@
+{
+  "approved_by_owner_on": "2026-12-26",
+  "note": "One more quote on the earnings pages that stops mid-sentence, found reading the Baidu Q2 2026 page as a first-time reader on 2026-12-28. It is completed from the stored copy of the same filing and verified against it. If the stored text does not contain the quote as written here, the operation is refused and nothing changes.",
+  "fixes": [
+    {
+      "op": "complete_mention_quote",
+      "program": "apollo-go",
+      "quote_ends_with": "global footprint has reached 28 cities, and its fleets have accumulated over",
+      "why": "The quote stops in the middle of a sentence where the filing's text broke across a line. Found on the Baidu Q2 2026 page on 2026-12-28; quote completions from the stored document were approved by the owner on 2026-12-26."
+    }
+  ]
+}

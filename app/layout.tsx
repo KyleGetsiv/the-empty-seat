@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { isSitePublic, siteOrigin } from "@/lib/site";
+import { VisitCount } from "@/components/site/VisitCount";
 import "./globals.css";
 
 const inter = Inter({
@@ -48,6 +49,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
           <TooltipProvider>{children}</TooltipProvider>
+          <VisitCount />
         </body>
     </html>
   );
