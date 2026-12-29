@@ -160,6 +160,43 @@ export function wholeShares(q: Pick<MilesQuarter, "shareWithPassenger" | "shareT
   return { withPassenger: rounded[0], toPickup: rounded[1], waiting: rounded[2] };
 }
 
+// A quarter in which passengers per trip moved by a fifth or more from the
+// quarter before. The filing gives the count and no reason, and a move that
+// size may be a change in how a carrier counts as easily as a change in who
+// rides. The page says what moved and that the filing does not say why
+// (owner, 2026-12-28, on Waymo's 1.26 to 1.58 in Q2 2026). Only quarters
+// next to each other are compared.
+export const PASSENGER_STEP = 0.2;
+
+export interface PassengerStep {
+  from: string;
+  to: string;
+  before: number;
+  after: number;
+  rose: boolean;
+}
+
+export function passengerSteps(quarters: readonly MilesQuarter[]): PassengerStep[] {
+  const out: PassengerStep[] = [];
+  for (let i = 1; i < quarters.length; i++) {
+    const a = quarters[i - 1];
+    const b = quarters[i];
+    if (a.passengersPerTrip === null || b.passengersPerTrip === null || a.passengersPerTrip <= 0) continue;
+    // Next to each other in time, not just in the list: a missing quarter between them is not a step.
+    const months = (Number(b.periodStart.slice(0, 4)) - Number(a.periodStart.slice(0, 4))) * 12 + Number(b.periodStart.slice(5, 7)) - Number(a.periodStart.slice(5, 7));
+    if (months !== 3) continue;
+    // The small allowance is for arithmetic: 1.2 over 1.0 comes out a hair under a fifth.
+    if (Math.abs(b.passengersPerTrip - a.passengersPerTrip) / a.passengersPerTrip >= PASSENGER_STEP - 1e-9) {
+      out.push({ from: a.quarter, to: b.quarter, before: a.passengersPerTrip, after: b.passengersPerTrip, rose: b.passengersPerTrip > a.passengersPerTrip });
+    }
+  }
+  return out;
+}
+
+export function passengerStepLine(s: PassengerStep): string {
+  return `Passengers per trip ${s.rose ? "rose" : "fell"} from ${showPassengersPerTrip(s.before)} in ${s.from} to ${showPassengersPerTrip(s.after)} in ${s.to}. That is as filed. The filing does not say why.`;
+}
+
 export const showMilesPerTrip = (n: number): string => n.toFixed(1);
 export const showPassengersPerTrip = (n: number): string => n.toFixed(2);
 

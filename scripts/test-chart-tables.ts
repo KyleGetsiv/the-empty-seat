@@ -152,7 +152,7 @@ test("5c. the list under a map names every city the map is given, grouped by ope
   assert.ok(visibleText(renderToStaticMarkup(createElement(MapCityList, { cities: [{ name: "Phoenix" }, { name: "Atlanta" }] }))).includes("Phoenix, Atlanta"));
   // Each map call passes the same array to its list.
   const ops = readFileSync("components/sections/Operations.tsx", "utf8");
-  assert.ok(ops.includes("<CoverageMapClient cities={mapCities} />") && ops.includes("<MapCityList cities={mapCities.map("));
+  assert.ok(ops.includes("<CoverageMapClient name={name} cities={mapCities} />") && ops.includes("<MapCityList cities={mapCities.map("));
   const land = readFileSync("app/(public)/landscape/page.tsx", "utf8");
   // One map on the landscape page since lane 47, with a switch between two views; its list names every city in both.
   assert.equal(land.split("<OperatorMapClient").length, 2);

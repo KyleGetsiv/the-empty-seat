@@ -19,11 +19,11 @@ async function getWaymoCities() {
 
   const { data: company } = await supabase
     .from("companies")
-    .select("id")
+    .select("id, display_name")
     .eq("slug", "waymo")
     .single();
 
-  if (!company) return { cities: [], waymoId: null };
+  if (!company) return { cities: [], waymoId: null, name: "" };
 
   const { data: cities } = await supabase
     .from("cities")
@@ -35,7 +35,8 @@ async function getWaymoCities() {
     // below still takes only launched cities; the map takes both.
     .order("launch_date", { ascending: true, nullsFirst: false });
 
-  return { cities: cities ?? [], waymoId: (company as { id: string }).id };
+  const found = company as { id: string; display_name: string };
+  return { cities: cities ?? [], waymoId: found.id, name: found.display_name };
 }
 
 async function getCpucChartData(waymoId: string): Promise<ChartDataPoint[]> {
@@ -65,7 +66,7 @@ async function getCpucChartData(waymoId: string): Promise<ChartDataPoint[]> {
 }
 
 export async function Operations() {
-  const { cities, waymoId } = await getWaymoCities();
+  const { cities, waymoId, name } = await getWaymoCities();
 
   const cpucChartData: ChartDataPoint[] = waymoId
     ? await getCpucChartData(waymoId)
@@ -111,7 +112,7 @@ export async function Operations() {
           {announcedSentence(announced.length, outOfView)}
         </p>
 
-        <CoverageMapClient cities={mapCities} />
+        <CoverageMapClient name={name} cities={mapCities} />
         <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
 
         <div className="mt-6">

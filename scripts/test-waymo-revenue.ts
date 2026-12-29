@@ -369,7 +369,8 @@ test("11. the model is kept apart from the record", () => {
   assert.ok(!/MACHINE_FILES[^;]*revenue-build/.test(siteMap));
   // The page is found, and is described as a model everywhere it is listed.
   const route = STATIC_ROUTES.find((r) => r.path === "/waymo/financials");
-  assert.ok(route && route.about.startsWith("A model, not a record"));
+  // The page is named Waymo financials since lane 52 and holds the record too; its listing still says which parts are models.
+  assert.ok(route && route.title === "Waymo financials" && route.about.startsWith("Two models, each marked as one"));
   assert.ok((START_PAGES as readonly string[]).includes("/waymo/financials"));
   assert.ok(PAGE_COPY.waymoFinancials.description.includes("model"));
   // The rule is written down: the methodology, its version log and the agents' rules.
@@ -377,7 +378,7 @@ test("11. the model is kept apart from the record", () => {
   const v11 = METHODOLOGY_VERSIONS.findIndex((v) => v.version === "1.1");
   assert.ok(v11 >= 0 && METHODOLOGY_VERSIONS[v11].changes[0].includes("Waymo revenue build") && METHODOLOGY_VERSIONS[v11 + 1].version === "1.0");
   assert.ok(Number(currentMethodologyVersion().version) >= 1.1);
-  assert.ok(COPY_DRAFTS.methodology_body.includes("## Models") && COPY_DRAFTS.methodology_body.includes("[Waymo revenue build](/waymo/financials)"));
+  assert.ok(COPY_DRAFTS.methodology_body.includes("## Models") && COPY_DRAFTS.methodology_body.includes("[Waymo financials](/waymo/financials)") && COPY_DRAFTS.methodology_body.includes("The first is the revenue build."));
   assert.ok(COPY_DRAFTS.methodology_body.includes("Nothing is estimated to fill it."), "an empty scoreboard cell is still never filled");
   assert.ok(readFileSync("AGENTS.md", "utf8").includes("**A model is marked as a model.**"));
   // The Waymo page links to it, and the page links back.

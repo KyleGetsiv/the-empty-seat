@@ -10,7 +10,7 @@
 
 import { OpenAtEnd } from "@/components/ui/OpenAtEnd";
 import { WideTable } from "@/components/ui/WideTable";
-import { milesTakeaway, showCount, showMilesPerTrip, showPassengersPerTrip, shownTotal, totalGaps, wholeShares, type LeftOutQuarter, type MilesQuarter } from "@/lib/cpuc-miles";
+import { milesTakeaway, passengerStepLine, passengerSteps, showCount, showMilesPerTrip, showPassengersPerTrip, shownTotal, totalGaps, wholeShares, type LeftOutQuarter, type MilesQuarter } from "@/lib/cpuc-miles";
 import { PAGE_COPY } from "@/lib/page-copy";
 
 interface Props {
@@ -45,6 +45,7 @@ export function MilesSplit({ name, quarters, leftOut, permit, className = "mt-16
     </tr>
   );
   const gaps = totalGaps(quarters);
+  const steps = passengerSteps(quarters);
   return (
     <section className={className} aria-labelledby="miles-split">
       <h2 id="miles-split" className="font-serif text-2xl text-foreground">
@@ -98,6 +99,14 @@ export function MilesSplit({ name, quarters, leftOut, permit, className = "mt-16
             </table>
           </WideTable>
         </OpenAtEnd>
+      )}
+
+      {steps.length > 0 && (
+        <ul className="mt-3 flex max-w-2xl flex-col gap-1 text-xs leading-relaxed text-muted">
+          {steps.map((st) => (
+            <li key={st.to}>{passengerStepLine(st)}</li>
+          ))}
+        </ul>
       )}
 
       {gaps.length > 0 && (

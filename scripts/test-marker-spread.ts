@@ -177,7 +177,7 @@ test("9. the deep dive maps match the landscape map: same sizes, same spreading"
 test("10. on each deep dive the map is above the lists of cities", () => {
   // Waymo: the map, then the list under it, then the cities by launch date, then the California chart.
   const waymo = readFileSync("components/sections/Operations.tsx", "utf8");
-  const w = ["<CoverageMapClient cities={mapCities} />", "<MapCityList cities={mapCities", "<CityLaunchTimeline cities={timelineCities} />", "<QuarterlyTripsChart data={cpucChartData} />"].map((s) => waymo.indexOf(s));
+  const w = ["<CoverageMapClient name={name} cities={mapCities} />", "<MapCityList cities={mapCities", "<CityLaunchTimeline cities={timelineCities} />", "<QuarterlyTripsChart data={cpucChartData} />"].map((s) => waymo.indexOf(s));
   assert.ok(w.every((i) => i >= 0));
   assert.deepEqual([...w].sort((a, b) => a - b), w);
   // Tesla and Zoox: the map, then when each city opened, then the cities by status.
