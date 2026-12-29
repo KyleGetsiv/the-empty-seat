@@ -84,8 +84,14 @@ async function main() {
       });
       const d = decideMentionReview(f, forReview);
       if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
-      // The status and nothing else, and only while the quote is still waiting.
-      const w = await db.from("waymo_mentions").update({ review_status: d.status }).eq("id", d.id).eq("review_status", "pending").select("id, earnings_event_id");
+      // The status, and for an approval the mark of a decision made by rule,
+      // so the owner sees it on /admin/auto-published and can undo it there
+      // (lib/auto-published.ts lists only rows that carry the mark). Nothing
+      // else, and only while the quote is still waiting.
+      const w =
+        d.status === "approved"
+          ? await db.from("waymo_mentions").update({ review_status: "approved", auto_approved_at: new Date().toISOString() }).eq("id", d.id).eq("review_status", "pending").select("id, earnings_event_id")
+          : await db.from("waymo_mentions").update({ review_status: "rejected" }).eq("id", d.id).eq("review_status", "pending").select("id, earnings_event_id");
       if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       console.log(`[fixes]   ${d.status}: "${rows.data[0].quote_text.replace(/\s+/g, " ").slice(0, 110)}"`);
       // As Admin does: a document with nothing left waiting is marked reviewed.

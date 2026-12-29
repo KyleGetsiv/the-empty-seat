@@ -129,11 +129,15 @@ test("the script writes only five text fields and a few kinds of new row, approv
   // them"): the route may set the status of a quote still waiting, where the
   // inbox report itself advises it and no figure would publish, and may mark
   // a document reviewed once nothing in it is waiting, as Admin does.
-  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status"]);
+  assert.deepEqual(writes.sort(), ["companies.update.status_summary", "competitor_snapshots.insert.program_id", "disclosed_metrics.update.notes", "earnings_events.update.processing_status", "milestones.insert.company_id", "operator_program_roles.insert.program_id", "operator_programs.update.display_name", "sources.insert.url", "sources.insert.url", "sources.update.title", "waymo_mentions.update.quote_text", "waymo_mentions.update.review_status", "waymo_mentions.update.review_status"]);
   // A quote's status is written only from the decision, only on a row still
   // waiting, and the advice is the inbox report's own function.
-  assert.ok(src.includes('update({ review_status: d.status }).eq("id", d.id).eq("review_status", "pending")'));
-  assert.ok(src.indexOf("recommendMention(pending).advice") > 0 && src.indexOf("recommendMention(pending).advice") < src.indexOf("update({ review_status: d.status })"));
+  // An approval made by rule carries the mark the owner's undo page lists by
+  // (Codex review, pull request 166). A rejection carries none. Both write
+  // only to a row still waiting.
+  assert.ok(src.includes('update({ review_status: "approved", auto_approved_at: new Date().toISOString() }).eq("id", d.id).eq("review_status", "pending")'));
+  assert.ok(src.includes('update({ review_status: "rejected" }).eq("id", d.id).eq("review_status", "pending")'));
+  assert.ok(src.indexOf("recommendMention(pending).advice") > 0 && src.indexOf("recommendMention(pending).advice") < src.indexOf('update({ review_status: "approved"'));
   assert.ok(src.indexOf("approvalPublishesFigure(pending)") > 0);
   // operator_program_roles.insert: lane 37, the owner's yes of 2026-12-27 to a Zoox partner row.
   // A quote is only ever replaced by one worked out from the stored

@@ -413,8 +413,9 @@ cascade to a child dynamic route (4.6a).
   `decideMentionReview` allows only what the report itself advises
   (`recommendMention`, worked out again from the live row), and an approval
   only where `approvalPublishesFigure` (`lib/review/triage.ts`, the admin
-  page's own rule) is false. It writes `review_status` and nothing else, and
-  marks a document reviewed once nothing in it is waiting. "Needs your eye"
+  page's own rule) is false. It writes `review_status`, and on an approval `auto_approved_at`, so the
+  approval is listed on `/admin/auto-published` with its undo. It marks a
+  document reviewed once nothing in it is waiting. "Needs your eye"
   is always refused. Owner's yes of 2026-12-28; plan
   `plans/lane-54-inbox-obvious.md`.
 - **data-fixes.ts, `set_program_name` (lane 48):** the fix route can

@@ -24,8 +24,10 @@ again from the row at the moment of the write, and then:
 - refuses anything marked needs your eye, anything already decided, anything
   a published figure rests on, and any row whose opening words have changed.
 
-It writes the quote's status and nothing else. Where a document has nothing
-left waiting it is marked reviewed, as Admin does.
+It writes the quote's status and nothing else, except that an approval also
+carries the mark of a decision made by rule (`auto_approved_at`). That puts
+it on `/admin/auto-published`, where Kyle can see it and undo it. Where a
+document has nothing left waiting it is marked reviewed, as Admin does.
 
 ## What is decided in this lane, and what is left
 
