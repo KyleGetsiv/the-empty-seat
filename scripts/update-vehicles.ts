@@ -19,7 +19,7 @@ import { passagesFromHtml } from "@/lib/extraction/text";
 import { notifySlack } from "@/lib/notify";
 import { fetchAllowed } from "@/lib/refresh/polite-fetch";
 import { describePage, fetchPageOnce, quoteInPage, type PageResult } from "@/lib/refresh/propose";
-import { factFields, factSource, pageNamesVehicle, vehicleFields, vehicleProblems, vehicleRunFailed, type SourceRef, type VehicleEntry, type VehicleTally } from "@/lib/refresh/vehicles";
+import { factFields, factSource, pageNamesVehicle, vehicleFields, vehicleNames, vehicleProblems, vehicleRunFailed, type SourceRef, type VehicleEntry, type VehicleTally } from "@/lib/refresh/vehicles";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -144,14 +144,16 @@ async function main() {
         stopped = true;
         break;
       }
+      // Every cited page must name the vehicle, a fact's own page too.
+      const pageText = passagesFromHtml(page.html).map((p) => p.text).join(" ");
+      if (!pageNamesVehicle(pageText, vehicleNames(e))) {
+        skip(what, `${url} does not name the vehicle (${vehicleNames(e).join(", ")})`);
+        stopped = true;
+        break;
+      }
       html.set(url, page.html);
     }
     if (stopped) continue;
-    const ownPage = passagesFromHtml(html.get(e.url) as string).map((p) => p.text).join(" ");
-    if (!pageNamesVehicle(ownPage, e.name)) {
-      skip(what, `the page cited for the vehicle does not name "${e.name}"`);
-      continue;
-    }
 
     const factCount = (e.facts ?? []).length;
     if (!db) {

@@ -59,6 +59,7 @@ export interface VehicleEntry extends SourceRef {
   program: string;
   slug: string;
   name: string;
+  also_called?: string[];
   status: string;
   maker?: string;
   base_vehicle?: string;
@@ -195,6 +196,7 @@ export function vehicleProblems(e: VehicleEntry, today: string): string[] {
   if (!text(e.program, 2, 40) || !/^[a-z][a-z0-9-]*$/.test(e.program)) p.push(`${what}: program must be the program's slug`);
   if (typeof e.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.slug) || e.slug.length > 60) p.push(`${what}: slug must be lower case words joined by hyphens`);
   if (!text(e.name, 2, 80)) p.push(`${what}: name is required`);
+  if (e.also_called !== undefined && (!Array.isArray(e.also_called) || e.also_called.length === 0 || e.also_called.length > 4 || e.also_called.some((n) => !text(n, 4, 80) || !/[a-z0-9]{2,}/i.test(n)))) p.push(`${what}: also_called must be one to four names, each 4 to 80 characters`);
   if (!(VEHICLE_STATUSES as readonly string[]).includes(e.status)) p.push(`${what}: status must be in_service or announced`);
   for (const k of ["maker", "base_vehicle", "driver_system"] as const) if (e[k] !== undefined && !text(e[k], 2, 120)) p.push(`${what}: ${k} must be 2 to 120 characters`);
   if (e.summary !== undefined && (!text(e.summary, 20, 600) || e.summary.includes("\u2014"))) p.push(`${what}: summary must be 20 to 600 characters with no em dash`);
@@ -222,11 +224,17 @@ export function factSource(f: FactEntry, vehicle: VehicleEntry): SourceRef {
 }
 
 // Is the vehicle named on the page? Whole words, any case, hyphens and
-// spaces alike ("I-PACE", "I Pace").
-export function pageNamesVehicle(pageText: string, name: string): boolean {
+// spaces alike ("I-PACE", "I Pace"). `also_called` holds other names the
+// same vehicle goes by ("Zoox vehicle"). Every page an entry cites must
+// name it, a fact's own page included: a count of cameras on a page about
+// some other car is not this vehicle's (Codex review, pull request 179).
+export function pageNamesVehicle(pageText: string, names: string | readonly string[]): boolean {
   const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return ` ${clean(pageText)} `.includes(` ${clean(name)} `);
+  const page = ` ${clean(pageText)} `;
+  return (typeof names === "string" ? [names] : names).some((n) => clean(n).length > 0 && page.includes(` ${clean(n)} `));
 }
+
+export const vehicleNames = (e: VehicleEntry): string[] => [e.name, ...(e.also_called ?? [])];
 
 export interface VehicleTally {
   written: string[];

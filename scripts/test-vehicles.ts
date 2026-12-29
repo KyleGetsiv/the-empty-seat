@@ -107,6 +107,10 @@ test("3. a fact cites its own page or the vehicle's, and the page must name the 
   assert.deepEqual(factSource(own, e), { url: "https://example.com/own", publisher: "Other", title: "Another page", published: "2026-06-01" });
   assert.ok(pageNamesVehicle("Waymo's Jaguar I-Pace fleet", "Jaguar I-PACE") && pageNamesVehicle("the Ojai (pronounced oh-hi)", "Ojai"));
   assert.ok(!pageNamesVehicle("the Ojais of the world", "Ojai") && !pageNamesVehicle("a Zeekr minivan", "Ojai"));
+  // Another name the vehicle goes by counts; an empty or unrelated one does not.
+  assert.ok(pageNamesVehicle("The Zoox vehicle doesn't have one", ["Zoox robotaxi", "Zoox vehicle"]) && !pageNamesVehicle("the electric, autonomous robotaxi", ["Zoox robotaxi", "Zoox vehicle"]) && !pageNamesVehicle("anything at all", ["--"]));
+  assert.ok(vehicleProblems(entry({ also_called: [] }), TODAY).some((m) => /also_called/.test(m)) && vehicleProblems(entry({ also_called: ["a"] }), TODAY).some((m) => /also_called/.test(m)));
+  assert.deepEqual(vehicleProblems(entry({ also_called: ["Zeekr minivan"] }), TODAY), []);
 });
 
 test("4. what is written: the words on the vehicle, the number on its own row, and a run that skipped anything fails", () => {
@@ -122,7 +126,9 @@ test("5. the script confirms every quote before the first write, and writes only
   const src = readFileSync("scripts/update-vehicles.ts", "utf8");
   const firstWrite = Math.min(...[".insert(", ".update(", ".upload("].map((w) => src.indexOf(w, src.indexOf("async function main"))).filter((i) => i > 0));
   assert.ok(src.indexOf("quoteInPage(page.html, q)") > 0 && src.indexOf("quoteInPage(page.html, q)") < firstWrite, "quotes are confirmed first");
-  assert.ok(src.indexOf("pageNamesVehicle(ownPage, e.name)") < firstWrite && src.indexOf("vehicleProblems(e, today)") < firstWrite);
+  // Every cited page is checked for the vehicle's name, inside the loop over pages, before any write.
+  const nameCheck = src.indexOf("pageNamesVehicle(pageText, vehicleNames(e))");
+  assert.ok(nameCheck > src.indexOf("for (const [url, { quotes }] of byUrl)") && nameCheck < src.indexOf("html.set(url, page.html)") && nameCheck < firstWrite && src.indexOf("vehicleProblems(e, today)") < firstWrite);
   // The stored copy of a source must hold the quotes too.
   assert.ok(src.includes("quoteInPage(storedHtml, q)"));
   const written = [...src.matchAll(/from\("([a-z_]+)"\)\s*\.(insert|update|delete|upsert)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort();

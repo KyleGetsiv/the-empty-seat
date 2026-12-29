@@ -143,6 +143,9 @@
       "program": "zoox",
       "slug": "zoox-robotaxi",
       "name": "Zoox robotaxi",
+      "also_called": [
+        "Zoox vehicle"
+      ],
       "status": "in_service",
       "maker": "Zoox",
       "image_path": "/vehicles/zoox-robotaxi.png",
