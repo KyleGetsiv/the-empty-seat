@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.3",
+    date: "2026-12-28",
+    // TODO: user to replace with final copy
+    changes: [
+      "A third kind of number, beside disclosed and model: derived. A derived figure is one filed number over another from the same regulator filing, with nothing assumed. It is marked derived and kept off the scoreboard, the rankings and the data files. The first are the shares of California miles with and without a passenger.",
+    ],
+  },
+  {
     version: "1.2",
     date: "2026-12-28",
     // TODO: user to replace with final copy

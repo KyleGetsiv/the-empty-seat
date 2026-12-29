@@ -20,6 +20,12 @@ import {
   aggregateQuarter,
   extractFromZip,
   deploymentZipUrl,
+  splitColumns,
+  sameSplit,
+  needsSplit,
+  keepStoredSplit,
+  SPLIT_COLUMNS,
+  SPLIT_KEYS,
 } from "@/lib/scrapers/cpuc";
 import {
   filingDeadline,
@@ -46,6 +52,11 @@ function test(name: string, fn: () => void) {
 
 const fixtureCsv = readFileSync(
   resolve(process.cwd(), "lib/scrapers/__fixtures__/cpuc-av-month-driverless-2026q1.csv"),
+  "utf8"
+);
+
+const zooxQ2Csv = readFileSync(
+  resolve(process.cwd(), "lib/scrapers/__fixtures__/cpuc-pilot-zoox-driverless-month-level-2026q2.csv"),
   "utf8"
 );
 
@@ -97,6 +108,141 @@ test("aggregateQuarter excludes other quarters and years", () => {
   const totals = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 2 });
   assert.equal(totals.monthsFound, 0);
   assert.equal(totals.totalTrips, 0);
+});
+
+// --- the mileage split (lane 50c) ---------------------------------------------
+
+test("parseMonthCsv keeps the mileage split from the real Q1 2026 fixture", () => {
+  const rows = parseMonthCsv(fixtureCsv);
+  assert.equal(rows[0].vmtPeriod1, 2_893_676.94);
+  assert.equal(rows[0].vmtPeriod2, 1_194_296.95);
+  assert.equal(rows[0].vmtPeriod3, 5_004_765.46);
+  assert.equal(rows[0].passengersCarried, 1_657_530);
+  assert.equal(rows[0].passengerMiles, 6_087_179.23);
+  // In every month the three periods are the filed total, taken apart.
+  for (const r of rows) assert.ok(Math.abs((r.vmtPeriod1 as number) + (r.vmtPeriod2 as number) + (r.vmtPeriod3 as number) - r.totalVmtZev) < 0.02, `month ${r.month}`);
+});
+
+test("aggregateQuarter sums the split, and the quarter's periods sum to its total", () => {
+  const t = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 });
+  assert.ok(Math.abs((t.vmtPeriod1 as number) - 7_598_817.87) < 0.01);
+  assert.ok(Math.abs((t.vmtPeriod2 as number) - 3_765_605.39) < 0.01);
+  assert.ok(Math.abs((t.vmtPeriod3 as number) - 15_025_144.01) < 0.01);
+  assert.equal(t.passengersCarried, 4_905_478);
+  assert.ok(Math.abs((t.passengerMiles as number) - 18_299_750.67) < 0.01);
+  assert.ok(Math.abs((t.vmtPeriod1 as number) + (t.vmtPeriod2 as number) + (t.vmtPeriod3 as number) - t.totalVmtZev) < 0.05);
+  const cols = splitColumns(t);
+  assert.deepEqual(cols, { trips_total: Q1_2026_TRIPS, vmt_period_1: 7_598_817.87, vmt_period_2: 3_765_605.39, vmt_period_3: 15_025_144.01, passengers_carried: 4_905_478, passenger_miles: 18_299_750.67 });
+  assert.deepEqual(Object.keys(cols), [...SPLIT_COLUMNS]);
+});
+
+test("a split column that is missing, blank or redacted is not on file, never zero", () => {
+  // The older four-column shape: trips and total miles parse, the split is null.
+  const bare = parseMonthCsv("TCPID,Year,Month,TotalTrips,TotalVMTZEV\nN,2026,1,100,10\nN,2026,2,200,20\nN,2026,3,300,30\n");
+  for (const k of SPLIT_KEYS) assert.equal(bare[0][k], null, k);
+  const bareTotals = aggregateQuarter(bare, { year: 2026, q: 1 });
+  assert.equal(bareTotals.totalTrips, 600);
+  assert.deepEqual(splitColumns(bareTotals), { trips_total: 600, vmt_period_1: null, vmt_period_2: null, vmt_period_3: null, passengers_carried: null, passenger_miles: null });
+  // One month redacted: that figure is not the quarter's. The others still are.
+  const head = "Year,Month,TotalTrips,TotalVMTPeriod1,TotalVMTPeriod2,TotalVMTPeriod3,TotalVMTZEV,TotalPassengersCarried,TotalPMT\n";
+  const redacted = parseMonthCsv(head + "2026,1,10,1.5,2,3,6.5,12,40\n2026,2,10,REDACTED,2,3,6.5,,40\n2026,3,10,1.5,2,3,6.5,12,40\n");
+  assert.equal(redacted[1].vmtPeriod1, null);
+  assert.equal(redacted[1].passengersCarried, null);
+  const t = aggregateQuarter(redacted, { year: 2026, q: 1 });
+  assert.equal(t.vmtPeriod1, null);
+  assert.equal(t.passengersCarried, null);
+  assert.equal(t.vmtPeriod2, 6);
+  assert.equal(t.vmtPeriod3, 9);
+  assert.equal(t.passengerMiles, 120);
+  // A zero is a filing; a negative or a word is not a number on file.
+  const odd = parseMonthCsv(head + "2026,1,10,0,-4,n/a,6.5,1.5025144E7,40\n");
+  assert.equal(odd[0].vmtPeriod1, 0);
+  assert.equal(odd[0].vmtPeriod2, null);
+  assert.equal(odd[0].vmtPeriod3, null);
+  assert.equal(odd[0].passengersCarried, 15_025_144, "a workbook's exponent form is read");
+  // A quarter with no rows has no split.
+  assert.equal(aggregateQuarter(redacted, { year: 2026, q: 2 }).vmtPeriod2, null);
+});
+
+test("the real Zoox Q2 2026 file carries the split too", () => {
+  const t = aggregateQuarter(parseMonthCsv(zooxQ2Csv), { year: 2026, q: 2 });
+  assert.equal(t.monthsFound, 3);
+  assert.ok(Math.abs((t.vmtPeriod1 as number) - 55_006.52) < 0.01);
+  assert.ok(Math.abs((t.vmtPeriod2 as number) - 47_197.99) < 0.01);
+  assert.ok(Math.abs((t.vmtPeriod3 as number) - 78_749.53) < 0.01);
+  assert.equal(t.passengersCarried, 43_177);
+  assert.ok(Math.abs((t.vmtPeriod1 as number) + (t.vmtPeriod2 as number) + (t.vmtPeriod3 as number) - t.totalVmtZev) < 0.05);
+});
+
+test("a stored quarter is refilled once: when its split is missing or differs, and not after", () => {
+  const t = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 });
+  const cols = splitColumns(t);
+  // Written before lane 50c: all six null.
+  const old = { trips_total: null, vmt_period_1: null, vmt_period_2: null, vmt_period_3: null, passengers_carried: null, passenger_miles: null };
+  assert.equal(needsSplit(old), true);
+  assert.equal(needsSplit({}), true);
+  assert.equal(sameSplit(old, cols), false);
+  // As Postgres hands numerics back: strings.
+  const stored = Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, v === null ? null : String(v)]));
+  assert.equal(needsSplit(stored), false);
+  assert.equal(sameSplit(stored, cols), true);
+  assert.equal(sameSplit({ ...stored, vmt_period_2: "3765605.40" }, cols), false, "a restated cent is a change");
+  // A figure the filing does not hold stays null and is not a reason to read again.
+  const partial = { ...cols, passenger_miles: null };
+  assert.equal(sameSplit({ ...stored, passenger_miles: null }, partial), true);
+  assert.equal(sameSplit(stored, partial), false);
+  assert.equal(needsSplit(undefined), false, "a quarter not on file is fetched for its own reason");
+  const src = readFileSync(resolve(process.cwd(), "lib/scrapers/cpuc.ts"), "utf8");
+  // Both skips honor it, both reads stop the run when they fail, and every write carries the split.
+  assert.ok(src.includes("if (existing && !deepVerify && !isRecent && !needsSplit(existing)) continue;"));
+  assert.ok(src.includes("if (allPresent && !deepVerify && !isRecent && !pilotNeedsSplit) continue;"));
+  assert.ok(src.includes("if (existingError) throw new Error(") && src.includes("if (existingPilotError) throw new Error("));
+  assert.equal((src.match(/\.\.\.split,\n\s+source_id: sourceId,/g) ?? []).length, 4, "two inserts and two updates");
+});
+
+test("a month with no readable trip count stops the quarter: an incomplete count is never stored as the quarter's", () => {
+  // Codex review, pull request 159: 100, REDACTED, 100 summed to 200 trips, with three months of miles over it.
+  const head = "Year,Month,TotalTrips,TotalVMTPeriod1,TotalVMTPeriod2,TotalVMTPeriod3,TotalVMTZEV,TotalPassengersCarried,TotalPMT\n";
+  const rows = parseMonthCsv(head + "2026,1,100,1,2,3,6,120,40\n2026,2,REDACTED,1,2,3,6,120,40\n2026,3,100,1,2,3,6,120,40\n");
+  assert.deepEqual(rows.map((r) => r.tripsFiled), [true, false, true]);
+  const t = aggregateQuarter(rows, { year: 2026, q: 1 });
+  assert.equal(t.monthsFound, 3);
+  assert.equal(t.tripsComplete, false);
+  const blank = aggregateQuarter(parseMonthCsv(head + "2026,1,100,1,2,3,6,120,40\n2026,2,,1,2,3,6,120,40\n2026,3,100,1,2,3,6,120,40\n"), { year: 2026, q: 1 });
+  assert.equal(blank.tripsComplete, false);
+  // The real filings are complete, a filed zero is a count, and an empty quarter is not complete.
+  assert.equal(aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(parseMonthCsv(zooxQ2Csv), { year: 2026, q: 2 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(parseMonthCsv(head + "2026,1,0,1,2,3,6,0,0\n2026,2,5,1,2,3,6,6,9\n2026,3,5,1,2,3,6,6,9\n"), { year: 2026, q: 1 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(rows, { year: 2026, q: 2 }).tripsComplete, false);
+  // Both paths refuse such a quarter before anything is archived or written.
+  const src = readFileSync(resolve(process.cwd(), "lib/scrapers/cpuc.ts"), "utf8");
+  assert.equal((src.match(/if \(!totals\.tripsComplete\) \{\n\s+throw new Error\(/g) ?? []).length, 2);
+  for (const guard of ["`${label}: a month's trip count is blank or not a number; skipping, nothing written`", "`${carrier.label} ${label}: a month's trip count is blank or not a number; skipping, nothing written`"]) {
+    const at = src.indexOf(guard);
+    assert.ok(at > 0, guard);
+    const next = src.indexOf("const ridesPerWeek", at);
+    assert.ok(next > at && !src.slice(at, next).includes(".insert(") && !src.slice(at, next).includes(".update(") && !src.slice(at, next).includes("archiveFiles("), "the guard comes before any write");
+  }
+});
+
+test("a figure this read could not find never replaces one already on file", () => {
+  const t = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 });
+  const full = splitColumns(t);
+  const stored = Object.fromEntries(Object.entries(full).map(([k, v]) => [k, String(v)]));
+  // The same quarter read from a file whose split columns were renamed: trips still parse, the split does not.
+  const renamed = splitColumns(aggregateQuarter(parseMonthCsv("Year,Month,TotalTrips,TotalVMTZEV,VMT_P1\n2026,1,1322645,1,5\n2026,2,1220222,1,5\n2026,3,1363067,1,5\n"), { year: 2026, q: 1 }));
+  assert.equal(renamed.vmt_period_1, null);
+  const { split, kept } = keepStoredSplit(stored, renamed);
+  assert.deepEqual(split, full, "the stored figures stand");
+  assert.deepEqual(kept, ["vmt_period_1", "vmt_period_2", "vmt_period_3", "passengers_carried", "passenger_miles"]);
+  assert.equal(sameSplit(stored, split), true, "and the row is not rewritten for it");
+  // A restated figure does replace the stored one; a figure never on file stays null.
+  const restated = { ...full, vmt_period_3: 15_000_000 };
+  assert.deepEqual(keepStoredSplit(stored, restated), { split: restated, kept: [] });
+  assert.deepEqual(keepStoredSplit({ trips_total: null }, renamed), { split: renamed, kept: [] });
+  const src = readFileSync(resolve(process.cwd(), "lib/scrapers/cpuc.ts"), "utf8");
+  assert.equal((src.match(/existing \? keepStoredSplit\(existing, read\)/g) ?? []).length, 2, "the deployment and the pilot update paths");
 });
 
 test("extractFromZip finds the Driverless month CSV in CPUC's layout", () => {

@@ -3,11 +3,13 @@
 // Spec: plans/lane-43-maps-and-financials.md (43d).
 
 import Link from "next/link";
+import { MilesSplit } from "@/components/cpuc/MilesSplit";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { WideTable } from "@/components/ui/WideTable";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
 import { Utilization } from "@/components/waymo/Utilization";
+import { getWaymoCpucMiles } from "@/lib/cpuc-miles-data";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { notUsedLine, shortDay } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
@@ -28,6 +30,7 @@ export default async function WaymoFinancials() {
   const build = await getWaymoRevenueBuild();
   // The same ride counts the build stands on, so the two models cannot differ on them.
   const use = await getWaymoUtilization(build.used);
+  const miles = await getWaymoCpucMiles();
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
@@ -42,11 +45,18 @@ export default async function WaymoFinancials() {
       <Heading level={1} className="mt-3">
         {COPY.heading}
       </Heading>
-      <p className="mt-3 text-sm text-muted">
-        <a href="#rides-per-vehicle" className={link}>
-          {PAGE_COPY.waymoUtilization.jump}
-        </a>
-      </p>
+      <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
+        <li>
+          <a href="#rides-per-vehicle" className={link}>
+            {PAGE_COPY.waymoUtilization.jump}
+          </a>
+        </li>
+        <li>
+          <a href="#miles-split" className={link}>
+            {PAGE_COPY.cpucMiles.jump}
+          </a>
+        </li>
+      </ul>
 
       <RevenueBuild quarters={build.quarters} years={build.years} latest={build.latest} />
 
@@ -148,6 +158,7 @@ export default async function WaymoFinancials() {
       )}
 
       <Utilization points={use.points} unpaired={use.unpaired} excluded={use.excluded} />
+      <MilesSplit name="Waymo" quarters={miles.quarters} leftOut={miles.leftOut} permit={PAGE_COPY.cpucMiles.waymoPermit} />
     </Container>
   );
 }

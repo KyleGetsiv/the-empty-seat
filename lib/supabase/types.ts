@@ -863,13 +863,19 @@ export type Database = {
           created_at: string
           id: string
           methodology_note: string | null
+          passenger_miles: number | null
+          passengers_carried: number | null
           period_end: string
           period_start: string
           program_id: string | null
           rides_per_week: number
           source_id: string | null
           tier: string | null
+          trips_total: number | null
           vehicle_miles_traveled: number | null
+          vmt_period_1: number | null
+          vmt_period_2: number | null
+          vmt_period_3: number | null
         }
         Insert: {
           avg_fare_usd?: number | null
@@ -879,13 +885,19 @@ export type Database = {
           created_at?: string
           id?: string
           methodology_note?: string | null
+          passenger_miles?: number | null
+          passengers_carried?: number | null
           period_end: string
           period_start: string
           program_id?: string | null
           rides_per_week: number
           source_id?: string | null
           tier?: string | null
+          trips_total?: number | null
           vehicle_miles_traveled?: number | null
+          vmt_period_1?: number | null
+          vmt_period_2?: number | null
+          vmt_period_3?: number | null
         }
         Update: {
           avg_fare_usd?: number | null
@@ -895,13 +907,19 @@ export type Database = {
           created_at?: string
           id?: string
           methodology_note?: string | null
+          passenger_miles?: number | null
+          passengers_carried?: number | null
           period_end?: string
           period_start?: string
           program_id?: string | null
           rides_per_week?: number
           source_id?: string | null
           tier?: string | null
+          trips_total?: number | null
           vehicle_miles_traveled?: number | null
+          vmt_period_1?: number | null
+          vmt_period_2?: number | null
+          vmt_period_3?: number | null
         }
         Relationships: [
           {

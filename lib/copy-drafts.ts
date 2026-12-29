@@ -63,7 +63,9 @@ A model value is marked as a model wherever it appears. It is never bold, never 
 
 ## Regulator data
 
-Two regulator series are shown. California Public Utilities Commission quarterly filings give trip counts in California, on the Waymo and Zoox deep dives and the landscape page. The Texas Department of Motor Vehicles publishes how many vehicles each company has authorized. That count is shown beside fleet figures. It is not a fleet size and it never ranks.
+Two regulator series are shown. California Public Utilities Commission quarterly filings give trip counts and miles in California, on the Waymo and Zoox deep dives and the landscape page. The Texas Department of Motor Vehicles publishes how many vehicles each company has authorized. That count is shown beside fleet figures. It is not a fleet size and it never ranks.
+
+The California filings also split each carrier's miles three ways: waiting for a request, on the way to a pickup, and with a passenger on board. The split is shown as filed on the Waymo financials page and the Zoox deep dive. The shares and per-trip figures under it are marked derived: each is one filed number over another from the same filing, with nothing assumed. No carrier states them, and they are not on the scoreboard or in the data files.
 
 ## What is not here yet
 

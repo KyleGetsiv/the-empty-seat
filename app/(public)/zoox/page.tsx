@@ -1,12 +1,15 @@
 // The Zoox deep dive. Spec: plans/lane-34-deep-dives.md.
 
 import { notFound } from "next/navigation";
+import { MilesSplit } from "@/components/cpuc/MilesSplit";
 import { OperatorDeepDive } from "@/components/deepdive/OperatorDeepDive";
 import { RegulatorQuarters } from "@/components/deepdive/RegulatorQuarters";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
+import { getPilotCpucMiles } from "@/lib/cpuc-miles-data";
 import { DEEP_DIVE_COPY, getMilestonesForCompany, quarterRowsFor } from "@/lib/deep-dives";
 import { getCpucComparison } from "@/lib/landscape";
 import { ownerTextOrDraft } from "@/lib/methodology";
+import { PAGE_COPY } from "@/lib/page-copy";
 import { getOperatorProfile } from "@/lib/operators";
 import { getSiteContent } from "@/lib/site-content";
 
@@ -24,11 +27,12 @@ const REGULATOR_NOTE =
 export default async function ZooxDeepDive() {
   const profile = await getOperatorProfile("zoox");
   if (!profile) notFound();
-  const [intro, gaps, series, milestones] = await Promise.all([
+  const [intro, gaps, series, milestones, miles] = await Promise.all([
     getSiteContent(DEEP_DIVE_COPY.zoox.intro),
     getSiteContent(DEEP_DIVE_COPY.zoox.gaps),
     getCpucComparison(),
     getMilestonesForCompany(profile.leadCompanyId),
+    getPilotCpucMiles("zoox"),
   ]);
   const quarters = quarterRowsFor(series, "zoox");
   // The chart draws only Zoox's quarters, and only those the table lists, so
@@ -45,7 +49,10 @@ export default async function ZooxDeepDive() {
       gaps={ownerTextOrDraft(gaps, COPY_DRAFTS.deepdive_zoox_gaps)}
       milestones={milestones}
       regulator={
-        <RegulatorQuarters name="Zoox" series={charted} rows={quarters.rows} withheld={quarters.withheld} note={REGULATOR_NOTE} />
+        <>
+          <RegulatorQuarters name="Zoox" series={charted} rows={quarters.rows} withheld={quarters.withheld} note={REGULATOR_NOTE} />
+          <MilesSplit name="Zoox" quarters={miles.quarters} leftOut={miles.leftOut} permit={PAGE_COPY.cpucMiles.zooxPermit} className="mt-12" />
+        </>
       }
     />
   );

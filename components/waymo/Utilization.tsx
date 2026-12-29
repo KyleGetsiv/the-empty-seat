@@ -7,6 +7,7 @@
 // link to its source; a model value sits on a line or under a mark that says
 // "model" and is never bold.
 
+import { OpenAtEnd } from "@/components/ui/OpenAtEnd";
 import { WideTable } from "@/components/ui/WideTable";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { notUsedLine, shortDay } from "@/lib/waymo-revenue";
@@ -42,6 +43,7 @@ export function Utilization({ points, unpaired, excluded }: Props) {
 
       {points.length > 0 && (
         <>
+          <OpenAtEnd>
           <WideTable className="mt-6" label="Waymo paid rides per vehicle per day, a column for each date a fleet size was stated" hint={COPY.scrollHint} fitsFrom="md">
             <table className="w-max border-separate border-spacing-0 text-sm tabular-nums">
               <caption className="sr-only">
@@ -105,6 +107,7 @@ export function Utilization({ points, unpaired, excluded }: Props) {
               </tbody>
             </table>
           </WideTable>
+          </OpenAtEnd>
 
           {modelled.length > 0 && (
             <ul className="mt-3 flex max-w-2xl flex-col gap-1 text-xs leading-relaxed text-muted">

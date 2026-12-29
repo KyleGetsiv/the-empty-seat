@@ -36,8 +36,17 @@ Module: lane 49, latest disclosures and latest changes on the homepage (49c: tar
 Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
 
 Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
+
+Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split
 Date: 2026-12-28
-Commit: lane 50b work
+Commit: lane 50c work
+Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
+
+Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
+
+Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split
+Date: 2026-12-28
+Commit: lane 50c work
 
 ---
 
@@ -470,6 +479,31 @@ cascade to a child dynamic route (4.6a).
   `lib/figure-bound.ts`) lets the sentence say "more than". Whole numbers
   only. Methodology version 1.2. `test-waymo-utilization.ts` fails if a
   record file imports it or anything in the section is bold.
+- **cpuc-miles.ts (lane 50c, pure) and cpuc-miles-data.ts (the reads):**
+  how a carrier's California miles divide, from the six columns migration
+  0025 added to `ride_estimates`. `milesQuarters` shows a quarter only when
+  it has a trip count, all three mileages, an https link to its filing, and
+  mileages that add up to the filed total within half a percent; any other
+  quarter is listed with the reason. Filed lines (trips, Period 3, 2, 1,
+  their total) are the record. The lines under them (share with a
+  passenger, miles per trip, passengers per trip) are **derived**: one
+  filed number over another from the same filing, nothing assumed; marked
+  "derived", kept off the scoreboard, rankings and data files (methodology
+  1.3). Drawn by `components/cpuc/MilesSplit.tsx` on `/waymo/financials`
+  (Waymo's deployment rows) and `/zoox` (the Zoox program's pilot rows).
+  `components/ui/OpenAtEnd.tsx` opens a statement-shaped table at its
+  newest column; `WideTable` gains `fitsFrom="always"` for a table that
+  needs no hint.
+- **The scraper and the split (lane 50c):** `parseMonthCsv` reads the
+  split's columns by header name and yields null for one that is missing or
+  not a number; `aggregateQuarter` sums a figure only when every month has
+  it; `sameSplit` makes a row with a missing or restated split count as
+  changed; `needsSplit` (exact trip count missing) sends the run back to a
+  quarter it would otherwise skip, once; `keepStoredSplit` keeps a stored
+  figure when a later read cannot find it (a renamed column must not blank
+  a filed figure). Both reads of existing rows now
+  stop the run when they fail: read as "nothing on file", a failed read
+  would have inserted every quarter again.
 - **deep-dive-map.ts (lane 43c, pure):** the cities a deep dive's map
   plots: the same sourced records the page's sentences count
   (`hasStatusSource`), each at its own point or, for a row with none, at

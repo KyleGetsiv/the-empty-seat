@@ -203,8 +203,10 @@ test("10. the model is kept apart from the record, and written down", () => {
   // Listed as a model wherever the page is listed.
   const route = STATIC_ROUTES.find((r) => r.path === "/waymo/financials");
   assert.ok(route && route.about.startsWith("A model, not a record") && route.about.includes("rides per vehicle"));
-  assert.equal(currentMethodologyVersion().version, "1.2");
-  assert.ok(METHODOLOGY_VERSIONS[0].changes[0].includes("rides per vehicle"));
+  // Version 1.2 is the one that brought this model in; test-cpuc-miles holds the current version.
+  const v12 = METHODOLOGY_VERSIONS.find((v) => v.version === "1.2");
+  assert.ok(v12 && v12.changes[0].includes("rides per vehicle"));
+  assert.ok(Number(currentMethodologyVersion().version) >= 1.2);
   assert.ok(COPY_DRAFTS.methodology_body.includes("paid rides per vehicle per day"));
   assert.ok(readFileSync("AGENTS.md", "utf8").includes("**A model is marked as a model.**"));
 });
