@@ -201,8 +201,15 @@ One row per run of a scheduled job: `job`, `started_at`, `finished_at`,
 that finished cleanly and fetched nothing is the failure this project has
 had twice (16 green no-op runs, May to August 2026). RLS: no anon policy;
 admin select and insert; written with the service role from GitHub
-Actions. No audit trigger, since the table is itself a log. Nothing
-writes to it yet.
+Actions. No audit trigger, since the table is itself a log. Written by
+every scheduled job since lane 5 (`lib/job-runs.ts`).
+
+`public_source_checks()` (0026, lane 51) is the only public view of this
+table: a security definer function that returns, per job, `job`,
+`last_success_at` (when its newest 'ok' run finished) and `first_run_at`.
+`anon` may call it. It returns no detail text, no counts and no failures,
+and the table's policies are unchanged. `scripts/test-0026.sql` fails if it
+ever returns another column.
 
 #### public_changes (0023)
 The public log behind `/changelog` (lane 40): one row per change a reader

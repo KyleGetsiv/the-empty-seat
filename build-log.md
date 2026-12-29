@@ -2248,3 +2248,17 @@ And the new table's total was the three mileages added up, which for Zoox's firs
 
 Codex review, on the total: a quarter whose filing gives no total of its own still shows the three mileages added up, and the line called that filed. Such a cell is now marked "added up" and the line's label says so.
 
+
+## Lane 51a: one public fact from the job heartbeat (2026-12-28, Claude build; the owner merges the migration)
+
+Plan: `plans/lane-51-freshness.md`. The owner asked for the data-freshness page from the roadmap and agreed to merge its migration the same evening.
+
+The page needs one fact per scheduled job: when it last ran successfully. `job_runs` has it and is closed to the public for a good reason, since its `detail` column holds error text. Three ways to get the fact out were weighed. Reading the table with the service role from a public page would work today and would put the site's most privileged key behind a public route, where a later edit could print a whole row. A policy letting anon read the table would publish `detail`. A function that returns two timestamps per job publishes exactly what the page shows and nothing a later edit can widen without a migration. The function it is.
+
+It is security definer with a fixed search path, stable, and granted to anon. What becomes public that was not: five job names and two timestamps each. The pull request says so in those words, because this is the first deliberate opening onto a closed table.
+
+Only a run with status `ok` counts as a success. An `empty` run finished without error and fetched nothing, and this project has twice mistaken that for health.
+
+Tested as 0023 to 0025 were: the 25 earlier migrations in an in-memory Postgres, the acceptance test failing first, the migration twice, the test, the policy check and the two previous migrations' tests. Then two broken versions of the function, to see the test catch them: one without security definer (anon would get nothing) and one that also returns `detail`. Both fail.
+
+Nothing calls the function yet. Lane 51b builds the page.
