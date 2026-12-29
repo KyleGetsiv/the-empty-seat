@@ -317,6 +317,9 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
     assert.ok(body.includes(`{ id: "${id}", label: PAGE_COPY.waymoSections.${id} }`), id);
     assert.ok(new RegExp(`id="${id}"`).test(readFileSync(file, "utf8")), `${file} carries #${id}`);
   }
+  // No linked section can be absent: none of the four returns nothing.
+  for (const file of Object.values(ids)) assert.ok(!/return null/.test(readFileSync(file, "utf8")), `${file} always draws its section`);
+  assert.ok(readFileSync("components/sections/RecentMilestones.tsx", "utf8").includes("No milestones are on file."));
   // The ribbon does not repeat the ride count the opening shows.
   const stats = readFileSync("components/sections/KeyStats.tsx", "utf8");
   assert.ok(stats.includes("{!ridesShownAbove && (") && stats.indexOf("{!ridesShownAbove && (") < stats.indexOf("Tile 2: Cities served"));
