@@ -45,7 +45,7 @@ test("1. a quote states a count only when the number sits beside the thing count
   // A number inside a larger number expression is another number (Codex
   // review, pull request 179), and the words between must not change the count.
   for (const q of ["twenty-four cameras", "twenty four cameras", "one hundred four cameras", "four of five cameras", "four to six cameras", "four or five cameras", "four more cameras", "four additional cameras", "4 million cameras", "four dozen cameras", "fourteen cameras", "sixty-four cameras"]) assert.ok(!factStatesValue("cameras", 4, q), q);
-  assert.ok(factStatesValue("cameras", 24, "24 cameras") && factStatesValue("cameras", 5, "four or five cameras") && factStatesValue("cameras", 4, "Four cameras and one lidar") && factStatesValue("lidars", 1, "Four cameras and one lidar"));
+  assert.ok(factStatesValue("cameras", 24, "24 cameras") && factStatesValue("cameras", 4, "Four cameras and one lidar") && factStatesValue("lidars", 1, "Four cameras and one lidar"));
   assert.ok(factStatesValue("cameras", 4, "twenty-four radars and four cameras"));
   // A cost is not a difference, a range or a multiple.
   for (const q of ["costs roughly $75,000 less per unit", "$75,000 more than the Jaguar", "$75,000-$100,000 per unit", "$75,000 to $100,000", "between $50,000-$75,000", "$75,000 million", "$75,000k"]) assert.ok(!factStatesValue("cost_usd", 75000, q), q);
@@ -68,6 +68,14 @@ test("1. a quote states a count only when the number sits beside the thing count
   assert.equal(statedBound("cost_usd", 125000, "~$125,000 each"), "approximate");
   assert.equal(statedBound("cameras", 13, "the rover has 13 cameras"), "exact");
   assert.equal(statedBound("cameras", 14, "13 cameras"), null);
+  // Neither end of a range is an exact count (Codex review, pull request 179).
+  for (const [v, q] of [[5, "four or five cameras"], [6, "four to six cameras"], [6, "between 4 and 6 cameras"], [4, "between 4 and 6 cameras"], [6, "4-6 cameras"], [4, "4-6 cameras"], [6, "4 to 6 cameras"]] as const) assert.ok(!factStatesValue("cameras", v, q), `${v} in ${q}`);
+  assert.ok(factStatesValue("radars", 6, "13 cameras, four lidar sensors, six radar units") && factStatesValue("radars", 6, "four lidar sensors and six radar units"));
+  // A battery is energy: kilowatt-hours, not a motor's kilowatts.
+  assert.ok(!factStatesValue("battery_kwh", 133, "powered by a 133 kilowatt motor") && !factStatesValue("battery_kwh", 133, "a 133 kw motor") && factStatesValue("battery_kwh", 133, "133 kilowatt hours of energy"));
+  // Another currency, or a price per month, is not this cost.
+  for (const q of ["c$75,000 per vehicle", "hk$75,000", "$75,000 per year to lease", "$75,000 a month", "$75,000 annually"]) assert.ok(!factStatesValue("cost_usd", 75000, q), q);
+  assert.ok(factStatesValue("cost_usd", 75000, "US$75,000 per vehicle") && factStatesValue("cost_usd", 75000, "the Ojai costs $75,000 and the Jaguar $150,000") && factStatesValue("cost_usd", 75000, "$75,000 per unit"));
   // A fact the route does not know states nothing.
   assert.ok(!factStatesValue("wheels", 4, "four wheels"));
 });

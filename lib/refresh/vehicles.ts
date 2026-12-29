@@ -27,7 +27,8 @@ export const VEHICLE_FACTS = {
   cameras: { label: "Cameras", near: "cameras?", unit: "" },
   lidars: { label: "Lidars", near: "lidars?", unit: "" },
   radars: { label: "Radars", near: "radars?", unit: "" },
-  battery_kwh: { label: "Battery", near: "(?:kwh|kilowatt)", unit: "kWh" },
+  // Energy, not power: "133 kilowatt motor" is not a battery (Codex review, pull request 179).
+  battery_kwh: { label: "Battery", near: "(?:kwh|kilowatt[\\s-]hours?)", unit: "kWh" },
   top_speed_mph: { label: "Top speed", near: "(?:mph|miles per hour|miles an hour)", unit: "mph" },
   cost_usd: { label: "Cost per vehicle", near: "", unit: "USD" },
 } as const;
@@ -111,22 +112,38 @@ const NOT_BETWEEN = new Set([...NUMBERISH, "of", "to", "or", "and", "in", "per",
 // must not change what is counted. For a cost, the number must be written
 // as dollars, whole, and not as a difference, a range or a multiple.
 // (Compound number words: Codex review, pull request 179.)
+// A number or number word, then "to", "and", "or" or a hyphen, at the end
+// of the text before a match: the match is the far end of a range or pair
+// ("between 4 and 6 cameras", "four to six", "4-6").
+const PAIR_BEFORE = new RegExp(`(?:\\d|\\b(?:${[...NUMBERISH].join("|")}))\\s*(?:-|to|and|or)\\s*$`);
+
 // Where in the quote the number is stated, or -1.
 function statementAt(fact: string, value: number, q: string): number {
   const def = VEHICLE_FACTS[fact as VehicleFact];
   if (!def || !Number.isFinite(value)) return -1;
   const num = `(?:${numberForms(value).join("|")})`;
   if (fact === "cost_usd") {
-    // Not the second figure of a pair either: "$50,000 and $75,000",
-    // "$50,000 to $75,000" (Codex review, pull request 179).
-    const pairBefore = `(?<!\\$[\\d,.]+\\s?(?:k|m|bn|thousand|million|billion)?\\s*(?:-|to|and|or)\\s*)`;
-    const m = new RegExp(`${pairBefore}(?<![-\\d]\\s?)\\$\\s?${num}(?![\\d,.]*\\d)(?!\\s*(?:-|to\\b|and\\b|or\\b|less\\b|more\\b|cheaper\\b|lower\\b|higher\\b|hundred\\b|thousand\\b|million\\b|billion\\b|k\\b|m\\b|bn\\b))`).exec(q);
-    return m ? m.index : -1;
+    for (const m of q.matchAll(new RegExp(`\\$\\s?${num}(?![\\d,.]*\\d)`, "g"))) {
+      const before = q.slice(0, m.index);
+      const after = q.slice(m.index + m[0].length);
+      // Another currency's dollar ("c$", "hk$"); "us$" is this one.
+      if (/[a-z]$/.test(before) && !/\bus$/.test(before)) continue;
+      // The second figure of a pair or range: "$50,000-$75,000", "$50,000 and $75,000".
+      if (/[-\d]\s?$/.test(before) || /\$[\d,.]+\s?(?:k|m|bn|thousand|million|billion)?\s*(?:-|to|and|or)\s*$/.test(before)) continue;
+      // The first figure of one, a difference, or a multiple.
+      if (/^\s*(?:-|to|and|or)\s*\$?\d/.test(after) || /^\s*(?:less|more|cheaper|lower|higher|hundred|thousand|million|billion|k|m|bn)\b/.test(after)) continue;
+      // A price per month or per ride is not the cost of a vehicle.
+      if (/^\s*(?:(?:per|a|an|each|every)\s+(?:month|year|week|day|ride|mile|trip|hour)|monthly|annually|yearly)\b/.test(after)) continue;
+      return m.index;
+    }
+    return -1;
   }
   const re = new RegExp(`(?<![\\d,.$a-z])(${num})(?![\\d,]*\\d)[\\s-]+((?:[a-z-]+[\\s-]+){0,2}?)${def.near}\\b`, "g");
   for (const m of q.matchAll(re)) {
-    const before = q.slice(0, m.index).match(/([a-z]+)[\s-]+$/)?.[1];
-    if (before && NUMBERISH.has(before)) continue;
+    const before = q.slice(0, m.index);
+    const wordBefore = before.match(/([a-z]+)[\s-]+$/)?.[1];
+    if (wordBefore && NUMBERISH.has(wordBefore)) continue;
+    if (PAIR_BEFORE.test(before)) continue;
     if (m[2].split(/[\s-]+/).filter(Boolean).some((w) => NOT_BETWEEN.has(w))) continue;
     return m.index;
   }
