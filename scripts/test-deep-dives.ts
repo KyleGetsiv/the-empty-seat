@@ -285,6 +285,18 @@ test("9. a deep dive links to its own sections, and every link lands on somethin
   const order = [...withMilestone.slice(withMilestone.indexOf("<nav"), withMilestone.indexOf("</nav>")).matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(order, ["figures-heading", "map-heading", "cities-heading", "mentions-heading", "milestones-heading", "gaps-heading"]);
   assert.ok(withMilestone.includes('id="milestones-heading"'));
+  // Regulator data: linked only when the page says its headed section is drawn. The node alone proves nothing.
+  const navOf = (h: string) => [...h.slice(h.indexOf("<nav"), h.indexOf("</nav>")).matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  const deep = (over: Record<string, unknown>) => renderToStaticMarkup(createElement(TooltipProvider, null, createElement(OperatorDeepDive, { profile, today: "2026-12-27", intro: "x", gaps: "y", ...over } as never)));
+  const empty = deep({ regulator: createElement("div", null, "Miles only") });
+  assert.ok(!navOf(empty).includes("regulator-heading") && !empty.includes('id="regulator-heading"'));
+  const drawn = deep({ regulator: createElement("h2", { id: "regulator-heading" }, "What it has filed"), regulatorHasQuarters: true });
+  assert.ok(navOf(drawn).includes("regulator-heading"));
+  for (const id of navOf(drawn)) assert.equal(drawn.split(`id="${id}"`).length - 1, 1, id);
+  // The page passes the same condition RegulatorQuarters draws on.
+  const zooxPage = readFileSync("app/(public)/zoox/page.tsx", "utf8");
+  assert.ok(zooxPage.includes("regulatorHasQuarters={quarters.rows.length > 0}"));
+  assert.ok(readFileSync("components/deepdive/RegulatorQuarters.tsx", "utf8").includes("rows.length === 0"));
   // An empty list draws nothing.
   assert.equal(renderToStaticMarkup(createElement(SectionNav, { label: "x", links: [] })), "");
 });

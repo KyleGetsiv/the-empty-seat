@@ -38,6 +38,12 @@ export interface OperatorDeepDiveProps {
   // A regulator's own data on this operator, with its heading and its
   // narrative. Null when no regulator publishes any.
   regulator?: ReactNode;
+  // True when `regulator` draws the section headed #regulator-heading
+  // (RegulatorQuarters draws nothing when no quarter has a filing link).
+  // The page says so, since the node is truthy either way; the section
+  // links then name that section only when it is there (Codex review, pull
+  // request 177).
+  regulatorHasQuarters?: boolean;
   milestones?: readonly DeepDiveMilestone[];
 }
 
@@ -46,7 +52,7 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 
 const PROSE = "max-w-2xl text-base leading-relaxed text-foreground [&_p]:mb-5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:space-y-3 [&_ul]:pl-5";
 
-export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, milestones = [] }: OperatorDeepDiveProps) {
+export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null, regulatorHasQuarters = false, milestones = [] }: OperatorDeepDiveProps) {
   const figures = profileFigures(profile.snapshot, today, profile.metrics);
   // Only a city record with a source, a date and a tier is grouped, counted
   // or placed on the timeline. The rest are named apart, uncounted.
@@ -89,7 +95,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
     ...(texasSeries(profile.metrics).length > 0 ? [{ id: "texas-heading", label: names.texas }] : []),
     ...(mapData.plotted.length > 0 ? [{ id: "map-heading", label: names.map }] : []),
     { id: "cities-heading", label: names.cities },
-    ...(regulator ? [{ id: "regulator-heading", label: names.filings }] : []),
+    ...(regulator && regulatorHasQuarters ? [{ id: "regulator-heading", label: names.filings }] : []),
     { id: "mentions-heading", label: names.earnings },
     ...(milestones.length > 0 ? [{ id: "milestones-heading", label: names.milestones }] : []),
     { id: "gaps-heading", label: names.gaps },
