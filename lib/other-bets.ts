@@ -15,8 +15,15 @@
 //   - it was read as revenue, for the document's own quarter, and the column
 //     check finds nothing wrong (lib/review/reading-audit.ts);
 //   - the figure is the cell under the document's own year, in millions,
-//     and that cell is not in brackets (a loss). A table whose heading does
-//     not name one year per cell is not used: the column cannot be checked.
+//     and that cell is not in brackets (a loss).
+//
+// The column is known when the heading names one year per cell. A 10-Q often
+// prints "Three Months Ended" with the years on a line the reading did not
+// keep. Such a row is used only when the cell just before the figure equals
+// the same quarter a year earlier, as that quarter's own filing reported it
+// under a heading with years (lane 61). Alphabet prints last year beside this
+// year, so that match places the figure in this year's column. With no such
+// match the row is not used.
 //
 // Two documents can report one quarter (the earnings release and the 10-Q).
 // If they agree, the earnings release is cited. If they disagree, the quarter
@@ -73,6 +80,7 @@ const sortKey = (q: string): number => {
 
 export function otherBetsRevenue(events: readonly PublicEarningsEvent[]): OtherBetsResult {
   const found = new Map<string, OtherBetsQuarter[]>();
+  const unplaced: { hit: OtherBetsQuarter; before: number | null }[] = [];
   for (const ev of events) {
     if (ev.companySlug !== OTHER_BETS_FILER_SLUG || !QUARTER.test(ev.fiscalPeriod)) continue;
     for (const m of ev.mentions) {
@@ -91,12 +99,42 @@ export function otherBetsRevenue(events: readonly PublicEarningsEvent[]): OtherB
       // heading names one year per cell; any other table is not used.
       const years: string[] = reading.columns.match(/\b20\d{2}\b/g) ?? [];
       const docYear = QUARTER.exec(ev.fiscalPeriod)![2];
+      const hit: OtherBetsQuarter = { quarter: ev.fiscalPeriod, revenueUsd: m.metricValue, slug: ev.slug, eventType: ev.eventType };
+      if (years.length === 0) {
+        // No year in the heading: kept for the second pass below.
+        const at = reading.values.map((v, i) => (cellMillions(v) === millions ? i : -1)).filter((i) => i >= 0);
+        if (at.length === 1 && at[0] >= 1) unplaced.push({ hit, before: cellMillions(reading.values[at[0] - 1]) });
+        continue;
+      }
       if (years.length !== reading.values.length || years.filter((y) => y === docYear).length !== 1) continue;
       if (cellMillions(reading.values[years.indexOf(docYear)]) !== millions) continue;
       const list = found.get(ev.fiscalPeriod) ?? [];
-      list.push({ quarter: ev.fiscalPeriod, revenueUsd: m.metricValue, slug: ev.slug, eventType: ev.eventType });
+      list.push(hit);
       found.set(ev.fiscalPeriod, list);
     }
+  }
+  // Second pass. The year-earlier quarter must itself have been placed by a
+  // heading with years, by filings that agree: a row placed here never
+  // places another.
+  const placed = new Map<string, number>();
+  for (const [quarter, list] of found) {
+    const values = new Set(list.map((l) => l.revenueUsd));
+    if (values.size === 1) placed.set(quarter, list[0].revenueUsd / 1_000_000);
+  }
+  // A quarter with any no-year reading on file that gives another figure is
+  // in dispute, whether or not that reading is placed below. It anchors
+  // nothing (Codex review, pull request 173).
+  for (const u of unplaced) {
+    const own = placed.get(u.hit.quarter);
+    if (own != null && own !== u.hit.revenueUsd / 1_000_000) placed.delete(u.hit.quarter);
+  }
+  for (const u of unplaced) {
+    const q = QUARTER.exec(u.hit.quarter)!;
+    const yearEarlier = placed.get(`Q${q[1]} ${Number(q[2]) - 1}`);
+    if (yearEarlier == null || u.before !== yearEarlier) continue;
+    const list = found.get(u.hit.quarter) ?? [];
+    list.push(u.hit);
+    found.set(u.hit.quarter, list);
   }
   const quarters: OtherBetsQuarter[] = [];
   const withheld: { quarter: string; why: string }[] = [];

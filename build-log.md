@@ -2372,3 +2372,13 @@ Plan: `plans/lane-60-other-bets.md`.
 A page called Waymo financials had no reported financial figure on it. The owner asked for one line: Alphabet's Other Bets revenue, marked as the segment and not Waymo alone. The figures were already on the site as approved table readings, so nothing new is entered. The work is in the choosing: the loss row has the same label, a release prints the prior year beside the current one, and a 10-Q prints nine months beside three. Each of those is a test.
 
 Built on the evening of December 28 and held back a night: Vercel's daily deployment limit had been reached after five quick pushes to test one city quote. Pushed once the limit cleared, in one push.
+
+Live on 2026-12-29 after pull request 172: ten quarters, Q3 2023 to Q3 2026, newest $372 million. Live site check run 52589755828: 122 pages, 0 problems, 18 of 18 rendered.
+
+## Lane 61: a 10-Q row with no year in its heading (2026-12-29)
+
+Plan: `plans/lane-61-other-bets-prior-year.md`.
+
+- Seen live after lane 60: the line jumped from Q4 2025 to Q3 2026. Q2 2026's reading was on file and approved, but the 10-Q's heading as stored names no year, so lane 60 could not place its column.
+- Such a row is now used only when the cell before the figure equals the same quarter a year earlier, as that quarter's own filing reported it under a heading with years. A row placed this way never places another.
+- Q1 2026 stays absent: no revenue reading of it is on file, and a quarter is never worked out from a six-month total.

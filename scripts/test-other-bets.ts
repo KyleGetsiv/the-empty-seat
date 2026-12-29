@@ -52,7 +52,7 @@ test("nothing else on file is mistaken for it", () => {
   none(event({}, [mention({ metricPeriod: "nine months ended September 30, 2026" })]));
   // Last year's cell under this quarter's label: the column is checked, not just the row.
   none(event({}, [mention({ metricValue: 344_000_000 })]));
-  // A heading that does not name one year per cell: the column cannot be checked.
+  // A heading that does not name one year per cell, and no year-earlier quarter on file to place it by.
   none(event({}, [mention({ quoteText: "[Quarter Ended September 30] Other Bets 344 372" })]));
   none(event({}, [mention({ quoteText: "[Three Months Ended September 30, 2025 2026 | Nine Months Ended September 30] Other Bets 344 372 1,100 1,204" })]));
   none(event({}, [mention({ quoteText: "[2026 2026] Other Bets 344 372" })]));
@@ -65,6 +65,40 @@ test("nothing else on file is mistaken for it", () => {
   none(event({ fiscalPeriod: "FY 2026" }));
   // A revenue section is fine.
   assert.equal(otherBetsRevenue([event({}, [mention({ quoteText: "[Quarter Ended September 30, 2025 2026 | Revenues:] Other Bets 344 372" })])]).quarters.length, 1);
+});
+
+test("a heading with no year is placed by the year-earlier quarter's own filing, or not used", () => {
+  const prior = event({ slug: "alphabet-q2-2025-8-k-2025-07-23", fiscalPeriod: "Q2 2025", eventDate: "2025-07-23" }, [mention({ quoteText: "[Quarter Ended June 30, 2024 2025] Other Bets 365 373", metricValue: 373_000_000, metricPeriod: "Q2 2025" })]);
+  const tenQ = (over: Partial<PublicMention> = {}) => event({ slug: "alphabet-q2-2026-10-q", fiscalPeriod: "Q2 2026", eventType: "10-Q", eventDate: "2026-07-23" }, [mention({ quoteText: "[Three Months Ended Six Months Ended | Revenues:] Other Bets 373 382 823 793", metricValue: 382_000_000, metricPeriod: "Three Months Ended June 30, 2026", ...over })]);
+  const quarters = (evs: PublicEarningsEvent[]) => otherBetsRevenue(evs).quarters.map((q) => `${q.quarter} ${showMillions(q.revenueUsd)} ${q.slug}`);
+  // The cell before 382 is 373, which is what Q2 2025's own release reported.
+  assert.deepEqual(quarters([tenQ(), prior]), ["Q2 2025 373 alphabet-q2-2025-8-k-2025-07-23", "Q2 2026 382 alphabet-q2-2026-10-q"]);
+  // Alone, the row cannot be placed.
+  assert.deepEqual(quarters([tenQ()]), []);
+  // The year-earlier quarter on file says something else: not used.
+  const other = event({ slug: "alphabet-q2-2025-8-k-2025-07-23", fiscalPeriod: "Q2 2025" }, [mention({ quoteText: "[Quarter Ended June 30, 2024 2025] Other Bets 365 370", metricValue: 370_000_000, metricPeriod: "Q2 2025" })]);
+  assert.deepEqual(quarters([tenQ(), other]), ["Q2 2025 370 alphabet-q2-2025-8-k-2025-07-23"]);
+  // The six-month total, the year-earlier cell itself, or a first cell with nothing before it: not used.
+  assert.deepEqual(quarters([tenQ({ metricValue: 793_000_000 }), prior]).length, 1);
+  assert.deepEqual(quarters([tenQ({ metricValue: 373_000_000 }), prior]).length, 1);
+  // A figure printed twice in the row cannot be placed.
+  assert.deepEqual(quarters([tenQ({ quoteText: "[Three Months Ended Six Months Ended] Other Bets 373 382 382 793" }), prior]).length, 1);
+  // The loss row under the same label, its brackets intact.
+  assert.deepEqual(quarters([tenQ({ quoteText: "[Three Months Ended Six Months Ended] Other Bets (373) (382) (823) (793)" }), prior]).length, 1);
+  // A row placed this way never places the next year's row.
+  const next = event({ slug: "alphabet-q2-2027-10-q", fiscalPeriod: "Q2 2027", eventType: "10-Q" }, [mention({ quoteText: "[Three Months Ended Six Months Ended] Other Bets 382 401 793 830", metricValue: 401_000_000, metricPeriod: "Three Months Ended June 30, 2027" })]);
+  assert.deepEqual(quarters([next, tenQ(), prior]).length, 2);
+  // A year-earlier quarter in dispute anchors nothing: its release says 373, its own 10-Q says 375.
+  const first = event({ slug: "alphabet-q2-2024-8-k", fiscalPeriod: "Q2 2024" }, [mention({ quoteText: "[Quarter Ended June 30, 2023 2024] Other Bets 285 365", metricValue: 365_000_000, metricPeriod: "Q2 2024" })]);
+  const dispute = (cells: string) => event({ slug: "alphabet-q2-2025-10-q", fiscalPeriod: "Q2 2025", eventType: "10-Q" }, [mention({ quoteText: `[Three Months Ended Six Months Ended] Other Bets ${cells}`, metricValue: 375_000_000, metricPeriod: "Three Months Ended June 30, 2025" })]);
+  const disputed = otherBetsRevenue([tenQ(), prior, first, dispute("365 375 860 825")]);
+  assert.deepEqual(disputed.quarters.map((q) => q.quarter), ["Q2 2024"]);
+  assert.deepEqual(disputed.withheld.map((w) => w.quarter), ["Q2 2025"]);
+  // The same when the disputing row cannot itself be placed.
+  assert.deepEqual(otherBetsRevenue([tenQ(), prior, dispute("360 375 860 825")]).quarters.map((q) => q.quarter), ["Q2 2025"]);
+  // It still has to agree with the release for its own quarter.
+  const release = event({ slug: "alphabet-q2-2026-8-k", fiscalPeriod: "Q2 2026" }, [mention({ quoteText: "[Quarter Ended June 30, 2025 2026] Other Bets 373 390", metricValue: 390_000_000, metricPeriod: "Q2 2026" })]);
+  assert.deepEqual(otherBetsRevenue([tenQ(), prior, release]).withheld, [{ quarter: "Q2 2026", why: "two filings on file give different figures" }]);
 });
 
 test("periods: a quarter label or three months ended a quarter's last day, nothing longer", () => {
