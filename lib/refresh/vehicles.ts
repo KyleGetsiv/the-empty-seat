@@ -142,11 +142,16 @@ export function factStatesValue(fact: string, value: number, quote: string): boo
 // What the words just before the number say about it: "up to 75" is a
 // ceiling, "at least 300" a floor, "about $125,000" approximate. Null when
 // the quote does not state the number at all.
-const BOUND_WORDS: [Bound, RegExp][] = [
-  ["at_most", /(?:up to|at most|no more than|not more than|as (?:many|much) as|under|below|less than|fewer than|a maximum of|maximum of)\s*~?$/],
-  ["at_least", /(?:at least|more than|over|upwards? of|no fewer than|no less than|a minimum of|minimum of|above)\s*~?$/],
-  ["approximate", /(?:about|around|roughly|approximately|approx\.?|nearly|almost|some|an estimated|estimated|close to|circa|~)\s*$/],
-];
+const BOUND_PHRASES: Record<Exclude<Bound, "exact">, string[]> = {
+  at_most: ["up to", "at most", "no more than", "not more than", "no greater than", "as many as", "as much as", "under", "below", "less than", "fewer than", "a maximum of", "maximum of"],
+  at_least: ["at least", "no fewer than", "not fewer than", "no less than", "not less than", "more than", "greater than", "over", "upward of", "upwards of", "a minimum of", "minimum of", "above"],
+  approximate: ["about", "around", "roughly", "approximately", "approx", "approx.", "nearly", "almost", "some", "an estimated", "estimated", "close to", "circa", "~"],
+};
+// Longest phrase first, so "no fewer than" is read whole and not as its
+// tail "fewer than", which means the opposite (Codex review, pull request 179).
+const BOUND_ORDER: [string, Bound][] = (Object.entries(BOUND_PHRASES) as [Bound, string[]][])
+  .flatMap(([bound, phrases]) => phrases.map((ph): [string, Bound] => [ph, bound]))
+  .sort((x, y) => y[0].length - x[0].length);
 
 export type Bound = "exact" | "at_least" | "at_most" | "approximate";
 
@@ -154,8 +159,8 @@ export function statedBound(fact: string, value: number, quote: string): Bound |
   const q = tidy(quote);
   const at = statementAt(fact, value, q);
   if (at < 0) return null;
-  const before = q.slice(0, at);
-  return BOUND_WORDS.find(([, re]) => re.test(before))?.[0] ?? "exact";
+  const before = ` ${q.slice(0, at).replace(/~\s*$/, " ~").trimEnd()}`;
+  return BOUND_ORDER.find(([ph]) => before.endsWith(ph === "~" ? "~" : ` ${ph}`))?.[1] ?? "exact";
 }
 
 export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string): string[] {

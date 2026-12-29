@@ -62,6 +62,11 @@ test("1. a quote states a count only when the number sits beside the thing count
   assert.equal(statedBound("cameras", 13, "more than 13 cameras"), "at_least");
   assert.equal(statedBound("cameras", 13, "roughly 13 cameras"), "approximate");
   assert.equal(statedBound("cameras", 13, "13 cameras"), "exact");
+  // A phrase is read whole: its tail can mean the opposite (Codex review, pull request 179).
+  for (const ph of ["no fewer than", "no less than", "not fewer than", "not less than", "upwards of", "just over"]) assert.equal(statedBound("cameras", 13, `${ph} 13 cameras`), "at_least", ph);
+  for (const ph of ["no more than", "not more than", "fewer than", "less than", "as many as", "just under"]) assert.equal(statedBound("cameras", 13, `${ph} 13 cameras`), "at_most", ph);
+  assert.equal(statedBound("cost_usd", 125000, "~$125,000 each"), "approximate");
+  assert.equal(statedBound("cameras", 13, "the rover has 13 cameras"), "exact");
   assert.equal(statedBound("cameras", 14, "13 cameras"), null);
   // A fact the route does not know states nothing.
   assert.ok(!factStatesValue("wheels", 4, "four wheels"));
