@@ -92,6 +92,17 @@ export function recommendMention(m: PendingMention): Recommendation {
   return { advice: "look", why: "a figure that was never checked by the second model" };
 }
 
+// Would approving this quote in Admin put a figure on the scoreboard? The
+// admin's own test (app/admin/(protected)/earnings/[id]/page.tsx): a
+// promotable measure, a positive number, and no promotion block. The fix
+// route approves a quote only where this is false (lane 54).
+export function approvalPublishesFigure(m: PendingMention): boolean {
+  const r = m.reading;
+  if (!r || typeof r.value !== "number" || !(r.value > 0)) return false;
+  if (!resolvePromotionSlug(r.metric, m.mention_type)) return false;
+  return !promotionBlock(r, m.filerSlug, m.subjectSlug);
+}
+
 // Holds that, alone, still leave a verified company figure approvable.
 const MILD_HOLD = new Set(["source_not_the_operators_own", "converted_figure", "tier_requires_review"]);
 

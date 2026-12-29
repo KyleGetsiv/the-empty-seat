@@ -3,7 +3,7 @@
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { METRIC_PROMOTION, resolvePromotionSlug } from "@/lib/earnings-mentions";
-import { groupByAdvice, recommendMention, recommendProposal } from "@/lib/review/triage";
+import { approvalPublishesFigure, groupByAdvice, recommendMention, recommendProposal } from "@/lib/review/triage";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -64,6 +64,24 @@ test("a disagreement between the models, a clash with a published figure, or unc
 
 test("a figure both models agreed on: approve", () => {
   assert.equal(mention(fig({ gate: { decision: "publish", reasons: [] } })).advice, "approve");
+});
+
+test("approving publishes a figure only for a promotable measure, a positive number and no block (the admin's own test)", () => {
+  const pend = (reading: object | null, over: object = {}) => ({ quote_text: QUOTE, mention_type: "fleet_size", reading: reading as never, filerSlug: "pony-ai", subjectSlug: "pony-ai", ...over });
+  assert.equal(approvalPublishesFigure(pend(fig())), true);
+  // No figure, a zero, a measure the site does not publish from a quote.
+  assert.equal(approvalPublishesFigure(pend(null)), false);
+  assert.equal(approvalPublishesFigure(pend(fig({ value: 0 }))), false);
+  assert.equal(approvalPublishesFigure(pend(fig({ metric: "operating_loss_usd" }), { mention_type: "financial" })), false);
+  // Blocked: part of the service, a target, another company's statement.
+  assert.equal(approvalPublishesFigure(pend(fig({ coverage: "part" }))), false);
+  assert.equal(approvalPublishesFigure(pend(fig({ achieved: false }))), false);
+  assert.equal(approvalPublishesFigure(pend(fig(), { filerSlug: "uber" })), false);
+  // Wherever the report says "no figure will publish", this agrees.
+  for (const m of [pend(fig({ coverage: "part" })), pend(fig({ metric: "operating_loss_usd" }), { mention_type: "financial" })]) {
+    assert.equal(recommendMention(m).advice, "approve_quote_only");
+    assert.equal(approvalPublishesFigure(m), false);
+  }
 });
 
 test("proposals: no quote is a reject; press is a judgment call; a held company figure is for the owner's eye; only an unflagged one is an approve", () => {

@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-28",
+  "note": "The owner's instruction of 2026-12-28: \"If there are obvious approvals and rejections in the inbox, you can do them.\" Eight of the 41 quotes waiting. Each is one the inbox report itself advises, and none publishes a figure.",
+  "fixes": [
+    { "op": "review_mention", "mention": "5e24580f", "decision": "approve_quote", "quote_starts_with": "Other Bets is a combination of multiple operating segments", "why": "Alphabet's own description of the segment Waymo reports in, from the Q3 2026 8-K. A verified sentence with no figure. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "a7ad5f36", "decision": "approve_quote", "quote_starts_with": "Other Bets is a combination of multiple operating segments", "why": "The same description of the segment, from the Q3 2026 10-Q. A verified sentence with no figure. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "03b2e5b7", "decision": "approve_quote", "quote_starts_with": "Within Other Bets, we are investing significantly", "why": "Alphabet on where Other Bets money goes, from the Q3 2026 10-Q. A verified sentence with no figure. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "c6f34255", "decision": "approve_quote", "quote_starts_with": "Revenues from Other Bets are generated primarily", "why": "Alphabet on what Other Bets revenue is made of, from the Q3 2026 10-Q. A verified sentence with no figure. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "e870ed91", "decision": "approve_quote", "quote_starts_with": "[Quarter Ended September 30, 2025 2026 | Operating income (loss):] Other Bets", "why": "The Other Bets operating loss row of the Q3 2026 8-K. Earlier quarters' rows are already shown the same way. The quote is kept; no figure goes to the scoreboard. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "2e9dd317", "decision": "approve_quote", "quote_starts_with": "[Quarter Ended September 30, 2025 2026] Other Bets 344 372", "why": "The Other Bets revenue row of the Q3 2026 8-K. Earlier quarters' rows are already shown the same way. The quote is kept; no figure goes to the scoreboard. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "057719c2", "decision": "approve_quote", "quote_starts_with": "In October 2026, Waymo entered into a Credit Agreement", "why": "Alphabet's 10-Q on Waymo's $5.0 billion term loan. A verified statement about Waymo; the amount is not a scoreboard measure. Owner's instruction of 2026-12-28." },
+    { "op": "review_mention", "mention": "88cf2751", "decision": "reject", "quote_starts_with": "Other Bets", "why": "The quote is the two words of a table heading and says nothing. It carries no figure, so rejecting it blocks nothing later. Owner's instruction of 2026-12-28." }
+  ]
+}
