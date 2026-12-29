@@ -1,0 +1,48 @@
+{
+  "researched_on": "2026-12-28",
+  "note": "The owner asked on 2026-12-28 for Baidu's city list to be filled with sourced cities. Baidu's own results release for the third quarter of 2026 names two places in a way that states a status: Shenzhen, where it reports fully driverless operational rides, and Hong Kong, where it reports testing with no riders. Beijing, Shanghai and Chongqing are named in the press only inside a count of cities that also includes test cities, so they are not entered. Wuhan is left alone at the owner's request.",
+  "entries": [
+    {
+      "company": "baidu-apollo",
+      "city": "Shenzhen",
+      "status": "public",
+      "status_as_of": "2026-11-16",
+      "tier": "company_disclosed",
+      "url": "https://ir.baidu.com/news-releases/news-release-details/baidu-announces-third-quarter-2026-results",
+      "publisher": "Baidu",
+      "title": "Baidu Announces Third Quarter 2026 Results",
+      "published": "2026-11-16",
+      "quote": "In Shenzhen, now one of Apollo Go’s largest markets, fully driverless operational rides increased by approximately 170% quarter over quarter.",
+      "note": "Baidu's results release for the third quarter of 2026 reports fully driverless operational rides in Shenzhen. The date public service began there is not recorded here.",
+      "create": {
+        "place": {
+          "metro_area": "Shenzhen",
+          "country": "CN",
+          "latitude": 22.5431,
+          "longitude": 114.0579
+        }
+      }
+    },
+    {
+      "company": "baidu-apollo",
+      "city": "Hong Kong",
+      "status": "announced",
+      "status_as_of": "2026-11-16",
+      "tier": "company_disclosed",
+      "url": "https://ir.baidu.com/news-releases/news-release-details/baidu-announces-third-quarter-2026-results",
+      "publisher": "Baidu",
+      "title": "Baidu Announces Third Quarter 2026 Results",
+      "published": "2026-11-16",
+      "quote": "In Hong Kong, Apollo Go continued fully driverless testing on Airport Island.",
+      "note": "Fully driverless testing on Airport Island, per Baidu's results release for the third quarter of 2026. No riders are stated.",
+      "create": {
+        "place": {
+          "metro_area": "Hong Kong",
+          "country": "HK",
+          "latitude": 22.3193,
+          "longitude": 114.1694
+        }
+      }
+    }
+  ]
+}

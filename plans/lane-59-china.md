@@ -1,0 +1,57 @@
+# Lane 59: the China paragraph with sources, and Baidu's cities
+
+Date: 2026-12-28
+
+Two of Kyle's card answers of 2026-12-28: "Source the China paragraph" and
+"Fill Baidu's city list".
+
+## The China paragraph on the landscape page
+
+The draft made about eight factual claims with no link, several with
+figures. Every other number on the site has a source row, a date and a
+tier. The rewrite keeps each claim that a source read on 2026-12-28
+supports, links it, and states no figure:
+
+- Baidu's RT6 build cost: Recode China AI.
+- Pony.ai's breakeven across Guangzhou: eWeek, on the company's
+  announcement of November 2025.
+- WeRide's positive unit economics in Guangzhou, and Baidu's breakeven in
+  one market: TechNode, December 3, 2026.
+- The Wuhan outage of March 31, 2026 and the permit freeze: CnEVPost on
+  Bloomberg's report. The resumption, and safety drivers back in some Wuhan
+  cars: Automotive World.
+- Apollo Go in Dubai on the Uber app: Baidu's own filing, on this site.
+- WeRide in Abu Dhabi with Uber: IEEE Spectrum.
+- Pony.ai in Zagreb and the European plan with Uber: CnEVPost on the
+  company's statement of August 14, 2026.
+
+Cut, because no source was found for them as written: Pony.ai's vehicle
+cost as "a quarter to a fifth of Waymo's"; WeRide's Abu Dhabi operation
+turning "operationally profitable"; Pony.ai operating in Doha, Singapore and
+Seoul. Cut because they were figures: the ride counts, the build cost in
+dollars, the size of the outage and of the European plan. The reader finds
+each at the link.
+
+Only the fallback draft changes. Text Kyle saves in Admin replaces it.
+
+## Baidu's cities
+
+The Baidu page lists three cities. Baidu's results release for the third
+quarter of 2026 states a status for two more, in its own words:
+
+- Shenzhen, open to the public: "fully driverless operational rides".
+- Hong Kong, testing with no riders: entered as announced, as London and
+  St. Gallen are.
+
+`data/cities/2026-12-baidu-q3.json`, through the city status route, which
+fetches the page and confirms each quote on it before anything is written.
+
+Not entered: Beijing, Shanghai and Chongqing. The sources at hand name them
+only inside a count of cities that also includes test cities, or are from
+2022. Wuhan is left alone at Kyle's request.
+
+## Checks
+
+The voice check on the draft. The city file against the route's own rules
+(`scripts/test-city-status.ts` reads every file in `data/cities`). A dry run
+of the route before the write.
