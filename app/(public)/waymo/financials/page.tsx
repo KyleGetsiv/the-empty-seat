@@ -11,6 +11,9 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { WideTable } from "@/components/ui/WideTable";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
+import { OtherBets } from "@/components/waymo/OtherBets";
+import { getEarningsTimeline } from "@/lib/earnings-public";
+import { otherBetsRevenue } from "@/lib/other-bets";
 import { Utilization } from "@/components/waymo/Utilization";
 import { getWaymoCpucMiles } from "@/lib/cpuc-miles-data";
 import { PAGE_COPY } from "@/lib/page-copy";
@@ -34,6 +37,9 @@ export default async function WaymoFinancials() {
   // The same ride counts the build stands on, so the two models cannot differ on them.
   const use = await getWaymoUtilization(build.used);
   const miles = await getWaymoCpucMiles();
+  // What Alphabet reports for the segment Waymo sits in: readings already on
+  // the earnings pages, chosen by lib/other-bets.ts. Disclosed, not modelled.
+  const otherBets = otherBetsRevenue(await getEarningsTimeline());
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
@@ -49,6 +55,13 @@ export default async function WaymoFinancials() {
         {COPY.heading}
       </Heading>
       <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
+        {otherBets.quarters.length > 0 && (
+          <li>
+            <a href="#other-bets" className={link}>
+              {PAGE_COPY.otherBets.jump}
+            </a>
+          </li>
+        )}
         <li>
           <a href="#revenue-build" className={link}>
             {COPY.buildJump}
@@ -65,6 +78,8 @@ export default async function WaymoFinancials() {
           </a>
         </li>
       </ul>
+
+      <OtherBets result={otherBets} />
 
       <h2 id="revenue-build" className="mt-12 scroll-mt-20 font-serif text-2xl text-foreground">
         {COPY.buildHeading}

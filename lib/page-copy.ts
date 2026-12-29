@@ -93,6 +93,17 @@ export const PAGE_COPY = {
     fromWaymo: "A model of ride revenue built on these counts, at an assumed fare, is on the financials page.",
     description: "Waymo's ride revenue and rides per vehicle as models, each marked as one, and its California miles with and without a passenger as filed with the regulator.",
   },
+  otherBets: {
+    heading: "Reported by Alphabet",
+    jump: "Other Bets revenue, as Alphabet reports it.",
+    units: "Dollars in millions.",
+    scrollHint: "The latest quarter is on the right. Scroll sideways for earlier ones.",
+    line: "Other Bets revenue",
+    lineTag: "disclosed, the segment, not Waymo alone",
+    segment: "Alphabet reports no revenue for Waymo alone. Other Bets is the smallest unit it reports that holds Waymo.",
+    source: "Each figure was read from Alphabet's own filing and links to that filing's page here. Only quarters with a reading on file are shown. None is used by the model below.",
+    leftOut: "Not shown:",
+  },
   waymoUtilization: {
     heading: "Rides per vehicle",
     scrollHint: "The latest date is on the right. Scroll sideways for earlier ones.",

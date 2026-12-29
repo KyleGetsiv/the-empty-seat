@@ -1,0 +1,111 @@
+// lib/other-bets.ts
+// Alphabet's reported Other Bets revenue, by quarter (lane 60). The owner's
+// choice of 2026-12-28: one reported line above the Waymo revenue model,
+// marked as the segment and not Waymo alone.
+//
+// Pure. The figures are not typed in here or anywhere: each is a table
+// reading already on the site's earnings pages, read from an Alphabet filing,
+// checked word for word against the stored document and approved. This file
+// only chooses which of those readings is a quarter's Other Bets revenue, and
+// it is strict about it. A reading is used only when all of these hold:
+//
+//   - the document is Alphabet's own;
+//   - the row's label is exactly "Other Bets", under no section or under a
+//     revenue section (the operating loss row has the same label);
+//   - it was read as revenue, for the document's own quarter, and the column
+//     check finds nothing wrong (lib/review/reading-audit.ts);
+//   - the figure is one of the row's own cells, in millions.
+//
+// Two documents can report one quarter (the earnings release and the 10-Q).
+// If they agree, the earnings release is cited. If they disagree, the quarter
+// is withheld and named: nothing is chosen between two filings.
+//
+// These are disclosed figures with a source, a period and a tier (company).
+// They are not a model and they are never an input to one: no file under the
+// revenue build imports this.
+
+import { parseTableReading } from "@/lib/earnings-table";
+import { readingColumnProblem } from "@/lib/review/reading-audit";
+import type { PublicEarningsEvent } from "@/lib/earnings-types";
+
+export const OTHER_BETS_FILER_SLUG = "alphabet";
+const ROW_LABEL = /^other bets$/i;
+const QUARTER = /^Q([1-4]) (\d{4})$/;
+const QUARTER_END: Record<string, string> = { "march 31": "1", "june 30": "2", "september 30": "3", "december 31": "4" };
+
+export interface OtherBetsQuarter {
+  quarter: string;
+  revenueUsd: number;
+  // The document page on this site, which carries the filing's link.
+  slug: string;
+  eventType: string;
+}
+
+export interface OtherBetsResult {
+  quarters: OtherBetsQuarter[];
+  withheld: { quarter: string; why: string }[];
+}
+
+// "Q3 2026", or "three months ended September 30, 2026", as a quarter label.
+// A six-month, nine-month or annual period is not a quarter and gives null.
+export function quarterOfPeriod(period: string | null | undefined): string | null {
+  if (!period) return null;
+  const p = period.trim();
+  if (QUARTER.test(p)) return p;
+  const m = /^(?:the )?(?:three months|quarter) ended (march 31|june 30|september 30|december 31),? (\d{4})$/i.exec(p);
+  return m ? `Q${QUARTER_END[m[1].toLowerCase()]} ${m[2]}` : null;
+}
+
+const cellMillions = (cell: string): number | null => {
+  const m = /^\(?\$?\s*(\d[\d,]*)\)?$/.exec(cell.trim());
+  return m ? Number(m[1].replace(/,/g, "")) : null;
+};
+
+const sortKey = (q: string): number => {
+  const m = QUARTER.exec(q);
+  return m ? Number(m[2]) * 4 + Number(m[1]) : 0;
+};
+
+export function otherBetsRevenue(events: readonly PublicEarningsEvent[]): OtherBetsResult {
+  const found = new Map<string, OtherBetsQuarter[]>();
+  for (const ev of events) {
+    if (ev.companySlug !== OTHER_BETS_FILER_SLUG || !QUARTER.test(ev.fiscalPeriod)) continue;
+    for (const m of ev.mentions) {
+      if (m.metricSlug !== "revenue_usd" || typeof m.metricValue !== "number" || !(m.metricValue > 0)) continue;
+      if (quarterOfPeriod(m.metricPeriod) !== ev.fiscalPeriod) continue;
+      const reading = parseTableReading(m.quoteText);
+      if (!reading || !ROW_LABEL.test(reading.rowLabel.trim())) continue;
+      if (reading.section && !/revenue/i.test(reading.section)) continue;
+      if (readingColumnProblem({ quote_text: m.quoteText, value: m.metricValue, period: m.metricPeriod })) continue;
+      const millions = m.metricValue / 1_000_000;
+      if (!Number.isInteger(millions) || !reading.values.some((c) => cellMillions(c) === millions)) continue;
+      const list = found.get(ev.fiscalPeriod) ?? [];
+      list.push({ quarter: ev.fiscalPeriod, revenueUsd: m.metricValue, slug: ev.slug, eventType: ev.eventType });
+      found.set(ev.fiscalPeriod, list);
+    }
+  }
+  const quarters: OtherBetsQuarter[] = [];
+  const withheld: { quarter: string; why: string }[] = [];
+  for (const [quarter, list] of found) {
+    const values = new Set(list.map((l) => l.revenueUsd));
+    if (values.size > 1) {
+      withheld.push({ quarter, why: "two filings on file give different figures" });
+      continue;
+    }
+    // The earnings release where there is one, else the first document.
+    quarters.push(list.find((l) => /8-K/i.test(l.eventType)) ?? list[0]);
+  }
+  quarters.sort((a, b) => sortKey(a.quarter) - sortKey(b.quarter));
+  withheld.sort((a, b) => sortKey(a.quarter) - sortKey(b.quarter));
+  return { quarters, withheld };
+}
+
+// Dollars in millions, as the filings print them: 372,000,000 is "372".
+export const showMillions = (usd: number): string => Math.round(usd / 1_000_000).toLocaleString("en-US");
+
+// The section's first sentences, from the newest quarter on file.
+export function otherBetsTakeaway(r: OtherBetsResult): string | null {
+  const last = r.quarters.at(-1);
+  if (!last) return null;
+  return `Alphabet reported $${showMillions(last.revenueUsd)} million of Other Bets revenue for ${last.quarter}. Other Bets is the segment Waymo sits in, and it holds other businesses too.`;
+}

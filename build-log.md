@@ -2357,3 +2357,11 @@ Plan: `plans/lane-58-footer-and-regulator.md`.
 
 - Every page's footer reads "By Kyle Getsiv" (the owner's choice of 2026-12-28).
 - The landscape regulator paragraph quoted first-quarter trip counts two quarters after they were current. Fixed text there is now framing only; `regulatorLatest` writes the newest filed quarter from the rows, as the deep dives already do for their facts.
+
+## Lane 60: what Alphabet reports, above the Waymo model (2026-12-28, built, not yet pushed)
+
+Plan: `plans/lane-60-other-bets.md`.
+
+A page called Waymo financials had no reported financial figure on it. The owner asked for one line: Alphabet's Other Bets revenue, marked as the segment and not Waymo alone. The figures were already on the site as approved table readings, so nothing new is entered. The work is in the choosing: the loss row has the same label, a release prints the prior year beside the current one, and a 10-Q prints nine months beside three. Each of those is a test.
+
+Committed locally only. Vercel's daily deployment limit was reached this evening after five quick pushes to test one city quote, so nothing more is pushed until it clears.
