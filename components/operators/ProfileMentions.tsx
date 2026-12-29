@@ -13,7 +13,7 @@ import { profileSourceLine, type ProfileMention } from "@/lib/operators";
 export function ProfileMentions({ mentions, total }: { mentions: ProfileMention[]; total: number }) {
   return (
     <section aria-labelledby="mentions-heading">
-      <h2 id="mentions-heading" className="font-serif text-2xl text-foreground">
+      <h2 id="mentions-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         In earnings calls and filings
       </h2>
       {mentions.length === 0 ? (

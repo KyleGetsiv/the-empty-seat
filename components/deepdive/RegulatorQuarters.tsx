@@ -25,7 +25,7 @@ export function RegulatorQuarters({
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="regulator-heading">
-      <h2 id="regulator-heading" className="font-serif text-2xl text-foreground">
+      <h2 id="regulator-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         What it has filed with a regulator
       </h2>
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground">{note}</p>

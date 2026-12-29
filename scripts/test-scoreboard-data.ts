@@ -349,9 +349,14 @@ test("the homepage is the scoreboard, and the old homepage is whole at /waymo", 
   const sections = ["ThesisHero", "Thesis", "KeyStats", "NationalTrajectory", "Operations", "RecentMilestones"];
   for (const sec of sections) assert.ok(!home.includes(`<${sec} />`), `${sec} is still on the homepage`);
   const waymo = fs.readFileSync("app/(public)/waymo/page.tsx", "utf8");
-  const order = sections.map((sec) => waymo.indexOf(`<${sec} />`));
-  assert.ok(order.every((i) => i > 0), "every old section is on /waymo");
-  assert.deepEqual([...order].sort((a, b) => a - b), order, "in the old order");
+  // Re-pointed by lane 65 (the owner's ask of 2026-12-29): the ribbon now
+  // sits directly under the big number, above the opening paragraphs, and
+  // takes a prop. Every old section is still on /waymo; the order is the
+  // owner's new one, which scripts/test-deep-dives.ts holds in full.
+  const at = (sec: string) => waymo.search(new RegExp(`<${sec}[ />]`));
+  assert.ok(sections.every((sec) => at(sec) > 0), "every old section is on /waymo");
+  const newOrder = ["ThesisHero", "KeyStats", "Thesis", "NationalTrajectory", "Operations", "RecentMilestones"].map(at);
+  assert.deepEqual([...newOrder].sort((a, b) => a - b), newOrder, "in the owner's order of 2026-12-29");
 });
 
 test("/scoreboard sends readers to the homepage with a redirect that can be taken back", () => {

@@ -25,6 +25,8 @@ import { DeepDiveMapClient } from "@/components/deepdive/DeepDiveMapClient";
 import { MapCityList } from "@/components/ui/MapCityList";
 import { deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel } from "@/lib/deep-dive-map";
 import { supervisionCountsAsDriverless } from "@/lib/state-tiers";
+import { SectionNav, type SectionLink } from "@/components/sections/SectionNav";
+import { PAGE_COPY } from "@/lib/page-copy";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
@@ -79,6 +81,20 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
       longitude: null,
     }));
 
+  // Links to the sections that are on this page, in page order. A section
+  // that is absent for this operator gets no link.
+  const names = PAGE_COPY.deepDiveSections;
+  const sectionLinks: SectionLink[] = [
+    { id: "figures-heading", label: names.figures },
+    ...(texasSeries(profile.metrics).length > 0 ? [{ id: "texas-heading", label: names.texas }] : []),
+    ...(mapData.plotted.length > 0 ? [{ id: "map-heading", label: names.map }] : []),
+    { id: "cities-heading", label: names.cities },
+    ...(regulator ? [{ id: "regulator-heading", label: names.filings }] : []),
+    { id: "mentions-heading", label: names.earnings },
+    ...(milestones.length > 0 ? [{ id: "milestones-heading", label: names.milestones }] : []),
+    { id: "gaps-heading", label: names.gaps },
+  ];
+
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
@@ -114,14 +130,18 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
       )}
       <MarkdownBody content={intro} className={`mt-5 ${PROSE}`} />
 
-      <div className="mt-16 space-y-20">
+      <div className="mt-8">
+        <SectionNav label={PAGE_COPY.deepDiveSections.navLabel} links={sectionLinks} />
+      </div>
+
+      <div className="mt-12 space-y-20">
         <DisclosedFigures figures={figures} milesNote={milesNote} citiesNote={cityRecordsNote(figures.cells.cities_live, profile.cities)} />
 
         <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
 
         {mapData.plotted.length > 0 && (
           <section aria-labelledby="map-heading">
-            <h2 id="map-heading" className="font-serif text-2xl text-foreground">
+            <h2 id="map-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
               Where it runs
             </h2>
             <p className="mb-6 mt-2 max-w-2xl text-sm leading-relaxed text-muted">{deepDiveMapLine(profile.name, mapData)}</p>
@@ -159,7 +179,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
 
         {milestones.length > 0 && (
           <section aria-labelledby="milestones-heading">
-            <h2 id="milestones-heading" className="font-serif text-2xl text-foreground">
+            <h2 id="milestones-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
               Milestones
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-muted">Dated events, newest first. Each opens to its source.</p>
@@ -187,7 +207,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
         )}
 
         <section aria-labelledby="gaps-heading">
-          <h2 id="gaps-heading" className="font-serif text-2xl text-foreground">
+          <h2 id="gaps-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
             What {profile.name} does not disclose
           </h2>
           {facts.gaps.length > 0 && <MarkdownBody content={facts.gaps.map((g) => `- ${g.text}`).join("\n")} className={`mt-6 ${PROSE}`} />}
