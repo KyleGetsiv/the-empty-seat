@@ -36,7 +36,7 @@ const CoverageMapInner = dynamic(
 // Neutral, so the shape key reads as shape and does not imply a dot color.
 const SHAPE_INK = "#6B6B6B";
 
-export function CoverageMapClient({ cities }: { cities: MapCity[] }) {
+export function CoverageMapClient({ name, cities }: { name: string; cities: MapCity[] }) {
   const [tiers, setTiers] = useState<Record<string, StateTier> | null>(null);
   const present = tiers ? tiersPresent(tiers) : [];
   const cohorts = getBucketLegend(cities.flatMap((c) => (c.launch_date ? [c.launch_date] : [])));
@@ -44,7 +44,7 @@ export function CoverageMapClient({ cities }: { cities: MapCity[] }) {
 
   return (
     <div>
-      <CoverageMapInner cities={cities} onTiers={setTiers} />
+      <CoverageMapInner name={name} cities={cities} onTiers={setTiers} />
 
       {present.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">

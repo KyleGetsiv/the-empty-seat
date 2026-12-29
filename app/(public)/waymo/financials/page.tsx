@@ -1,5 +1,8 @@
-// The Waymo revenue build, part of the Waymo deep dive. The first model on
-// the site: disclosed weekly paid rides times an assumed fare.
+// Waymo financials, part of the Waymo deep dive (named so by the owner on
+// 2026-12-28, when it came to hold three things). The revenue build, the
+// first model on the site: disclosed weekly paid rides times an assumed
+// fare. Then rides per vehicle, the second model, and California miles with
+// and without a passenger, the regulator's record.
 // Spec: plans/lane-43-maps-and-financials.md (43d).
 
 import Link from "next/link";
@@ -18,7 +21,7 @@ import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Waymo revenue build | The Empty Seat",
+  title: "Waymo financials | The Empty Seat",
   description: PAGE_COPY.waymoFinancials.description,
 };
 
@@ -47,6 +50,11 @@ export default async function WaymoFinancials() {
       </Heading>
       <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
         <li>
+          <a href="#revenue-build" className={link}>
+            {COPY.buildJump}
+          </a>
+        </li>
+        <li>
           <a href="#rides-per-vehicle" className={link}>
             {PAGE_COPY.waymoUtilization.jump}
           </a>
@@ -58,6 +66,9 @@ export default async function WaymoFinancials() {
         </li>
       </ul>
 
+      <h2 id="revenue-build" className="mt-12 scroll-mt-20 font-serif text-2xl text-foreground">
+        {COPY.buildHeading}
+      </h2>
       <RevenueBuild quarters={build.quarters} years={build.years} latest={build.latest} />
 
       <section className="mt-16 max-w-2xl" aria-labelledby="how-to-read">

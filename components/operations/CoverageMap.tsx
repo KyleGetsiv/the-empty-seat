@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { popupHtml } from "@/lib/map-popup";
 import { startMap } from "@/lib/map-unavailable";
 import { MARKER, spreadOnMap } from "@/lib/marker-spread";
 import { getCohortBucket } from "@/lib/cohorts";
@@ -16,6 +17,8 @@ import { format, parseISO } from "date-fns";
 export type MapCity = WaymoMapCity;
 
 interface Props {
+  // The operator, as the popup's first line names it.
+  name: string;
   cities: MapCity[];
   // Reports back which state tiers actually rendered, so the legend can list
   // only the steps present. Announced cities are on this map since lane 43b,
@@ -54,7 +57,7 @@ function sqMiToRadiusMeters(sqMi: number): number {
   return Math.sqrt((sqMi * 2_589_988) / Math.PI);
 }
 
-export function CoverageMap({ cities, onTiers }: Props) {
+export function CoverageMap({ name, cities, onTiers }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
 
@@ -338,29 +341,10 @@ export function CoverageMap({ cities, onTiers }: Props) {
         };
         const statusLabel = statusLabels[p.status] ?? p.status;
 
-        if (!p.launch_date) {
-          popup
-            .setLngLat(lngLat)
-            .setHTML(
-              `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;margin-bottom:3px;">${p.name}</div>
-              <div style="color:#6B6B6B;">${ANNOUNCED_NOTE}</div>
-            </div>`
-            )
-            .addTo(map);
-          return;
-        }
-
+        // The operator leads, as on every map (lib/map-popup.ts).
         popup
           .setLngLat(lngLat)
-          .setHTML(
-            `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;margin-bottom:3px;">${p.name}</div>
-              <div style="color:#6B6B6B;">${formatMonthYear(p.launch_date)}</div>
-              <div style="color:#6B6B6B;">${areaLabel}</div>
-              <div style="color:#6B6B6B;">${statusLabel}</div>
-            </div>`
-          )
+          .setHTML(popupHtml(name, p.name, p.launch_date ? [formatMonthYear(p.launch_date), areaLabel, statusLabel] : [ANNOUNCED_NOTE]))
           .addTo(map);
       }
 

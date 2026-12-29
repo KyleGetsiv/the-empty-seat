@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MilesSplit } from "@/components/cpuc/MilesSplit";
 import { visibleText } from "@/lib/checks/live-site";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
-import { SUM_TOLERANCE, milesQuarters, milesTakeaway, quarterName, showCount, showMilesPerTrip, showPassengersPerTrip, shownTotal, totalGaps, wholeShares, type MilesRow } from "@/lib/cpuc-miles";
+import { PASSENGER_STEP, SUM_TOLERANCE, milesQuarters, milesTakeaway, passengerStepLine, passengerSteps, quarterName, showCount, showMilesPerTrip, showPassengersPerTrip, shownTotal, totalGaps, wholeShares, type MilesRow } from "@/lib/cpuc-miles";
 import { quarterTrips } from "@/lib/cpuc-trips";
 import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
 import { PAGE_COPY } from "@/lib/page-copy";
@@ -190,6 +190,33 @@ test("6c. a quarter's trips are the count as filed wherever the site shows them"
     assert.ok(src.includes("quarterTrips(") && src.includes("trips_total"), `${f} reads the filed count`);
     assert.ok(!/rides_per_week \?\? 0\) \* 13/.test(src), `${f} still rebuilds trips from the weekly rate`);
   }
+});
+
+test("6d. a quarter where passengers per trip moved by a fifth or more is named, with no reason invented", () => {
+  // The real filings: Waymo, 1.26 in Q1 2026 and 1.58 in Q2 2026.
+  const { quarters } = milesQuarters([WAYMO_Q1, WAYMO_Q2]);
+  const steps = passengerSteps(quarters);
+  assert.equal(steps.length, 1);
+  assert.equal(passengerStepLine(steps[0]), "Passengers per trip rose from 1.26 in Q1 2026 to 1.58 in Q2 2026. That is as filed. The filing does not say why.");
+  assert.deepEqual(voiceProblems(passengerStepLine(steps[0]), "line"), []);
+  const out = html({ name: "Waymo", quarters, leftOut: [], permit: PAGE_COPY.cpucMiles.waymoPermit });
+  assert.ok(visibleText(out).includes("Passengers per trip rose from 1.26 in Q1 2026 to 1.58 in Q2 2026. That is as filed. The filing does not say why."));
+  // A fall is said as a fall; a smaller move is not noted; the rule is a fifth of the earlier figure.
+  const q = (start: string, end: string, pax: number): MilesRow => ({ ...WAYMO_Q1, period_start: start, period_end: end, passengers_carried: String(pax), trips_total: "1000" });
+  const fell = passengerSteps(milesQuarters([q("2026-01-01", "2026-03-31", 1830), q("2026-04-01", "2026-06-30", 1370)]).quarters);
+  assert.equal(passengerStepLine(fell[0]), "Passengers per trip fell from 1.83 in Q1 2026 to 1.37 in Q2 2026. That is as filed. The filing does not say why.");
+  assert.equal(passengerSteps(milesQuarters([q("2026-01-01", "2026-03-31", 1400), q("2026-04-01", "2026-06-30", 1290)]).quarters).length, 0);
+  assert.equal(passengerSteps(milesQuarters([q("2026-01-01", "2026-03-31", 1000), q("2026-04-01", "2026-06-30", 1200)]).quarters).length, 1, "exactly a fifth counts");
+  assert.equal(passengerSteps(milesQuarters([q("2026-01-01", "2026-03-31", 1000), q("2026-04-01", "2026-06-30", 1199)]).quarters).length, 0);
+  assert.equal(PASSENGER_STEP, 0.2);
+  // Only neighbouring quarters are compared: with a quarter missing between them there is no step.
+  assert.equal(passengerSteps(milesQuarters([q("2025-10-01", "2025-12-31", 1000), q("2026-04-01", "2026-06-30", 1600)]).quarters).length, 0);
+  // Across a year end is still next door. A quarter with no passenger count is not compared.
+  assert.equal(passengerSteps(milesQuarters([q("2025-10-01", "2025-12-31", 1000), q("2026-01-01", "2026-03-31", 1600)]).quarters).length, 1);
+  assert.equal(passengerSteps(milesQuarters([q("2026-01-01", "2026-03-31", 1000), { ...q("2026-04-01", "2026-06-30", 0), passengers_carried: null }]).quarters).length, 0);
+  assert.deepEqual(passengerSteps([]), []);
+  // With no step the section carries no such line.
+  assert.ok(!visibleText(html({ name: "Zoox", quarters: milesQuarters([ZOOX_Q2]).quarters, leftOut: [], permit: PAGE_COPY.cpucMiles.zooxPermit })).includes("The filing does not say why"));
 });
 
 test("7. with no quarter to show, the section says so and draws no table; a missing passenger count says not filed", () => {

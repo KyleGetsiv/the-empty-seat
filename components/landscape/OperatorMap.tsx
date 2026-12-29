@@ -10,6 +10,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { popupHtml } from "@/lib/map-popup";
 import { startMap } from "@/lib/map-unavailable";
 import type { LandscapeCity, Supervision } from "@/lib/landscape-types";
 import { addStateFill } from "@/lib/state-fill-layer";
@@ -191,18 +192,10 @@ export function OperatorMap({ cities, region, supervisionByProgram, onTiers }: P
         const f = e.features?.[0];
         if (!f) return;
         const p = f.properties as { name: string; program: string; status: string; notes: string };
-        const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const [lng, lat] = (f.geometry as GeoJSON.Point).coordinates as [number, number];
         popup
           .setLngLat([lng, lat])
-          .setHTML(
-            `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;font-size:14px;">${esc(p.program)}</div>
-              <div>${esc(p.name)}</div>
-              <div style="color:#6B6B6B;">${esc(statusLabel[p.status] ?? p.status)}</div>
-              ${p.notes ? `<div style="color:#6B6B6B;">${esc(p.notes)}</div>` : ""}
-            </div>`
-          )
+          .setHTML(popupHtml(p.program, p.name, [statusLabel[p.status] ?? p.status, p.notes]))
           .addTo(map);
       });
       map.on("mouseleave", "ops-dot", () => {

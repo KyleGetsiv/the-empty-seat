@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HUMAN_DRIVER_INK, type DeepDiveMapCity } from "@/lib/deep-dive-map";
+import { popupHtml } from "@/lib/map-popup";
 import { startMap } from "@/lib/map-unavailable";
 import { MARKER, spreadOnMap } from "@/lib/marker-spread";
 import { addStateFill } from "@/lib/state-fill-layer";
@@ -30,8 +31,6 @@ interface Props {
 
 const STATUS_LABEL: Record<string, string> = { public: "Open to the public", waitlist: "Waitlist", employee: "Employees only", announced: "Announced", paused: "Paused" };
 
-// Text that came from the database goes into the popup as text, never as markup.
-const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
 
 export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -129,13 +128,7 @@ export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
         const date = new Date(`${p.asOf}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
         popup
           .setLngLat([lng, lat])
-          .setHTML(
-            `<div style="font-family:var(--font-inter,ui-sans-serif,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#0A0A0A;padding:2px 0;">
-              <div style="font-weight:600;">${esc(p.name)}</div>
-              <div style="color:#6B6B6B;">${esc(STATUS_LABEL[p.status] ?? p.status)}${p.humanDriver ? ", a human drives" : ""}</div>
-              <div style="color:#6B6B6B;">As of ${esc(date)}${p.evidence ? ` · ${esc(p.evidence)}` : ""}</div>
-            </div>`,
-          )
+          .setHTML(popupHtml(name, p.name, [`${STATUS_LABEL[p.status] ?? p.status}${p.humanDriver ? ", a human drives" : ""}`, `As of ${date}${p.evidence ? ` · ${p.evidence}` : ""}`]))
           .addTo(map);
       };
       const hide = () => {

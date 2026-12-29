@@ -137,7 +137,9 @@ export function utilizationTakeaway(points: readonly UtilizationPoint[]): string
   const p = points[points.length - 1];
   if (!p) return "Waymo has stated no fleet size and paid ride count that can be set against each other here. Rides per vehicle is not shown.";
   const rides = p.basis.kind === "stated" ? `${moreThan(p.basis.count.floor === true, p.weeklyRides)} paid rides a week` : `a pace of ${showPace(p.weeklyRides)} paid rides a week`;
-  return `Model: about ${showRidesPerVehicle(p.ridesPerVehiclePerDay)} paid rides per vehicle per day on ${shortDay(p.fleet.asOf)}. That is ${rides} over ${moreThan(p.fleet.floor, p.fleet.vehicles)} vehicles.`;
+  // The caveat leads (owner, 2026-12-28): the fleet is every vehicle Waymo
+  // counts, and a reader who takes the figure for cars in service reads it low.
+  return `Model: about ${showRidesPerVehicle(p.ridesPerVehiclePerDay)} paid rides per vehicle per day on ${shortDay(p.fleet.asOf)}, counting every vehicle in the fleet, in service or not. That is ${rides} over ${moreThan(p.fleet.floor, p.fleet.vehicles)} vehicles.`;
 }
 
 // What the "paid rides a week" cell says about where its number came from.

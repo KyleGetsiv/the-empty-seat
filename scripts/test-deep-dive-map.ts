@@ -121,7 +121,8 @@ test("7. the map is built from markers only, and the profile read asks for the p
   assert.ok(!/type: "fill"|circlePolygon|service_area/.test(map), "no service area is drawn");
   assert.ok(map.includes("startMap(") && map.includes("addStateFill("));
   // Names from the database go into the popup escaped.
-  assert.ok(map.includes("${esc(p.name)}"));
+  // The popup is written by the one function that escapes everything it is given (scripts/test-map-popup.ts).
+  assert.ok(map.includes("popupHtml(name, p.name, [") && !/setHTML\(\s*`/.test(map), "no hand-written popup markup");
   const client = readFileSync("components/deepdive/DeepDiveMapClient.tsx", "utf8");
   assert.ok(client.includes("ssr: false"));
   // The markers match the legend: only a public city is filled; a waitlist

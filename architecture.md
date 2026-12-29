@@ -38,15 +38,10 @@ Module: lane 50a, six columns on ride_estimates for the California mileage split
 Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
 
 Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split (50d: trips as filed everywhere; the filing's own total)
-Date: 2026-12-28
-Commit: lane 50c work
-Module: lane 50a, six columns on ride_estimates for the California mileage split (migration 0025)
 
-Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
-
-Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split
+Module: lane 52, the page is Waymo financials; one popup function for every map; a computed note where passengers per trip jumps
 Date: 2026-12-28
-Commit: lane 50c work
+Commit: lane 52 work
 
 ---
 
@@ -494,6 +489,17 @@ cascade to a child dynamic route (4.6a).
   `components/ui/OpenAtEnd.tsx` opens a statement-shaped table at its
   newest column; `WideTable` gains `fitsFrom="always"` for a table that
   needs no hint.
+- **map-popup.ts (lane 52, pure):** `popupHtml(operator, city, lines)` is
+  the popup of every city marker on every map: operator bold, city under
+  it, gray lines after, everything escaped. `OperatorMap`, `DeepDiveMap`
+  and `CoverageMap` call it and write no popup markup themselves
+  (`test-map-popup.ts`). `CoverageMap` takes the operator's name as a prop,
+  read from the company row by `Operations.tsx`.
+- **Waymo financials (lane 52):** `/waymo/financials` is headed "Waymo
+  financials"; the revenue build is its first section (`#revenue-build`),
+  then `#rides-per-vehicle`, then `#miles-split`. `passengerSteps`
+  (`lib/cpuc-miles.ts`) finds neighbouring quarters where passengers per
+  trip moved by a fifth or more, and `MilesSplit` prints one line for each.
 - **cpuc-trips.ts (lane 50d, pure):** `quarterTrips(row)` is a CPUC
   quarter's trip count: `trips_total` as filed when the row has it, else
   the old `rides_per_week * 13` (up to twelve short). Every page that shows

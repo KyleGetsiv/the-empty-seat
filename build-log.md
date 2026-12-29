@@ -2248,3 +2248,17 @@ And the new table's total was the three mileages added up, which for Zoox's firs
 
 Codex review, on the total: a quarter whose filing gives no total of its own still shows the three mileages added up, and the line called that filed. Such a cell is now marked "added up" and the line's label says so.
 
+
+## Lane 52: Waymo financials, two notes and one popup (2026-12-28, Claude build)
+
+Plan: `plans/lane-52-financials-name-and-notes.md`. Four answers the owner gave on a card after lane 50.
+
+The page's name. "Waymo revenue build" was the name of one of three things on the page. The page is now Waymo financials and the revenue build is its first section. The site map's line for it used to open "A model, not a record", which stopped being true the moment a regulator's table went on the page; it now says which two parts are models and that the third is filed. The address is unchanged, so nothing that links to it breaks.
+
+The caveat first. "About 19 paid rides per vehicle per day" reads as a statement about a working car. The fleet Waymo states includes cars that carry nobody, and that was the third paragraph. It is now in the first sentence.
+
+The passenger note is computed, not written. A sentence about Waymo's second quarter of 2026 typed into the page would be right today and would sit there after the next filing made it stale or after another quarter deserved the same line. The rule is a fifth or more between neighbouring quarters, and the line says what moved, that it is as filed and that the filing gives no reason. On today's rows it fires for Waymo once. A missing quarter between two is not a step.
+
+One popup. The landscape map led with the operator and the three deep dive maps led with the city. All three now call one function. Moving the Waymo map onto it also closed a hole: that map wrote a city's name into the popup as markup. Only the owner can edit a city's name, so it was a hole nobody could reach, and it is the kind that is cheap to close and expensive to explain later.
+
+Not seen: any map. The cloud browser cannot draw them. The popup's markup is tested as a string; how it looks on a phone is the owner's to check.

@@ -122,9 +122,9 @@ test("6. two ride counts on one day: the higher is set against the fleet; order 
 
 test("7. the first sentences name the model, the day and both inputs, floors as floors", () => {
   const { points } = utilization(FLEET, RIDES);
-  assert.equal(utilizationTakeaway(points), "Model: about 19 paid rides per vehicle per day on Dec 22, 2026. That is more than 925,000 paid rides a week over more than 7,000 vehicles.");
-  assert.equal(utilizationTakeaway(points.slice(0, 1)), "Model: about 24 paid rides per vehicle per day on May 5, 2025. That is a pace of 256,000 paid rides a week over more than 1,500 vehicles.");
-  assert.equal(utilizationTakeaway(utilization([fleet("2026-12-22", 7_000)], [rides("2026-12-22", 925_000)]).points), "Model: about 19 paid rides per vehicle per day on Dec 22, 2026. That is 925,000 paid rides a week over 7,000 vehicles.");
+  assert.equal(utilizationTakeaway(points), "Model: about 19 paid rides per vehicle per day on Dec 22, 2026, counting every vehicle in the fleet, in service or not. That is more than 925,000 paid rides a week over more than 7,000 vehicles.");
+  assert.equal(utilizationTakeaway(points.slice(0, 1)), "Model: about 24 paid rides per vehicle per day on May 5, 2025, counting every vehicle in the fleet, in service or not. That is a pace of 256,000 paid rides a week over more than 1,500 vehicles.");
+  assert.equal(utilizationTakeaway(utilization([fleet("2026-12-22", 7_000)], [rides("2026-12-22", 925_000)]).points), "Model: about 19 paid rides per vehicle per day on Dec 22, 2026, counting every vehicle in the fleet, in service or not. That is 925,000 paid rides a week over 7,000 vehicles.");
   assert.equal(utilizationTakeaway([]), "Waymo has stated no fleet size and paid ride count that can be set against each other here. Rides per vehicle is not shown.");
   for (const pts of [points, points.slice(0, 1), []]) assert.deepEqual(voiceProblems(utilizationTakeaway(pts), "takeaway"), []);
   for (const [key, text] of Object.entries(PAGE_COPY.waymoUtilization)) assert.deepEqual(voiceProblems(text, key === "heading" ? "heading" : "line"), [], key);
@@ -137,7 +137,7 @@ test("8. the section: disclosed figures link to their sources, the model value i
   const { excluded } = usableFleet([row("2024-08-20", 700, { source_tier: "press_reported", stated_by: "Waymo figure, reported by NBC News", source: { url: "https://www.nbcnews.com/x", publisher: "NBC News" } })]);
   const out = html({ points, unpaired, excluded });
   const text = visibleText(out);
-  assert.ok(text.includes("Model: about 19 paid rides per vehicle per day on Dec 22, 2026."));
+  assert.ok(text.includes("Model: about 19 paid rides per vehicle per day on Dec 22, 2026, counting every vehicle in the fleet, in service or not."));
   // The fleet and the stated count are links to where they were stated, opened in a new tab.
   assert.ok(out.includes('<a href="https://waymo.com/fleet/2026-12-22" target="_blank" rel="noopener noreferrer"'));
   assert.ok(out.includes(">7,000+</a>") && out.includes(">1,500+</a>") && out.includes(">925,000+</a>"));
@@ -197,12 +197,16 @@ test("10. the model is kept apart from the record, and written down", () => {
   // One read of ride counts for both models on the page.
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
   assert.ok(page.includes("getWaymoUtilization(build.used)") && page.includes('href="#rides-per-vehicle"'));
+  // The page is Waymo financials; the revenue build is its first section, with its own heading and a link to it.
+  assert.equal(PAGE_COPY.waymoFinancials.heading, "Waymo financials");
+  assert.ok(page.includes('title: "Waymo financials | The Empty Seat"') && page.includes('<h2 id="revenue-build"') && page.includes('href="#revenue-build"'));
+  assert.ok(page.indexOf('<h2 id="revenue-build"') < page.indexOf("<RevenueBuild ") && page.indexOf("<RevenueBuild ") < page.indexOf("<Utilization "));
   const read = readFileSync("lib/waymo-utilization-data.ts", "utf8");
   assert.ok(read.includes('.eq("company_id", company.data.id)') && read.includes('.eq("metric", "fleet_size")'), "Waymo's fleet rows only");
   assert.ok(!/\.catch\(/.test(read), "a failed read throws; it is not swallowed");
   // Listed as a model wherever the page is listed.
   const route = STATIC_ROUTES.find((r) => r.path === "/waymo/financials");
-  assert.ok(route && route.about.startsWith("A model, not a record") && route.about.includes("rides per vehicle"));
+  assert.ok(route && route.about.startsWith("Two models, each marked as one") && route.about.includes("rides per vehicle"));
   // Version 1.2 is the one that brought this model in; test-cpuc-miles holds the current version.
   const v12 = METHODOLOGY_VERSIONS.find((v) => v.version === "1.2");
   assert.ok(v12 && v12.changes[0].includes("rides per vehicle"));

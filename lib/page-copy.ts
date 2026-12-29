@@ -53,7 +53,9 @@ export const PAGE_COPY = {
     description: "The Empty Seat scoreboard as CSV and JSON files: every figure with its date, who stated it and its source. Free to use with credit.",
   },
   waymoFinancials: {
-    heading: "Waymo revenue build",
+    heading: "Waymo financials",
+    buildHeading: "Revenue build",
+    buildJump: "Revenue build, a model of ride revenue.",
     units: "Rides in thousands. Dollars in millions, except the fare.",
     scrollHint: "The latest period is on the right. Scroll sideways for earlier ones.",
     kinds: "Three kinds of number are on this page, and each is marked.",
@@ -70,7 +72,7 @@ export const PAGE_COPY = {
     notUsed: "Weekly ride counts on file that the build does not use, each with the reason.",
     download: "The build by quarter, at $20 a ride, as a file. Each column that holds a model value or the assumption says so in its name.",
     fromWaymo: "A model of ride revenue built on these counts, at an assumed fare, is on the financials page.",
-    description: "A model of Waymo's ride revenue: disclosed weekly paid rides times an assumed fare, by quarter and by year. Every model value is marked as one.",
+    description: "Waymo's ride revenue and rides per vehicle as models, each marked as one, and its California miles with and without a passenger as filed with the regulator.",
   },
   waymoUtilization: {
     heading: "Rides per vehicle",
