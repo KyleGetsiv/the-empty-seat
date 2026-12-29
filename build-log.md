@@ -2403,3 +2403,10 @@ Plan: `plans/lane-63-column-order.md`. The owner's instruction of 2026-12-29.
 - The overall leader used to be "the first column, if it leads a row". It is now decided by the rule before any column is placed, so placement cannot hand the mark to a column that leads nothing.
 - Methodology version 1.5 and the methodology draft say the new rule; `AGENTS.md` records it.
 
+## Lane 64: Zoox's markets and a cities figure of one (2026-12-29)
+
+Plan: `plans/lane-64-zoox-markets.md`. The owner's two card answers of 2026-12-29. Data files only.
+
+- Los Angeles and Atlanta are entered as announced from Zoox's own city pages, which offer a sign-up list and state no riders. The test-fleet cities are not entered: the site has no status for a test fleet with no riders.
+- Zoox's cities live figure becomes 1, press, from the page the city records already cite. The 3 it replaces came from a snapshot whose cited article gives no count. The route is the existing one: propose, then the owner's approval applied through the fix route.
+

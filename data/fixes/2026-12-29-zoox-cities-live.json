@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-29",
+  "note": "One approval. The owner chose 'Show 1, press' for Zoox's cities live cell on 2026-12-29. The figure is proposed first by 'Propose data refresh' from data/refresh/2026-12-29-zoox-cities.json, which fetches the page and checks the quote; this file then approves that one proposal, with every check the approve button makes. Undo: Admin, Figures, Zoox, cities, the row dated 2026-10-13.",
+  "fixes": [
+    {
+      "op": "approve_proposal",
+      "program": "zoox",
+      "metric": "cities_count",
+      "value": 1,
+      "as_of": "2026-10-13",
+      "why": "The cell read 3 from a snapshot whose cited article gives no count of cities, above a page that lists one city open to the public. The owner chose 'Show 1, press' on 2026-12-29."
+    }
+  ]
+}
