@@ -13,6 +13,7 @@ import {
   getWaymoCitiesForMap,
   getCpucComparison,
 } from "@/lib/landscape";
+import { regulatorLatest } from "@/lib/landscape-types";
 import { OperatorTable } from "@/components/landscape/OperatorTable";
 import { SupervisionStrip } from "@/components/landscape/SupervisionStrip";
 import { uniqueById } from "@/lib/waymo-map";
@@ -142,6 +143,8 @@ export default async function LandscapePage() {
           <Heading level={2}>The same regulator, side by side</Heading>
           <div className="mt-8 max-w-3xl">
             <MarkdownBody content={ownerTextOrDraft(regulatoryCopy, COPY_DRAFTS.landscape_regulatory)} />
+            {/* The newest filed quarter, written from the rows (lane 58). */}
+            {regulatorLatest(cpuc) && <p className="mt-6 text-base leading-relaxed text-foreground">{regulatorLatest(cpuc)}</p>}
           </div>
           {hasPilotSeries ? (
             <div className="mt-10">

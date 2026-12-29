@@ -36,3 +36,8 @@ export function siteOrigin(env?: SiteEnv): string {
 export function isSitePublic(value: string | undefined = process.env.SITE_PUBLIC): boolean {
   return value === "true";
 }
+
+// Who runs the site, shown in the footer of every page. The owner's choice
+// of 2026-12-28 ("Name in the footer") before a preview went to readers in
+// the industry.
+export const SITE_AUTHOR = "Kyle Getsiv";

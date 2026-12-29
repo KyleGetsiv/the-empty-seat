@@ -119,6 +119,28 @@ export interface CpucComparisonSeries {
   points: CpucSeriesPoint[];
 }
 
+// The newest quarter each carrier has filed, as sentences (lane 58). The
+// regulator paragraph used to carry these figures in fixed text and went two
+// quarters stale. Counts are the filings' own, to the last digit: nothing is
+// rounded and nothing is compared that the filings do not both hold.
+export function regulatorLatest(series: readonly CpucComparisonSeries[]): string | null {
+  const latest = series
+    .map((s) => {
+      const p = [...s.points].sort((a, b) => a.period_start.localeCompare(b.period_start)).at(-1);
+      return p ? { name: s.label.replace(/\s*\([^)]*\)\s*$/, ""), quarter: p.quarter, trips: p.trips } : null;
+    })
+    .filter((x): x is { name: string; quarter: string; trips: number } => x !== null && Number.isFinite(x.trips) && x.trips > 0);
+  if (latest.length === 0) return null;
+  const count = (n: number) => Math.round(n).toLocaleString("en-US");
+  const sameQuarter = latest.every((l) => l.quarter === latest[0].quarter);
+  if (sameQuarter && latest.length > 1) {
+    const parts = latest.map((l, i) => `${l.name} filed ${count(l.trips)}${i === 0 ? " trips in California" : ""}`);
+    const joined = parts.length === 2 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+    return `For ${latest[0].quarter}, ${joined}.`;
+  }
+  return latest.map((l) => `For ${l.quarter}, ${l.name} filed ${count(l.trips)} trips in California.`).join(" ");
+}
+
 // --- Who is in the driver's seat (lane 26) -----------------------------------
 // Three bands. A program sits in one band by its latest snapshot, as before.
 // A program in the first band that also has a city where a human drives

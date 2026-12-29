@@ -5,7 +5,9 @@ import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { landscapeFigure, MEASURE_FOR_COLUMN, type SnapshotFigures } from "@/lib/landscape-figures";
 import type { ScoreboardCell } from "@/lib/scoreboard";
-import { bandOf, supervisionBands, type LandscapeProgram } from "@/lib/landscape-types";
+import { bandOf, regulatorLatest, supervisionBands, type CpucComparisonSeries, type LandscapeProgram } from "@/lib/landscape-types";
+import { COPY_DRAFTS } from "@/lib/copy-drafts";
+import { SITE_AUTHOR } from "@/lib/site";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -22,6 +24,34 @@ function test(name: string, fn: () => void) {
 const AUGUST: SnapshotFigures = { snapshot_date: "2026-08-15", cities_serving_public: 11, vehicle_count: 3000, weekly_rides: 500000, disclosure_quality: "company_disclosed" };
 const cell = (value: number | null, asOf: string | null, tier: ScoreboardCell["tier"] = "company_disclosed"): ScoreboardCell => ({ value, asOf, tier, sourceUrl: value === null ? null : "https://example.com/s" });
 const DECEMBER = { cities_live: cell(15, "2026-12-22"), fleet_size: cell(7000, "2026-12-22"), paid_rides: cell(925000, "2026-12-22") };
+
+test("the regulator paragraph's counts are written from the newest filed quarter, and the draft holds none (lane 58)", () => {
+  const pt = (quarter: string, period_start: string, trips: number) => ({ quarter, period_start, trips, vmt: null });
+  const waymo: CpucComparisonSeries = { key: "waymo", label: "Waymo (deployment tier)", tier: "deployment", points: [pt("Q3 2026", "2026-07-01", 4_083_283), pt("Q2 2026", "2026-04-01", 4_220_075)] };
+  const zoox: CpucComparisonSeries = { key: "zoox", label: "Zoox (pilot tier)", tier: "pilot", points: [pt("Q2 2026", "2026-04-01", 9_000), pt("Q3 2026", "2026-07-01", 12_345)] };
+  // The newest quarter, whatever order the rows arrive in, to the last digit.
+  assert.equal(regulatorLatest([waymo, zoox]), "For Q3 2026, Waymo filed 4,083,283 trips in California and Zoox filed 12,345.");
+  // A carrier a quarter behind is given its own sentence, never set beside another quarter's count.
+  const late = { ...zoox, points: [pt("Q2 2026", "2026-04-01", 9_000)] };
+  assert.equal(regulatorLatest([waymo, late]), "For Q3 2026, Waymo filed 4,083,283 trips in California. For Q2 2026, Zoox filed 9,000 trips in California.");
+  assert.equal(regulatorLatest([waymo]), "For Q3 2026, Waymo filed 4,083,283 trips in California.");
+  const nuro: CpucComparisonSeries = { key: "nuro", label: "Nuro (pilot tier)", tier: "pilot", points: [pt("Q3 2026", "2026-07-01", 77)] };
+  assert.equal(regulatorLatest([waymo, zoox, nuro]), "For Q3 2026, Waymo filed 4,083,283 trips in California, Zoox filed 12,345 and Nuro filed 77.");
+  // No rows, or a carrier with none, says nothing about it.
+  assert.equal(regulatorLatest([]), null);
+  assert.equal(regulatorLatest([{ ...zoox, points: [] }]), null);
+  // The draft is framing only: no trip count can go stale in it.
+  const draft = COPY_DRAFTS.landscape_regulatory;
+  assert.ok(!/\d[\d,.]*\s*(million|trips)|\d{1,3},\d{3}/.test(draft), "the regulator draft states a count");
+  const page = readFileSync("app/(public)/landscape/page.tsx", "utf8");
+  assert.ok(page.includes("{regulatorLatest(cpuc) && <p"));
+});
+
+test("the footer names who runs the site (lane 58)", () => {
+  assert.equal(SITE_AUTHOR, "Kyle Getsiv");
+  const shell = readFileSync("components/sections/PageShell.tsx", "utf8");
+  assert.ok(shell.includes("<p>By {SITE_AUTHOR}</p>") && shell.indexOf("<p>By {SITE_AUTHOR}</p>") < shell.indexOf('href="mailto:'));
+});
 
 test("where the scoreboard has a figure the table shows it, with its own date", () => {
   assert.deepEqual(landscapeFigure("weeklyRides", AUGUST, DECEMBER), { value: 925000, approx: false, asOf: "2026-12-22", tier: "company_disclosed", fromScoreboard: true, sourceUrl: "https://example.com/s", qualifiers: [], ownProvenance: true });
