@@ -42,8 +42,10 @@ Module: lane 50c, California miles with and without a passenger; the scraper kee
 Module: lane 51a, a public function over the job heartbeat for the freshness page (migration 0026)
 
 Module: lane 52, the page is Waymo financials; one popup function for every map; a computed note where passengers per trip jumps
+
+Module: lane 51b, the public data-freshness page
 Date: 2026-12-28
-Commit: lane 52 work
+Commit: lane 51b work
 
 ---
 
@@ -494,6 +496,18 @@ cascade to a child dynamic route (4.6a).
   `components/ui/OpenAtEnd.tsx` opens a statement-shaped table at its
   newest column; `WideTable` gains `fitsFrom="always"` for a table that
   needs no hint.
+- **source-checks.ts (lane 51b, pure) and source-checks-data.ts (the
+  reads):** the public page `/data/freshness`
+  (`components/data/FreshnessBody.tsx`). One entry per job in
+  `JOB_EXPECTATIONS`, the list `/admin/health` uses; `SOURCE_WORDS` adds
+  the reader's wording and a test fails for a job without any. A source is
+  current, late or never read: late when its last successful read is older
+  than `cadenceHours * (toleratedEmptyRuns + 1)`, the tolerance the health
+  page gives it. The last success comes from `public_source_checks()`
+  (0026) through the public client; `job_runs` is never read directly and
+  the service role is not used. The newest record per source comes from
+  public tables. Linked from `/data` and from the footer's "Last updated"
+  line; read by the live site check.
 - **map-popup.ts (lane 52, pure):** `popupHtml(operator, city, lines)` is
   the popup of every city marker on every map: operator bold, city under
   it, gray lines after, everything escaped. `OperatorMap`, `DeepDiveMap`

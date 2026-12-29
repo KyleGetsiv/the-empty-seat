@@ -130,7 +130,10 @@ export async function PageShell({ children }: PageShellProps) {
               </a>
               {lastUpdated && (
                 <p className="mt-1 text-xs text-muted">
-                  Last updated: {lastUpdated}
+                  {/* The date links to when each source was last read (lane 51). */}
+                  <a href="/data/freshness" className="hover:text-foreground transition-colors">
+                    Last updated: {lastUpdated}
+                  </a>
                 </p>
               )}
             </div>

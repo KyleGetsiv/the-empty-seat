@@ -1150,6 +1150,14 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       public_change_number: { Args: { v: number }; Returns: string }
+      public_source_checks: {
+        Args: never
+        Returns: {
+          job: string
+          last_success_at: string | null
+          first_run_at: string | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

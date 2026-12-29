@@ -74,6 +74,13 @@ export function DataPageBody({
           {range && `Figures are dated ${formatDate(range.oldest)} to ${formatDate(range.newest)}. `}
           {PAGE_COPY.data.rebuilt} This page was built on {formatDate(generatedAt.slice(0, 10))}.
         </p>
+        <p className="mt-2 text-sm text-muted">
+          {PAGE_COPY.freshness.fromData}{" "}
+          <a href="/data/freshness" className={linkClass}>
+            data freshness page
+          </a>
+          .
+        </p>
       </section>
 
       <section className="mt-12 max-w-2xl">
