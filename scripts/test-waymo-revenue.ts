@@ -306,7 +306,11 @@ test("9b. the statement is in the HTML as text at the default fare, with each ki
   assert.ok(text.includes(PAGE_COPY.waymoFinancials.fareNote));
   // The one outside number in the note links to where it was reported
   // (lane 56), and the build itself never reads it.
-  assert.ok(PAGE_COPY.waymoFinancials.fareNote.includes("$19.69") && PAGE_COPY.waymoFinancials.fareNote.includes(`$${DEFAULT_FARE} is this site's assumption`));
+  assert.ok(PAGE_COPY.waymoFinancials.fareNote.includes("Obi measured") && PAGE_COPY.waymoFinancials.fareNote.includes(`$${DEFAULT_FARE} is this site's assumption`));
+  // The only dollar figure in the note is the site's own assumption. An
+  // outside number would need a source row, an as-of date and a tier
+  // (Codex review, pull request 168).
+  assert.deepEqual(PAGE_COPY.waymoFinancials.fareNote.match(/\$[\d.,]+/g), [`$${DEFAULT_FARE}`]);
   assert.ok(src.includes(`<a href="${FARE_REASON_SOURCE.url}" target="_blank" rel="noopener noreferrer"`));
   assert.ok(html.includes(FARE_REASON_SOURCE.url) && text.includes(PAGE_COPY.waymoFinancials.fareSource));
   assert.equal((readFileSync("lib/waymo-revenue.ts", "utf8").match(/FARE_REASON_SOURCE/g) ?? []).length, 1, "the source is recorded, and no function reads it");

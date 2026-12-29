@@ -44,13 +44,18 @@ digit. Methodology version 1.4 records it.
 The card's example read "242 million+". The cell prints 242,000,000+ so the
 row stays in one format beside 420,000,000+ and 3,000,000+.
 
-## 3. The fare sentence (option A)
+## 3. The fare sentence (option A, without Obi's number)
 
-"Waymo discloses no average fare. $20 is this site's assumption, near the
-$19.69 average price Obi measured for Waymo in the Bay Area in late 2025."
-The Obi figure links to the TechCrunch report it came from
-(`FARE_REASON_SOURCE`). It is context for the assumption and is never read
-by the build.
+Kyle chose the sentence that gives Obi's measurement as the reason for $20.
+As first written it printed Obi's figure, $19.69. Codex flagged it: a number
+on a page needs a source row, an as-of date and a tier, and this one had a
+link only. There is no table for a price tracker's average today.
+
+So the sentence keeps the reason and drops the digits: "Waymo discloses no
+average fare. $20 is this site's assumption, near the average Bay Area price
+Obi measured for a Waymo ride in late 2025." It links to the TechCrunch
+report (`FARE_REASON_SOURCE`), where the figure is. The build never reads
+it. Printing the number is open, and needs a place to store it first.
 
 ## Checks
 

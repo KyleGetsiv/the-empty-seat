@@ -74,12 +74,14 @@ export const PAGE_COPY = {
     kindDisclosed: "Disclosed: a weekly count of paid rides that Waymo or Alphabet stated, linked to its source.",
     kindAssumption: "Assumption: the fare per paid ride. Waymo discloses none.",
     kindModel: "Model: worked out from the two above. A model value is never a reported figure.",
-    // The owner's choice of 2026-12-28 (option A). The Obi figure is a press
-    // report of a price tracker's measurement, linked beside the sentence
-    // (FARE_REASON_SOURCE): an average price for the Bay Area, not a fare
-    // Waymo disclosed.
-    fareNote: "Waymo discloses no average fare. $20 is this site's assumption, near the $19.69 average price Obi measured for Waymo in the Bay Area in late 2025. Type another fare to see the build at it.",
-    fareSource: "Obi's figure, as reported by TechCrunch",
+    // The owner's choice of 2026-12-28 (option A): the reason for $20 is
+    // Obi's measurement, linked beside the sentence (FARE_REASON_SOURCE).
+    // Obi's own number is not printed. A number on a page needs a source
+    // row, an as-of date and a tier (AGENTS.md, Data correctness; Codex
+    // review, pull request 168), and a price tracker's average has no
+    // table to live in yet. The reader gets it one tap away, at the source.
+    fareNote: "Waymo discloses no average fare. $20 is this site's assumption, near the average Bay Area price Obi measured for a Waymo ride in late 2025. Type another fare to see the build at it.",
+    fareSource: "Obi's figures, as reported by TechCrunch",
     method: "Between two disclosures, the weekly pace is taken to move in a straight line. Rides in a quarter are the area under that line. Revenue is rides times the fare.",
     edges: "Nothing is modelled before the first disclosure or after the latest one. The first and last quarters are part quarters, and so are their years.",
     limits: "The build counts one fare per ride and nothing else: no tips, no fees, and no adjustment for rides booked through a partner's app.",
