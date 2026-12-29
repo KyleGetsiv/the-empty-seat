@@ -94,7 +94,10 @@ export function milesQuarters(rows: readonly MilesRow[]): { quarters: MilesQuart
     const p3 = num(r.vmt_period_3);
     const filedTotal = num(r.vehicle_miles_traveled);
     const url = r.source?.url?.trim() ?? "";
-    if (trips === null && p1 === null && p2 === null && p3 === null) out("the split has not been read from this filing yet");
+    // Said without "yet": a quarter older than the files the scraper reads
+    // (Waymo's Q1 2025, seen live on 2026-12-28) will never be refilled, and
+    // "not read yet" promised that it would be.
+    if (trips === null && p1 === null && p2 === null && p3 === null) out("the split is not on file for this quarter");
     else if (p1 === null || p2 === null || p3 === null) out("the filing does not give all three mileages");
     else if (trips === null || trips <= 0) out("the filing gives no trip count");
     else if (!/^https:\/\/\S+$/.test(url)) out("no link to the filing is on file");

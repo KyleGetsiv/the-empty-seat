@@ -2237,3 +2237,7 @@ Tested on the real filings: `test-cpuc-miles.ts` builds its rows by running the 
 One thing in the real data to know about: Waymo's passengers per trip is 1.26 in the first quarter of 2026 and 1.58 in the second. Passenger miles jump the same way. Both are as filed. Whether Waymo changed how it counts is not something the filing says.
 
 Not done: the waiting-hours column, Nuro (no template filing), and any state but California.
+
+## Lane 50d: a quarter whose split will never arrive (2026-12-28, Claude build)
+
+After #159 merged the California scraper ran once on main (run 52423625195, no errors) and filled the split for Waymo's six quarters from Q2 2025 to Q3 2026. The live page then showed one line the tests could not have: "Not shown: Q1 2025: the split has not been read from this filing yet." Q1 2025 is on file from before the scraper's file pattern begins, so no run will ever read it, and "yet" promised one would. The line now says the split is not on file for that quarter, which is true of it and of any quarter waiting for a run.

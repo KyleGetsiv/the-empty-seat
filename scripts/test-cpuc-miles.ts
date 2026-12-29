@@ -81,7 +81,7 @@ test("3. a quarter that cannot be shown honestly is left out, with the reason", 
     return got.leftOut[0].why;
   };
   // Written before the scraper kept the split: nothing on file yet.
-  assert.equal(why({ trips_total: null, vmt_period_1: null, vmt_period_2: null, vmt_period_3: null }), "the split has not been read from this filing yet");
+  assert.equal(why({ trips_total: null, vmt_period_1: null, vmt_period_2: null, vmt_period_3: null }), "the split is not on file for this quarter");
   // One mileage redacted: a share of two of three would be wrong.
   assert.equal(why({ vmt_period_2: null }), "the filing does not give all three mileages");
   assert.equal(why({ trips_total: null }), "the filing gives no trip count");
@@ -141,7 +141,7 @@ test("6. the section: filed lines add up to a total, derived lines are marked, e
   assert.ok(/Share with a passenger <span[^>]*>derived<\/span>/.test(out) && out.includes(">57%</td>") && out.includes(">59%</td>"));
   assert.ok(out.includes(">3.8</td>") && out.includes(">1.26</td>") && out.includes(">1.58</td>"));
   // What is not shown is named.
-  assert.ok(text.includes("Not shown: Q3 2026: the split has not been read from this filing yet."));
+  assert.ok(text.includes("Not shown: Q3 2026: the split is not on file for this quarter."));
   assert.ok(text.includes(PAGE_COPY.cpucMiles.limits) && text.includes(PAGE_COPY.cpucMiles.waymoPermit) && text.includes(PAGE_COPY.cpucMiles.derived));
   const src = readFileSync("components/cpuc/MilesSplit.tsx", "utf8");
   assert.ok(!/font-bold|font-semibold|font-medium|<strong|<b>/.test(src), "nothing in the section is bold");
