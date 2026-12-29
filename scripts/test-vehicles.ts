@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { existsSync, readFileSync, readdirSync } from "fs";
-import { VEHICLE_FACT_ORDER, factFields, factSource, factStatesValue, pageNamesVehicle, vehicleFields, vehicleProblems, vehicleRunFailed, type FactEntry, type VehicleEntry } from "@/lib/refresh/vehicles";
+import { VEHICLE_FACT_ORDER, factFields, factSource, factStatesValue, pageNamesVehicle, statedBound, vehicleFields, vehicleProblems, vehicleRunFailed, type FactEntry, type VehicleEntry } from "@/lib/refresh/vehicles";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -50,6 +50,19 @@ test("1. a quote states a count only when the number sits beside the thing count
   // A cost is not a difference, a range or a multiple.
   for (const q of ["costs roughly $75,000 less per unit", "$75,000 more than the Jaguar", "$75,000-$100,000 per unit", "$75,000 to $100,000", "between $50,000-$75,000", "$75,000 million", "$75,000k"]) assert.ok(!factStatesValue("cost_usd", 75000, q), q);
   assert.ok(factStatesValue("cost_usd", 75000, "up to $75,000 per vehicle") && factStatesValue("cost_usd", 125000, "about $125,000 per Ojai versus about $200,000"));
+  // Nor the second figure of a pair (Codex review, pull request 179).
+  for (const q of ["between $50,000 and $75,000 per vehicle", "from $50,000 to $75,000", "$50,000 or $75,000", "$50k to $75,000"]) assert.ok(!factStatesValue("cost_usd", 75000, q), q);
+  assert.ok(factStatesValue("cost_usd", 75000, "the Jaguar costs $150,000 while the Ojai costs $75,000"));
+  // The words before the number say what kind of number it is.
+  assert.equal(statedBound("top_speed_mph", 75, zoox), "at_most");
+  assert.equal(statedBound("seats", 4, zoox), "exact");
+  assert.equal(statedBound("cost_usd", 125000, "about $125,000 per Ojai"), "approximate");
+  assert.equal(statedBound("cost_usd", 30000, "priced under $30,000"), "at_most");
+  assert.equal(statedBound("cameras", 13, "at least 13 cameras"), "at_least");
+  assert.equal(statedBound("cameras", 13, "more than 13 cameras"), "at_least");
+  assert.equal(statedBound("cameras", 13, "roughly 13 cameras"), "approximate");
+  assert.equal(statedBound("cameras", 13, "13 cameras"), "exact");
+  assert.equal(statedBound("cameras", 14, "13 cameras"), null);
   // A fact the route does not know states nothing.
   assert.ok(!factStatesValue("wheels", 4, "four wheels"));
 });
@@ -71,6 +84,10 @@ test("2. an entry needs a vehicle, a dated source, a tier, a quote, and facts wh
   bad({ facts: [fact({ fact: "wheels" })] }, /not a fact this route enters/);
   bad({ facts: [fact({ value: 14 })] }, /does not state 14/);
   bad({ facts: [fact({ fact: "lidars", value: 13 })] }, /does not state 13/);
+  // The entry's bound is the quote's.
+  bad({ facts: [fact({ quote: "at least 13 cameras on the roof" })] }, /states it as at_least, the entry as exact/);
+  bad({ facts: [fact({ bound: "approximate" })] }, /states it as exact, the entry as approximate/);
+  assert.deepEqual(vehicleProblems(entry({ facts: [fact({ quote: "up to 13 cameras on the roof", bound: "at_most" })] }), TODAY), []);
   bad({ facts: [fact({ stated_by: "" })] }, /stated_by/);
   bad({ facts: [fact({ tier: "rumor" })] }, /unknown tier/);
   bad({ facts: [fact({ url: "https://example.com/other" })] }, /together, or none/);

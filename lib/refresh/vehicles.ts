@@ -45,7 +45,7 @@ export interface SourceRef {
 export interface FactEntry extends Partial<SourceRef> {
   fact: string;
   value: number;
-  bound?: "exact" | "at_least" | "at_most" | "approximate";
+  bound?: Bound;
   is_estimate?: boolean;
   stated_by: string;
   as_of: string;
@@ -110,22 +110,51 @@ const NOT_BETWEEN = new Set([...NUMBERISH, "of", "to", "or", "and", "in", "per",
 // must not change what is counted. For a cost, the number must be written
 // as dollars, whole, and not as a difference, a range or a multiple.
 // (Compound number words: Codex review, pull request 179.)
-export function factStatesValue(fact: string, value: number, quote: string): boolean {
+// Where in the quote the number is stated, or -1.
+function statementAt(fact: string, value: number, q: string): number {
   const def = VEHICLE_FACTS[fact as VehicleFact];
-  if (!def || !Number.isFinite(value)) return false;
-  const q = quote.replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").toLowerCase();
+  if (!def || !Number.isFinite(value)) return -1;
   const num = `(?:${numberForms(value).join("|")})`;
   if (fact === "cost_usd") {
-    return new RegExp(`(?<![-\\d]\\s?)\\$\\s?${num}(?![\\d,.]*\\d)(?!\\s*(?:-|to\\b|and\\b|or\\b|less\\b|more\\b|cheaper\\b|lower\\b|higher\\b|hundred\\b|thousand\\b|million\\b|billion\\b|k\\b|m\\b|bn\\b))`).test(q);
+    // Not the second figure of a pair either: "$50,000 and $75,000",
+    // "$50,000 to $75,000" (Codex review, pull request 179).
+    const pairBefore = `(?<!\\$[\\d,.]+\\s?(?:k|m|bn|thousand|million|billion)?\\s*(?:-|to|and|or)\\s*)`;
+    const m = new RegExp(`${pairBefore}(?<![-\\d]\\s?)\\$\\s?${num}(?![\\d,.]*\\d)(?!\\s*(?:-|to\\b|and\\b|or\\b|less\\b|more\\b|cheaper\\b|lower\\b|higher\\b|hundred\\b|thousand\\b|million\\b|billion\\b|k\\b|m\\b|bn\\b))`).exec(q);
+    return m ? m.index : -1;
   }
   const re = new RegExp(`(?<![\\d,.$a-z])(${num})(?![\\d,]*\\d)[\\s-]+((?:[a-z-]+[\\s-]+){0,2}?)${def.near}\\b`, "g");
   for (const m of q.matchAll(re)) {
     const before = q.slice(0, m.index).match(/([a-z]+)[\s-]+$/)?.[1];
     if (before && NUMBERISH.has(before)) continue;
     if (m[2].split(/[\s-]+/).filter(Boolean).some((w) => NOT_BETWEEN.has(w))) continue;
-    return true;
+    return m.index;
   }
-  return false;
+  return -1;
+}
+
+const tidy = (quote: string) => quote.replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").toLowerCase();
+
+export function factStatesValue(fact: string, value: number, quote: string): boolean {
+  return statementAt(fact, value, tidy(quote)) >= 0;
+}
+
+// What the words just before the number say about it: "up to 75" is a
+// ceiling, "at least 300" a floor, "about $125,000" approximate. Null when
+// the quote does not state the number at all.
+const BOUND_WORDS: [Bound, RegExp][] = [
+  ["at_most", /(?:up to|at most|no more than|not more than|as (?:many|much) as|under|below|less than|fewer than|a maximum of|maximum of)\s*~?$/],
+  ["at_least", /(?:at least|more than|over|upwards? of|no fewer than|no less than|a minimum of|minimum of|above)\s*~?$/],
+  ["approximate", /(?:about|around|roughly|approximately|approx\.?|nearly|almost|some|an estimated|estimated|close to|circa|~)\s*$/],
+];
+
+export type Bound = "exact" | "at_least" | "at_most" | "approximate";
+
+export function statedBound(fact: string, value: number, quote: string): Bound | null {
+  const q = tidy(quote);
+  const at = statementAt(fact, value, q);
+  if (at < 0) return null;
+  const before = q.slice(0, at);
+  return BOUND_WORDS.find(([, re]) => re.test(before))?.[0] ?? "exact";
 }
 
 export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string): string[] {
@@ -141,7 +170,14 @@ export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string)
   if (f.is_estimate && (f.tier === "company_disclosed" || f.tier === "regulatory")) p.push(`${what}: a company's or regulator's own figure is not an estimate`);
   if (fact_is_cost(f.fact) && !f.is_estimate && f.tier !== "company_disclosed" && f.tier !== "regulatory") p.push(`${what}: a cost the company did not state must be marked is_estimate`);
   if (typeof f.quote !== "string" || f.quote.trim().length < 10 || f.quote.length > 1000) p.push(`${what}: quote is missing or too short`);
-  else if (typeof f.value === "number" && !factStatesValue(f.fact, f.value, f.quote)) p.push(`${what}: the quote does not state ${f.value} beside what is counted`);
+  else if (typeof f.value === "number") {
+    const stated = statedBound(f.fact, f.value, f.quote);
+    const given = f.bound ?? "exact";
+    if (stated === null) p.push(`${what}: the quote does not state ${f.value} beside what is counted`);
+    // The entry's bound is the quote's. One allowance: a third party's
+    // estimate stated flatly may be entered as approximate.
+    else if (stated !== given && !(stated === "exact" && given === "approximate" && f.is_estimate)) p.push(`${what}: the quote states it as ${stated}, the entry as ${given}`);
+  }
   if (f.note !== undefined && (!text(f.note, 5, 600) || f.note.includes("\u2014"))) p.push(`${what}: note must be 5 to 600 characters with no em dash`);
   // A fact cites its own page, or none and takes the vehicle's. Never half.
   const own = [f.url, f.publisher, f.title, f.published].filter((v) => v !== undefined).length;
