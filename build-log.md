@@ -2408,5 +2408,6 @@ Plan: `plans/lane-63-column-order.md`. The owner's instruction of 2026-12-29.
 Plan: `plans/lane-64-zoox-markets.md`. The owner's two card answers of 2026-12-29. Data files only.
 
 - Los Angeles and Atlanta are entered as announced from Zoox's own city pages, which offer a sign-up list and state no riders. The test-fleet cities are not entered: the site has no status for a test fleet with no riders.
-- Zoox's cities live figure becomes 1, press, from the page the city records already cite. The 3 it replaces came from a snapshot whose cited article gives no count. The route is the existing one: propose, then the owner's approval applied through the fix route.
+- The two city pages on zoox.com are drawn by script and the city route read almost no text from them, so both entries cite the Where to Ride list, which the page serves as text (dry run 52606470281 confirmed both).
+- The owner chose to show 1, press, in Zoox's cities live cell. Not built: the site's own test requires a figure to be a number its quote states, and no report states one. A commit with that candidate was pushed with the test failing (the suite was run but its result not read before the push); it was removed in the next commit and nothing merged over it.
 

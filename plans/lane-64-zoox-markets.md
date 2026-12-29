@@ -43,43 +43,41 @@ If the route cannot read zoox.com (the pages may be drawn by script), the
 entries are not written on an unconfirmed quote. The fallback is the press
 reports that name both cities, at press tier, in a second file.
 
-## Card answer 2: "Show 1, press (Recommended)"
+## Card answer 2: "Show 1, press (Recommended)". Not built, and why
 
-The cell read 3 from the August 2026 snapshot. The article that snapshot
+The cell reads 3 from the August 2026 snapshot. The article that snapshot
 cites gives no count of cities.
 
-`data/refresh/2026-12-29-zoox-cities-candidates.json`: one candidate, cities live 1,
-press, as of 2026-10-13, from the Built In page, with the quote that page
-is already cited for ("Offers paid rides in Las Vegas"). "Propose data
-refresh" fetches the page, checks the quote and files a proposal. A press
-figure is never published by rule, so it waits.
+The owner chose to show 1, labeled press. That was first built as a
+candidate figure with an approval, and the site's own test refused it
+(`scripts/test-refresh-candidates.ts`): "each value is a number its own
+quote states". No press report found states that Zoox has one city open to
+the public. The report on file says what happens in each of four cities,
+and the 1 is this site's count from those sentences. That is the same
+fault the 3 has. A figure nobody stated is not entered, and the test is
+not loosened to let one through.
 
-`data/fixes/2026-12-29-zoox-cities-live.json`: `approve_proposal` for that
-one proposal. This is the owner's approve button pressed for him, on his
-card answer, with every check the button makes.
+What is left for the owner to choose between:
 
-The count of one is this site's, from what the report says of each city.
-The note on the figure says so, and its first sentence, "Las Vegas only.",
-shows in the cell.
+- "Not disclosed" in the cell, with the city list carrying the detail.
+  This is what the rule gives: no company, regulator or press count exists.
+- Keep 3, with the line beside it that states the page's own city records.
 
-A per-figure row wins over a snapshot figure of the same tier when its date
-is the same or newer (`figuresForProgram`). October 13 is newer than
-August 15, so the cell shows 1.
+Until he chooses, the cell is unchanged: 3, press, may be out of date, and
+the line "This page's city records show one city open to the public."
 
 ## What the owner should see
 
-- Homepage and `/zoox`: Zoox, cities live, 1, press, Oct 2026, "Las Vegas
-  only."
 - `/zoox` and `/operators/zoox`, Cities: Announced (2): Los Angeles,
-  Atlanta. The line "This page's city records show one city open to the
-  public." is gone, because the figure and the records now agree.
-- Changelog: two cities added, one figure changed.
+  Atlanta, each sourced to Zoox's Where to Ride list. Hollow markers on the
+  Zoox map and the landscape map.
+- Changelog: two cities added.
+- The cities live cell is unchanged.
 
 ## Order after merge
 
-1. City route, dry run then write.
-2. Propose data refresh, dry run then write.
-3. Apply data fixes on the approval file.
-4. Check live site.
+1. City route with write, on `data/cities/2026-12-29-zoox.json` (dry run
+   52606470281 on the branch confirmed both entries).
+2. Check live site.
 
 No code changes in this lane.
