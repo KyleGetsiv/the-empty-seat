@@ -2220,6 +2220,8 @@ Plan: `plans/lane-50-utilization.md`. Migration 0025 was merged by the owner and
 - A quarter's figure exists only when all three months have it. Two months summed would be a smaller number filed under the quarter's name.
 - Old rows fill themselves. A row with no exact trip count has not been read since the columns were added, and the run goes back for that quarter even though it would otherwise skip it. After one run no row is in that state, so this costs one pass.
 
+Codex review caught the one unreadable cell this left alone: a month's trip count. `toNumber` reads "REDACTED" as zero, three months are still found, and the quarter's count comes out as two months' worth with three months of miles over it. A quarter with an unreadable monthly trip count now stops, as a partial filing does, before anything is archived or written. That closes the same hole in the weekly trip rate, which had it before this lane.
+
 A figure a later read cannot find never replaces one on file. CPUC renames files and folders nearly every quarter, and a renamed column would otherwise blank a figure that had been filed and read correctly, on the two newest quarters, every week. The stored value stays and the run logs which columns it could not read again. A restated figure still replaces the stored one.
 
 Reading the code for this turned up a way the run could have doubled the series: both reads of existing rows ignored their error and treated a failed read as an empty table, after which every quarter is "new" and is inserted. Naming a column in the select that the database does not have yet is exactly such a failure, which is why this pull request waited for the migration to be live. Both reads now stop the run.

@@ -200,6 +200,32 @@ test("a stored quarter is refilled once: when its split is missing or differs, a
   assert.equal((src.match(/\.\.\.split,\n\s+source_id: sourceId,/g) ?? []).length, 4, "two inserts and two updates");
 });
 
+test("a month with no readable trip count stops the quarter: an incomplete count is never stored as the quarter's", () => {
+  // Codex review, pull request 159: 100, REDACTED, 100 summed to 200 trips, with three months of miles over it.
+  const head = "Year,Month,TotalTrips,TotalVMTPeriod1,TotalVMTPeriod2,TotalVMTPeriod3,TotalVMTZEV,TotalPassengersCarried,TotalPMT\n";
+  const rows = parseMonthCsv(head + "2026,1,100,1,2,3,6,120,40\n2026,2,REDACTED,1,2,3,6,120,40\n2026,3,100,1,2,3,6,120,40\n");
+  assert.deepEqual(rows.map((r) => r.tripsFiled), [true, false, true]);
+  const t = aggregateQuarter(rows, { year: 2026, q: 1 });
+  assert.equal(t.monthsFound, 3);
+  assert.equal(t.tripsComplete, false);
+  const blank = aggregateQuarter(parseMonthCsv(head + "2026,1,100,1,2,3,6,120,40\n2026,2,,1,2,3,6,120,40\n2026,3,100,1,2,3,6,120,40\n"), { year: 2026, q: 1 });
+  assert.equal(blank.tripsComplete, false);
+  // The real filings are complete, a filed zero is a count, and an empty quarter is not complete.
+  assert.equal(aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(parseMonthCsv(zooxQ2Csv), { year: 2026, q: 2 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(parseMonthCsv(head + "2026,1,0,1,2,3,6,0,0\n2026,2,5,1,2,3,6,6,9\n2026,3,5,1,2,3,6,6,9\n"), { year: 2026, q: 1 }).tripsComplete, true);
+  assert.equal(aggregateQuarter(rows, { year: 2026, q: 2 }).tripsComplete, false);
+  // Both paths refuse such a quarter before anything is archived or written.
+  const src = readFileSync(resolve(process.cwd(), "lib/scrapers/cpuc.ts"), "utf8");
+  assert.equal((src.match(/if \(!totals\.tripsComplete\) \{\n\s+throw new Error\(/g) ?? []).length, 2);
+  for (const guard of ["`${label}: a month's trip count is blank or not a number; skipping, nothing written`", "`${carrier.label} ${label}: a month's trip count is blank or not a number; skipping, nothing written`"]) {
+    const at = src.indexOf(guard);
+    assert.ok(at > 0, guard);
+    const next = src.indexOf("const ridesPerWeek", at);
+    assert.ok(next > at && !src.slice(at, next).includes(".insert(") && !src.slice(at, next).includes(".update(") && !src.slice(at, next).includes("archiveFiles("), "the guard comes before any write");
+  }
+});
+
 test("a figure this read could not find never replaces one already on file", () => {
   const t = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 });
   const full = splitColumns(t);

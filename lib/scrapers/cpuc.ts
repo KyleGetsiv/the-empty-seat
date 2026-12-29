@@ -172,6 +172,10 @@ export interface MonthRow extends MileageSplit {
   year: number;
   month: number;
   totalTrips: number;
+  // False when the trip cell was blank or not a number ("REDACTED").
+  // totalTrips is then 0 by toNumber, and a quarter summed over it would be
+  // a smaller count passed off as the quarter's (Codex review, pull request 159).
+  tripsFiled: boolean;
   totalVmtZev: number;
 }
 
@@ -210,6 +214,7 @@ export function parseMonthCsv(text: string): MonthRow[] {
       year: toNumber(cells[iYear]),
       month: toNumber(cells[iMonth]),
       totalTrips: toNumber(cells[iTrips]),
+      tripsFiled: toNumberOrNull(cells[iTrips]) !== null,
       totalVmtZev: toNumber(cells[iVmtZev]),
       ...split,
     });
@@ -219,6 +224,8 @@ export function parseMonthCsv(text: string): MonthRow[] {
 
 export interface QuarterTotals extends MileageSplit {
   totalTrips: number;
+  // Every month row of the quarter has a readable trip count.
+  tripsComplete: boolean;
   totalVmtZev: number;
   monthsFound: number;
 }
@@ -237,6 +244,7 @@ export function aggregateQuarter(rows: MonthRow[], qt: Quarter): QuarterTotals {
     inQuarter.length > 0 && inQuarter.every((r) => r[k] !== null) ? inQuarter.reduce((s, r) => s + (r[k] as number), 0) : null;
   return {
     totalTrips: inQuarter.reduce((s, r) => s + r.totalTrips, 0),
+    tripsComplete: inQuarter.length > 0 && inQuarter.every((r) => r.tripsFiled),
     totalVmtZev: inQuarter.reduce((s, r) => s + r.totalVmtZev, 0),
     monthsFound: distinctMonths.size,
     vmtPeriod1: sumOrNull("vmtPeriod1"),
@@ -626,6 +634,9 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
             `${label}: only ${totals.monthsFound} month(s) in AV_Month CSV; skipping partial filing`
           );
         }
+        if (!totals.tripsComplete) {
+          throw new Error(`${label}: a month's trip count is blank or not a number; skipping, nothing written`);
+        }
 
         const ridesPerWeek = Math.floor(totals.totalTrips / WEEKS_PER_QUARTER);
         const storageKey = await archiveFiles(client, qt, archivable);
@@ -775,6 +786,9 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
             throw new Error(
               `${carrier.label} ${label}: only ${totals.monthsFound} month(s); skipping partial filing`
             );
+          }
+          if (!totals.tripsComplete) {
+            throw new Error(`${carrier.label} ${label}: a month's trip count is blank or not a number; skipping, nothing written`);
           }
           const ridesPerWeek = Math.floor(totals.totalTrips / WEEKS_PER_QUARTER);
 
