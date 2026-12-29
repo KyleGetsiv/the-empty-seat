@@ -1063,6 +1063,160 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_facts: {
+        Row: {
+          as_of: string
+          bound: string
+          created_at: string
+          fact: string
+          id: string
+          is_estimate: boolean
+          note: string | null
+          quote_text: string | null
+          source_id: string
+          source_tier: string
+          stated_by: string
+          updated_at: string
+          value: number
+          vehicle_id: string
+        }
+        Insert: {
+          as_of: string
+          bound?: string
+          created_at?: string
+          fact: string
+          id?: string
+          is_estimate?: boolean
+          note?: string | null
+          quote_text?: string | null
+          source_id: string
+          source_tier: string
+          stated_by: string
+          updated_at?: string
+          value: number
+          vehicle_id: string
+        }
+        Update: {
+          as_of?: string
+          bound?: string
+          created_at?: string
+          fact?: string
+          id?: string
+          is_estimate?: boolean
+          note?: string | null
+          quote_text?: string | null
+          source_id?: string
+          source_tier?: string
+          stated_by?: string
+          updated_at?: string
+          value?: number
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_facts_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_facts_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicles: {
+        Row: {
+          as_of: string | null
+          base_vehicle: string | null
+          company_id: string
+          created_at: string
+          driver_system: string | null
+          id: string
+          image_credit: string | null
+          image_path: string | null
+          is_published: boolean
+          maker: string | null
+          name: string
+          program_id: string | null
+          slug: string
+          sort_order: number
+          source_id: string | null
+          source_tier: string | null
+          status: string
+          summary: string | null
+          updated_at: string
+        }
+        Insert: {
+          as_of?: string | null
+          base_vehicle?: string | null
+          company_id: string
+          created_at?: string
+          driver_system?: string | null
+          id?: string
+          image_credit?: string | null
+          image_path?: string | null
+          is_published?: boolean
+          maker?: string | null
+          name: string
+          program_id?: string | null
+          slug: string
+          sort_order?: number
+          source_id?: string | null
+          source_tier?: string | null
+          status: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Update: {
+          as_of?: string | null
+          base_vehicle?: string | null
+          company_id?: string
+          created_at?: string
+          driver_system?: string | null
+          id?: string
+          image_credit?: string | null
+          image_path?: string | null
+          is_published?: boolean
+          maker?: string | null
+          name?: string
+          program_id?: string | null
+          slug?: string
+          sort_order?: number
+          source_id?: string | null
+          source_tier?: string | null
+          status?: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "operator_programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waymo_mentions: {
         Row: {
           auto_approved_at: string | null

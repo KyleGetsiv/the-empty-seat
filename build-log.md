@@ -2431,3 +2431,16 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - A third party's cost estimate can be stored, marked as an estimate; the table refuses a company figure marked that way.
 - The plan file holds the research so far, with links, and a proposed cost pick for each vehicle that the owner confirms before anything is entered.
 
+## Lane 66b: the route that enters vehicles (2026-12-29)
+
+- `data/vehicles/<name>.json` holds vehicles and, under each, its numbered facts. `scripts/update-vehicles.ts` fetches every page an entry cites, confirms every quote, checks that the vehicle's page names the vehicle, stores each page and only then writes `vehicles` and `vehicle_facts`. Dry run by default.
+- The check that matters most is in `factStatesValue`: the number must sit just before the thing counted. The refresh route's looser rule (the value is a number the quote states) is right for one figure per quote and wrong here, where one sentence lists three counts.
+- Research changed three entries before the first push. The Hyundai Ioniq 5 cites Waymo's own post of 2024-10-04 (company tier), not a press page. The Zoox robotaxi cites the TechCrunch report of its public launch (2025-09-10) for the vehicle and the 2020 unveiling report for seats, speed and battery, so "in service" rests on a page that says riders can hail it. Tesla's Model Y was added from TechCrunch's launch report (2025-06-22).
+- Cost per vehicle is left out. The estimates found run from about $75,000 to about $125,000 for the Ojai and $150,000 to $200,000 for the Jaguar I-PACE, and the one dated page that states a figure in a quotable phrase credits Morgan Stanley with the higher pair. The owner picks before any cost is entered.
+- `lib/supabase/types.ts` gained the two tables by hand, as after earlier migrations.
+- The drawings were flattened onto white, turned to 16 greys and cut to 1200 pixels wide: 0.4 to 1.1 MB each became 53 to 109 KB.
+- Codex review, pull request 179: "twenty-four cameras" verified four cameras. The check now refuses a number that is the tail of a larger number expression, words between the number and the thing that change the count ("four of five", "four to six", "four more", "4 million"), and a cost written as a difference, a range or a multiple ("$75,000 less per unit", which is in one of the pages cited).
+- Second Codex finding on 179: "between $50,000 and $75,000" verified $75,000. The second figure of a pair is now refused, and an entry's bound must be the quote's own: "up to 75 miles per hour" is entered as at most 75 (the Zoox top speed in the first file was corrected), "about" as approximate, "at least" as a floor.
+- Third Codex finding on 179: a fact citing its own page was checked for its quote only. Every cited page must now name the vehicle. The 2020 report on the Zoox robotaxi calls it "the Zoox vehicle", so an entry may list other names in `also_called`.
+- Fourth Codex finding on 179: "no fewer than 13" was read by its tail, "fewer than", as a ceiling. Bound phrases are now matched longest first.
+- Fifth round on 179: a battery needs kilowatt-hours (a "133 kilowatt motor" is power), and neither end of a range of counts ("between 4 and 6 cameras") is an exact count. Added without being asked: another currency's dollar and a price per month or year are not a vehicle's cost.
