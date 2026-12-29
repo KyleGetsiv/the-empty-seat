@@ -13,6 +13,14 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.2",
+    date: "2026-12-28",
+    // TODO: user to replace with final copy
+    changes: [
+      "A second model: Waymo's paid rides per vehicle per day, a stated paid ride count over a stated fleet size. It is marked as a model and kept off the scoreboard, the rankings and the data files, as the revenue build is.",
+    ],
+  },
+  {
     version: "1.1",
     date: "2026-12-28",
     // TODO: user to replace with final copy

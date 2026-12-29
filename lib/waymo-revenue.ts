@@ -13,6 +13,8 @@
 // A model value is never a disclosed figure. Nothing in this file is read by
 // the scoreboard, the data files or the changelog, and a test checks that.
 
+import { figureBound } from "./figure-bound";
+
 export const DEFAULT_FARE = 20;
 export const FARE_MIN = 1;
 export const FARE_MAX = 200;
@@ -30,6 +32,9 @@ export interface RideRow {
 export interface RideDisclosure {
   asOf: string;
   weeklyRides: number;
+  // The note on file says the source gave "more than" this number. Read by
+  // lib/waymo-utilization.ts; the build itself enters a floor as the number.
+  floor?: boolean;
   statedBy: string | null;
   sourceUrl: string;
   publisher: string;
@@ -80,7 +85,7 @@ export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclos
     else if (r.source_tier !== "company_disclosed") out("the source on file is a press report, not the company's own statement");
     else if (!/^https:\/\/\S+$/.test(url)) out("no source is on file for it");
     else if (unpaid) out("its note on file says the rides counted were not all paid", unpaid);
-    else used.push({ ...base, sourceUrl: url, publisher: r.source?.publisher ?? "source" });
+    else used.push({ ...base, ...(figureBound(r.notes) === "floor" ? { floor: true } : {}), sourceUrl: url, publisher: r.source?.publisher ?? "source" });
   }
   // Oldest first; two counts on one day in a fixed order, lower first.
   used.sort((a, b) => a.asOf.localeCompare(b.asOf) || a.weeklyRides - b.weeklyRides);

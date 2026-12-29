@@ -373,8 +373,10 @@ test("11. the model is kept apart from the record", () => {
   assert.ok((START_PAGES as readonly string[]).includes("/waymo/financials"));
   assert.ok(PAGE_COPY.waymoFinancials.description.includes("model"));
   // The rule is written down: the methodology, its version log and the agents' rules.
-  assert.equal(currentMethodologyVersion().version, "1.1");
-  assert.ok(METHODOLOGY_VERSIONS[0].changes[0].includes("Waymo revenue build") && METHODOLOGY_VERSIONS[1].version === "1.0");
+  // Version 1.1 is the one that brought the first model in; later versions sit above it (test-waymo-utilization holds the current one).
+  const v11 = METHODOLOGY_VERSIONS.findIndex((v) => v.version === "1.1");
+  assert.ok(v11 >= 0 && METHODOLOGY_VERSIONS[v11].changes[0].includes("Waymo revenue build") && METHODOLOGY_VERSIONS[v11 + 1].version === "1.0");
+  assert.ok(Number(currentMethodologyVersion().version) >= 1.1);
   assert.ok(COPY_DRAFTS.methodology_body.includes("## Models") && COPY_DRAFTS.methodology_body.includes("[Waymo revenue build](/waymo/financials)"));
   assert.ok(COPY_DRAFTS.methodology_body.includes("Nothing is estimated to fill it."), "an empty scoreboard cell is still never filled");
   assert.ok(readFileSync("AGENTS.md", "utf8").includes("**A model is marked as a model.**"));

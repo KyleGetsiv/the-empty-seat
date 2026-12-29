@@ -2171,3 +2171,19 @@ A first draft swallowed a failed read and left the list out. That is the quiet f
 ## Lane 49b: the two lists, tightened after the live look (2026-12-28, Claude build)
 
 Three things the first live look showed, none of which the tests could have: the lists were correct and not useful. Two of five disclosures were revenue and capex. The heading promised the latest disclosures while the list can only hold earnings documents, so Waymo's newest figures were absent. And all five changes were one run of fourteen announced cities. The list is operating figures only, the heading says where it draws from, and a run of cities that took the same status on one day is one line. Details in `plans/lane-49-home-latest.md`.
+
+## Lane 50b: Waymo's paid rides per vehicle per day (2026-12-28, Claude build)
+
+Plan: `plans/lane-50-utilization.md`. The half of the utilization build that needs nothing new in the database: Waymo states a weekly paid ride count and a fleet size, and on December 22, 2026 it stated both in one post.
+
+It is a model, though it has no assumption to change. Waymo did not state the two numbers to be divided, both are floors, and the fleet is every vehicle it counts, in service or not. So it follows the revenue build's rules: the word "model" on its line and in its first sentence, nothing bold, nothing on the scoreboard or in the data files, a methodology version (1.2).
+
+A fleet size is set against the ride count stated the same day. Where there is none, it is set against the pace on the straight line between the counts either side, which is the revenue build's line, and that pace is marked as a model value of its own and shown to the nearest thousand. A fleet size dated before the first count or after the latest gets no figure. A nearest-count rule ("within a month") was the alternative and was not taken: it would carry a count to a date it was not stated for and call the result disclosed.
+
+The ride counts are handed to the new read by the page, from the revenue build's own list. Two reads of the same table with two copies of the rule would drift.
+
+Whole numbers. 925,000 over 7,000 is 18.9 a day, and the nine tenths is not known.
+
+Seen at phone width on a local page with stand-in figures (three fleet dates, one press-reported row): the table holds three dates without scrolling at 500 pixels, and the model marks sit under the numbers they belong to. What production shows depends on which fleet rows are filed as company disclosed, so the first live look is the real check.
+
+One existing test was re-pointed: `test-waymo-revenue.ts` pinned the methodology's current version to 1.1. It now finds version 1.1 by its number and the new test holds the current one.

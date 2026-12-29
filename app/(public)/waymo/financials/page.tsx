@@ -7,9 +7,11 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { WideTable } from "@/components/ui/WideTable";
 import { RevenueBuild } from "@/components/waymo/RevenueBuild";
+import { Utilization } from "@/components/waymo/Utilization";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { shortDay } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
+import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
 
 export const revalidate = 3600;
 
@@ -24,6 +26,8 @@ const head = "border-b border-border text-left text-xs uppercase tracking-wide t
 
 export default async function WaymoFinancials() {
   const build = await getWaymoRevenueBuild();
+  // The same ride counts the build stands on, so the two models cannot differ on them.
+  const use = await getWaymoUtilization(build.used);
   return (
     <Container className="py-16">
       <p className="text-sm text-muted">
@@ -38,6 +42,11 @@ export default async function WaymoFinancials() {
       <Heading level={1} className="mt-3">
         {COPY.heading}
       </Heading>
+      <p className="mt-3 text-sm text-muted">
+        <a href="#rides-per-vehicle" className={link}>
+          {PAGE_COPY.waymoUtilization.jump}
+        </a>
+      </p>
 
       <RevenueBuild quarters={build.quarters} years={build.years} latest={build.latest} />
 
@@ -135,6 +144,8 @@ export default async function WaymoFinancials() {
           </p>
         </section>
       )}
+
+      <Utilization points={use.points} unpaired={use.unpaired} excluded={use.excluded} />
     </Container>
   );
 }

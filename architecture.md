@@ -32,8 +32,10 @@ Module: lane 47, the landscape map's World view: a switch, country shading, one 
 Module: lane 48, the operator first in the landscape map's popup; a fix operation for a program's display name
 
 Module: lane 49, latest disclosures and latest changes on the homepage
+
+Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
 Date: 2026-12-28
-Commit: lane 49 work
+Commit: lane 50b work
 
 ---
 
@@ -446,6 +448,22 @@ cascade to a child dynamic route (4.6a).
   labeled "model", never bold, and never on the scoreboard, in a ranking,
   in the data files or in the changelog. `test-waymo-revenue.ts` fails if
   any of those files imports the model.
+- **waymo-utilization.ts (lane 50b, pure) and waymo-utilization-data.ts
+  (the one read):** Waymo's paid rides per vehicle per day, the second
+  model, on `/waymo/financials` under the revenue build
+  (`components/waymo/Utilization.tsx`, a server component). `usableFleet`
+  takes the `fleet_size` rows on file for Waymo and keeps those the company
+  stated on its own page, by the ride counts' rule; a regulator's count and
+  a press report are listed as not used. `utilization` sets each against
+  the ride count stated the same day, or against the pace on the straight
+  line between the counts either side (a model value, shown to the nearest
+  thousand); a fleet size dated outside the counts gets no figure. The
+  ride counts are the revenue build's own `used` list, passed in by the
+  page, so the two models cannot stand on different counts.
+  `RideDisclosure.floor` (read from the reviewed note by
+  `lib/figure-bound.ts`) lets the sentence say "more than". Whole numbers
+  only. Methodology version 1.2. `test-waymo-utilization.ts` fails if a
+  record file imports it or anything in the section is bold.
 - **deep-dive-map.ts (lane 43c, pure):** the cities a deep dive's map
   plots: the same sourced records the page's sentences count
   (`hasStatusSource`), each at its own point or, for a row with none, at

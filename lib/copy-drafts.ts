@@ -57,7 +57,9 @@ Everything else waits for review. That includes any disagreement between the two
 
 One page is a model: the [Waymo revenue build](/waymo/financials). It multiplies the weekly paid ride counts Waymo and Alphabet have stated by an assumed fare, and fills the time between two stated counts with a straight line. Waymo discloses no fare, so no dollar figure there is a reported one.
 
-A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each count the model stands on is listed with its source, and the fare is an assumption the reader can change.
+The same page works out Waymo's paid rides per vehicle per day: a stated paid ride count, over seven days, over a stated fleet size. Waymo states both inputs and does not state the result, so the result is a model. No other operator states both.
+
+A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each figure a model stands on is listed with its source, and the fare is an assumption the reader can change.
 
 ## Regulator data
 

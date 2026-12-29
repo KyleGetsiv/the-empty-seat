@@ -72,6 +72,16 @@ export const PAGE_COPY = {
     fromWaymo: "A model of ride revenue built on these counts, at an assumed fare, is on the financials page.",
     description: "A model of Waymo's ride revenue: disclosed weekly paid rides times an assumed fare, by quarter and by year. Every model value is marked as one.",
   },
+  waymoUtilization: {
+    heading: "Rides per vehicle",
+    scrollHint: "Scroll sideways to see every date.",
+    method: "Paid rides a week, over seven days, over vehicles. Each fleet size is set against the ride count stated for the same day. Where none was, the pace is read off the revenue build's straight line.",
+    fleet: "The fleet is every vehicle Waymo counts. Cars in testing, in cities not yet open and in the depot carry no riders, and they lower the figure.",
+    floors: "Where both inputs are stated as \"more than\" a number, the result is neither a floor nor a ceiling. Waymo states no rides per vehicle to check it against.",
+    others: "No other operator states both a paid ride count and a fleet size, so none has this figure here.",
+    notUsed: "Fleet sizes on file for Waymo that the figure does not stand on, each with the reason.",
+    jump: "Also on this page: paid rides per vehicle per day, a second model.",
+  },
   changelog: {
     heading: "Changelog",
     read: "Each line is written by the database at the moment of the change.",
