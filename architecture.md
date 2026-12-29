@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 60, Alphabet's reported Other Bets revenue above the Waymo model, chosen from approved table readings
+Module: lane 61, a 10-Q row with no year in its heading is placed by the year-earlier quarter's own filing
 Date: 2026-12-29
-Commit: lane 60 work
+Commit: lane 61 work
 
 ---
 
@@ -424,7 +424,9 @@ cascade to a child dynamic route (4.6a).
   on the earnings pages, under strict rules (Alphabet's document, the Other
   Bets row outside the loss section, read as revenue for the document's own
   quarter, column check clean, the figure one of the row's cells). Two
-  filings that disagree withhold the quarter. Shown by
+  filings that disagree withhold the quarter. A row whose heading names no
+  year is used only when the cell before the figure equals the year-earlier
+  quarter as its own filing reported it (lane 61). Shown by
   `components/waymo/OtherBets.tsx` above the revenue build on
   `/waymo/financials`, each figure linked to its filing's page. Disclosed,
   never a model input; `scripts/test-other-bets.ts` fails if a model file

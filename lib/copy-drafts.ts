@@ -61,7 +61,7 @@ The second is Waymo's paid rides per vehicle per day: a stated paid ride count, 
 
 A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each figure a model stands on is listed with its source, and the fare is an assumption the reader can change.
 
-Above the models the page shows what Alphabet itself reports: revenue for Other Bets, the segment Waymo sits in. Other Bets holds other businesses too, so that line is not Waymo's revenue, and no model reads it.
+Above the models the page shows what Alphabet itself reports: revenue for Other Bets, the segment Waymo sits in. Other Bets holds other businesses too, so that line is not Waymo's revenue, and no model reads it. A table that names no year is used only when the cell beside the figure matches last year's quarter from its own filing.
 
 ## Regulator data
 
