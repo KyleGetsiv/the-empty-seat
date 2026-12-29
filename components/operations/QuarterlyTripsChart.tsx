@@ -100,14 +100,18 @@ export function QuarterlyTripsChart({ data }: { data: ChartDataPoint[] }) {
 
   const latest = data[data.length - 1];
   const completeYear = latestCompleteYear(data);
+  // Its own sentence, naming its quarter. Joined to the year's total with a
+  // comma it read "10.48M trips in California in 2025, declining 3.2% quarter
+  // over quarter in Q3 2026": a 2025 total that seemed to be falling in 2026
+  // (seen on the live page, 2026-12-28).
   const growthClause =
     latest.qoqGrowth !== null ? (
       <>
-        {latest.qoqGrowth >= 0 ? "growing" : "declining"}{" "}
+        In {latest.label} trips {latest.qoqGrowth >= 0 ? "rose" : "fell"}{" "}
         <strong className="font-medium">
           {Math.abs(latest.qoqGrowth).toFixed(1)}%
         </strong>{" "}
-        quarter over quarter in {latest.label}.{" "}
+        from the quarter before.{" "}
       </>
     ) : null;
 
@@ -119,16 +123,15 @@ export function QuarterlyTripsChart({ data }: { data: ChartDataPoint[] }) {
           <>
             Waymo completed{" "}
             <strong className="font-medium">{formatTrips(completeYear.trips)}</strong>{" "}
-            trips in California in {completeYear.year},{" "}
+            trips in California in {completeYear.year}.{" "}
           </>
         ) : (
           <>
-            Waymo&apos;s California trip volume is charted below by quarter,{" "}
+            Waymo&apos;s California trips are charted below by quarter.{" "}
           </>
         )}
         {growthClause}
-        California is Waymo&apos;s largest and most closely regulated market, and the only state
-        where quarterly trip data is publicly disclosed. See the{" "}
+        California is the only state that publishes quarterly trip data. See the{" "}
         <a
           href="/methodology"
           className="underline text-foreground hover:text-accent transition-colors"

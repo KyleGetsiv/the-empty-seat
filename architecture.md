@@ -44,8 +44,10 @@ Module: lane 51a, a public function over the job heartbeat for the freshness pag
 Module: lane 52, the page is Waymo financials; one popup function for every map; a computed note where passengers per trip jumps
 
 Module: lane 51b, the public data-freshness page (51c: a source whose log is younger than its limit is waiting, not never)
+
+Module: lane 53, launch readiness pass: the California chart's sentence, two Waymo milestones, the checklist brought up to date
 Date: 2026-12-28
-Commit: lane 51b work
+Commit: lane 53 work
 
 ---
 
