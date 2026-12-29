@@ -17,11 +17,12 @@ chose "Fix the stale regulator text".
 
 The fix follows the deep dives (lane 34): fixed text is framing only, and
 counts are written from the rows. `regulatorLatest` (`lib/landscape-types.ts`)
-writes one sentence from the newest quarter each carrier has filed, with the
-filings' own counts to the last digit. A carrier a quarter behind gets its
-own sentence, so two quarters are never set side by side as if they were
-one. The sentence is shown under the paragraph whether the paragraph is the
-draft or Kyle's own text.
+gives the newest quarter each carrier has filed, with the filing's own count
+to the last digit, one sentence per carrier. Each count links to the filing
+it was read from. A carrier whose newest row names no filing gets no
+sentence: a row can be typed into Admin without a source, and such a row is
+never called a filing (Codex review). The sentences show under the paragraph
+whether the paragraph is the draft or Kyle's own text.
 
 Dropped from the draft with the stale counts: "Zoox's level is small and
 its growth is fast" and the January to March 2026 monthly figures. They

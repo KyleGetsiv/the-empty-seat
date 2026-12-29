@@ -119,26 +119,37 @@ export interface CpucComparisonSeries {
   points: CpucSeriesPoint[];
 }
 
-// The newest quarter each carrier has filed, as sentences (lane 58). The
-// regulator paragraph used to carry these figures in fixed text and went two
-// quarters stale. Counts are the filings' own, to the last digit: nothing is
-// rounded and nothing is compared that the filings do not both hold.
-export function regulatorLatest(series: readonly CpucComparisonSeries[]): string | null {
-  const latest = series
-    .map((s) => {
-      const p = [...s.points].sort((a, b) => a.period_start.localeCompare(b.period_start)).at(-1);
-      return p ? { name: s.label.replace(/\s*\([^)]*\)\s*$/, ""), quarter: p.quarter, trips: p.trips } : null;
-    })
-    .filter((x): x is { name: string; quarter: string; trips: number } => x !== null && Number.isFinite(x.trips) && x.trips > 0);
-  if (latest.length === 0) return null;
-  const count = (n: number) => Math.round(n).toLocaleString("en-US");
-  const sameQuarter = latest.every((l) => l.quarter === latest[0].quarter);
-  if (sameQuarter && latest.length > 1) {
-    const parts = latest.map((l, i) => `${l.name} filed ${count(l.trips)}${i === 0 ? " trips in California" : ""}`);
-    const joined = parts.length === 2 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-    return `For ${latest[0].quarter}, ${joined}.`;
+// The newest quarter each carrier has filed (lane 58). The regulator
+// paragraph used to carry these figures in fixed text and went two quarters
+// stale. Counts are the filings' own, to the last digit.
+//
+// A count is given only with the filing it was read from. A carrier whose
+// newest row names no filing is left out: an older quarter is never put in
+// its place as if it were the newest, and a row typed in by hand is never
+// called a filing (Codex review, pull request 170).
+export interface RegulatorLatest {
+  name: string;
+  quarter: string;
+  trips: number;
+  sourceUrl: string;
+}
+
+export function regulatorLatest(series: readonly CpucComparisonSeries[]): RegulatorLatest[] {
+  const out: RegulatorLatest[] = [];
+  for (const s of series) {
+    const p = [...s.points].sort((a, b) => a.period_start.localeCompare(b.period_start)).at(-1);
+    if (!p || !Number.isFinite(p.trips) || p.trips <= 0) continue;
+    if (!p.source_url || !/^https:\/\/\S+$/.test(p.source_url)) continue;
+    out.push({ name: s.label.replace(/\s*\([^)]*\)\s*$/, ""), quarter: p.quarter, trips: Math.round(p.trips), sourceUrl: p.source_url });
   }
-  return latest.map((l) => `For ${l.quarter}, ${l.name} filed ${count(l.trips)} trips in California.`).join(" ");
+  return out;
+}
+
+// One sentence per carrier. The page links the count to its filing; this is
+// the same sentence as text, for tests and for readers without links.
+export const regulatorCount = (l: RegulatorLatest): string => l.trips.toLocaleString("en-US");
+export function regulatorSentence(l: RegulatorLatest): string {
+  return `For ${l.quarter}, ${l.name} filed ${regulatorCount(l)} trips in California.`;
 }
 
 // --- Who is in the driver's seat (lane 26) -----------------------------------

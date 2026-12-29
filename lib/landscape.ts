@@ -170,7 +170,7 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
     waymo
       ? supabase
           .from("ride_estimates")
-          .select("period_start, period_end, rides_per_week, trips_total, vehicle_miles_traveled")
+          .select("period_start, period_end, rides_per_week, trips_total, vehicle_miles_traveled, source:sources(url)")
           .eq("company_id", waymo.id)
           .is("city_id", null)
           .is("program_id", null)
@@ -197,6 +197,9 @@ export async function getCpucComparison(): Promise<CpucComparisonSeries[]> {
       period_start: r.period_start,
       trips: quarterTrips(r),
       vmt: r.vehicle_miles_traveled == null ? null : Number(r.vehicle_miles_traveled),
+      // The filing the quarter was read from (lane 58). A count with none is
+      // never written into a sentence (regulatorLatest).
+      source_url: (r.source as unknown as { url: string } | null)?.url ?? null,
     }));
   if (wPoints.length > 0) {
     series.push({ key: "waymo", label: "Waymo (deployment tier)", tier: "deployment", points: wPoints });
