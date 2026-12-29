@@ -37,17 +37,24 @@ Only the fallback draft changes. Text Kyle saves in Admin replaces it.
 ## Baidu's cities
 
 The Baidu page lists three cities. Baidu's results release for the third
-quarter of 2026 states a status for two more, in its own words:
+quarter of 2026, as furnished to the SEC (Form 6-K, Exhibit 99.1), states a
+status for two more.
 
-- Shenzhen, open to the public: "fully driverless operational rides".
-- Hong Kong, testing with no riders: entered as announced, as London and
-  St. Gallen are.
+- **Hong Kong, entered.** Testing with no riders, entered as announced, as
+  London and St. Gallen are. The city route's dry run confirmed the quote on
+  the page.
+- **Shenzhen, not entered.** The release reports "fully driverless
+  operational rides" there, and the same sentence is an approved quote on
+  this site's page for that filing. Over four dry runs the city route could
+  not find the sentence word for word on the SEC page, most likely because
+  of how the page's markup splits it. An entry is never written on a quote
+  the route has not confirmed, so Shenzhen waits. The clean fix is to let
+  the route confirm a quote against the stored copy of a filing already on
+  file, as `set_metric_source` does. That is a change to the route and is
+  not in this lane.
 
-`data/cities/2026-12-baidu-q3.json`, through the city status route, which
-fetches the page and confirms each quote on it before anything is written.
-The page is the release as Baidu furnished it to the SEC (Form 6-K, Exhibit
-99.1). Baidu's own investor site would not let the route read its
-robots.txt, so nothing was fetched from it.
+Baidu's own investor site would not let the route read its robots.txt, so
+nothing was fetched from it.
 
 Not entered: Beijing, Shanghai and Chongqing. The sources at hand name them
 only inside a count of cities that also includes test cities, or are from

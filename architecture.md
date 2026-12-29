@@ -57,7 +57,7 @@ Module: lane 57, WeRide's fleet note brought in line with its new source; launch
 
 Module: lane 58, the footer names the author; the landscape regulator paragraph's counts are written from the newest filed quarter
 
-Module: lane 59, the landscape China paragraph links every claim and states no figure; two Baidu cities from Baidu's own release
+Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 Date: 2026-12-28
 Commit: lane 59 work
 

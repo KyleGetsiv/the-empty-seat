@@ -2363,4 +2363,4 @@ Plan: `plans/lane-58-footer-and-regulator.md`.
 Plan: `plans/lane-59-china.md`.
 
 - The landscape page's China paragraph was the one place on the site where figures stood with no source. Each claim that a source supports is kept and linked. Three claims no source supported as written are cut, and so is every figure: a number on a page needs a source row, and a linked sentence needs only to be true to its source.
-- Baidu's own release for the third quarter of 2026 states a status for Shenzhen and Hong Kong. Both are entered through the city route. Three other cities are named in the press only inside footprint counts and are not entered.
+- Baidu's own release for the third quarter of 2026 states a status for Shenzhen and Hong Kong. Hong Kong is entered through the city route. Shenzhen is not: the route could not confirm its sentence on the SEC page in four dry runs, and nothing is written on an unconfirmed quote. Three other cities are named in the press only inside footprint counts and are not entered.
