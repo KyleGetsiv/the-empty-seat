@@ -52,8 +52,10 @@ Module: lane 54, the fix route can decide a quote waiting in the inbox, only as 
 Module: lane 55, visit counts (Vercel Web Analytics, cookieless, admin paths dropped), the line that says what is counted, a title for the methodology page
 
 Module: lane 56, a figure can be pointed at a filing on file that states it; a converted figure is shown to three digits (methodology 1.4); the fare sentence cites Obi
+
+Module: lane 57, WeRide's fleet note brought in line with its new source; launch checklist item 10 closed
 Date: 2026-12-28
-Commit: lane 56 work
+Commit: lane 57 work
 
 ---
 

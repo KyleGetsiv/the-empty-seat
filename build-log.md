@@ -2344,3 +2344,9 @@ The fix route had one ban with no exception: a fix could never change which sour
 A converted figure is now printed to three digits. The note on Baidu's miles had said since it was written that the value "is our arithmetic and must be labeled as converted", and the scoreboard printed nine digits of it anyway.
 
 Baidu's "28 cities" was not changed. The owner questioned the finding, and nothing on the scoreboard moves on a question.
+
+## Lane 57: the WeRide note after the source fix (2026-12-28)
+
+- Both source fixes of lane 56 applied (runs 52450484823 and 52450601172): WeRide's fleet and Baidu's miles now cite the companies' 6-Ks on SEC.gov. Baidu's stored filing did contain the words given.
+- Seen on `/fleet` afterward: WeRide's note still read "Read from a third party's copy". `data/fixes/2026-12-28-weride-note.json` rewrites that sentence and drops a raw ISO date; the floor and robotaxis-only sentences are unchanged.
+- `plans/launch-checklist.md`: item 10 (the maps) is closed; Kyle confirmed them on his phone.
