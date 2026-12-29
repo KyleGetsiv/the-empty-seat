@@ -101,8 +101,8 @@ Four workstreams. None changes a scoreboard measure, a disclosure grade or a pub
 
 The owner goes to autopilot once this list is done. Target: about six weeks.
 
-1. **Week 1.** Atom feed generated from the changelog. A public data-freshness page built from `job_runs`, listing each source and its last successful check. The subscribe box, if it missed launch.
-2. **Weeks 2 to 3.** Remaining earnings companies. The monthly dispatch, assembled from the changelog by template, with the archive at `/dispatch`. Texas DMV authorized-vehicle counts as a regulator-tier series (lane 36, already approved), shown as authorized vehicles and never merged into fleet size.
+1. **Week 1.** Atom feed generated from the changelog (done 2026-12-27, lane 40c). A public data-freshness page built from `job_runs`, listing each source and its last successful check (done 2026-12-28, lane 51, at `/data/freshness`). The subscribe box, if it missed launch.
+2. **Weeks 2 to 3.** Remaining earnings companies (dropped: on 2026-12-28 the owner chose to add none beyond the eight). The monthly dispatch, assembled from the changelog by template, with the archive at `/dispatch`. Texas DMV authorized-vehicle counts as a regulator-tier series (lane 36, already approved), shown as authorized vehicles and never merged into fleet size.
 3. **Weeks 3 to 4.** A disclosed unit economics table: each operator's own stated per-vehicle figures and breakeven claims, each beside the company's own definition. Pony.ai, WeRide and Baidu Apollo Go have entries. Waymo, Tesla and Zoox read "not disclosed". The blank US columns are the finding.
 4. **Weeks 4 to 6.** The Waymo downloadable model (below). A guidance ledger: numeric, dated targets a company stated, beside what it later disclosed, with a status of met, missed, pending or withdrawn. Aspirations without a number and a date are out of scope, so that status stays mechanical.
 

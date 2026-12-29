@@ -1,0 +1,42 @@
+{
+ "approved_by_owner_on": "2026-12-28",
+ "note": "Two Waymo milestones, found missing in the launch readiness pass the owner asked for on 2026-12-28: the newest milestone on /waymo was dated August 14, 2026, and the page is read at launch in January 2027. Standing rule: data fixes are made, then reported. Each is one dated event with one source that states it, and each source is Waymo's own post, read on 2026-12-28. Insert only: this route never edits or removes a milestone. Undo: Admin, Milestones, delete or unpublish the row.",
+ "fixes": [
+  {
+   "op": "add_milestone",
+   "program": "waymo-one",
+   "event_date": "2026-09-01",
+   "headline": "Waymo welcomes its first public riders in Denver, San Diego and Tampa",
+   "body": "Waymo began taking public riders in the three cities and said that made 14 cities with fully autonomous rides. Riders signed up in the app and were let in over time. Waymo said tens of thousands of people in each city had signed up.",
+   "tags": [
+    "new_city",
+    "operations"
+   ],
+   "source": {
+    "url": "https://waymo.com/blog/2026/09/ride-in-denver-san-diego-tampa/",
+    "publisher": "Waymo",
+    "title": "Welcoming our first riders in Denver, San Diego, and Tampa",
+    "published": "2026-09-01"
+   },
+   "why": "Launch readiness pass, 2026-12-28. Waymo's post of September 1, 2026 states the three cities, the count of 14, the sign-up and notification process and the sign-up numbers. It does not say whether rides were paid, so the milestone does not either."
+  },
+  {
+   "op": "add_milestone",
+   "program": "waymo-one",
+   "event_date": "2026-12-22",
+   "headline": "Waymo says it grew from five cities to 15 in 2026, with more than 7,000 vehicles",
+   "body": "In its year in review, Waymo said its commercial service went from five U.S. cities to 15 during 2026 and its fleet passed 7,000 vehicles. It said it gave more than 925,000 rides in the week before and had driven more than 420 million fully autonomous miles in all.",
+   "tags": [
+    "scale_metrics",
+    "operations"
+   ],
+   "source": {
+    "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+    "publisher": "Waymo",
+    "title": "From 5 cities to 15: How Waymo scaled in 2026",
+    "published": "2026-12-22"
+   },
+   "why": "Launch readiness pass, 2026-12-28. Waymo's post of December 22, 2026 states each figure: five cities to 15, over 7,000 vehicles, more than 925,000 rides last week, over 420 million fully autonomous miles. The same post is the source of the four Waymo figures on the scoreboard."
+  }
+ ]
+}

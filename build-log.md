@@ -2302,3 +2302,15 @@ The first live look at `/data/freshness` read: "Four of five scheduled sources w
 The function already returns when each job's log begins. A source with no success whose log is younger than its limit is now "waiting": the cell says none yet, the day the log began and the limit, and the first sentence says it is inside its limit. Once the log is older than the limit and there is still no success, it is "never", as before. So the public page and the health page agree, and no second migration was needed.
 
 Two paragraphs were added under the list: that for earnings calls a check which finds no new call is not a successful read, and that the log of reads began in December 2026. A first draft of the first one said a successful read is one that "gave the job something new". That is wrong for the California and reading jobs, which count a correct empty answer as a success, and it was corrected before it shipped.
+
+## Lane 53: launch readiness pass (2026-12-28, Claude build)
+
+Plan: `plans/lane-53-launch-pass.md`, which lists what was looked at, what was fixed and what was left.
+
+Two things on `/waymo` that only reading the live page would show. The sentence above the California chart ran a 2025 total into a 2026 change with a comma, so the year's trips seemed to be falling a year later. And the milestones stopped in August: a reader arriving at launch in January would see a flagship page whose last dated event was five months old, on a site whose claim is that it is current. Two milestones were added from Waymo's own posts. The September post does not say whether rides in the three new cities were paid, so the milestone does not say it either.
+
+The same paragraph said California is Waymo's largest market. Probably true, and nothing on file states it, so it is gone.
+
+The checklist had drifted further than any page. It still told the owner to merge a migration that was applied the day before and described two maps on a page that now has one. A checklist that is wrong in small ways gets skimmed, and the three items that matter (the maps nobody has seen, and two judgment calls) would have been skimmed with it.
+
+The desktop browser on the owner's computer came online for a few minutes during this pass. It could have drawn the maps. The computer was offline again before the first page loaded, so the maps are still his to check.
