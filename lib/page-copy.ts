@@ -52,6 +52,16 @@ export const PAGE_COPY = {
     rebuilt: "The files are rebuilt from the same reviewed data as the homepage, within the hour.",
     description: "The Empty Seat scoreboard as CSV and JSON files: every figure with its date, who stated it and its source. Free to use with credit.",
   },
+  freshness: {
+    heading: "Data freshness",
+    read: "Each entry is a scheduled job that reads one outside source. Dates are in UTC.",
+    asOf: "This page was built on",
+    how: "A read is successful when the source answered and gave the job what it expected. A source is late when no read has succeeded within the time its schedule allows.",
+    notScheduled: "Company statements and press reports are not on a schedule. They are entered as they are found, and each figure carries its own date.",
+    changes: "What each read changed on the site is in the",
+    fromData: "When each source was last read is on the",
+    description: "When The Empty Seat last read each scheduled source successfully: regulator reports, SEC filings and earnings calls, with the newest record from each.",
+  },
   waymoFinancials: {
     heading: "Waymo financials",
     buildHeading: "Revenue build",

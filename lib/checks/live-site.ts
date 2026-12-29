@@ -186,7 +186,7 @@ export function internalLinks(html: string): string[] {
 }
 
 // Pages every run must visit. The rest are discovered from their links.
-export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/waymo/financials", "/deep-dives", "/tesla", "/zoox", "/data", "/changelog"] as const;
+export const START_PAGES = ["/", "/fleet", "/cities", "/earnings", "/methodology", "/landscape", "/waymo", "/waymo/financials", "/deep-dives", "/tesla", "/zoox", "/data", "/data/freshness", "/changelog"] as const;
 
 // The data files (lane 38) are linked from /data, so the crawl reaches
 // them. They are not pages: the page rules would misread them (every date

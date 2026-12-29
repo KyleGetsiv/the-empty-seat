@@ -2276,3 +2276,21 @@ The passenger note is computed, not written. A sentence about Waymo's second qua
 One popup. The landscape map led with the operator and the three deep dive maps led with the city. All three now call one function. Moving the Waymo map onto it also closed a hole: that map wrote a city's name into the popup as markup. Only the owner can edit a city's name, so it was a hole nobody could reach, and it is the kind that is cheap to close and expensive to explain later.
 
 Not seen: any map. The cloud browser cannot draw them. The popup's markup is tested as a string; how it looks on a phone is the owner's to check.
+
+## Lane 51b: the data-freshness page (2026-12-28, Claude build)
+
+Plan: `plans/lane-51-freshness.md`. Migration 0026 was merged by the owner and applied to production (Production database run 52429076468) before this was opened.
+
+`/data/freshness` lists each scheduled source with its last successful read, how often it is checked and the newest record on file from it. It is linked from `/data` and from the "Last updated" line in every page's footer, which until now was a date with nothing behind it.
+
+The jobs are not listed twice. The page takes them from `JOB_EXPECTATIONS`, the list the admin health page judges by, and adds only the words a reader sees. A job added there without words here fails a test.
+
+"Late" needed care. The obvious rule, older than the schedule, would have called the transcripts job broken most of the year: it runs weekly and most weeks no company holds a call, so its last successful read is often a month old while it is perfectly healthy. The admin page already allows each job a number of quiet runs. The public window is the schedule times one more than that allowance, so the two pages cannot disagree about whether a job is well.
+
+A late source is said in words with both numbers, how many days and what the limit is. Nothing is green or red. A reader should be able to judge the lateness, and a colour asks them to take the site's word.
+
+Sources with no schedule are named as such: company statements and press reports are entered as they are found. Leaving them off silently would let the page imply that everything on the site is checked on a timer.
+
+Seen at phone width on a local page with stand-in dates, one source late. What production shows depends on the real runs, so the first live look is the check.
+
+A mistake in the making, caught before review: with this page half built I switched to the lane 52 branch to bring it up to date, and `git stash` left the new, untracked files in place. The merge commit there swept them in with `git add -A` and I pushed it with the suite failing. The files were removed from that branch in the next commit, before the review ran. Untracked work is stashed with `-u` from now on, and a merge commit stages named files.

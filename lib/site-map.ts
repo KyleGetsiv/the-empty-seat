@@ -20,6 +20,7 @@ export interface StaticRoute {
 export const STATIC_ROUTES: readonly StaticRoute[] = [
   { path: "/", title: "Scoreboard", about: "Six robotaxi operators on four measures: fleet size, cities live, autonomous miles and paid rides per week." },
   { path: "/data", title: "Data", about: "The scoreboard as CSV and JSON files, with the license and how to read a row." },
+  { path: "/data/freshness", title: "Data freshness", about: "When each scheduled source was last read successfully, how often it is checked and the newest record on file from it." },
   { path: "/changelog", title: "Changelog", about: "Every figure added, updated, corrected or removed, each city status that moved and each set of earnings quotes published, newest first." },
   { path: "/deep-dives", title: "Deep dives", about: "Index of the longer pages on Waymo, Tesla and Zoox." },
   { path: "/waymo", title: "Waymo", about: "Disclosed weekly rides over time, cities, California regulator filings and milestones." },
