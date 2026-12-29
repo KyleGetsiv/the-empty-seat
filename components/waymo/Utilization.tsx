@@ -9,7 +9,7 @@
 
 import { WideTable } from "@/components/ui/WideTable";
 import { PAGE_COPY } from "@/lib/page-copy";
-import { shortDay } from "@/lib/waymo-revenue";
+import { notUsedLine, shortDay } from "@/lib/waymo-revenue";
 import { showPace, showRidesPerVehicle, utilizationTakeaway, type ExcludedFleet, type UnpairedFleet, type UtilizationPoint } from "@/lib/waymo-utilization";
 
 interface Props {
@@ -140,23 +140,25 @@ export function Utilization({ points, unpaired, excluded }: Props) {
           <h3 className="font-serif text-xl text-foreground">Fleet sizes not used</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.notUsed}</p>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-foreground">
-            {excluded.map((d, i) => (
-              <li key={`x-${d.asOf}-${i}`}>
-                {count(d.vehicles)} vehicles, {shortDay(d.asOf)}
-                {d.statedBy ? `, ${d.statedBy}` : ""}: {d.why}
-                {d.sourceUrl && (
-                  <>
-                    {" "}
-                    (
-                    <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
-                      source
-                    </a>
-                    )
-                  </>
-                )}
-                .
-              </li>
-            ))}
+            {excluded.map((d, i) => {
+              const line = notUsedLine({ ...d, value: d.vehicles }, "fleet size", "vehicles");
+              return (
+                <li key={`x-${d.asOf}-${i}`}>
+                  {line.text}
+                  {line.link && d.sourceUrl && (
+                    <>
+                      {" "}
+                      (
+                      <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                        source
+                      </a>
+                      )
+                    </>
+                  )}
+                  .
+                </li>
+              );
+            })}
             {unpaired.map((u, i) => (
               <li key={`u-${u.fleet.asOf}-${i}`}>
                 {stated(u.fleet.vehicles, u.fleet.floor)} vehicles, {shortDay(u.fleet.asOf)}: {u.why} (

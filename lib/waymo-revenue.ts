@@ -93,6 +93,19 @@ export function usableDisclosures(rows: readonly RideRow[]): { used: RideDisclos
   return { used, excluded };
 }
 
+// How a figure that is on file and not used is written in a "Not used" list.
+// A published number needs a source (AGENTS.md), and being left out of a
+// model does not excuse it: a figure with no source on file is named by its
+// date and withheld, and one whose date or count cannot be read is named
+// without either. Only a sourced, readable figure is printed, and the page
+// links its source beside it. (Codex review, pull request 158.)
+export function notUsedLine(e: { asOf: string; value: number; statedBy: string | null; sourceUrl: string | null; why: string }, thing: string, unit: string): { text: string; link: boolean } {
+  const readable = ISO.test(e.asOf) && Number.isFinite(e.value) && e.value > 0;
+  if (!readable) return { text: `A ${thing} on file cannot be read (its date or its count) and is not used`, link: false };
+  if (!e.sourceUrl) return { text: `A ${thing} dated ${shortDay(e.asOf)} is on file with no source. It is withheld`, link: false };
+  return { text: `${Math.round(e.value).toLocaleString("en-US")} ${unit}, ${shortDay(e.asOf)}${e.statedBy ? `, ${e.statedBy}` : ""}: ${e.why}`, link: true };
+}
+
 // The pace on a given day, on the straight line between the disclosures
 // either side of it. Defined only from the first disclosure to the last.
 export function paceOn(day: number, points: readonly RideDisclosure[]): number | null {
