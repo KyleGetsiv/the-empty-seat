@@ -10,7 +10,8 @@
 // run fails. A fix can change a note, a summary, the title a source is
 // listed under or the name a program is shown under. Since lane 56 it can
 // point a figure at a filing already on file that is shown to state it. It
-// cannot change a value, a date or a tier.
+// cannot change a figure's value, date or tier. Since lane 62 it can set one
+// date on a city row, and only to a date already on that row.
 
 export type FixOp =
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
@@ -23,7 +24,49 @@ export type FixOp =
   | SetSourceTitleOp
   | SetProgramNameOp
   | ReviewMentionOp
-  | SetMetricSourceOp;
+  | SetMetricSourceOp
+  | CityOpenSinceLaunchOp;
+
+// The day a city opened to everyone (lane 62; the owner's yes of
+// 2026-12-29). `public_access_date` is the day a waitlist dropped, and it
+// equals `launch_date` where a city opened with none (schema.md). One row
+// held the day fares began instead, so its page read "launched Sep 2025,
+// open to all Aug 2026" beside a milestone saying anyone could ride from
+// the first day.
+//
+// Nobody types a date. The fix sets the open date to the launch date the
+// row already holds, and to nothing else. It writes only while the city is
+// public, has a launch date, and still holds an open date in the month the
+// fix expects. The page it cites must already be a source on this site. The
+// status, the launch date, the status source and the note are never touched.
+export interface CityOpenSinceLaunchOp {
+  op: "city_open_since_launch";
+  program: string;
+  // The city's name exactly as it is on file.
+  city: string;
+  // The month the wrong open date falls in, YYYY-MM.
+  expect_open_month: string;
+  // A page already on file as a source that reports the city open to the
+  // public from its launch.
+  source_url: string;
+  why: string;
+}
+
+export type CityOpenDecision = { action: "write"; id: string; before: string; date: string } | { action: "already" } | { action: "refuse"; reason: string };
+
+export function decideCityOpenSinceLaunch(
+  rows: readonly { id: string; status: string | null; launch_date: string | null; public_access_date: string | null }[],
+  expectMonth: string,
+): CityOpenDecision {
+  if (rows.length === 0) return { action: "refuse", reason: "no such city is on file for this program's company" };
+  if (rows.length > 1) return { action: "refuse", reason: `${rows.length} city rows match; a fix must name exactly one` };
+  const row = rows[0];
+  if (row.status !== "public") return { action: "refuse", reason: `the city's status is ${row.status ?? "not set"}, not public; an open date belongs only to a public city` };
+  if (!row.launch_date) return { action: "refuse", reason: "the city has no launch date on file, so there is no date to set" };
+  if (row.public_access_date === row.launch_date) return { action: "already" };
+  if (!row.public_access_date || row.public_access_date.slice(0, 7) !== expectMonth) return { action: "refuse", reason: `the open date on file is ${row.public_access_date ?? "empty"}, not in ${expectMonth}; someone has edited it since this fix was written` };
+  return { action: "write", id: row.id, before: row.public_access_date, date: row.launch_date };
+}
 
 // Which document a figure cites (lane 56). Until 2026-12-28 no fix could
 // change that. The owner's yes of that day: two scoreboard figures linked to
@@ -315,6 +358,12 @@ export function fixProblems(f: unknown): string[] {
     // The thing this fix exists to remove.
     need(!/\b\d{4}-\d{2}-\d{2}\b/.test(next), "new_title holds a date in database form; a title is the page's own headline");
     need(!/[\u0000-\u001f]/.test(next), "new_title holds a line break or control character");
+  } else if (o.op === "city_open_since_launch") {
+    need(typeof o.city === "string" && o.city.trim() === o.city && o.city.length >= 2 && o.city.length <= 60, "city must be the city's name as it is on file");
+    need(typeof o.expect_open_month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.expect_open_month), "expect_open_month must be YYYY-MM, the month of the open date now on file");
+    need(typeof o.source_url === "string" && /^https:\/\/\S+$/.test(o.source_url), "source_url must be the https address of a page already on file as a source");
+    // The fix takes its date from the row. A date typed into the file would be ignored, so it is refused.
+    need(!("new_date" in o) && !("public_access_date" in o) && !("launch_date" in o), "this fix carries no date of its own; the open date is set to the launch date on file");
   } else if (o.op === "set_program_name") {
     need(text(o.expect_name, 2), "expect_name must be the whole name now on file");
     const next = typeof o.new_name === "string" ? o.new_name : "";
@@ -459,6 +508,7 @@ export function describeFix(f: FixOp): string {
     return `${f.program}: new snapshot ${f.snapshot_date} (${stated.join(", ")}${blank.length ? `; no longer stated: ${blank.join(", ")}` : ""})`;
   }
   if (f.op === "add_partner") return `${f.program}: partner ${f.company} (${f.role})`;
+  if (f.op === "city_open_since_launch") return `${f.program}: ${f.city} open to everyone since its launch (open date in ${f.expect_open_month} replaced by the launch date on file)`;
   if (f.op === "add_milestone") return `${f.program}: milestone ${f.event_date} "${f.headline}"`;
   if (f.op === "complete_mention_quote") return `${f.program}: complete the quote ending "${f.quote_ends_with.slice(-40)}"`;
   return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of}${f.op === "approve_proposal" ? " (approve proposal)" : " (note)"}`;

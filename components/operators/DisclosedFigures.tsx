@@ -12,10 +12,14 @@ import { FIGURE_ANCHOR, figureCitation } from "@/lib/citations";
 export function DisclosedFigures({
   figures,
   milesNote,
+  citiesNote = null,
   cite = null,
 }: {
   figures: ProfileFigures;
   milesNote: string | null;
+  // The page's own city records, where they differ from a press or
+  // community count of cities live (cityRecordsNote, lib/deep-dives.ts).
+  citiesNote?: string | null;
   // Who the figures belong to and where the page lives, for the citation
   // under each figure. Absent, no citation is offered.
   cite?: { operator: string; slug: string; origin: string } | null;
@@ -60,7 +64,7 @@ export function DisclosedFigures({
                   cell={figures.cells[m]}
                   isLeader={false}
                   stale={figures.stale.includes(m)}
-                  note={[m === "driverless_miles" ? milesNote : null, figures.scopeNotes[m] ?? null].filter(Boolean).join(" · ") || null}
+                  note={[m === "driverless_miles" ? milesNote : null, figures.scopeNotes[m] ?? null, m === "cities_live" ? citiesNote : null].filter(Boolean).join(" · ") || null}
                   withheld={figures.withheld.includes(m)}
                   dateLabel={figures.datedAsOf.includes(m) ? AS_OF_DATE_LABEL : RECORDED_DATE_LABEL}
                   staleSince={figures.datedAsOf.includes(m)}

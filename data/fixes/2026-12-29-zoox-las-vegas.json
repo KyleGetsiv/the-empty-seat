@@ -1,0 +1,14 @@
+{
+  "approved_by_owner_on": "2026-12-29",
+  "note": "One city date. The owner said yes on 2026-12-29 to correcting Zoox's Las Vegas line. The row's open date held the day fares began (August 10, 2026). Las Vegas opened to any adult on its launch day, September 10, 2025, as the site's own milestone for that day and its source report. After this the profile reads \"launched Sep 2025\". Undo: Admin, Cities, Zoox, Las Vegas, public access date.",
+  "fixes": [
+    {
+      "op": "city_open_since_launch",
+      "program": "zoox",
+      "city": "Las Vegas",
+      "expect_open_month": "2026-08",
+      "source_url": "https://techcrunch.com/2025/09/10/zoox-opens-its-las-vegas-robotaxi-service-to-the-public",
+      "why": "The Zoox page read \"launched Sep 2025, open to all Aug 2026\". Zoox opened Las Vegas to the public with no waitlist on September 10, 2025; August 2026 is when fares began. The owner said yes on 2026-12-29."
+    }
+  ]
+}

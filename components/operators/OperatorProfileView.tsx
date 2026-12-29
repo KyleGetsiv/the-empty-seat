@@ -12,7 +12,7 @@ import { texasSeries } from "@/lib/texas-authorized";
 import { ProfileMentions } from "@/components/operators/ProfileMentions";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
-import { deepDiveForProgram } from "@/lib/deep-dives";
+import { cityRecordsNote, deepDiveForProgram } from "@/lib/deep-dives";
 
 // origin: the site's absolute address, for the citation under each figure.
 // Absent (fixtures, older callers), no citation is offered.
@@ -52,7 +52,7 @@ export function OperatorProfileView({ profile, today, origin }: { profile: Opera
       )}
 
       <div className="mt-14 space-y-16">
-        <DisclosedFigures figures={figures} milesNote={milesNote} cite={origin ? { operator: profile.name, slug: profile.slug, origin } : null} />
+        <DisclosedFigures figures={figures} milesNote={milesNote} citiesNote={cityRecordsNote(figures.cells.cities_live, profile.cities)} cite={origin ? { operator: profile.name, slug: profile.slug, origin } : null} />
         <TexasAuthorizedSeries name={profile.name} series={texasSeries(profile.metrics)} />
         <CityGroups groups={groups} />
         <ProfileMentions mentions={profile.mentions} total={profile.mentionsTotal} />

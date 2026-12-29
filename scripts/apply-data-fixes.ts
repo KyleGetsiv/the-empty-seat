@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideCityOpenSinceLaunch, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
@@ -114,6 +114,21 @@ async function main() {
       const w = await db.from("operator_programs").update({ display_name: f.new_name }).eq("id", program.id).eq("display_name", f.expect_name).select("id");
       if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       console.log(`[fixes]   before: ${f.expect_name}\n[fixes]   after:  ${f.new_name}`);
+      return "done";
+    }
+    if (f.op === "city_open_since_launch") {
+      // The page that reports it must already be a source here.
+      const cited = await db.from("sources").select("id").eq("url", f.source_url).limit(1);
+      if (cited.error) return `read failed: ${cited.error.message}`;
+      if (!cited.data?.length) return "the page cited is not a source on file";
+      const rows = await db.from("cities").select("id, status, launch_date, public_access_date").eq("company_id", program.lead_company_id).eq("name", f.city);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const d = decideCityOpenSinceLaunch(rows.data, f.expect_open_month);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      // The open date and nothing else, and only while the row still holds what was read.
+      const w = await db.from("cities").update({ public_access_date: d.date }).eq("id", d.id).eq("public_access_date", d.before).eq("launch_date", d.date).eq("status", "public").select("id");
+      if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
+      console.log(`[fixes]   open date before: ${d.before}\n[fixes]   open date after:  ${d.date} (the launch date on file)`);
       return "done";
     }
     if (f.op === "set_program_summary") {
