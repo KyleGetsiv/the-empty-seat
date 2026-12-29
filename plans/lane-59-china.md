@@ -45,6 +45,9 @@ quarter of 2026 states a status for two more, in its own words:
 
 `data/cities/2026-12-baidu-q3.json`, through the city status route, which
 fetches the page and confirms each quote on it before anything is written.
+The page is the release as Baidu furnished it to the SEC (Form 6-K, Exhibit
+99.1). Baidu's own investor site would not let the route read its
+robots.txt, so nothing was fetched from it.
 
 Not entered: Beijing, Shanghai and Chongqing. The sources at hand name them
 only inside a count of cities that also includes test cities, or are from
