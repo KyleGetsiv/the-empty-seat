@@ -19,7 +19,7 @@ export const PAGE_COPY = {
     deepDives: "Waymo, Tesla and Zoox each have a deep dive: cities, filings and milestones over time.",
     download: "Download the table:",
     disclosuresHeading: "Latest from earnings filings",
-    disclosuresRead: "The newest operating figures from company filings and earnings calls, in the company's own words. Each quote was checked word for word against its document.",
+    disclosuresRead: "The newest operating figures from company filings and earnings calls, in the company's own words. Targets are left to the document pages. Each quote was checked word for word against its document.",
     disclosuresLimit: "At most two are shown from one document.",
     disclosuresAll: "All earnings quotes, by company and document",
     changesHeading: "Latest changes",

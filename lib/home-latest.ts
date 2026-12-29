@@ -3,7 +3,8 @@
 // what a page already loads and picks the newest few.
 // Spec: plans/lane-49-home-latest.md.
 //
-//   Latest from earnings filings: the newest operating figures companies
+//   Latest from earnings filings: the newest current operating figures
+//     (not targets) companies
 //     have stated in a filing or on a call, each in the company's own
 //     verified words, with the document it came from. A figure a company
 //     gave anywhere else (a blog post, say) is not here; when it reaches the
@@ -44,7 +45,14 @@ export function statesFigure(m: Pick<PublicMention, "metricSlug" | "metricValue"
 // figure too, and stays on the document's own page: on the first live look
 // (2026-12-28) two of the five places went to a company's total revenue and
 // its capital expenditure, which is not what this list is for.
+//
+// A target is not a current figure. A quote filed as guidance ("a pipeline
+// of over 4,000 vehicles") carries a fleet number, and the list read it as
+// the fleet. The owner chose on 2026-12-28 to keep targets off this list;
+// they stay on the document's page under their Guidance label.
+export const GUIDANCE_TYPE = "forward_guidance";
 export function operatingFigure(m: Pick<PublicMention, "metricSlug" | "metricValue" | "mentionType">): boolean {
+  if (m.mentionType === GUIDANCE_TYPE) return false;
   return statesFigure(m) && resolvePromotionSlug(m.metricSlug, m.mentionType) !== null;
 }
 

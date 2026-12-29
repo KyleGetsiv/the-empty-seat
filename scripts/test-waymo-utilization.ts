@@ -14,7 +14,7 @@ import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodolo
 import { PAGE_COPY } from "@/lib/page-copy";
 import { STATIC_ROUTES } from "@/lib/site-map";
 import { voiceProblems } from "@/lib/voice";
-import { dayNumber, paceOn, usableDisclosures, type RideDisclosure, type RideRow } from "@/lib/waymo-revenue";
+import { dayNumber, notUsedLine, paceOn, usableDisclosures, type RideDisclosure, type RideRow } from "@/lib/waymo-revenue";
 import { basisNote, showPace, showRidesPerVehicle, usableFleet, utilization, utilizationTakeaway, type FleetDisclosure } from "@/lib/waymo-utilization";
 
 let failures = 0;
@@ -158,6 +158,27 @@ test("8. the section: disclosed figures link to their sources, the model value i
   assert.ok(out.includes('href="https://www.nbcnews.com/x"') && out.includes('href="https://waymo.com/fleet/2027-01-15"'));
   const src = readFileSync("components/waymo/Utilization.tsx", "utf8");
   assert.ok(!/font-bold|font-semibold|font-medium|<strong|<b>/.test(src), "a model value is never bold, and nothing else in the section is either");
+});
+
+test("8b. a figure with no source, or one that cannot be read, is never printed in a Not used list", () => {
+  // Codex review, pull request 158: leaving a number out of the model does not excuse publishing it unsourced.
+  const { excluded } = usableFleet([
+    row("2026-02-02", 2_800, { source: null }),
+    row("2026-03-01", 0),
+    row("soon", 3_333),
+    row("2024-08-20", 700, { source_tier: "press_reported", stated_by: "Waymo figure, reported by NBC News", source: { url: "https://www.nbcnews.com/x", publisher: "NBC News" } }),
+  ]);
+  const out = html({ points: [], unpaired: [], excluded });
+  const text = visibleText(out);
+  assert.ok(text.includes("A fleet size dated Feb 2, 2026 is on file with no source. It is withheld."));
+  assert.ok(!text.includes("2,800") && !text.includes("3,333") && !/\b0 vehicles/.test(text));
+  assert.equal((text.match(/A fleet size on file cannot be read \(its date or its count\) and is not used\./g) ?? []).length, 2);
+  assert.ok(text.includes("700 vehicles, Aug 20, 2024"), "a sourced figure is still listed with its reason");
+  assert.deepEqual(notUsedLine({ asOf: "2026-02-02", value: 400_000, statedBy: null, sourceUrl: null, why: "no source is on file for it" }, "weekly ride count", "a week"), { text: "A weekly ride count dated Feb 2, 2026 is on file with no source. It is withheld", link: false });
+  assert.deepEqual(notUsedLine({ asOf: "2025-12-08", value: 450_000, statedBy: "Tiger Global", sourceUrl: "https://x.test/a", why: "not stated by Waymo or Alphabet" }, "weekly ride count", "a week"), { text: "450,000 a week, Dec 8, 2025, Tiger Global: not stated by Waymo or Alphabet", link: true });
+  // The revenue build's own list is written by the same function.
+  const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
+  assert.ok(page.includes('notUsedLine({ ...d, value: d.weeklyRides }, "weekly ride count", "a week")') && !page.includes('{d.weeklyRides.toLocaleString("en-US")} a week, {shortDay(d.asOf)}'));
 });
 
 test("9. with nothing to pair, the section says so and draws no table", () => {

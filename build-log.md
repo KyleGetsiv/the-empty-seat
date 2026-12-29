@@ -2186,6 +2186,12 @@ Tested the same way as 0023 and 0024: all 24 earlier migrations in an in-memory 
 
 Nothing reads or writes the columns yet. Lane 50c does both once the production workflow has applied this. `lib/supabase/types.ts` gains the columns there.
 
+## Lane 49c: targets stay off the homepage filings list (2026-12-28, Claude build)
+
+The list's rule was "a quote a fleet, city, ride or mile number was read from". Pony.ai's pipeline of over 4,000 vehicles is such a quote, and it sat one line under the company's fleet of 2,768 as if both were counts of cars on the road. Its Guidance label was true and too quiet. Asked on a card, the owner chose to drop targets from the list.
+
+`operatingFigure` now refuses a quote filed as guidance, whatever number it carries. Nothing is removed from the record: the quote is on its document's page as before. The intro gains one sentence so a reader who knows the filing does not wonder where the target went.
+
 ## Lane 50b: Waymo's paid rides per vehicle per day (2026-12-28, Claude build)
 
 Plan: `plans/lane-50-utilization.md`. The half of the utilization build that needs nothing new in the database: Waymo states a weekly paid ride count and a fleet size, and on December 22, 2026 it stated both in one post.
@@ -2201,6 +2207,8 @@ Whole numbers. 925,000 over 7,000 is 18.9 a day, and the nine tenths is not know
 Seen at phone width on a local page with stand-in figures (three fleet dates, one press-reported row): the table holds three dates without scrolling at 500 pixels, and the model marks sit under the numbers they belong to. What production shows depends on which fleet rows are filed as company disclosed, so the first live look is the real check.
 
 One existing test was re-pointed: `test-waymo-revenue.ts` pinned the methodology's current version to 1.1. It now finds version 1.1 by its number and the new test holds the current one.
+
+Codex review found that the "Fleet sizes not used" list printed every excluded figure, including one with no source on file. Being left out of a model does not excuse a number from needing a source. The revenue build's own "Not used" list, merged in lane 43d, had the same hole. Both lists are now written by one function (`notUsedLine`): a figure with no source is named by its date and withheld, one whose date or count cannot be read is named without either, and only a sourced, readable figure is printed. No row in production is known to be in either state; the hole was in the code.
 
 ## Lane 50c: California miles with and without a passenger (2026-12-28, Claude build)
 

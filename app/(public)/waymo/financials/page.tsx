@@ -11,7 +11,7 @@ import { RevenueBuild } from "@/components/waymo/RevenueBuild";
 import { Utilization } from "@/components/waymo/Utilization";
 import { getWaymoCpucMiles } from "@/lib/cpuc-miles-data";
 import { PAGE_COPY } from "@/lib/page-copy";
-import { shortDay } from "@/lib/waymo-revenue";
+import { notUsedLine, shortDay } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
 import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
 
@@ -120,23 +120,25 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.notUsed}</p>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-foreground">
-            {build.excluded.map((d, i) => (
-              <li key={`${d.asOf}-${i}`}>
-                {d.weeklyRides.toLocaleString("en-US")} a week, {shortDay(d.asOf)}
-                {d.statedBy ? `, ${d.statedBy}` : ""}: {d.why}
-                {d.sourceUrl && (
-                  <>
-                    {" "}
-                    (
-                    <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
-                      source
-                    </a>
-                    )
-                  </>
-                )}
-                .{d.note && <span className="mt-1 block text-xs leading-relaxed text-muted">Note on file: {d.note}</span>}
-              </li>
-            ))}
+            {build.excluded.map((d, i) => {
+              const line = notUsedLine({ ...d, value: d.weeklyRides }, "weekly ride count", "a week");
+              return (
+                <li key={`${d.asOf}-${i}`}>
+                  {line.text}
+                  {line.link && d.sourceUrl && (
+                    <>
+                      {" "}
+                      (
+                      <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                        source
+                      </a>
+                      )
+                    </>
+                  )}
+                  .{line.link && d.note && <span className="mt-1 block text-xs leading-relaxed text-muted">Note on file: {d.note}</span>}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
