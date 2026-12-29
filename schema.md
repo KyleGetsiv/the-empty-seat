@@ -283,3 +283,31 @@ company and its `updated_at` equals `p_expected_updated_at`. A duplicate
 refusal rolls back everything. Gotcha: it trusts `p_row`'s shape; the
 caller validates first (`lib/review/apply-plan.ts`), and the table's own
 constraints are the backstop.
+
+## vehicles and vehicle_facts (0027, lane 66)
+
+`vehicles` holds the vehicles a ranked operator runs with riders
+(`in_service`) or has announced (`announced`). Test fleets and retired
+vehicles are not stored. The row holds words only: name, maker, base
+vehicle, driver system, a summary, and where those words come from
+(`source_id`, `as_of`, `source_tier`). The public reads a row only when it
+is published and carries all three.
+
+`vehicle_facts` holds every number about a vehicle, one row per fact per
+vehicle (`unique (vehicle_id, fact)`): seats, cameras, lidars, radars,
+battery, top speed, cost. `source_id`, `as_of` and `source_tier` are NOT
+NULL, so a number cannot be stored without them. `fact` is a short name and
+not a fixed list: the site's code lists the facts it shows, and a name it
+does not know is stored and not shown.
+
+Gotchas:
+
+- `is_estimate` marks a third party's estimate (the owner's choice: one
+  best estimate per vehicle where the company states no cost). The table
+  refuses an estimate at company or regulator tier. An estimate is shown
+  with the word "estimate" and its maker's name, never as disclosed.
+- `image_path` is a file under `/vehicles/` in the site's own files, not a
+  Storage object. The owner sends pictures in chat; an agent adds the file.
+- Facts are deleted with their vehicle (`on delete cascade`).
+- Neither table is in the changelog (`public_changes` lists four tables).
+

@@ -2421,3 +2421,13 @@ Plan: `plans/lane-65-deep-dive-order.md`. The owner's ask of 2026-12-29.
 - A Financials section at the foot of `/waymo` with one button to the financials page. The page was reachable before only from a sentence inside the trajectory section.
 - `/tesla` and `/zoox` get the same row of links, built from the sections each page has.
 
+Lane 65 live on 2026-12-29 after pull request 177. Seen at phone width on `/waymo`: 925,000, then 15 / 10.5M / 66.7M in one row, then four links. Site check run 52611432479: 122 pages, 0 problems.
+
+## Lane 66a: the schema for a vehicles section (2026-12-29)
+
+Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on each deep dive and answered two cards.
+
+- Migration 0027 adds `vehicles` (words, one source per row) and `vehicle_facts` (one sourced number per row). The split exists because a number on this site needs its own source, date and tier.
+- A third party's cost estimate can be stored, marked as an estimate; the table refuses a company figure marked that way.
+- The plan file holds the research so far, with links, and a proposed cost pick for each vehicle that the owner confirms before anything is entered.
+

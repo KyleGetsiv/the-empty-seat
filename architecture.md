@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 65, deep dive order: Waymo's ribbon under the big number, section links on all three deep dives, a Financials section on the Waymo page
+Module: lane 66a, two tables for the vehicles section of the deep dives (migration 0027)
 Date: 2026-12-29
-Commit: lane 65 work
+Commit: lane 66a work
 
 ---
 
@@ -124,6 +124,8 @@ because they are conventions, not reference.
   `cities.status_source_tier` (nullable, the four tier values). 0021 adds
   `waymo_mentions.auto_approved_at` (nullable; set when approved by rule). 0022 adds
   `cities.human_driver` (boolean, default false; no row marked by the migration).
+  0027 (2026-12-29, lane 66a) adds `vehicles` and `vehicle_facts`: the vehicles a ranked
+  operator runs or has announced, and each number about one as its own sourced row.
   0025 (2026-12-28, lane 50a) adds six nullable columns to `ride_estimates` for the
   CPUC mileage split (`trips_total`, `vmt_period_1`, `vmt_period_2`, `vmt_period_3`,
   `passengers_carried`, `passenger_miles`); no backfill, nothing reads them until 50c.

@@ -138,6 +138,36 @@ async function main() {
     process.exit(1);
   }
   console.log("   PASS: anon UPDATE and DELETE on public_changes change nothing");
+
+  // --- Vehicles (migration 0027): the public may read published, sourced
+  // rows and write nothing. Staging holds no vehicle, so a read must return
+  // no rows and no error; an insert must be refused by RLS, not by a check.
+  const vehicleRows: { table: string; row: Record<string, unknown> }[] = [
+    { table: "vehicles", row: { company_id: companyId, slug: "rls-test", name: "RLS test", status: "announced", is_published: true } },
+    {
+      table: "vehicle_facts",
+      row: { vehicle_id: nowhere, fact: "seats", value: 4, stated_by: "rls-test", as_of: "2026-01-01", source_id: nowhere, source_tier: "press_reported" },
+    },
+  ];
+  for (const { table, row } of vehicleRows) {
+    console.log(`\nTesting anon access to ${table} (read published only, write nothing)...`);
+    const read = await client.from(table).select("id").limit(1);
+    if (read.error) {
+      console.error(`   FAIL: SELECT on ${table} errored (${read.error.code}): ${read.error.message}`);
+      process.exit(1);
+    }
+    console.log(`   PASS: anon SELECT on ${table} is allowed (${read.data.length} row(s) visible)`);
+    const write = await client.from(table).insert(row);
+    if (!write.error) {
+      console.error(`   FAIL: anon INSERT into ${table} succeeded. RLS is NOT enforced!`);
+      process.exit(1);
+    }
+    if (write.error.code !== "42501") {
+      console.error(`   FAIL: anon INSERT into ${table} failed for a reason other than RLS (code ${write.error.code}): ${write.error.message}`);
+      process.exit(1);
+    }
+    console.log(`   PASS: anon INSERT into ${table} refused by RLS`);
+  }
 }
 
 main();
