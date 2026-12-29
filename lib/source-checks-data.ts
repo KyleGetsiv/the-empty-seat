@@ -13,6 +13,7 @@ import { checkDay, sourceLines, type SourceCheckRow, type SourceLine } from "./s
 import { createSupabasePublicClient } from "./supabase/public";
 
 const FILING_TYPES = ["10-K", "10-Q", "8-K", "6-K", "20-F"];
+const CPUC_TIERS = ["deployment", "pilot"];
 
 const quarterOf = (periodStart: string): string => {
   const [y, m] = periodStart.split("-").map(Number);
@@ -24,7 +25,9 @@ export async function getSourceLines(now: Date): Promise<SourceLine[]> {
   const supabase = createSupabasePublicClient();
   const [checks, cpuc, filing, call, texas] = await Promise.all([
     supabase.rpc("public_source_checks"),
-    supabase.from("ride_estimates").select("period_start").eq("tier", "deployment").is("city_id", null).order("period_start", { ascending: false }).limit(1),
+    // Both permits: the source covers Waymo's deployment filings and the pilot
+    // carriers', and either can be the newer (Codex review, pull request 163).
+    supabase.from("ride_estimates").select("period_start").in("tier", CPUC_TIERS).is("city_id", null).order("period_start", { ascending: false }).limit(1),
     supabase.from("earnings_events").select("event_date").in("event_type", FILING_TYPES).order("event_date", { ascending: false }).limit(1),
     supabase.from("earnings_events").select("event_date").eq("event_type", "earnings_call").order("event_date", { ascending: false }).limit(1),
     supabase.from("disclosed_metrics").select("as_of").eq("metric", TX_METRIC).order("as_of", { ascending: false }).limit(1),

@@ -123,6 +123,8 @@ test("7. only two timestamps per job can reach the page from the closed table", 
   assert.ok(!/from\("job_runs"\)/.test(read) && !read.includes("detail"), "job_runs is never read directly");
   assert.equal((read.match(/throw new Error\(`freshness: /g) ?? []).length, 5, "every read throws on error");
   assert.ok(!/\.catch\(/.test(read));
+  // The newest California quarter is the newest from either permit, Waymo's or a pilot carrier's.
+  assert.ok(read.includes('const CPUC_TIERS = ["deployment", "pilot"];') && read.includes('.in("tier", CPUC_TIERS).is("city_id", null)'));
   const pure = readFileSync("lib/source-checks.ts", "utf8");
   assert.ok(!pure.includes("supabase") && !pure.includes("rows_fetched") && !pure.includes("rows_changed"));
   // The migration returns exactly what the row type holds.
