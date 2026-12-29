@@ -499,7 +499,9 @@ cascade to a child dynamic route (4.6a).
   not a number; `aggregateQuarter` sums a figure only when every month has
   it; `sameSplit` makes a row with a missing or restated split count as
   changed; `needsSplit` (exact trip count missing) sends the run back to a
-  quarter it would otherwise skip, once. Both reads of existing rows now
+  quarter it would otherwise skip, once; `keepStoredSplit` keeps a stored
+  figure when a later read cannot find it (a renamed column must not blank
+  a filed figure). Both reads of existing rows now
   stop the run when they fail: read as "nothing on file", a failed read
   would have inserted every quarter again.
 - **deep-dive-map.ts (lane 43c, pure):** the cities a deep dive's map

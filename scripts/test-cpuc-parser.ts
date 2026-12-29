@@ -23,6 +23,7 @@ import {
   splitColumns,
   sameSplit,
   needsSplit,
+  keepStoredSplit,
   SPLIT_COLUMNS,
   SPLIT_KEYS,
 } from "@/lib/scrapers/cpuc";
@@ -197,6 +198,25 @@ test("a stored quarter is refilled once: when its split is missing or differs, a
   assert.ok(src.includes("if (allPresent && !deepVerify && !isRecent && !pilotNeedsSplit) continue;"));
   assert.ok(src.includes("if (existingError) throw new Error(") && src.includes("if (existingPilotError) throw new Error("));
   assert.equal((src.match(/\.\.\.split,\n\s+source_id: sourceId,/g) ?? []).length, 4, "two inserts and two updates");
+});
+
+test("a figure this read could not find never replaces one already on file", () => {
+  const t = aggregateQuarter(parseMonthCsv(fixtureCsv), { year: 2026, q: 1 });
+  const full = splitColumns(t);
+  const stored = Object.fromEntries(Object.entries(full).map(([k, v]) => [k, String(v)]));
+  // The same quarter read from a file whose split columns were renamed: trips still parse, the split does not.
+  const renamed = splitColumns(aggregateQuarter(parseMonthCsv("Year,Month,TotalTrips,TotalVMTZEV,VMT_P1\n2026,1,1322645,1,5\n2026,2,1220222,1,5\n2026,3,1363067,1,5\n"), { year: 2026, q: 1 }));
+  assert.equal(renamed.vmt_period_1, null);
+  const { split, kept } = keepStoredSplit(stored, renamed);
+  assert.deepEqual(split, full, "the stored figures stand");
+  assert.deepEqual(kept, ["vmt_period_1", "vmt_period_2", "vmt_period_3", "passengers_carried", "passenger_miles"]);
+  assert.equal(sameSplit(stored, split), true, "and the row is not rewritten for it");
+  // A restated figure does replace the stored one; a figure never on file stays null.
+  const restated = { ...full, vmt_period_3: 15_000_000 };
+  assert.deepEqual(keepStoredSplit(stored, restated), { split: restated, kept: [] });
+  assert.deepEqual(keepStoredSplit({ trips_total: null }, renamed), { split: renamed, kept: [] });
+  const src = readFileSync(resolve(process.cwd(), "lib/scrapers/cpuc.ts"), "utf8");
+  assert.equal((src.match(/existing \? keepStoredSplit\(existing, read\)/g) ?? []).length, 2, "the deployment and the pilot update paths");
 });
 
 test("extractFromZip finds the Driverless month CSV in CPUC's layout", () => {

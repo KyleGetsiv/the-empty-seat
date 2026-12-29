@@ -282,6 +282,27 @@ export function sameSplit(existing: Partial<Record<(typeof SPLIT_COLUMNS)[number
   });
 }
 
+// What to write over a stored row. A figure this read could not find never
+// replaces one already on file: CPUC renames things between quarters (see
+// isMonthLevelFile), and a renamed column would otherwise blank a figure
+// that was filed and read correctly. The stored value stays and the run
+// says which columns it could not read again.
+export function keepStoredSplit(
+  existing: Partial<Record<(typeof SPLIT_COLUMNS)[number], number | string | null>>,
+  next: SplitColumns
+): { split: SplitColumns; kept: string[] } {
+  const split = { ...next };
+  const kept: string[] = [];
+  for (const c of SPLIT_COLUMNS) {
+    const have = existing[c] === null || existing[c] === undefined ? null : Number(existing[c]);
+    if (next[c] === null && have !== null && Number.isFinite(have)) {
+      split[c] = have;
+      kept.push(c);
+    }
+  }
+  return { split, kept };
+}
+
 // A row the scraper has not read since the split was added: its exact trip
 // count is missing, and every read fills that. Such a quarter is fetched
 // again on the next run, whatever its age, and then never for this reason.
@@ -616,7 +637,9 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
           `monthly rollup summed across the quarter. California operations only. ` +
           `Rides per week normalized using ${WEEKS_PER_QUARTER} weeks per quarter.`;
 
-        const split = splitColumns(totals);
+        const read = splitColumns(totals);
+        const { split, kept } = existing ? keepStoredSplit(existing, read) : { split: read, kept: [] as string[] };
+        if (kept.length > 0) console.warn(`[cpuc] ${label}: not found in this read, stored value kept: ${kept.join(", ")}`);
         if (existing) {
           const sameFigures =
             existing.rides_per_week === ridesPerWeek &&
@@ -777,9 +800,10 @@ export async function runCpucScrape(): Promise<CpucScrapeResult> {
             `not permitted, so trips are not paid rides. California operations only. Rides per week ` +
             `normalized using ${WEEKS_PER_QUARTER} weeks per quarter.`;
 
-          const key = `${programId}|${period_start}`;
-          const existing = pilotByKey.get(key);
-          const split = splitColumns(totals);
+          const existing = pilotByKey.get(`${programId}|${period_start}`);
+          const read = splitColumns(totals);
+          const { split, kept } = existing ? keepStoredSplit(existing, read) : { split: read, kept: [] as string[] };
+          if (kept.length > 0) console.warn(`[cpuc] pilot ${carrier.label} ${label}: not found in this read, stored value kept: ${kept.join(", ")}`);
           if (existing) {
             const matches =
               existing.rides_per_week === ridesPerWeek &&
