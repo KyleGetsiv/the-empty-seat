@@ -39,6 +39,8 @@ Module: lane 50b, Waymo paid rides per vehicle per day (the second model)
 
 Module: lane 50c, California miles with and without a passenger; the scraper keeps the mileage split (50d: trips as filed everywhere; the filing's own total)
 
+Module: lane 51a, a public function over the job heartbeat for the freshness page (migration 0026)
+
 Module: lane 52, the page is Waymo financials; one popup function for every map; a computed note where passengers per trip jumps
 Date: 2026-12-28
 Commit: lane 52 work
@@ -107,6 +109,9 @@ because they are conventions, not reference.
   0025 (2026-12-28, lane 50a) adds six nullable columns to `ride_estimates` for the
   CPUC mileage split (`trips_total`, `vmt_period_1`, `vmt_period_2`, `vmt_period_3`,
   `passengers_carried`, `passenger_miles`); no backfill, nothing reads them until 50c.
+  0026 (2026-12-28, lane 51a) adds the function `public_source_checks()`: per scheduled
+  job, when its last 'ok' run finished and when its first run started. Security definer,
+  callable by anon, the only public view of the closed `job_runs` table; no table changes.
   0014 (2026-12-22, rebuild schema lane, additive):
   `waymo_mentions.subject_company_id`, `disclosed_metrics.source_tier`
   with its trigger, `proposed_changes`, `job_runs`; 0015 corrects that
