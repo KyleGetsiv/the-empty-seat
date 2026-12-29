@@ -14,7 +14,8 @@
 //     revenue section (the operating loss row has the same label);
 //   - it was read as revenue, for the document's own quarter, and the column
 //     check finds nothing wrong (lib/review/reading-audit.ts);
-//   - the figure is one of the row's own cells, in millions.
+//   - the figure is one of the row's own cells, in millions, and that cell
+//     is not in brackets (a loss).
 //
 // Two documents can report one quarter (the earnings release and the 10-Q).
 // If they agree, the earnings release is cited. If they disagree, the quarter
@@ -56,8 +57,11 @@ export function quarterOfPeriod(period: string | null | undefined): string | nul
   return m ? `Q${QUARTER_END[m[1].toLowerCase()]} ${m[2]}` : null;
 }
 
+// A cell of the row as whole millions. A cell in brackets is a negative
+// number: revenue is never one, so a row whose matching cell is bracketed is
+// the operating loss row read under the wrong label, and it is not used.
 const cellMillions = (cell: string): number | null => {
-  const m = /^\(?\$?\s*(\d[\d,]*)\)?$/.exec(cell.trim());
+  const m = /^\$?\s*(\d[\d,]*)$/.exec(cell.trim());
   return m ? Number(m[1].replace(/,/g, "")) : null;
 };
 

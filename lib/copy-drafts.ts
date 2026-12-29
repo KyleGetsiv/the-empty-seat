@@ -88,12 +88,16 @@ const landscape_intro = `Waymo is the only operator that discloses a weekly coun
 
 Each program is tracked as far as its own disclosures allow. A number filed with a regulator is labeled as such, and so is an analyst's reading of a company chart. Blank cells are deliberate: a fleet size left undisclosed is a fact about the operator.`;
 
+// Lane 59: every claim is linked to where it was reported, and the draft
+// states no figure. A number on a page needs a source row, a date and a
+// tier; a sentence with a link needs only to be true to its source.
+// Sources read 2026-12-28.
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_china)
-const landscape_china = `On their own figures, the Chinese operators run at low vehicle cost, and two claim operations that pay for themselves. Baidu's Apollo Go reported 3.2 million fully driverless rides in the first quarter of 2026, with a weekly peak above 350,000. Its RT6 is built for the purpose, and Baidu says it costs about $28,000 to build. Pony.ai claims per-vehicle breakeven in Guangzhou on its seventh-generation kit and puts its vehicle cost at a quarter to a fifth of Waymo's. WeRide says its Abu Dhabi operation turned operationally profitable after it removed safety officers.
+const landscape_china = `On their own statements, the Chinese operators build cheap vehicles, and each says at least one city covers its costs. Baidu builds the RT6 only to be a robotaxi, and [its build cost is reported at a fraction of Waymo's](https://recodechinaai.substack.com/p/as-tesla-enters-the-robotaxi-race). Pony.ai says [its newest vehicles break even across Guangzhou](https://www.eweek.com/news/ponyai-gen7-robotaxi-breakeven-expansion/). WeRide reports positive unit economics there, and [Baidu says one of its markets breaks even](https://technode.com/2026/12/03/chinas-robotaxi-push-puts-its-business-models-to-a-new-test/).
 
-Two caveats travel with those numbers. Chinese fares are lower, so ride counts do not translate to comparable revenue. In March 2026 a mass outage froze roughly a hundred Apollo Go vehicles on Wuhan streets. It triggered a nationwide freeze on new permits from April to late July, and Wuhan resumed with safety drivers back in the cars.
+Two caveats travel with those claims. Chinese fares are lower, so ride counts do not translate to comparable revenue. On March 31, 2026, [a system failure stalled Apollo Go cars across Wuhan](https://cnevpost.com/2026/04/29/china-suspends-new-robotaxi-permits-after-baidu-outage/), and China stopped issuing new robotaxi permits. [Permits resumed that summer](https://www.automotiveworld.com/news/china-resumes-robotaxi-permits-after-three-month-freeze/), and some cars in Wuhan came back with safety drivers.
 
-For US observers the export matters most. Apollo Go and WeRide run driverless commercial service in Dubai and Abu Dhabi on the Uber app. Pony.ai operates in Zagreb, Doha, Singapore and Seoul, and has committed 2,000 vehicles across five European cities with Uber. Uber is the common rail for nearly every operator other than Waymo, which says as much about Uber as about them.`;
+For US observers the export matters most. Apollo Go [runs driverless commercial service in Dubai](/earnings/baidu-q2-2026-6-k-2026-08-18-dd6af0), with rides also offered in the Uber app. WeRide [runs in Abu Dhabi with Uber](https://spectrum.ieee.org/tesla-robotaxi-chinese-competitors). Pony.ai launched in Zagreb in 2026 and [plans a larger European fleet with Uber](https://cnevpost.com/2026/08/14/pony-ai-uber-2000-robotaxis-europe/). Uber is the common rail for nearly every operator other than Waymo, which says as much about Uber as about them.`;
 
 // Framing only since lane 58: the counts are written from the filed rows
 // (regulatorLatest, lib/landscape-types.ts), so they cannot go stale here.

@@ -57,8 +57,10 @@ Module: lane 57, WeRide's fleet note brought in line with its new source; launch
 
 Module: lane 58, the footer names the author; the landscape regulator paragraph's counts are written from the newest filed quarter
 
+Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
+
 Module: lane 60, Alphabet's reported Other Bets revenue above the Waymo model, chosen from approved table readings
-Date: 2026-12-28
+Date: 2026-12-29
 Commit: lane 60 work
 
 ---

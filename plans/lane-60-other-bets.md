@@ -45,6 +45,5 @@ rest, the build's CSV.
 
 ## Status
 
-Built and committed locally on 2026-12-28. Not pushed: Vercel's daily
-deployment limit was reached that evening, and a push would only add a
-failed check. Push, review and look at the page once the limit clears.
+Built on 2026-12-28. Held back a night because Vercel's daily deployment
+limit had been reached. Pushed on 2026-12-29 in one push.

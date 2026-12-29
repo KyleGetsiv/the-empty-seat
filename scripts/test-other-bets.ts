@@ -43,6 +43,8 @@ test("nothing else on file is mistaken for it", () => {
   // The operating loss row carries the same label under another section.
   none(event({}, [mention({ quoteText: "[Quarter Ended September 30, 2025 2026 | Operating income (loss):] Other Bets (1,426) (2,047)", metricSlug: "operating_loss_usd", metricValue: 2_047_000_000 })]));
   none(event({}, [mention({ quoteText: "[Quarter Ended September 30, 2025 2026 | Operating income (loss):] Other Bets (1,426) (2,047)", metricValue: 2_047_000_000 })]));
+  // The loss row with its section label lost, read as revenue: the brackets give it away.
+  none(event({}, [mention({ quoteText: "[Quarter Ended September 30, 2025 2026] Other Bets (1,426) (2,047)", metricValue: 2_047_000_000 })]));
   // Another row of the same table.
   none(event({}, [mention({ quoteText: "[Quarter Ended September 30, 2025 2026] Google Cloud 344 372" })]));
   // The prior year's column, or a nine-month total: not this document's quarter.
