@@ -62,8 +62,10 @@ Module: lane 59, the landscape China paragraph links every claim and states no f
 Module: lane 66a, two tables for the vehicles section of the deep dives (migration 0027)
 
 Module: lane 66b, the route that enters vehicles and their sourced numbers
+
+Module: lane 66c, the vehicles section on the Waymo, Tesla and Zoox deep dives
 Date: 2026-12-29
-Commit: lane 66b work
+Commit: lane 66c work
 
 ---
 
@@ -1340,6 +1342,21 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 66c, 2026-12-29): the deep dives show a Vehicles section.
+  `lib/vehicles.ts` reads `vehicles` and `vehicle_facts` through the public
+  client and shapes cards (`buildVehicleViews`); `components/deepdive/Vehicles.tsx`
+  draws them: the owner's drawing marked "Illustration" with no credit line
+  (his call), the vehicle's words with their source, each number with its
+  own source link, opening in a new tab. A press figure says "press"; a
+  company's own says nothing. A number that is not on file is left off the
+  card: "not disclosed" would be a finding about the company, and a missing
+  row only means nobody has entered it. With no vehicle on file the section
+  and its link in the row of section links are both absent. On `/waymo` it
+  sits after Operations; on `/tesla` and `/zoox` after the city lists. The
+  drawings are served as they are (`unoptimized`): they are already small,
+  and this keeps them off the image optimizer's monthly count. Tests in
+  `scripts/test-vehicle-views.ts`. First write, 2026-12-29 (run
+  52625900117): six vehicles, eight numbers.
 - ON (lane 66b, 2026-12-29): vehicles and their numbers are entered from
   researched files in `data/vehicles/`, applied by
   `scripts/update-vehicles.ts` (workflow "Update vehicles", manual, dry

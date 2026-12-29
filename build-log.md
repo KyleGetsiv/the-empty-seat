@@ -2444,3 +2444,12 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Third Codex finding on 179: a fact citing its own page was checked for its quote only. Every cited page must now name the vehicle. The 2020 report on the Zoox robotaxi calls it "the Zoox vehicle", so an entry may list other names in `also_called`.
 - Fourth Codex finding on 179: "no fewer than 13" was read by its tail, "fewer than", as a ceiling. Bound phrases are now matched longest first.
 - Fifth round on 179: a battery needs kilowatt-hours (a "133 kilowatt motor" is power), and neither end of a range of counts ("between 4 and 6 cameras") is an exact count. Added without being asked: another currency's dollar and a price per month or year are not a vehicle's cost.
+
+## Lane 66c: the vehicles section (2026-12-29)
+
+- The route was dry-run on main after 66b merged (run 52625485336: six entries, every quote confirmed) and then run with write (run 52625900117: six vehicles and eight numbers entered). The plan and pull request 179 said seven vehicles; the count is six (three Waymo, two Tesla, one Zoox).
+- `lib/vehicles.ts` shapes rows into cards and `components/deepdive/Vehicles.tsx` draws them. A card shows only what is on file. It does not print "not disclosed" for a number nobody has entered, since that phrase on this site is a finding about the company.
+- The section's first sentence is counted from the cards ("2 in service, 1 announced.").
+- The Waymo page became an async page so the row of section links can leave out "Vehicles" when there is none.
+- No cost per vehicle is shown yet: none is on file until the owner picks between the estimates.
+

@@ -5,7 +5,8 @@
 // Order (lane 65, the owner's ask of 2026-12-29): the big weekly ride count,
 // then the ribbon of three figures (the ride count is not repeated there),
 // then links to the sections, then the sections. Financials is a section of
-// its own with a button to the financials page.
+// its own with a button to the financials page. Vehicles (lane 66c) sits
+// after Operations.
 
 import { ThesisHero } from "@/components/sections/ThesisHero";
 import { Thesis } from "@/components/sections/Thesis";
@@ -16,6 +17,8 @@ import { RecentMilestones } from "@/components/sections/RecentMilestones";
 import { SectionNav } from "@/components/sections/SectionNav";
 import { WaymoFinancialsTeaser } from "@/components/sections/WaymoFinancialsTeaser";
 import { Container } from "@/components/ui/Container";
+import { Vehicles } from "@/components/deepdive/Vehicles";
+import { getVehiclesForCompanySlug } from "@/lib/vehicles";
 import { PAGE_COPY } from "@/lib/page-copy";
 
 export const revalidate = 3600;
@@ -25,7 +28,9 @@ export const metadata = {
   description: "Waymo's ride volumes, cities and milestones over time, from regulator filings and company disclosures.",
 };
 
-export default function WaymoDeepDive() {
+export default async function WaymoDeepDive() {
+  // The vehicles on file. With none, the section and its link are left off.
+  const vehicles = await getVehiclesForCompanySlug("waymo");
   return (
     <>
       <ThesisHero />
@@ -37,6 +42,7 @@ export default function WaymoDeepDive() {
             links={[
               { id: "trajectory", label: PAGE_COPY.waymoSections.trajectory },
               { id: "operations", label: PAGE_COPY.waymoSections.operations },
+              ...(vehicles.length > 0 ? [{ id: "vehicles-heading", label: PAGE_COPY.waymoSections.vehicles }] : []),
               { id: "milestones", label: PAGE_COPY.waymoSections.milestones },
               { id: "financials", label: PAGE_COPY.waymoSections.financials },
             ]}
@@ -46,6 +52,13 @@ export default function WaymoDeepDive() {
       <Thesis />
       <NationalTrajectory />
       <Operations />
+      {vehicles.length > 0 && (
+        <div className="border-b border-border">
+          <Container className="py-20 sm:py-28">
+            <Vehicles vehicles={vehicles} variant="waymo" />
+          </Container>
+        </div>
+      )}
       <RecentMilestones />
       <WaymoFinancialsTeaser />
     </>
