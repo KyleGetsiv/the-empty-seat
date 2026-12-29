@@ -16,6 +16,9 @@ import type { OperatorProfile } from "@/lib/operators";
 import { RANKED_PROGRAMS } from "@/lib/scoreboard-data";
 import type { ScoreboardCell } from "@/lib/scoreboard";
 import { voiceProblems } from "@/lib/voice";
+import { PAGE_COPY } from "@/lib/page-copy";
+import { SectionNav } from "@/components/sections/SectionNav";
+import { WaymoFinancialsTeaser } from "@/components/sections/WaymoFinancialsTeaser";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -265,6 +268,72 @@ test("8. a press count of cities live carries the page's own city records beside
   const page = render({ profile: withPress });
   assert.equal(page.split("This page's city records show one city open to the public.").length - 1, 1);
   assert.ok(!render().includes("This page's city records show"));
+});
+
+test("9. a deep dive links to its own sections, and every link lands on something", () => {
+  const html = renderToStaticMarkup(createElement(TooltipProvider, null, createElement(OperatorDeepDive, { profile, today: "2026-12-27", intro: "Zoox runs a vehicle built only to be a robotaxi.", gaps: "- **Fleet.** No company figure." })));
+  const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+  assert.ok(nav.includes(`aria-label="${PAGE_COPY.deepDiveSections.navLabel}"`));
+  const targets = [...nav.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  // This fixture has no Texas series, no regulator data and no milestones: those three get no link.
+  assert.deepEqual(targets, ["figures-heading", "map-heading", "cities-heading", "mentions-heading", "gaps-heading"]);
+  for (const id of targets) assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
+  // The nav sits above the first section.
+  assert.ok(html.indexOf("<nav") < html.indexOf('id="figures-heading"'));
+  // With milestones on file the link appears, in page order.
+  const withMilestone = renderToStaticMarkup(createElement(TooltipProvider, null, createElement(OperatorDeepDive, { profile, today: "2026-12-27", intro: "x", gaps: "y", milestones: [{ id: "m1", event_date: "2026-08-05", headline: "A dated event", body: "What happened that day, in a sentence long enough.", tags: ["operations"], source_url: "https://example.com/m", source_publisher: "Example" }] as never })));
+  const order = [...withMilestone.slice(withMilestone.indexOf("<nav"), withMilestone.indexOf("</nav>")).matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["figures-heading", "map-heading", "cities-heading", "mentions-heading", "milestones-heading", "gaps-heading"]);
+  assert.ok(withMilestone.includes('id="milestones-heading"'));
+  // Regulator data: linked only when the page says its headed section is drawn. The node alone proves nothing.
+  const navOf = (h: string) => [...h.slice(h.indexOf("<nav"), h.indexOf("</nav>")).matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  const deep = (over: Record<string, unknown>) => renderToStaticMarkup(createElement(TooltipProvider, null, createElement(OperatorDeepDive, { profile, today: "2026-12-27", intro: "x", gaps: "y", ...over } as never)));
+  const empty = deep({ regulator: createElement("div", null, "Miles only") });
+  assert.ok(!navOf(empty).includes("regulator-heading") && !empty.includes('id="regulator-heading"'));
+  const drawn = deep({ regulator: createElement("h2", { id: "regulator-heading" }, "What it has filed"), regulatorHasQuarters: true });
+  assert.ok(navOf(drawn).includes("regulator-heading"));
+  for (const id of navOf(drawn)) assert.equal(drawn.split(`id="${id}"`).length - 1, 1, id);
+  // The page passes the same condition RegulatorQuarters draws on.
+  const zooxPage = readFileSync("app/(public)/zoox/page.tsx", "utf8");
+  assert.ok(zooxPage.includes("regulatorHasQuarters={quarters.rows.length > 0}"));
+  assert.ok(readFileSync("components/deepdive/RegulatorQuarters.tsx", "utf8").includes("rows.length === 0"));
+  // An empty list draws nothing.
+  assert.equal(renderToStaticMarkup(createElement(SectionNav, { label: "x", links: [] })), "");
+});
+
+test("10. the Waymo deep dive: big number, three-figure ribbon, section links, then the sections with Financials last", () => {
+  const page = readFileSync("app/(public)/waymo/page.tsx", "utf8");
+  const body = page.slice(page.indexOf("return ("));
+  const at = (x: string) => {
+    const i = body.indexOf(x);
+    assert.ok(i >= 0, `${x} is on the page`);
+    return i;
+  };
+  const sequence = ["<ThesisHero />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser />"].map(at);
+  assert.deepEqual([...sequence].sort((a, b) => a - b), sequence);
+  // Each link names a section that carries that id.
+  const ids: Record<string, string> = { trajectory: "components/sections/NationalTrajectory.tsx", operations: "components/sections/Operations.tsx", milestones: "components/sections/RecentMilestones.tsx", financials: "components/sections/WaymoFinancialsTeaser.tsx" };
+  for (const [id, file] of Object.entries(ids)) {
+    assert.ok(body.includes(`{ id: "${id}", label: PAGE_COPY.waymoSections.${id} }`), id);
+    assert.ok(new RegExp(`id="${id}"`).test(readFileSync(file, "utf8")), `${file} carries #${id}`);
+  }
+  // No linked section can be absent: none of the four returns nothing.
+  for (const file of Object.values(ids)) assert.ok(!/return null/.test(readFileSync(file, "utf8")), `${file} always draws its section`);
+  assert.ok(readFileSync("components/sections/RecentMilestones.tsx", "utf8").includes("No milestones are on file."));
+  // The ribbon does not repeat the ride count the opening shows.
+  const stats = readFileSync("components/sections/KeyStats.tsx", "utf8");
+  assert.ok(stats.includes("{!ridesShownAbove && (") && stats.indexOf("{!ridesShownAbove && (") < stats.indexOf("Tile 2: Cities served"));
+  assert.ok(stats.includes('"grid grid-cols-3 gap-x-4 sm:gap-x-8"'));
+  // The Financials section: a heading, what the page holds, one button to it, and no figure of its own.
+  const teaser = renderToStaticMarkup(createElement(WaymoFinancialsTeaser));
+  assert.ok(teaser.includes('id="financials"') && teaser.includes(`>${PAGE_COPY.waymoFinancialsTeaser.heading}<`));
+  assert.equal(teaser.split('href="/waymo/financials"').length - 1, 1);
+  assert.ok(teaser.includes(`>${PAGE_COPY.waymoFinancialsTeaser.button}<`));
+  assert.ok(!/\d/.test(visibleText(teaser)), "no number is printed outside the financials page");
+  const copy = PAGE_COPY.waymoFinancialsTeaser;
+  for (const line of [copy.lead, copy.holdsReported, copy.holdsBuild, copy.holdsUtilization, copy.holdsMiles, copy.button]) assert.deepEqual(voiceProblems(line, "line"), [], line);
+  assert.deepEqual(voiceProblems(copy.heading, "heading"), []);
+  for (const v of [...Object.values(PAGE_COPY.waymoSections), ...Object.values(PAGE_COPY.deepDiveSections)]) assert.deepEqual(voiceProblems(v, "heading"), [], v);
 });
 
 test("7. the site check starts from the new pages", () => {

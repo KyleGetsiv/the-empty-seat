@@ -59,9 +59,9 @@ Module: lane 58, the footer names the author; the landscape regulator paragraph'
 
 Module: lane 59, the landscape China paragraph links every claim and states no figure; one Baidu city from Baidu's own release
 
-Module: lane 64, Zoox data only: Los Angeles and Atlanta as announced, from Zoox's Where to Ride list (no code)
+Module: lane 65, deep dive order: Waymo's ribbon under the big number, section links on all three deep dives, a Financials section on the Waymo page
 Date: 2026-12-29
-Commit: lane 64 work
+Commit: lane 65 work
 
 ---
 
@@ -419,6 +419,18 @@ cascade to a child dynamic route (4.6a).
   `components/home/HomeLatest.tsx`, which `app/page.tsx` renders under
   `WhoIsAhead`. Kept out of `WhoIsAhead` because the scoreboard's
   "changed" marks must never read the changelog's capped list.
+- **sections/SectionNav.tsx (lane 65):** the row of links under a deep
+  dive's opening that jump to its sections. Plain anchors. On `/waymo` the
+  list is written in the page (Trajectory, Operations, Milestones,
+  Financials); on `/tesla` and `/zoox` `OperatorDeepDive` builds it from
+  the sections present, so an absent section gets no link. A new section
+  on a deep dive needs its link added here.
+- **sections/WaymoFinancialsTeaser.tsx (lane 65):** section `#financials`
+  at the foot of `/waymo`: what the financials page holds and one button
+  to it. It prints no figure on purpose.
+- **sections/KeyStats.tsx, `ridesShownAbove` (lane 65):** on `/waymo` the
+  ribbon sits directly under the big ride count and holds three figures;
+  the ride count is not repeated.
 - **scoreboard.ts, `FIRST_COLUMNS` (lane 63):** Waymo, Tesla and Zoox take
   the first three scoreboard columns in that order (the owner's decision of
   2026-12-29); every other column follows by rows led, then paid rides, then

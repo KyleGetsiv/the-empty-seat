@@ -47,7 +47,7 @@ export function TexasAuthorizedSeries({ name, series }: { name: string; series: 
   if (series.length === 0) return null;
   return (
     <section aria-labelledby="texas-heading">
-      <h2 id="texas-heading" className="font-serif text-2xl text-foreground">
+      <h2 id="texas-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         Authorized in Texas
       </h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">{TX_EXPLAIN}</p>

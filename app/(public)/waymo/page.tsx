@@ -1,6 +1,11 @@
 // The Waymo deep dive: the Waymo-first page that was the homepage until
-// 2026-12-22 (plans/lane-7-home-scoreboard.md). Same sections, same data,
-// same anchors. The site's shell comes from the (public) layout.
+// 2026-12-22 (plans/lane-7-home-scoreboard.md). The site's shell comes from
+// the (public) layout.
+//
+// Order (lane 65, the owner's ask of 2026-12-29): the big weekly ride count,
+// then the ribbon of three figures (the ride count is not repeated there),
+// then links to the sections, then the sections. Financials is a section of
+// its own with a button to the financials page.
 
 import { ThesisHero } from "@/components/sections/ThesisHero";
 import { Thesis } from "@/components/sections/Thesis";
@@ -8,6 +13,10 @@ import { KeyStats } from "@/components/sections/KeyStats";
 import { NationalTrajectory } from "@/components/sections/NationalTrajectory";
 import { Operations } from "@/components/sections/Operations";
 import { RecentMilestones } from "@/components/sections/RecentMilestones";
+import { SectionNav } from "@/components/sections/SectionNav";
+import { WaymoFinancialsTeaser } from "@/components/sections/WaymoFinancialsTeaser";
+import { Container } from "@/components/ui/Container";
+import { PAGE_COPY } from "@/lib/page-copy";
 
 export const revalidate = 3600;
 
@@ -20,11 +29,25 @@ export default function WaymoDeepDive() {
   return (
     <>
       <ThesisHero />
+      <KeyStats ridesShownAbove />
+      <section className="border-b border-border">
+        <Container className="py-6">
+          <SectionNav
+            label={PAGE_COPY.waymoSections.navLabel}
+            links={[
+              { id: "trajectory", label: PAGE_COPY.waymoSections.trajectory },
+              { id: "operations", label: PAGE_COPY.waymoSections.operations },
+              { id: "milestones", label: PAGE_COPY.waymoSections.milestones },
+              { id: "financials", label: PAGE_COPY.waymoSections.financials },
+            ]}
+          />
+        </Container>
+      </section>
       <Thesis />
-      <KeyStats />
       <NationalTrajectory />
       <Operations />
       <RecentMilestones />
+      <WaymoFinancialsTeaser />
     </>
   );
 }

@@ -127,7 +127,10 @@ function periodToQuarterLabel(periodStart: string): string {
   return `Q${q} ${year}`;
 }
 
-export async function KeyStats() {
+// ridesShownAbove: the page's opening already shows the weekly ride count in
+// large type (the Waymo deep dive since lane 65), so the ribbon holds the
+// other three figures and does not repeat it.
+export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: boolean } = {}) {
   const supabase = await createSupabaseServerClient();
   const { data: waymo } = await supabase
     .from("companies")
@@ -145,12 +148,17 @@ export async function KeyStats() {
     getLatestDisclosedWeeklyRides(),
   ]);
 
+  // Three figures sit in one row at any width, so the type steps down on a phone.
+  const size = ridesShownAbove ? "text-[1.5rem] sm:text-[3.25rem] leading-none tabular-nums" : "text-[3.25rem] leading-none tabular-nums";
+  const label = ridesShownAbove ? "text-xs sm:text-sm font-medium text-foreground tracking-wide uppercase" : "text-sm font-medium text-foreground tracking-wide uppercase";
+
   return (
     <section className="border-b border-border bg-surface">
-      <Container className="py-16 sm:py-20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12">
+      <Container className={ridesShownAbove ? "py-10 sm:py-14" : "py-16 sm:py-20"}>
+        <div className={ridesShownAbove ? "grid grid-cols-3 gap-x-4 sm:gap-x-8" : "grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12"}>
 
           {/* Tile 1: Weekly rides (disclosed worldwide, or CPUC CA fallback) */}
+          {!ridesShownAbove && (
           <div className="flex flex-col gap-2">
             {disclosed ? (
               <Metric
@@ -182,9 +190,10 @@ export async function KeyStats() {
               {disclosed ? "Weekly rides" : "Avg weekly rides (CA)"}
             </p>
           </div>
+          )}
 
           {/* Tile 2: Cities served */}
-          <div className="flex flex-col gap-2 md:pl-12">
+          <div className={ridesShownAbove ? "flex flex-col gap-2" : "flex flex-col gap-2 md:pl-12"}>
             <Metric
               value={citiesServed}
               explanation={
@@ -194,9 +203,9 @@ export async function KeyStats() {
                   and announced markets. See the city launch timeline below for detail.
                 </>
               }
-              className="text-[3.25rem] leading-none tabular-nums"
+              className={size}
             />
-            <p className="text-sm font-medium text-foreground tracking-wide uppercase">
+            <p className={label}>
               Cities served
             </p>
           </div>
@@ -214,14 +223,14 @@ export async function KeyStats() {
                 }
                 sourceUrl={CPUC_SOURCE_URL}
                 asOf={`Full year ${cpuc.statsYear}`}
-                className="text-[3.25rem] leading-none tabular-nums"
+                className={size}
               />
             ) : (
-              <span className="font-serif text-[3.25rem] leading-none font-normal text-muted tabular-nums">
+              <span className={`font-serif font-normal text-muted ${size}`}>
                 --
               </span>
             )}
-            <p className="text-sm font-medium text-foreground tracking-wide uppercase">
+            <p className={label}>
               Trips in {cpuc.statsYear ?? "--"} (CA)
             </p>
           </div>
@@ -240,21 +249,21 @@ export async function KeyStats() {
                 }
                 sourceUrl={CPUC_SOURCE_URL}
                 asOf={`Full year ${cpuc.statsYear}`}
-                className="text-[3.25rem] leading-none tabular-nums"
+                className={size}
               />
             ) : (
-              <span className="font-serif text-[3.25rem] leading-none font-normal text-muted tabular-nums">
+              <span className={`font-serif font-normal text-muted ${size}`}>
                 --
               </span>
             )}
-            <p className="text-sm font-medium text-foreground tracking-wide uppercase">
+            <p className={label}>
               Miles driven {cpuc.statsYear ?? "--"} (CA)
             </p>
           </div>
 
         </div>
 
-        {!cpuc.hasData && !disclosed && (
+        {!cpuc.hasData && !disclosed && !ridesShownAbove && (
           <p className="mt-10 text-sm text-muted max-w-sm leading-relaxed">
             California CPUC quarterly data populates tiles 1, 3, and 4 once the scraper has run.
           </p>

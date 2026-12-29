@@ -48,6 +48,7 @@ export default async function ZooxDeepDive() {
       intro={ownerTextOrDraft(intro, COPY_DRAFTS.deepdive_zoox_intro)}
       gaps={ownerTextOrDraft(gaps, COPY_DRAFTS.deepdive_zoox_gaps)}
       milestones={milestones}
+      regulatorHasQuarters={quarters.rows.length > 0}
       regulator={
         <>
           <RegulatorQuarters name="Zoox" series={charted} rows={quarters.rows} withheld={quarters.withheld} note={REGULATOR_NOTE} />

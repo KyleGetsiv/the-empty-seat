@@ -27,7 +27,7 @@ export function DisclosedFigures({
   const labelFor = (m: Measure) => (m === "driverless_miles" ? AUTONOMOUS_MILES_LABEL : { ...MEASURE_LABEL[m], explain: undefined });
   return (
     <section aria-labelledby="figures-heading">
-      <h2 id="figures-heading" className="font-serif text-2xl text-foreground">
+      <h2 id="figures-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         Disclosed figures
       </h2>
       <p className="mt-1 text-sm text-muted">{disclosedLine(figures)}</p>

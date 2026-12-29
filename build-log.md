@@ -2411,3 +2411,13 @@ Plan: `plans/lane-64-zoox-markets.md`. The owner's two card answers of 2026-12-2
 - The two city pages on zoox.com are drawn by script and the city route read almost no text from them, so both entries cite the Where to Ride list, which the page serves as text (dry run 52606470281 confirmed both).
 - The owner chose to show 1, press, in Zoox's cities live cell. Not built: the site's own test requires a figure to be a number its quote states, and no report states one. A commit with that candidate was pushed with the test failing (the suite was run but its result not read before the push); it was removed in the next commit and nothing merged over it.
 
+Lane 64 live on 2026-12-29 after pull request 176: Los Angeles and Atlanta written for Zoox (run 52607601359, "2 updated").
+
+## Lane 65: the order of a deep dive, section links, Financials on the Waymo page (2026-12-29)
+
+Plan: `plans/lane-65-deep-dive-order.md`. The owner's ask of 2026-12-29.
+
+- `/waymo`: the ribbon moves directly under the big ride count and drops the ride count; a row of links to Trajectory, Operations, Milestones and Financials follows; the opening paragraphs move below the links.
+- A Financials section at the foot of `/waymo` with one button to the financials page. The page was reachable before only from a sentence inside the trajectory section.
+- `/tesla` and `/zoox` get the same row of links, built from the sections each page has.
+

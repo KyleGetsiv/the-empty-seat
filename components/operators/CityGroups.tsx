@@ -6,7 +6,7 @@ import { cityDateLine, type CityGroup } from "@/lib/operators";
 export function CityGroups({ groups }: { groups: CityGroup[] }) {
   return (
     <section aria-labelledby="cities-heading">
-      <h2 id="cities-heading" className="font-serif text-2xl text-foreground">
+      <h2 id="cities-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         Cities
       </h2>
       {groups.length === 0 ? (
