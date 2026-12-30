@@ -127,13 +127,12 @@ export const PAGE_COPY = {
   // counted from the cards (lib/vehicles.ts, vehiclesLine); `lead` follows it.
   vehicles: {
     heading: "Vehicles",
-    lead: "Each number links to the page that states it.",
+    // Not shown: the drawing's name for a screen reader.
     illustration: "Illustration",
     inService: "In service",
     announced: "Announced, not yet in service",
     maker: "Maker",
     baseVehicle: "Base vehicle",
-    driverSystem: "Driving system",
   },
   // Waymo unit economics, the third model (lane 67b). The first sentence is
   // worked out from the statement (lib/waymo-unit-economics.ts, unitTakeaway).

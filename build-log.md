@@ -2468,3 +2468,12 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The result lines are named for what they are: what is left before the vehicle's cost, and what is left for costs not listed. At the starting values that is most of the fare, because the list of costs is short. Calling it a margin would have been a claim about Waymo's profit that nothing on file supports.
 - Two tests that named the page were re-pointed to its new name.
 
+## Lane 68a: the vehicle cards, the owner's second pass (2026-12-29)
+
+- The owner asked for the sketch to float with no box, border or caption; "source" as the one word after each data point; "~" for "about"; no driving system, top speed or battery; "Estimated cost" as the label; the Jaguar I-PACE above the Ojai.
+- The drawings had been flattened onto white in lane 66b, which is what made the box. They are re-exported from his files with transparency kept: 22 to 46 KB each.
+- What the visible source line used to say (publisher, date, "press", "estimate by Morgan Stanley") is now the link's hover text and its screen-reader name, so nothing is lost to a reader who wants it.
+- The order is data: a file through the vehicles route, with only `sort_order` changed.
+- Cost for the other four vehicles is not entered. Wells Fargo's figures (Cybercab, Zoox) are only on pages that summarize a summary; Ark Invest's Cybercab figure and the Ioniq 5 figures measure different things. The owner picks.
+- Tests rewritten for the new look are all in `scripts/test-vehicle-views.ts`, written earlier the same day; `scripts/test-unit-economics.ts` expects "~".
+
