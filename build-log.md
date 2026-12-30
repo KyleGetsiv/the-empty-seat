@@ -2492,3 +2492,9 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - He also asked for a line for the costs left out, with a sourced default. The one usable figure found is a depot input of $40 per vehicle per day in a Stout Street Capital working paper. It covers depot turnaround and field response and also some cleaning and charging labor, so it partly overlaps the cleaning line. It is entered as this site's assumption beside that source, and the reader can change it.
 - With the depot line in, rider support, mapping, R&D and corporate overhead are what the note lists as excluded.
 
+## Lane 69b: cost for the Cybercab and the Zoox robotaxi (2026-12-29)
+
+- The owner chose Wells Fargo's estimates for both, and no cost for the Hyundai Ioniq 5 or the Model Y.
+- The figures were found only on secondary pages. The trade-press report of the note (Automotive World, 2026-12-23) states no dollar cost. The file cites The Inference, 2026-12-21, which credits Wells Fargo in a sentence that can be quoted. The owner accepted the weak page until a better one turns up; the file's note says so.
+- The Cybercab's figure has no "about" in the sentence. It is entered as approximate, which the route allows for a third party's estimate stated flatly.
+

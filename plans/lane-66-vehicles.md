@@ -283,3 +283,18 @@ write run the Jaguar I-PACE is the first Waymo card.
 Not in this lane: cost estimates for the other four vehicles. The
 estimates found disagree or sit on pages too weak to cite; the owner picks.
 
+## Cost for the Cybercab and the Zoox robotaxi (2026-12-29, lane 69b)
+
+The owner chose Wells Fargo's estimates for both: about $50,000 for the
+Cybercab and about $350,000 for the Zoox robotaxi. The Hyundai Ioniq 5 and
+the Model Y stay without a cost. `data/vehicles/2026-12-29-wells-fargo-cost.json`
+enters the two, cited to a secondary report (The Inference, 2026-12-21)
+that credits Wells Fargo. No stronger page stating the figures was found;
+the owner accepted that until one turns up. No code changes.
+
+What the owner sees: "Estimated cost ~$50,000" on the Cybercab card and
+"Estimated cost ~$350,000" on the Zoox card, each with a source link.
+
+Acceptance: the file passes `scripts/test-vehicles.ts`; a dry run confirms
+both quotes on the page; a write run enters two rows.
+

@@ -1,0 +1,123 @@
+{
+  "researched_on": "2026-12-29",
+  "note": "Cost per vehicle for the Tesla Cybercab and the Zoox robotaxi: Wells Fargo's estimates, the owner's pick of 2026-12-29 (one analyst, one note, a comparable basis for both). The page cited is a secondary report that credits Wells Fargo and names neither the analyst nor the note's date; no stronger page stating the dollar figures was found, and the owner accepted it until one turns up. Both are entered as a third party's estimate. The two vehicles and their other numbers are repeated unchanged from 2026-12-29-first.json. The Hyundai Ioniq 5 and the Model Y are left without a cost, by the owner's choice.",
+  "entries": [
+    {
+      "company": "tesla",
+      "program": "tesla-robotaxi",
+      "slug": "cybercab",
+      "name": "Cybercab",
+      "status": "in_service",
+      "maker": "Tesla",
+      "driver_system": "Cameras only",
+      "image_path": "/vehicles/tesla-cybercab.png",
+      "sort_order": 2,
+      "url": "https://builtin.com/articles/tesla-cybercab",
+      "publisher": "Built In",
+      "title": "Tesla's Cybercab Is Finally Here. Now Comes the Hard Part.",
+      "published": "2026-09-09",
+      "as_of": "2026-09-09",
+      "tier": "press_reported",
+      "quote": "the two-seat car relies solely on cameras",
+      "facts": [
+        {
+          "fact": "seats",
+          "value": 2,
+          "stated_by": "Built In",
+          "as_of": "2026-09-09",
+          "tier": "press_reported",
+          "quote": "the two-seat car relies solely on cameras"
+        },
+        {
+          "fact": "cost_usd",
+          "value": 50000,
+          "bound": "approximate",
+          "is_estimate": true,
+          "stated_by": "Wells Fargo",
+          "as_of": "2026-12-21",
+          "tier": "press_reported",
+          "quote": "$50,000 for a Cybercab",
+          "note": "Wells Fargo's estimate, as reported by The Inference. Tesla has not stated a cost per vehicle.",
+          "url": "https://theinference.org/article/zoox-robotaxi-drives-into-an-east-austin-police-scene-where-a-person-had-died",
+          "publisher": "The Inference",
+          "title": "Zoox robotaxi drives into active Austin police scene",
+          "published": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "company": "zoox",
+      "program": "zoox",
+      "slug": "zoox-robotaxi",
+      "name": "Zoox robotaxi",
+      "also_called": [
+        "Zoox vehicle"
+      ],
+      "status": "in_service",
+      "maker": "Zoox",
+      "image_path": "/vehicles/zoox-robotaxi.png",
+      "sort_order": 1,
+      "url": "https://techcrunch.com/2025/09/10/zoox-opens-its-las-vegas-robotaxi-service-to-the-public",
+      "publisher": "TechCrunch",
+      "title": "Zoox opens its Las Vegas robotaxi service to the public",
+      "published": "2025-09-10",
+      "as_of": "2025-09-10",
+      "tier": "press_reported",
+      "quote": "can now be hailed by the public in Las Vegas",
+      "facts": [
+        {
+          "fact": "seats",
+          "value": 4,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "capable of transporting four people at speeds of up to 75 miles per hour",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14"
+        },
+        {
+          "fact": "top_speed_mph",
+          "value": 75,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "capable of transporting four people at speeds of up to 75 miles per hour",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14",
+          "bound": "at_most"
+        },
+        {
+          "fact": "battery_kwh",
+          "value": 133,
+          "stated_by": "TechCrunch",
+          "as_of": "2020-12-14",
+          "tier": "press_reported",
+          "quote": "133 kilowatt-hour battery",
+          "url": "https://techcrunch.com/2020/12/14/amazons-zoox-unveils-electric-robotaxi-that-can-travel-up-to-75-mph",
+          "publisher": "TechCrunch",
+          "title": "Amazon's Zoox unveils electric robotaxi that can travel up to 75 mph",
+          "published": "2020-12-14"
+        },
+        {
+          "fact": "cost_usd",
+          "value": 350000,
+          "bound": "approximate",
+          "is_estimate": true,
+          "stated_by": "Wells Fargo",
+          "as_of": "2026-12-21",
+          "tier": "press_reported",
+          "quote": "estimates a Zoox vehicle costs about $350,000",
+          "note": "Wells Fargo's estimate, as reported by The Inference. Zoox has not stated a cost per vehicle.",
+          "url": "https://theinference.org/article/zoox-robotaxi-drives-into-an-east-austin-police-scene-where-a-person-had-died",
+          "publisher": "The Inference",
+          "title": "Zoox robotaxi drives into active Austin police scene",
+          "published": "2026-12-21"
+        }
+      ]
+    }
+  ]
+}
