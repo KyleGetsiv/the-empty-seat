@@ -72,8 +72,10 @@ Module: lane 67b, Waymo unit economics (the third model); the financials page re
 Module: lane 68a, the vehicle cards' second pass (the owner's look) and the Waymo order
 
 Module: lane 68b, model figures above the Financials button on the Waymo deep dive
+
+Module: lane 69a, unit economics in finance terms, with a depot and field operations line
 Date: 2026-12-29
-Commit: lane 68b work
+Commit: lane 69a work
 
 ---
 
@@ -1350,6 +1352,18 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
+  reader's terms, at the owner's instruction: Revenue, the operating cost
+  lines, Contribution profit, Depreciation, Contribution profit after
+  depreciation, Contribution margin, Payback period; the ribbon reads
+  Run-rate revenue, LTM revenue, Payback period, Contribution per $20
+  ride. This supersedes lane 67b's "never called a profit or a margin".
+  The guard that remains: nothing claims a figure after overhead (no net
+  income, EBITDA or gross margin), and the note says contribution profit
+  is not operating income. A seventh cost line, depot and field
+  operations, starts at $40 per vehicle per day, this site's assumption
+  beside a working paper's depot input; it overlaps the cleaning line in
+  part, which the plan states.
 - ON (lane 68b, 2026-12-29): the Financials section of `/waymo` shows up
   to four model figures above its button (`lib/waymo-financial-ribbon.ts`,
   `ribbonTiles`): run-rate revenue, the last twelve months, the fastest

@@ -2485,3 +2485,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The fourth tile is "Left from a $20 ride". It is the unit economics remainder per ride, which leaves out depots, field staff, support, software and overhead, so it is not named a profit.
 - `WaymoFinancialsTeaser` stays a plain component that takes the tiles, so it can still be rendered in a test without a database.
 
+## Lane 69a: finance terms, and a depot line (2026-12-29)
+
+- The owner: "use language and terms more common among finance professionals. They don't say things like 'revenue left after...'". He chose contribution margin over vehicle-level EBITDA and gross margin. Contribution profit is the honest fit: by definition it stops before fixed costs and overhead.
+- The earlier wording rule (never say profit or margin) is replaced. The tests now pin the finance labels and forbid only claims the model cannot support: net income, EBITDA, gross margin.
+- He also asked for a line for the costs left out, with a sourced default. The one usable figure found is a depot input of $40 per vehicle per day in a Stout Street Capital working paper. It covers depot turnaround and field response and also some cleaning and charging labor, so it partly overlaps the cleaning line. It is entered as this site's assumption beside that source, and the reader can change it.
+- With the depot line in, rider support, mapping, R&D and corporate overhead are what the note lists as excluded.
+

@@ -9,9 +9,10 @@
 // page's starting inputs. Each tile says "model" and is never bold. A tile
 // whose inputs are not on file is left out, never filled.
 //
-// The fourth is named for what it is. The unit economics statement leaves
-// out depots, field staff, support, software and overhead, so what remains
-// of a fare is not a profit and is not called one.
+// The terms are a finance reader's (the owner, 2026-12-29): run-rate and LTM
+// revenue, payback period, contribution profit per ride. Contribution profit
+// by definition leaves out fixed costs and overhead, and the note under the
+// ribbon and the financials page both say which.
 //
 // Pure: no database, no network.
 
@@ -46,7 +47,7 @@ export function ribbonTiles(points: readonly RideDisclosure[], vehicles: readonl
   if (latest) {
     tiles.push({ key: "runRate", value: showDollars(runRate(latest, fare)), label: "Run-rate revenue", basis: `${latest.weeklyRides.toLocaleString("en-US")} paid rides a week at ${showFare(fare)}` });
     const year = trailingYearRevenue(points, fare);
-    if (year !== null) tiles.push({ key: "trailingYear", value: showDollars(year), label: "Last twelve months", basis: `Ride revenue to ${monthYear(latest.asOf)} at ${showFare(fare)}` });
+    if (year !== null) tiles.push({ key: "trailingYear", value: showDollars(year), label: "LTM revenue", basis: `Twelve months to ${monthYear(latest.asOf)} at ${showFare(fare)}` });
   }
   if (rides && vehicles.length > 0) {
     // The vehicle that pays for itself soonest at the starting inputs.
@@ -56,9 +57,9 @@ export function ribbonTiles(points: readonly RideDisclosure[], vehicles: readonl
       .sort((a, b) => (a.s.paybackYears as number) - (b.s.paybackYears as number));
     const best = ranked[0];
     if (best) {
-      tiles.push({ key: "payback", value: modelYears(best.s.paybackYears), label: "Fastest payback", basis: `${best.v.name}, before costs not listed` });
+      tiles.push({ key: "payback", value: modelYears(best.s.paybackYears), label: "Payback period", basis: `${best.v.name}, on contribution profit` });
       const perRide = best.s.afterDepreciation / (rides.value * 365);
-      tiles.push({ key: "leftPerRide", value: `${perRide < 0 ? "-" : ""}$${Math.abs(perRide).toFixed(2)}`, label: `Left from a ${showFare(fare)} ride`, basis: `${best.v.name}, after the costs listed` });
+      tiles.push({ key: "leftPerRide", value: `${perRide < 0 ? "-" : ""}$${Math.abs(perRide).toFixed(2)}`, label: `Contribution per ${showFare(fare)} ride`, basis: `${best.v.name}, after depreciation` });
     }
   }
   return tiles;

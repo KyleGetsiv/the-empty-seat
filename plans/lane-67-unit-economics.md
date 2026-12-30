@@ -109,3 +109,34 @@ listed. That is a property of the list, which is short. A reader who knows
 the business will ask about depots and field staff first. The section says
 they are left out; a later step could add one line for them once there is
 a source.
+
+## The owner's terms, and a depot line (2026-12-29, lane 69a)
+
+"For the unit economics, use language and terms more common among finance
+professionals. They don't say things like 'revenue left after...'" He
+chose contribution margin terms, and asked for one more cost line with a
+sourced default for the fixed costs the model left out.
+
+What changes:
+- Lines: Revenue; Remote assistance; Insurance; Charging; Cleaning;
+  Repairs; Depot and field operations; Contribution profit; Depreciation;
+  Contribution profit after depreciation. Then Contribution margin,
+  Contribution margin after depreciation, Payback period.
+- Inputs are "Assumptions": Average fare; Utilization, paid rides per
+  vehicle per day; Useful life, years; and so on.
+- New input: depot and field operations, $40 per vehicle per day, this
+  site's assumption beside the depot input of a Stout Street Capital
+  working paper. That figure also covers some cleaning and charging labor,
+  so it overlaps the cleaning line; the default is left as found and the
+  overlap is stated here.
+- The ribbon on `/waymo`: Run-rate revenue, LTM revenue, Payback period,
+  Contribution per $20 ride.
+- This replaces the earlier rule that the section never says profit or
+  margin. What it still never claims is a figure after overhead: no net
+  income, no EBITDA, no gross margin. The note above the table says
+  contribution profit excludes rider support, mapping, R&D and corporate
+  overhead, and is not operating income.
+
+Acceptance: `scripts/test-unit-economics.ts` tests 1 to 4 and
+`scripts/test-financial-ribbon.ts` test 3, as rewritten.
+
