@@ -2524,3 +2524,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The landscape map already has a program legend and a shading legend, so the paragraph restating them went whole.
 - Written findings were not cut: they are the research, and whether to shorten them is the owner's call.
 
+## Lane 70d: keep going (2026-12-29)
+
+- The date range above the scoreboard repeated what every cell already shows, so it went with the two hints beside it.
+- The regulator comparison, the Tesla box and the China passage stayed. They state findings with sources; cutting them is a different decision from cutting instructions.
+

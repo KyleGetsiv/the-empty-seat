@@ -84,8 +84,10 @@ Module: lane 70a, explanation blocks removed from the Waymo map, the financials 
 Module: lane 70b, the same on the scoreboard, fleet, cities, changelog, earnings, data and freshness pages
 
 Module: lane 70c, the landscape map paragraph, the lines under the scoreboard, and a sweep of every long paragraph
+
+Module: lane 70d, the last lines that point at what is beside them (landscape drafts, the homepage's two small lines)
 Date: 2026-12-29
-Commit: lane 70c work
+Commit: lane 70d work
 
 ---
 
@@ -1387,6 +1389,11 @@ cascade to a child dynamic route (4.6a).
   small print. Written findings (landscape opening, regulatory and China
   passages, the deep dives' "not disclosed" notes) were left for the
   owner to decide.
+  Lane 70d, on his word to keep going: the landscape intro draft is one
+  paragraph, the regulator draft loses its "given below" paragraph, the
+  supervision lead is one sentence, `PAGE_COPY.home.changesRead` is
+  removed and `home.sources` is one sentence. The date range above the
+  scoreboard is no longer printed; each cell carries its own date.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

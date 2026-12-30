@@ -21,14 +21,6 @@ import { siteOrigin } from "@/lib/site";
 import { CHANGED_WITHIN_DAYS, changedCellKeys } from "@/lib/changelog";
 import { getFigureChangesSince } from "@/lib/changelog-data";
 
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export async function WhoIsAhead() {
   const input = await getScoreboardLiveInput();
@@ -97,9 +89,6 @@ export async function WhoIsAhead() {
       <p className="mt-4 max-w-2xl text-foreground">{scoreboardTakeaway(data)}</p>
       {range && (
         <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
-          {range.oldest === range.newest
-            ? `Every figure is dated ${formatDate(range.newest)}.`
-            : `Figures are dated ${formatDate(range.oldest)} to ${formatDate(range.newest)}.`}{" "}
           {`${PAGE_COPY.home.sources} `}
           {stale.length > 0 && `${capital(countWord(stale.length))} ${stale.length === 1 ? "is" : "are"} over ${STALE_AFTER_DAYS} days old and marked "old".`}
         </p>

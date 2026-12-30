@@ -86,9 +86,7 @@ const thesis_paragraphs = `Waymo discloses more than any other operator: a weekl
 The [scoreboard](/) compares every operator on the same four measures, from company filings, earnings calls and regulator data.`;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_intro)
-const landscape_intro = `Waymo is the only operator that discloses a weekly count of paid rides, as of December 2026. The [scoreboard](/) has the current figures. In the United States, Tesla runs service without a safety monitor in Texas and Florida and files no trip data with any state. Zoox began charging fares in Las Vegas in August 2026. The others are smaller, and most disclose almost nothing. In China, Baidu's Apollo Go reports more cumulative driverless miles than any operator except Waymo. Three Chinese operators are exporting driverless service to the Gulf and Europe.
-
-Each program is tracked as far as its own disclosures allow. A number filed with a regulator is labeled as such, and so is an analyst's reading of a company chart. Blank cells are deliberate: a fleet size left undisclosed is a fact about the operator.`;
+const landscape_intro = `Waymo is the only operator that discloses a weekly count of paid rides, as of December 2026. The [scoreboard](/) has the current figures. In the United States, Tesla runs service without a safety monitor in Texas and Florida and files no trip data with any state. Zoox began charging fares in Las Vegas in August 2026. The others are smaller, and most disclose almost nothing. In China, Baidu's Apollo Go reports more cumulative driverless miles than any operator except Waymo. Three Chinese operators are exporting driverless service to the Gulf and Europe.`;
 
 // Lane 59: every claim is linked to where it was reported, and the draft
 // states no figure. A number on a page needs a source row, a date and a
@@ -104,9 +102,7 @@ For US observers the export matters most. Apollo Go [runs driverless commercial 
 // Framing only since lane 58: the counts are written from the filed rows
 // (regulatorLatest, lib/landscape-types.ts), so they cannot go stale here.
 // TODO: user to replace with final copy (edit via /admin/site-content/landscape_regulatory)
-const landscape_regulatory = `The closest like-for-like comparison in the United States comes from the California Public Utilities Commission. It requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.
-
-Nuro's filings join the chart as they are published. The newest quarter each carrier has filed is given below, from the filings themselves.`;
+const landscape_regulatory = `The closest like-for-like comparison in the United States comes from the California Public Utilities Commission. It requires every permitted operator to file the same quarterly data template. Waymo files in the Deployment tier (paid public service). Zoox files in the Pilot tier (passengers allowed, fares not), and Nuro joined the Pilot tier in the second quarter of 2026. Same regulator, same columns, same cadence.`;
 
 // The deep dives (lane 34). Framing only: no count, date or city status.
 // Those are written from the rows themselves (deepDiveFacts,

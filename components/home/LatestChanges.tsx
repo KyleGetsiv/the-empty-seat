@@ -60,7 +60,6 @@ export function LatestChanges({ items, more }: { items: readonly LatestChange[];
       <h2 id="latest-changes" className="font-serif text-2xl text-foreground">
         {PAGE_COPY.home.changesHeading}
       </h2>
-      <p className="mt-2 max-w-2xl text-sm text-muted">{PAGE_COPY.home.changesRead}</p>
       <ul className="mt-6 max-w-3xl border-b border-border">
         {items.map((c) =>
           c.alsoCities.length === 0 ? <Change key={c.entry.id} entry={c.entry} date={shortDay(c.date)} /> : <Folded key={c.entry.id} change={c} />,

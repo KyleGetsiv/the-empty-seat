@@ -2,7 +2,6 @@
 // program into one of three bands by what its latest snapshot says about
 // who is in the driver's seat and whether the public can pay for a ride.
 
-import { Term } from "@/components/ui/Term";
 import { type BandEntry, type LandscapeCity, type LandscapeProgram, supervisionBands } from "@/lib/landscape-types";
 
 function Column({
@@ -40,9 +39,7 @@ export function SupervisionStrip({ programs, cities = [] }: { programs: Landscap
     <div>
       <p className="mb-5 text-base text-foreground max-w-2xl leading-relaxed">
         What separates the field is who is in the driver&apos;s seat when a
-        paying member of the public gets in. Programs are grouped below by their{" "}
-        <Term term="supervision_level">supervision level</Term> in the markets
-        where they serve riders.
+        paying member of the public gets in.
       </p>
       <div className="flex flex-col gap-4 md:flex-row">
         <Column
