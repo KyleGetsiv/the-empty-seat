@@ -35,7 +35,8 @@ test("1. each line is one multiplication or division of the inputs", () => {
   assert.ok(near(s.charging, 35000 * 0.44 * 0.24));
   assert.ok(near(s.cleaning, 2.5 * 52 * 40));
   assert.ok(near(s.repairs, 2000));
-  assert.ok(near(s.operatingCosts, s.remoteAssistance + s.insurance + s.charging + s.cleaning + s.repairs));
+  assert.ok(near(s.depotAndField, 40 * 365), "depot and field operations, per vehicle per day, times 365");
+  assert.ok(near(s.operatingCosts, s.remoteAssistance + s.insurance + s.charging + s.cleaning + s.repairs + s.depotAndField));
   assert.ok(near(s.beforeDepreciation, s.revenue - s.operatingCosts));
   assert.ok(near(s.depreciation, 125000 / 4));
   assert.ok(near(s.afterDepreciation, s.beforeDepreciation - s.depreciation));
@@ -48,23 +49,29 @@ test("1. each line is one multiplication or division of the inputs", () => {
 test("2. a vehicle that cannot pay for itself is said to, and nothing divides by zero", () => {
   const idle = unitStatement(1, 125000, START);
   assert.ok(idle.beforeDepreciation < 0 && idle.paybackYears === null && idle.afterDepreciation < 0);
-  assert.equal(modelYears(idle.paybackYears), "never, on these inputs");
+  assert.equal(modelYears(idle.paybackYears), "none at these inputs");
   const none = unitStatement(0, 125000, { ...START, fare: 0 });
   assert.ok(none.marginBefore === null && none.marginAfter === null && modelShare(none.marginAfter) === "n/a");
   assert.equal(modelDollars(-1234), "($1,200)");
-  assert.equal(modelDollars(145954), "$146,000");
+  assert.equal(modelDollars(131354), "$131,400");
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
-  assert.ok(unitTakeaway(v, idle).includes("it falls") && unitTakeaway(v, idle).includes("short"));
+  assert.ok(unitTakeaway(v, idle).includes("a contribution loss of") && unitTakeaway(v, idle).includes("after depreciation"));
 });
 
-test("3. the first sentence says model before any number and never says profit or margin", () => {
+test("3. the first sentence says model before any number, and the result is named as a finance reader names it", () => {
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   const line = unitTakeaway(v, unitStatement(30, 125000, START));
-  assert.equal(line, "On these inputs, a model: one Ojai takes in $219,000 a year in fares. After the costs listed and its own cost, $146,000 is left to cover everything not listed.");
-  assert.ok(line.indexOf("model") < line.search(/\d/));
-  const shown = [line, ...Object.values(PAGE_COPY.unitEconomics), ...LINES.map((l) => l.label)].join(" ").toLowerCase();
-  assert.ok(!/\bprofit(s|able|ability)?\b/.test(shown.replace("this is no profit figure", "")) && !/\bmargin/.test(shown) && !/\bebitda\b/.test(shown));
-  assert.ok(PAGE_COPY.unitEconomics.notProfit.includes("left out"));
+  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $131,400 in contribution profit after depreciation, a 60% margin.");
+  assert.ok(line.toLowerCase().indexOf("model") < line.search(/\d/));
+  // The owner, 2026-12-29: "use language and terms more common among finance professionals". He chose contribution margin.
+  // (This test used to forbid the words profit and margin; the owner's instruction replaces that rule.)
+  assert.deepEqual(LINES.map((l) => l.label), ["Revenue", "Remote assistance", "Insurance", "Charging", "Cleaning", "Repairs", "Depot and field operations", "Contribution profit", "Depreciation", "Contribution profit after depreciation"]);
+  const copy = PAGE_COPY.unitEconomics;
+  assert.ok(copy.shareBefore === "Contribution margin" && copy.shareAfter === "Contribution margin after depreciation" && copy.payback === "Payback period");
+  // What it must still never claim: a figure after overhead.
+  const shown = [line, ...Object.values(copy), ...LINES.map((l) => l.label)].join(" ").toLowerCase();
+  assert.ok(!/\bnet (income|profit)\b|\bebitda\b|\bebit\b|\bgross (profit|margin)\b/.test(shown) && !/left (for|before|from)/.test(shown));
+  assert.ok(copy.notProfit.includes("excludes fixed costs") && copy.notProfit.includes("It is not operating income."));
 });
 
 test("4. every input says where its starting value comes from, and a bad entry never reaches the arithmetic", () => {
@@ -74,7 +81,7 @@ test("4. every input says where its starting value comes from, and a bad entry n
   }
   assert.equal(new Set(INPUTS.map((i) => i.key)).size, Object.keys(START).length);
   // The two inputs the borrowed model leaves open are marked as this site's, not hers.
-  for (const k of ["remoteWorkerCost", "kwhPerMile"]) assert.equal(INPUTS.find((i) => i.key === k)?.basis, "site", k);
+  for (const k of ["remoteWorkerCost", "kwhPerMile", "depotPerDay"]) assert.equal(INPUTS.find((i) => i.key === k)?.basis, "site", k);
   for (const k of ["carsPerRemoteWorker", "insuranceShare", "pricePerKwh", "repairsPerYear", "lifeYears", "milesPerYear"]) assert.ok(INPUTS.find((i) => i.key === k)?.source?.url.includes("robonomics.substack.com"), k);
   const fare = INPUTS[0];
   assert.deepEqual(readInput(fare, " 25 "), { value: 25 });

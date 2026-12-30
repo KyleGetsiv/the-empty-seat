@@ -53,10 +53,12 @@ test("2. a tile whose inputs are not on file is left out, never filled", () => {
   assert.deepEqual(ribbonTiles(POINTS, CARS, { value: 1, asOf: "Nov 2026" }).map((t) => t.key), ["runRate", "trailingYear"]);
 });
 
-test("3. what is left of a fare is not called a profit or a margin", () => {
-  const shown = ribbonTiles(POINTS, CARS, RIDES).map((t) => `${t.label} ${t.basis}`).join(" ").toLowerCase();
-  assert.ok(!/profit|margin|ebitda/.test(shown));
-  assert.ok(shown.includes("left from a $20 ride") && shown.includes("after the costs listed") && shown.includes("before costs not listed"));
+test("3. the tiles use a finance reader's terms and claim nothing after overhead", () => {
+  const tiles = ribbonTiles(POINTS, CARS, RIDES);
+  assert.deepEqual(tiles.map((t) => t.label), ["Run-rate revenue", "LTM revenue", "Payback period", "Contribution per $20 ride"]);
+  const shown = tiles.map((t) => `${t.label} ${t.basis}`).join(" ").toLowerCase();
+  assert.ok(!/net (income|profit)|ebitda|gross (profit|margin)|operating income/.test(shown));
+  assert.ok(shown.includes("on contribution profit") && shown.includes("after depreciation"));
 });
 
 test("4. the Waymo page reads what the financials page reads, and the ribbon stays off the scoreboard and the data files", () => {
