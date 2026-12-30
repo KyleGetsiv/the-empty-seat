@@ -101,6 +101,7 @@ export const PAGE_COPY = {
     holdsUtilization: "Paid rides per vehicle per day, a second model.",
     holdsUnit: "Unit economics: one vehicle's year of fares and costs, a third model.",
     holdsMiles: "California miles with and without a passenger, from the regulator.",
+    ribbonNote: "Four model figures at this site's starting inputs. Waymo reports none of them. The page shows every input and lets you change it.",
     button: "Open estimated financials and unit economics",
   },
   waymoSections: {

@@ -70,8 +70,10 @@ Module: lane 67a, cost per vehicle for Waymo's two vehicles in service (data onl
 Module: lane 67b, Waymo unit economics (the third model); the financials page renamed
 
 Module: lane 68a, the vehicle cards' second pass (the owner's look) and the Waymo order
+
+Module: lane 68b, model figures above the Financials button on the Waymo deep dive
 Date: 2026-12-29
-Commit: lane 68a work
+Commit: lane 68b work
 
 ---
 
@@ -1348,6 +1350,16 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 68b, 2026-12-29): the Financials section of `/waymo` shows up
+  to four model figures above its button (`lib/waymo-financial-ribbon.ts`,
+  `ribbonTiles`): run-rate revenue, the last twelve months, the fastest
+  payback among the vehicles with a cost on file, and what is left of a
+  $20 ride. Each is the financials page's arithmetic at its starting
+  inputs, from the same reads, so the two pages agree. Each says "model",
+  is large and never bold, and is left out when its inputs are missing.
+  This reverses lane 65's "the section prints no figure": the owner asked
+  for the figures there. The fourth is not called a profit, for the reason
+  the unit economics section gives.
 - ON (lane 68a, 2026-12-29): the vehicle cards as the owner wants them.
   The drawing floats: transparent PNG, no box, border or caption. A
   source is the one word "source"; publisher, date, tier and who made an

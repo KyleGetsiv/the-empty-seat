@@ -19,6 +19,10 @@ import { WaymoFinancialsTeaser } from "@/components/sections/WaymoFinancialsTeas
 import { Container } from "@/components/ui/Container";
 import { Vehicles } from "@/components/deepdive/Vehicles";
 import { getVehiclesForCompanySlug } from "@/lib/vehicles";
+import { ribbonTiles } from "@/lib/waymo-financial-ribbon";
+import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
+import { unitRides, unitVehicles } from "@/lib/waymo-unit-economics";
+import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
 import { PAGE_COPY } from "@/lib/page-copy";
 
 export const revalidate = 3600;
@@ -31,6 +35,11 @@ export const metadata = {
 export default async function WaymoDeepDive() {
   // The vehicles on file. With none, the section and its link are left off.
   const vehicles = await getVehiclesForCompanySlug("waymo");
+  // The Financials ribbon: the same reads and the same arithmetic as the
+  // financials page, at its starting inputs, so the two cannot disagree.
+  const build = await getWaymoRevenueBuild();
+  const use = await getWaymoUtilization(build.used);
+  const tiles = ribbonTiles(build.used, unitVehicles(vehicles), unitRides(use.points));
   return (
     <>
       <ThesisHero />
@@ -60,7 +69,7 @@ export default async function WaymoDeepDive() {
         </div>
       )}
       <RecentMilestones />
-      <WaymoFinancialsTeaser />
+      <WaymoFinancialsTeaser tiles={tiles} />
     </>
   );
 }

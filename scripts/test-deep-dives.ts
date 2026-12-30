@@ -309,7 +309,7 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
     assert.ok(i >= 0, `${x} is on the page`);
     return i;
   };
-  const sequence = ["<ThesisHero />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser />"].map(at);
+  const sequence = ["<ThesisHero />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser tiles={tiles} />"].map(at);
   assert.deepEqual([...sequence].sort((a, b) => a - b), sequence);
   // Each link names a section that carries that id.
   const ids: Record<string, string> = { trajectory: "components/sections/NationalTrajectory.tsx", operations: "components/sections/Operations.tsx", milestones: "components/sections/RecentMilestones.tsx", financials: "components/sections/WaymoFinancialsTeaser.tsx" };
@@ -329,7 +329,13 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
   assert.ok(teaser.includes('id="financials"') && teaser.includes(`>${PAGE_COPY.waymoFinancialsTeaser.heading}<`));
   assert.equal(teaser.split('href="/waymo/financials"').length - 1, 1);
   assert.ok(teaser.includes(`>${PAGE_COPY.waymoFinancialsTeaser.button}<`));
-  assert.ok(!/\d/.test(visibleText(teaser)), "no number is printed outside the financials page");
+  // With no tiles passed it prints no figure. With tiles (lane 68b, the owner's ribbon) each figure sits beside the word "model" and is never bold.
+  assert.ok(!/\d/.test(visibleText(teaser)), "no figure without tiles");
+  const withTiles = renderToStaticMarkup(createElement(WaymoFinancialsTeaser, { tiles: [{ key: "runRate", value: "$962M", label: "Run-rate revenue", basis: "925,000 paid rides a week at $20" }, { key: "payback", value: "0.7 years", label: "Fastest payback", basis: "Ojai, before costs not listed" }] }));
+  assert.ok(withTiles.includes(">$962M<") && withTiles.includes(">0.7 years<") && withTiles.split(">model<").length - 1 === 2);
+  assert.ok(withTiles.indexOf(">$962M<") < withTiles.indexOf('href="/waymo/financials"'), "the ribbon is above the button");
+  assert.ok(!/font-(bold|semibold|medium)[^"]*"[^>]*>\$962M/.test(withTiles) && withTiles.includes(PAGE_COPY.waymoFinancialsTeaser.ribbonNote.replace(/'/g, "&#x27;")));
+  assert.deepEqual(voiceProblems(PAGE_COPY.waymoFinancialsTeaser.ribbonNote, "line"), []);
   const copy = PAGE_COPY.waymoFinancialsTeaser;
   for (const line of [copy.lead, copy.holdsReported, copy.holdsBuild, copy.holdsUtilization, copy.holdsMiles, copy.button]) assert.deepEqual(voiceProblems(line, "line"), [], line);
   assert.deepEqual(voiceProblems(copy.heading, "heading"), []);
