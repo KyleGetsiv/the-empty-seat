@@ -248,3 +248,38 @@ marked press. In the database: two new rows in `vehicle_facts`.
 Acceptance: the file passes `scripts/test-vehicles.ts` (test 6), a dry run
 of "Update vehicles" confirms both quotes, and a write run enters two rows.
 
+## The owner's second pass (2026-12-29, lane 68a)
+
+"Remove the 'illustration' title and white background, i want the sketch
+to just kind of float on the page without a border or box. You don't need
+to say that each number has links and you can just say 'source' after each
+data point. Just use ~ instead of 'about'. Put the jaguar pace above the
+zeekr model in the order too. You can remove the 'driving system' since I
+don't think it is relevant, same goes for things like top speed and
+battery stats. Try to get a vehicle cost estimate for all of them, just
+call it 'estimated cost'."
+
+What changes:
+- The drawings are re-exported from his files with their transparent
+  backgrounds kept (they had been flattened onto white). No caption, box
+  or border.
+- A source is the word "source", a link. The publisher, the date, the tier
+  and who made an estimate move into the link's hover text and its name
+  for a screen reader. The first sentence about links is gone; the counted
+  one stays.
+- "~" for an approximate number, here and in the unit economics table.
+- A card shows maker, seats, cameras, lidars, radars and cost. The driving
+  system, top speed and battery stay on file and off the card.
+- A third party's cost is labeled "Estimated cost".
+- `data/vehicles/2026-12-29-order.json` puts the Jaguar I-PACE first.
+
+What must not change: what is on file, the route's rules, the unit
+economics arithmetic.
+
+Acceptance: `scripts/test-vehicle-views.ts` tests 1, 2, 5 and 7 as
+rewritten; a dry run of the order file confirms every quote; after the
+write run the Jaguar I-PACE is the first Waymo card.
+
+Not in this lane: cost estimates for the other four vehicles. The
+estimates found disagree or sit on pages too weak to cite; the owner picks.
+

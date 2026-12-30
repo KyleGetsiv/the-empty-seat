@@ -68,8 +68,10 @@ Module: lane 66c, the vehicles section on the Waymo, Tesla and Zoox deep dives
 Module: lane 67a, cost per vehicle for Waymo's two vehicles in service (data only)
 
 Module: lane 67b, Waymo unit economics (the third model); the financials page renamed
+
+Module: lane 68a, the vehicle cards' second pass (the owner's look) and the Waymo order
 Date: 2026-12-29
-Commit: lane 67b work
+Commit: lane 68a work
 
 ---
 
@@ -1346,6 +1348,17 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 68a, 2026-12-29): the vehicle cards as the owner wants them.
+  The drawing floats: transparent PNG, no box, border or caption. A
+  source is the one word "source"; publisher, date, tier and who made an
+  estimate are the link's `title` and `aria-label` (`SourceLink.detail`,
+  `sourceDetail`). An approximate number takes "~" (`factText`), which the
+  unit economics table inherits. A card shows only `CARD_FACTS` (seats,
+  cameras, lidars, radars, cost); the driving system, top speed and
+  battery stay on file. A third party's cost is "Estimated cost"
+  (`cardLabel`). The tier word is no longer visible text on a card: the
+  owner's call, and a card is not a comparison or a ranking. The Jaguar
+  I-PACE is first among Waymo's (`data/vehicles/2026-12-29-order.json`).
 - ON (lane 67b, 2026-12-29): Waymo unit economics, the third model, on
   `/waymo/financials`, which the owner renamed "Estimated financials and
   unit economics" (address unchanged). `lib/waymo-unit-economics.ts` holds

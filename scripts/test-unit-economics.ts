@@ -53,12 +53,12 @@ test("2. a vehicle that cannot pay for itself is said to, and nothing divides by
   assert.ok(none.marginBefore === null && none.marginAfter === null && modelShare(none.marginAfter) === "n/a");
   assert.equal(modelDollars(-1234), "($1,200)");
   assert.equal(modelDollars(145954), "$146,000");
-  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "about $125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
+  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   assert.ok(unitTakeaway(v, idle).includes("it falls") && unitTakeaway(v, idle).includes("short"));
 });
 
 test("3. the first sentence says model before any number and never says profit or margin", () => {
-  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "about $125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
+  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   const line = unitTakeaway(v, unitStatement(30, 125000, START));
   assert.equal(line, "On these inputs, a model: one Ojai takes in $219,000 a year in fares. After the costs listed and its own cost, $146,000 is left to cover everything not listed.");
   assert.ok(line.indexOf("model") < line.search(/\d/));
@@ -85,8 +85,8 @@ test("4. every input says where its starting value comes from, and a bad entry n
 
 test("5. a column only for a vehicle in service with a cost on file, and the cost keeps its source", () => {
   const cars = unitVehicles(buildVehicleViews([car("Jaguar I-PACE", 200000), car("Ojai", 125000), car("Hyundai Ioniq 5", 90000, "announced"), car("Model X", null)]));
-  assert.deepEqual(cars.map((c) => [c.name, c.cost, c.costText, c.estimateBy]), [["Ojai", 125000, "about $125,000", "estimate by Morgan Stanley"], ["Jaguar I-PACE", 200000, "about $200,000", "estimate by Morgan Stanley"]]);
-  assert.deepEqual(cars[0].source, { url: "https://example.com/tnw", label: "The Next Web, May 2026", tierWord: "press" });
+  assert.deepEqual(cars.map((c) => [c.name, c.cost, c.costText, c.estimateBy]), [["Ojai", 125000, "~$125,000", "estimate by Morgan Stanley"], ["Jaguar I-PACE", 200000, "~$200,000", "estimate by Morgan Stanley"]]);
+  assert.deepEqual(cars[0].source, { url: "https://example.com/tnw", label: "The Next Web, May 2026", tierWord: "press", detail: "The Next Web, May 2026, press" });
   assert.deepEqual(unitVehicles([]), []);
 });
 

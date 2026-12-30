@@ -42,6 +42,9 @@ export interface VehicleRow {
 
 export interface SourceLink {
   url: string;
+  // Everything about the source in one line, for the link's hover text and
+  // for a screen reader: "TechCrunch, May 2026, press".
+  detail: string;
   // "TechCrunch, May 2026", and "press" where the tier must be said.
   label: string;
   tierWord: string | null;
@@ -84,22 +87,38 @@ export function monthYear(iso: string): string {
 
 function sourceLink(source: { url: string; publisher: string | null } | null, asOf: string | null, tier: string | null): SourceLink | null {
   if (!source?.url || !asOf || !tier || !(tier in TIER_WORD)) return null;
-  return { url: source.url, label: `${source.publisher ? `${source.publisher}, ` : ""}${monthYear(asOf)}`, tierWord: TIER_WORD[tier] };
+  const label = `${source.publisher ? `${source.publisher}, ` : ""}${monthYear(asOf)}`;
+  return { url: source.url, label, tierWord: TIER_WORD[tier], detail: TIER_WORD[tier] ? `${label}, ${TIER_WORD[tier]}` : label };
 }
 
 // Labels a general reader may not know get a glossary entry (AGENTS.md,
-// Tooltips everywhere; Codex review, pull request 180). Seats, cameras, top
-// speed and cost explain themselves.
+// Tooltips everywhere; Codex review, pull request 180). Seats, cameras and
+// cost explain themselves.
 export const FACT_TERM: Partial<Record<VehicleFact, GlossaryKey>> = { lidars: "lidar", radars: "radar", battery_kwh: "battery_capacity" };
-export const DRIVING_SYSTEM_TERM: GlossaryKey = "driving_system";
 const termFor = (fact: VehicleFact): GlossaryKey | null => {
   const key = FACT_TERM[fact];
   return key && glossary[key] ? key : null;
 };
 
-const BOUND_WORD: Record<string, string> = { exact: "", at_most: "up to ", at_least: "at least ", approximate: "about " };
+// What a card shows, in order (the owner, 2026-12-29: the driving system,
+// top speed and battery are "not relevant" there). The other numbers stay
+// on file and in the views; the card leaves them off.
+export const CARD_FACTS: readonly VehicleFact[] = ["seats", "cameras", "lidars", "radars", "cost_usd"];
 
-// The number as a card prints it: "13", "up to 75 mph", "133 kWh", "about $125,000".
+// A card's label for a number. A third party's cost is "Estimated cost".
+export function cardLabel(f: VehicleFactView): string {
+  return f.fact === "cost_usd" ? (f.estimateBy ? "Estimated cost" : "Cost") : f.label;
+}
+
+// The hover text of a number's source link: who estimated it, then the source.
+export function sourceDetail(f: VehicleFactView): string {
+  return f.estimateBy ? `${f.estimateBy.replace(/^estimate by /, "")} estimate, ${f.source.detail}` : f.source.detail;
+}
+
+// "~" for approximate: the owner, 2026-12-29 ("Just use ~ instead of about").
+const BOUND_WORD: Record<string, string> = { exact: "", at_most: "up to ", at_least: "at least ", approximate: "~" };
+
+// The number as a card prints it: "13", "up to 75 mph", "133 kWh", "~$125,000".
 export function factText(fact: VehicleFact, value: number, bound: string): string {
   const n = value.toLocaleString("en-US", { maximumFractionDigits: 1 });
   const unit = VEHICLE_FACTS[fact].unit;

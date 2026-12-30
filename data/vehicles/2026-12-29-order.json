@@ -1,0 +1,104 @@
+{
+  "researched_on": "2026-12-29",
+  "note": "Order only. The owner, 2026-12-29: the Jaguar I-PACE goes above the Ojai. The two vehicles and their numbers are repeated unchanged from 2026-12-29-cost.json, since the route enters a vehicle whole; only sort_order differs. The Hyundai Ioniq 5 keeps third place and is not repeated.",
+  "entries": [
+    {
+      "company": "waymo",
+      "program": "waymo-one",
+      "slug": "jaguar-i-pace",
+      "name": "Jaguar I-PACE",
+      "status": "in_service",
+      "maker": "Jaguar",
+      "driver_system": "Fifth-generation Waymo Driver",
+      "image_path": "/vehicles/waymo-jaguar-i-pace.png",
+      "sort_order": 1,
+      "url": "https://thenextweb.com/news/waymo-ojai-robotaxi-geely-sixth-generation-fleet-cost",
+      "publisher": "The Next Web",
+      "title": "Waymo's new Ojai robotaxi is cheaper to build, harder to break, and made in China",
+      "published": "2026-05-28",
+      "as_of": "2026-05-28",
+      "tier": "press_reported",
+      "quote": "The Ojai replaces the Jaguar I-PACE that has served as Waymo's primary robotaxi since 2020",
+      "facts": [
+        {
+          "fact": "cameras",
+          "value": 29,
+          "stated_by": "The Next Web",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "29 cameras on the fifth-generation I-PACE fleet"
+        },
+        {
+          "fact": "cost_usd",
+          "value": 200000,
+          "bound": "approximate",
+          "is_estimate": true,
+          "stated_by": "Morgan Stanley",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "compared with approximately $200,000 for the I-PACE",
+          "note": "Morgan Stanley's estimate, as reported by The Next Web. Waymo has not stated a cost per vehicle."
+        }
+      ]
+    },
+    {
+      "company": "waymo",
+      "program": "waymo-one",
+      "slug": "ojai",
+      "name": "Ojai",
+      "status": "in_service",
+      "maker": "Zeekr",
+      "driver_system": "Sixth-generation Waymo Driver",
+      "image_path": "/vehicles/waymo-ojai.png",
+      "sort_order": 2,
+      "url": "https://techcrunch.com/2026/05/28/waymos-newest-robotaxi-is-chinese-made-built-to-make-money-and-now-accepting-riders/",
+      "publisher": "TechCrunch",
+      "title": "Waymo's newest robotaxi is Chinese-made, built to make money, and now accepting riders",
+      "published": "2026-05-28",
+      "as_of": "2026-05-28",
+      "tier": "press_reported",
+      "quote": "a modified Zeekr-made minivan called the Ojai",
+      "facts": [
+        {
+          "fact": "cameras",
+          "value": 13,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        },
+        {
+          "fact": "lidars",
+          "value": 4,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        },
+        {
+          "fact": "radars",
+          "value": 6,
+          "stated_by": "TechCrunch",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "13 cameras, four lidar sensors, six radar units"
+        },
+        {
+          "fact": "cost_usd",
+          "value": 125000,
+          "bound": "approximate",
+          "is_estimate": true,
+          "stated_by": "Morgan Stanley",
+          "as_of": "2026-05-28",
+          "tier": "press_reported",
+          "quote": "estimated the Ojai costs roughly $125,000 per unit",
+          "note": "Morgan Stanley's estimate, as reported by The Next Web. Waymo has not stated a cost per vehicle.",
+          "url": "https://thenextweb.com/news/waymo-ojai-robotaxi-geely-sixth-generation-fleet-cost",
+          "publisher": "The Next Web",
+          "title": "Waymo's new Ojai robotaxi is cheaper to build, harder to break, and made in China",
+          "published": "2026-05-28"
+        }
+      ]
+    }
+  ]
+}
