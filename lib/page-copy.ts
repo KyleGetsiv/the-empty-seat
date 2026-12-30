@@ -70,10 +70,6 @@ export const PAGE_COPY = {
     buildJump: "Revenue build, a model of ride revenue.",
     units: "Rides in thousands. Dollars in millions, except the fare.",
     scrollHint: "The latest period is on the right. Scroll sideways for earlier ones.",
-    kinds: "Three kinds of number are on this page, and each is marked.",
-    kindDisclosed: "Disclosed: a weekly count of paid rides that Waymo or Alphabet stated, linked to its source.",
-    kindAssumption: "Assumption: the fare per paid ride. Waymo discloses none.",
-    kindModel: "Model: worked out from the two above. A model value is never a reported figure.",
     // The owner's choice of 2026-12-28 (option A): the reason for $20 is
     // Obi's measurement, linked beside the sentence (FARE_REASON_SOURCE).
     // Obi's own number is not printed. A number on a page needs a source
@@ -82,16 +78,12 @@ export const PAGE_COPY = {
     // table to live in yet. The reader gets it one tap away, at the source.
     fareNote: "Waymo discloses no average fare. $20 is this site's assumption, near the average Bay Area price Obi measured for a Waymo ride in late 2025. Type another fare to see the build at it.",
     fareSource: "Obi's figures, as reported by TechCrunch",
-    method: "Between two disclosures, the weekly pace is taken to move in a straight line. Rides in a quarter are the area under that line. Revenue is rides times the fare.",
-    edges: "Nothing is modelled before the first disclosure or after the latest one. The first and last quarters are part quarters, and so are their years.",
-    limits: "The build counts one fare per ride and nothing else: no tips, no fees, and no adjustment for rides booked through a partner's app.",
-    floors: "A count stated as a floor, \"more than\" a number, enters the build as that number. Alphabet reports no Waymo revenue to check any of this against.",
-    paid: "The build stands only on counts of paid rides. A count whose note on file says its rides were not all paid is listed under Not used, and the build starts after it.",
     inputs: "Every count the build stands on, oldest first. Each links to where it was stated.",
     notUsed: "Weekly ride counts on file that the build does not use, each with the reason.",
     download: "The build by quarter, at $20 a ride, as a file. Each column that holds a model value or the assumption says so in its name.",
     fromWaymo: "A model of ride revenue built on these counts, at an assumed fare, is on the financials page.",
     description: "Waymo's ride revenue and rides per vehicle as models, each marked as one, and its California miles with and without a passenger as filed with the regulator.",
+    footnote: "Disclosed counts link to their source. The fare is an assumption. Every dollar figure is a model, and nothing is modelled before the first disclosed count or after the latest.",
   },
   waymoFinancialsTeaser: {
     heading: "Financials",
@@ -171,8 +163,6 @@ export const PAGE_COPY = {
     scrollHint: "The latest date is on the right. Scroll sideways for earlier ones.",
     method: "Paid rides a week, over seven days, over vehicles. Each fleet size is set against the ride count stated for the same day. Where none was, the pace is read off the revenue build's straight line.",
     fleet: "The fleet is every vehicle Waymo counts. Cars in testing, in cities not yet open and in the depot carry no riders, and they lower the figure.",
-    floors: "Where both inputs are stated as \"more than\" a number, the result is neither a floor nor a ceiling. Waymo states no rides per vehicle to check it against.",
-    others: "No other operator states both a paid ride count and a fleet size, so none has this figure here.",
     notUsed: "Fleet sizes on file for Waymo that the figure does not stand on, each with the reason.",
     jump: "Paid rides per vehicle per day, a second model.",
   },

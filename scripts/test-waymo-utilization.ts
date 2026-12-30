@@ -185,8 +185,8 @@ test("9. with nothing to pair, the section says so and draws no table", () => {
   const out = html({ points: [], unpaired: [], excluded: [] });
   assert.ok(visibleText(out).includes("Rides per vehicle is not shown."));
   assert.ok(!out.includes("<table") && !out.includes("Fleet sizes not used"));
-  // The limits are still stated.
-  assert.ok(visibleText(out).includes(PAGE_COPY.waymoUtilization.others));
+  // The footnotes that remain are still stated (lane 70a kept the method and the fleet caveat as small print, and removed two paragraphs).
+  assert.ok(visibleText(out).includes(PAGE_COPY.waymoUtilization.fleet));
 });
 
 test("10. the model is kept apart from the record, and written down", () => {

@@ -102,22 +102,7 @@ export default async function WaymoFinancials() {
       </h2>
       <RevenueBuild quarters={build.quarters} years={build.years} latest={build.latest} />
 
-      <section className="mt-16 max-w-2xl" aria-labelledby="how-to-read">
-        <h2 id="how-to-read" className="font-serif text-2xl text-foreground">
-          How to read it
-        </h2>
-        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.kinds}</p>
-        <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed text-foreground">
-          <li>{COPY.kindDisclosed}</li>
-          <li>{COPY.kindAssumption}</li>
-          <li>{COPY.kindModel}</li>
-        </ul>
-        <p className="mt-6 text-base leading-relaxed text-foreground">{COPY.method}</p>
-        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.edges}</p>
-        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.limits}</p>
-        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.paid}</p>
-        <p className="mt-4 text-base leading-relaxed text-foreground">{COPY.floors}</p>
-      </section>
+      <p className="mt-4 max-w-2xl text-xs leading-relaxed text-muted">{COPY.footnote}</p>
 
       {build.used.length > 0 && (
         <section className="mt-16" aria-labelledby="inputs">

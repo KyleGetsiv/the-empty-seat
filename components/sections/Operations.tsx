@@ -106,14 +106,12 @@ export async function Operations() {
 
         {/* The map comes first, above the list of cities by launch date
             (owner's ask, 2026-12-28). */}
-        {/* TODO: user to replace with intro-to-map transition copy */}
-        <p className="mt-10 mb-8 text-muted text-base max-w-2xl">
-          The map below shows each market&apos;s service area at its current scale.
-          {announcedSentence(announced.length, outOfView)}
-        </p>
-
+        {/* No paragraph introduces the map (the owner, 2026-12-29: explanations
+            of what is right above or below go; a small footnote may stay). */}
+        <div className="mt-10" />
         <CoverageMapClient name={name} cities={mapCities} />
         <MapCityList cities={mapCities.map((c) => ({ name: c.name, status: c.status }))} />
+        {announced.length > 0 && <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">{announcedSentence(announced.length, outOfView)}</p>}
 
         <div className="mt-6">
           <CityLaunchTimeline cities={timelineCities} />

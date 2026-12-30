@@ -39,10 +39,8 @@ export const metadata = {
 // the page shows these drafts (ownerTextOrDraft). The drafts are in
 // lib/copy-drafts.ts, where the admin editor reads them too.
 
-const METHOD_FALLBACK = `Every figure on this page is a point-in-time reading with a stated disclosure quality: a regulatory filing, an earnings disclosure, a company statement, press reporting, or an estimate. Blank cells mean the operator has not disclosed the figure. Third-party figures are never used for headline claims. Sources are linked from each disclosure badge and cataloged on the sources page. Snapshots are updated as new disclosures land; the as-of date on each row is the date of the underlying disclosure, not the date it was entered here.`;
-
 export default async function LandscapePage() {
-  const [programs, competitorCities, waymoCities, cpuc, intro, china, method, regulatoryCopy] =
+  const [programs, competitorCities, waymoCities, cpuc, intro, china, regulatoryCopy] =
     await Promise.all([
       getLandscapePrograms(),
       getLandscapeCities(),
@@ -50,7 +48,6 @@ export default async function LandscapePage() {
       getCpucComparison(),
       getSiteContent("landscape_intro"),
       getSiteContent("landscape_china"),
-      getSiteContent("landscape_methodology"),
       getSiteContent("landscape_regulatory"),
     ]);
   const hasPilotSeries = cpuc.some((s) => s.tier === "pilot");
@@ -202,13 +199,9 @@ export default async function LandscapePage() {
         </Container>
       </section>
 
-      <section id="method" className="scroll-mt-20">
-        <Container className="py-16 sm:py-20 max-w-3xl">
-          <h2 className="font-serif text-xl text-foreground">How to read this page</h2>
-          <div className="mt-4 text-sm text-muted leading-relaxed">
-            <MarkdownBody content={method?.markdown_body ?? METHOD_FALLBACK} className="[&_p]:text-sm [&_p]:text-muted" />
-          </div>
-          <p className="mt-6 text-xs text-muted">
+      <section>
+        <Container className="py-10 max-w-3xl">
+          <p className="text-xs text-muted">
             Terms: <Term term="supervision_level">supervision level</Term>,{" "}
             <Term term="disclosure_quality">disclosure quality</Term>,{" "}
             <Term term="tcp_permit">TCP permit</Term>,{" "}
