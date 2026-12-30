@@ -83,37 +83,7 @@ export function DataPageBody({
         </p>
       </section>
 
-      <section className="mt-12 max-w-2xl">
-        <Heading level={3}>How to read a row</Heading>
-        <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-base text-foreground">
-          <li>
-            <strong>figure</strong>: a number is shown on the scoreboard. Read its tier and its note before using it.
-          </li>
-          <li>
-            <strong>not disclosed</strong>: nothing is on file. The value is empty. It is not zero.
-          </li>
-          <li>
-            <strong>withheld</strong>: a number is on file without a source, so it is not shown here or on the scoreboard.
-          </li>
-          <li>
-            <strong>partial</strong>: a number that covers only part of the measure, such as one city. It sits under a
-            not disclosed row and does not stand for the whole.
-          </li>
-          <li>
-            <strong>authorized</strong>: a state regulator&apos;s count of vehicles a company has authorized, today from
-            the Texas Department of Motor Vehicles. It is not the number in service and it is not a fleet size. It sits
-            after an operator&apos;s fleet row and never ranks.
-          </li>
-        </ul>
-        <p className="mt-4 text-sm text-muted">
-          There is no blended score in the files, as there is none on the site. The measures are each operator&apos;s own
-          definitions and are not like for like. The{" "}
-          <a href="/methodology" className={linkClass}>
-            methodology
-          </a>{" "}
-          says how each figure is chosen.
-        </p>
-      </section>
+      <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted">{PAGE_COPY.data.emptyNote}</p>
 
       <section className="mt-12">
         <Heading level={3}>Columns</Heading>

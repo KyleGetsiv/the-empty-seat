@@ -28,8 +28,8 @@ export function FreshnessBody({ lines, asOf }: { lines: readonly SourceLine[]; a
       </Heading>
       {/* The first sentences are computed from the lines below (plans/voice.md). */}
       <p className="mt-4 max-w-2xl text-base text-foreground">{freshnessTakeaway(lines)}</p>
-      <p className="mt-2 max-w-2xl text-base text-muted">
-        {COPY.read} {COPY.asOf} {asOf}.
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
+        {COPY.asOf} {asOf}. {COPY.read}
       </p>
 
       <ul className="mt-10 max-w-2xl border-t border-border">
@@ -57,19 +57,13 @@ export function FreshnessBody({ lines, asOf }: { lines: readonly SourceLine[]; a
         ))}
       </ul>
 
-      <section className="mt-12 flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-foreground" aria-label="How to read this page">
-        <p>{COPY.how}</p>
-        <p>{COPY.quiet}</p>
-        <p>{COPY.log}</p>
-        <p>{COPY.notScheduled}</p>
-        <p>
-          {COPY.changes}{" "}
-          <Link href="/changelog" className={link}>
-            Changelog
-          </Link>
-          .
-        </p>
-      </section>
+      <p className="mt-8 max-w-2xl text-xs leading-relaxed text-muted">
+        {COPY.late} {COPY.changes}{" "}
+        <Link href="/changelog" className={link}>
+          Changelog
+        </Link>
+        .
+      </p>
     </Container>
   );
 }

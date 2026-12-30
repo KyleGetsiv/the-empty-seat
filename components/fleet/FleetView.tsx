@@ -67,7 +67,7 @@ export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: Te
       <Heading level={1}>{PAGE_COPY.fleet.heading}</Heading>
       {/* The first sentences are computed from the rows below (plans/voice.md). */}
       <p className="mt-4 max-w-2xl text-base text-foreground">{fleetTakeaway(fleetLead(rows), fleetCounts(rows))}</p>
-      <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.fleet.read}</p>
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">{PAGE_COPY.fleet.read}</p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
         {PAGE_COPY.fleet.order} A regulator&apos;s count of vehicles authorized in Texas is shown separately{" "}
         <a href="#texas-compare" className="underline underline-offset-2 hover:text-accent">

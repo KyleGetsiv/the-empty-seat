@@ -80,8 +80,10 @@ Module: lane 69b, Wells Fargo's cost estimates for the Cybercab and the Zoox rob
 Module: lane 69c, the unit economics cleaning line folded into depot and field operations
 
 Module: lane 70a, explanation blocks removed from the Waymo map, the financials page and the landscape page
+
+Module: lane 70b, the same on the scoreboard, fleet, cities, changelog, earnings, data and freshness pages
 Date: 2026-12-29
-Commit: lane 70a work
+Commit: lane 70b work
 
 ---
 
@@ -1368,6 +1370,13 @@ cascade to a child dynamic route (4.6a).
   (the other two are small print), and the "How to read this page"
   section of `/landscape` with the methodology page's link to it. The
   `landscape_methodology` text in Admin is no longer read.
+  Lane 70b did the owner's next picks: the "how to read" lines under the
+  scoreboard and changelog headings are gone; the fleet, cities and
+  latest-disclosures lines are small print; the earnings "How these quotes
+  are produced" section, the data page's "How to read a row" list and the
+  freshness page's five paragraphs are each one line of small print that
+  keeps the caveat (not zero, partial, Texas authorized is not a fleet
+  size, what late means). The deep dive intros stay, by his choice.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

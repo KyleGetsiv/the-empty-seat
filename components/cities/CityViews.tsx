@@ -30,7 +30,7 @@ export function CityIndexView({ top, rest }: { top: CityPage[]; rest: CityPage[]
       <Heading level={1}>{PAGE_COPY.cities.heading}</Heading>
       {/* The first sentence is computed from the cities below (plans/voice.md). */}
       {all.length > 0 && <p className="mt-4 max-w-2xl text-base text-foreground">{citiesTakeaway(all)}</p>}
-      <p className="mt-2 max-w-2xl text-base text-muted">
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
         {PAGE_COPY.cities.read} The record is uneven{unsourcedNote(unsourced)}, so a city can show fewer operators
         than are present.
       </p>
