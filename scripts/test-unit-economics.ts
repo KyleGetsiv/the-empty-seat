@@ -33,10 +33,11 @@ test("1. each line is one multiplication or division of the inputs", () => {
   assert.ok(near(s.remoteAssistance, 45000 / 5));
   assert.ok(near(s.insurance, s.revenue * 0.1));
   assert.ok(near(s.charging, 35000 * 0.44 * 0.24));
-  assert.ok(near(s.cleaning, 2.5 * 52 * 40));
   assert.ok(near(s.repairs, 2000));
-  assert.ok(near(s.depotAndField, 40 * 365), "depot and field operations, per vehicle per day, times 365");
-  assert.ok(near(s.operatingCosts, s.remoteAssistance + s.insurance + s.charging + s.cleaning + s.repairs + s.depotAndField));
+  assert.ok(near(s.depotAndField, 40 * 365), "depot, cleaning and field operations, per vehicle per day, times 365");
+  // Cleaning is inside the depot figure, so it is not a line of its own: two lines would count it twice (lane 69c).
+  assert.ok(!("cleaning" in s) && !("cleansPerWeek" in START) && !("costPerClean" in START));
+  assert.ok(near(s.operatingCosts, s.remoteAssistance + s.insurance + s.charging + s.repairs + s.depotAndField));
   assert.ok(near(s.beforeDepreciation, s.revenue - s.operatingCosts));
   assert.ok(near(s.depreciation, 125000 / 4));
   assert.ok(near(s.afterDepreciation, s.beforeDepreciation - s.depreciation));
@@ -53,7 +54,7 @@ test("2. a vehicle that cannot pay for itself is said to, and nothing divides by
   const none = unitStatement(0, 125000, { ...START, fare: 0 });
   assert.ok(none.marginBefore === null && none.marginAfter === null && modelShare(none.marginAfter) === "n/a");
   assert.equal(modelDollars(-1234), "($1,200)");
-  assert.equal(modelDollars(131354), "$131,400");
+  assert.equal(modelDollars(136554), "$136,600");
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   assert.ok(unitTakeaway(v, idle).includes("a contribution loss of") && unitTakeaway(v, idle).includes("after depreciation"));
 });
@@ -61,11 +62,11 @@ test("2. a vehicle that cannot pay for itself is said to, and nothing divides by
 test("3. the first sentence says model before any number, and the result is named as a finance reader names it", () => {
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   const line = unitTakeaway(v, unitStatement(30, 125000, START));
-  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $131,400 in contribution profit after depreciation, a 60% margin.");
+  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $136,600 in contribution profit after depreciation, a 62% margin.");
   assert.ok(line.toLowerCase().indexOf("model") < line.search(/\d/));
   // The owner, 2026-12-29: "use language and terms more common among finance professionals". He chose contribution margin.
   // (This test used to forbid the words profit and margin; the owner's instruction replaces that rule.)
-  assert.deepEqual(LINES.map((l) => l.label), ["Revenue", "Remote assistance", "Insurance", "Charging", "Cleaning", "Repairs", "Depot and field operations", "Contribution profit", "Depreciation", "Contribution profit after depreciation"]);
+  assert.deepEqual(LINES.map((l) => l.label), ["Revenue", "Remote assistance", "Insurance", "Charging", "Repairs", "Depot, cleaning and field operations", "Contribution profit", "Depreciation", "Contribution profit after depreciation"]);
   const copy = PAGE_COPY.unitEconomics;
   assert.ok(copy.shareBefore === "Contribution margin" && copy.shareAfter === "Contribution margin after depreciation" && copy.payback === "Payback period");
   // What it must still never claim: a figure after overhead.

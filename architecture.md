@@ -76,8 +76,10 @@ Module: lane 68b, model figures above the Financials button on the Waymo deep di
 Module: lane 69a, unit economics in finance terms, with a depot and field operations line
 
 Module: lane 69b, Wells Fargo's cost estimates for the Cybercab and the Zoox robotaxi (data only)
+
+Module: lane 69c, the unit economics cleaning line folded into depot and field operations
 Date: 2026-12-29
-Commit: lane 69b work
+Commit: lane 69c work
 
 ---
 
@@ -1364,8 +1366,9 @@ cascade to a child dynamic route (4.6a).
   income, EBITDA or gross margin), and the note says contribution profit
   is not operating income. A seventh cost line, depot and field
   operations, starts at $40 per vehicle per day, this site's assumption
-  beside a working paper's depot input; it overlaps the cleaning line in
-  part, which the plan states.
+  beside a working paper's depot input. That figure already covers
+  cleaning, so lane 69c removed the separate cleaning line and its two
+  inputs: six cost lines, no double count.
 - ON (lane 68b, 2026-12-29): the Financials section of `/waymo` shows up
   to four model figures above its button (`lib/waymo-financial-ribbon.ts`,
   `ribbonTiles`): run-rate revenue, the last twelve months, the fastest

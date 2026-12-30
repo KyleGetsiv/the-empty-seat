@@ -2498,3 +2498,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The figures were found only on secondary pages. The trade-press report of the note (Automotive World, 2026-12-23) states no dollar cost. The file cites The Inference, 2026-12-21, which credits Wells Fargo in a sentence that can be quoted. The owner accepted the weak page until a better one turns up; the file's note says so.
 - The Cybercab's figure has no "about" in the sentence. It is entered as approximate, which the route allows for a third party's estimate stated flatly.
 
+## Lane 69c: one line for depot, cleaning and field operations (2026-12-29)
+
+- The depot default double counted part of the cleaning line. The owner left the fix to judgment. The cleaning line and its inputs were removed and the depot line renamed, so a sourced bundle stands in place of two overlapping lines.
+- At the test input of 30 rides a day this adds back $5,200 a year per vehicle to contribution profit.
+

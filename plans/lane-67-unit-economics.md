@@ -140,3 +140,17 @@ What changes:
 Acceptance: `scripts/test-unit-economics.ts` tests 1 to 4 and
 `scripts/test-financial-ribbon.ts` test 3, as rewritten.
 
+## The cleaning overlap, settled (2026-12-29, lane 69c)
+
+The depot default ($40 per vehicle per day) comes from a figure that
+already covers cleaning. Asked whether to lower the default or cut the
+cleaning line, the owner said to do what is best. The cleaning line and
+its two inputs are removed, and the depot line is named "Depot, cleaning
+and field operations". Reasons: the depot figure is one sourced bundle;
+netting cleaning out of it would be this site's arithmetic across two
+sources; and the two cleaning inputs were midpoints of ranges, the
+weakest numbers in the model. The charging line stays: it is electricity,
+and the depot figure's charging part is labor.
+
+Acceptance: `scripts/test-unit-economics.ts` tests 1 and 3 as changed.
+
