@@ -74,8 +74,10 @@ Module: lane 68a, the vehicle cards' second pass (the owner's look) and the Waym
 Module: lane 68b, model figures above the Financials button on the Waymo deep dive
 
 Module: lane 69a, unit economics in finance terms, with a depot and field operations line
+
+Module: lane 69b, Wells Fargo's cost estimates for the Cybercab and the Zoox robotaxi (data only)
 Date: 2026-12-29
-Commit: lane 69a work
+Commit: lane 69b work
 
 ---
 
