@@ -2477,3 +2477,11 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Cost for the other four vehicles is not entered. Wells Fargo's figures (Cybercab, Zoox) are only on pages that summarize a summary; Ark Invest's Cybercab figure and the Ioniq 5 figures measure different things. The owner picks.
 - Tests rewritten for the new look are all in `scripts/test-vehicle-views.ts`, written earlier the same day; `scripts/test-unit-economics.ts` expects "~".
 
+## Lane 68b: figures above the Financials button (2026-12-29)
+
+- The owner asked for a ribbon of numbers above the link to the financials page: run-rate revenue, the last twelve months, the best payback between the vehicles, and "maybe even the profit on a $20 trip".
+- All four are model values. `ribbonTiles` works them out with the financials page's own functions at its starting inputs, and the Waymo page makes the same reads, so a figure in the ribbon is the figure on the page.
+- The twelve-month figure is the area under the revenue build's line for the 365 days to the latest disclosed count. It is left out when the counts on file do not reach back a year.
+- The fourth tile is "Left from a $20 ride". It is the unit economics remainder per ride, which leaves out depots, field staff, support, software and overhead, so it is not named a profit.
+- `WaymoFinancialsTeaser` stays a plain component that takes the tiles, so it can still be rendered in a test without a database.
+
