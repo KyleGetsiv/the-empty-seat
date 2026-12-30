@@ -14,8 +14,6 @@ export const PAGE_COPY = {
   home: {
     heading: "Who is ahead",
     sources: "Each date links to its source. A figure is the company's own unless marked. Tap a number for details.",
-    cite: "To cite a figure, open the operator's page: each figure there has a citation to copy. The whole table is on the data page as files.",
-    deepDives: "Waymo, Tesla and Zoox each have a deep dive: cities, filings and milestones over time.",
     download: "Download the table:",
     disclosuresHeading: "Latest from earnings filings",
     disclosuresRead: "Operating figures only. Targets are left to the document pages.",

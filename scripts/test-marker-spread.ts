@@ -123,7 +123,8 @@ test("7. on the landscape page the map comes straight after the opening, and say
   assert.ok(order.every((i) => i >= 0), "every section is still there");
   assert.deepEqual([...order].sort((a, b) => a - b), order, "the map is the first section after the opening");
   assert.equal(page.split('id="map"').length, 2, "the map section is there once");
-  assert.ok(page.includes("Where markers would overlap, each operator gets one marker for its cities there"));
+  // The paragraph above the map, which said markers are set beside each other, was removed (the owner, 2026-12-29, lane 70c).
+  assert.ok(!page.includes("Where markers would overlap") && page.includes("<OperatorMapClient"));
   // The list of cities under the map moved with it.
   const mapSection = page.slice(page.indexOf('id="map"'), page.indexOf('id="operators"'));
   assert.ok(mapSection.includes("<OperatorMapClient cities={allCities}") && mapSection.includes("<MapCityList"));

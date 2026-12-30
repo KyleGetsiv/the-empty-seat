@@ -127,7 +127,8 @@ test("4. the header links to the deep dives, and the index and the profile link 
   assert.ok(!shell.includes('href: "/waymo"'));
   const index = readFileSync("app/(public)/deep-dives/page.tsx", "utf8");
   assert.ok(index.includes("DEEP_DIVES.map(") && index.includes("href={d.href}"));
-  assert.ok(readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8").includes('href="/deep-dives"'));
+  // The sentence under the scoreboard that pointed to the deep dives was removed (the owner, 2026-12-29, lane 70c); the header link above is the way in.
+  assert.ok(!readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8").includes("PAGE_COPY.home.deepDives"));
   assert.ok(readFileSync("components/operators/OperatorProfileView.tsx", "utf8").includes("deepDiveForProgram(profile.slug)"));
 });
 

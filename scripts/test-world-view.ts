@@ -74,7 +74,8 @@ test("1b. a program that is driverless in some markets and not others shades no 
   assert.equal(supervisionCountsAsDriverless("mixed"), true);
   const client = readFileSync("components/landscape/OperatorMapClient.tsx", "utf8");
   assert.ok(client.includes("Only programs that are driverless in every market on record shade a country."));
-  assert.ok(readFileSync("app/(public)/landscape/page.tsx", "utf8").includes("shades\n            no country, because the record does not say which markets those are."));
+  // The paragraph that said this above the map was removed (the owner, 2026-12-29, lane 70c). The rule itself is tested above; the page no longer narrates it.
+  assert.ok(!readFileSync("app/(public)/landscape/page.tsx", "utf8").includes("Deployments by operator"));
 });
 
 test("2. the fill is a match on the outline file's code, in the states' three shades", () => {
@@ -194,7 +195,8 @@ test("8. one map with a switch, opening on the United States, and a legend that 
   assert.ok(!page.includes('region="world"') && !page.includes("usCities"));
   const china = page.slice(page.indexOf('id="international"'), page.indexOf('id="method"'));
   assert.ok(china.includes('<a href="#map"') && china.includes("has a World view with these markets on it."));
-  assert.ok(page.includes("or each\n            country on the World view"));
+  // The legend names what is shaded; the paragraph that repeated it was removed (the owner, 2026-12-29, lane 70c).
+  assert.ok(page.includes("Service areas are not drawn: most operators do not disclose them."));
 });
 
 if (failures > 0) {

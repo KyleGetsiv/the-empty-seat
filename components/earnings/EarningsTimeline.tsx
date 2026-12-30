@@ -77,14 +77,11 @@ export function EarningsTimeline({ events }: { events: PublicEarningsEvent[] }) 
         <p className="mt-3 text-sm text-muted" aria-live="polite">
           {result.unfiltered ? (
             <>
-              Matches text within approved statements, plus speaker names, document types and
-              quarters. It searches what was published here, not the filings themselves.
+              Searches the statements published here, not the filings themselves.
             </>
           ) : result.events.length === 0 ? (
             <>
-              Nothing matches <span className="text-foreground">{query}</span>. That is a fact about
-              this corpus rather than about Alphabet: only statements approved for publication are
-              searchable.
+              Nothing matches <span className="text-foreground">{query}</span> in the statements published here.
             </>
           ) : (
             <>

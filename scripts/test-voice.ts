@@ -318,13 +318,15 @@ test("8. the changelog counts only the window, says nothing when the page is cut
 });
 
 test("9. a linked sentence keeps its words and links the phrase it is given", () => {
-  const html = renderToStaticMarkup(createElement(LinkedSentence, { text: PAGE_COPY.home.cite, phrase: "data page", href: "/data" }));
-  assert.equal(visibleText(html).replace(/\s+/g, " "), PAGE_COPY.home.cite);
-  assert.ok(html.includes('<a class="underline underline-offset-2 hover:text-accent" href="/data">data page</a>'));
+  // The homepage's two linked sentences were removed (the owner, 2026-12-29, lane 70c); the Waymo page's is the one in use.
+  const sentence = PAGE_COPY.waymoFinancials.fromWaymo;
+  const html = renderToStaticMarkup(createElement(LinkedSentence, { text: sentence, phrase: "financials page", href: "/waymo/financials" }));
+  assert.equal(visibleText(html).replace(/\s+/g, " ").replace(/ ([.,])/g, "$1"), sentence);
+  assert.ok(html.includes('<a class="underline underline-offset-2 hover:text-accent" href="/waymo/financials">financials page</a>'));
   // Every phrase a page links is in the sentence it links it in.
-  assert.ok(PAGE_COPY.home.cite.includes("data page") && PAGE_COPY.home.deepDives.includes("deep dive"));
-  const home = readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");
-  assert.ok(home.includes('text={PAGE_COPY.home.cite} phrase="data page" href="/data"') && home.includes('text={PAGE_COPY.home.deepDives} phrase="deep dive" href="/deep-dives"'));
+  assert.ok(sentence.includes("financials page"));
+  const traj = readFileSync("components/sections/NationalTrajectory.tsx", "utf8");
+  assert.ok(traj.includes('text={PAGE_COPY.waymoFinancials.fromWaymo} phrase="financials page" href="/waymo/financials"'));
   // A phrase that is not there shows the sentence unlinked, never a broken one.
   assert.equal(renderToStaticMarkup(createElement(LinkedSentence, { text: "No link here.", phrase: "absent", href: "/x" })), "No link here.");
 });
