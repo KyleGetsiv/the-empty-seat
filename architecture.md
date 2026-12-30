@@ -78,8 +78,10 @@ Module: lane 69a, unit economics in finance terms, with a depot and field operat
 Module: lane 69b, Wells Fargo's cost estimates for the Cybercab and the Zoox robotaxi (data only)
 
 Module: lane 69c, the unit economics cleaning line folded into depot and field operations
+
+Module: lane 70a, explanation blocks removed from the Waymo map, the financials page and the landscape page
 Date: 2026-12-29
-Commit: lane 69c work
+Commit: lane 70a work
 
 ---
 
@@ -1356,6 +1358,16 @@ cascade to a child dynamic route (4.6a).
   accepts a quote that runs word for word across up to six consecutive
   filing paragraphs. Consecutive ids only, never transcript turns. The
   second model is given the joined text.
+- ON (lane 70a, 2026-12-29): no section explains its neighbor. The
+  owner's rule, written into `plans/voice.md`: a "how to read it" block
+  adds little when the data points carry their sources; a caveat stays as
+  small print under what it qualifies. Removed: the paragraph above the
+  Waymo map (its hollow-marker sentence is small print under the city
+  list), the "How to read it" section of `/waymo/financials` (one line of
+  small print remains), two of four paragraphs under rides per vehicle
+  (the other two are small print), and the "How to read this page"
+  section of `/landscape` with the methodology page's link to it. The
+  `landscape_methodology` text in Admin is no longer read.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

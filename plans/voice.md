@@ -56,3 +56,11 @@ Not used in site copy: very, really, simply, actually, indeed, of course, in fac
 - `lib/page-copy.ts`: fixed wording for page introductions, headings and search descriptions.
 - `lib/copy-drafts.ts`: the longer drafts the owner can replace in Admin, Site content.
 - Wording inside a component stays there when it is one label or one tooltip. When it is a sentence a reader would quote, it moves to one of the files above.
+
+## No section explains its neighbor (the owner, 2026-12-29)
+
+No section or paragraph exists to explain the figure, table or map beside
+it. So many data points carry a source that a "how to read it" block adds
+little. A caveat a reader needs stays as small print under the thing it
+qualifies, one to three short sentences. Spec: `plans/lane-70-trim-explanations.md`.
+

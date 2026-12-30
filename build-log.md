@@ -2503,3 +2503,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The depot default double counted part of the cleaning line. The owner left the fix to judgment. The cleaning line and its inputs were removed and the depot line renamed, so a sourced bundle stands in place of two overlapping lines.
 - At the test input of 30 rides a day this adds back $5,200 a year per vehicle to contribution profit.
 
+## Lane 70a: fewer explanations (2026-12-29)
+
+- The owner asked for the explanations and "how to read it" parts to go, with footnotes and small disclaimers allowed. This lane does his two examples and the blocks most like them.
+- What was kept is what qualifies a number: the hollow-marker sentence, the fleet caveat on rides per vehicle, and one line on the financials page saying which figures are disclosed, assumed and modelled.
+- Three tests pointed at removed paragraphs. Each now checks the thing the paragraph was about, with the reason beside it.
+- The same pass over the rest of the site is lane 70b.
+

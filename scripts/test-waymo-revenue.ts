@@ -90,8 +90,9 @@ test("1b. a count whose note says the rides were not all paid is not used, and i
   assert.ok(!revenueCsv(quarters, 20).includes("2023"));
   // The page lists it with the note, and says so in the method.
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
-  assert.ok(page.includes("Note on file: {d.note}") && page.includes("{COPY.paid}"));
-  assert.ok(PAGE_COPY.waymoFinancials.paid.includes("listed under Not used"));
+  // The paragraph that explained this ("How to read it") was removed at the owner's instruction (2026-12-29, lane 70a).
+  // The count is still listed under Not used with its note, which is what this test is about.
+  assert.ok(page.includes("Note on file: {d.note}") && !page.includes("How to read it") && page.includes("{COPY.footnote}"));
 });
 
 test("2. the pace between two disclosures is the straight line between them, and nothing outside them", () => {

@@ -81,20 +81,6 @@ export default async function MethodologyPage() {
             <div>
               <dt>
                 <Link
-                  href="/landscape#method"
-                  className="text-accent underline hover:text-accent-hover transition-colors"
-                >
-                  How to read the landscape page
-                </Link>
-              </dt>
-              <dd className="mt-1 text-muted leading-relaxed">
-                The disclosure-quality taxonomy: what separates a regulatory filing from a company
-                statement from an estimate, and why blank cells are left blank.
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <Link
                   href="/methodology/sources"
                   className="text-accent underline hover:text-accent-hover transition-colors"
                 >

@@ -131,11 +131,9 @@ export function Utilization({ points, unpaired, excluded }: Props) {
         </>
       )}
 
-      <div className="mt-6 flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-foreground">
+      <div className="mt-4 flex max-w-2xl flex-col gap-1.5 text-xs leading-relaxed text-muted">
         <p>{COPY.method}</p>
         <p>{COPY.fleet}</p>
-        <p>{COPY.floors}</p>
-        <p>{COPY.others}</p>
       </div>
 
       {notUsed > 0 && (
