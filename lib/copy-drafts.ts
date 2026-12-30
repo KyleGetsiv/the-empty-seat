@@ -59,7 +59,7 @@ Three figures on the [Waymo estimated financials](/waymo/financials) page are mo
 
 The second is Waymo's paid rides per vehicle per day: a stated paid ride count, over seven days, over a stated fleet size. Waymo states both inputs and does not state the result, so the result is a model. No other operator states both.
 
-The third is Waymo's unit economics: one vehicle's revenue for a year, less vehicle operating costs and depreciation. The vehicle's cost is a third party's estimate, shown with its source. Every other input is an assumption the reader can change, and each says where its starting value comes from. The cost lines follow Freda Duan's published model, with depot and field operations added. The result is contribution profit. Rider support, mapping, R&D and corporate overhead are excluded, so it is not operating income.
+The third is Waymo's unit economics: one vehicle's revenue for a year, less vehicle operating costs and depreciation. The vehicle's cost is a third party's estimate, shown with its source. Every other input is an assumption the reader can change, and each says where its starting value comes from. The cost lines follow Freda Duan's published model, with her cleaning line folded into one for depot and field operations. The result is contribution profit. Rider support, mapping, R&D and corporate overhead are excluded, so it is not operating income.
 
 A model value is marked as a model wherever it appears. It is never bold, never ranked, never on the scoreboard and never in the data files. Each figure a model stands on is listed with its source, and the fare is an assumption the reader can change.
 

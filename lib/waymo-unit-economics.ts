@@ -30,9 +30,10 @@ import type { UtilizationPoint } from "@/lib/waymo-utilization";
 
 export const DUAN_SOURCE = { url: "https://robonomics.substack.com/p/waymo-unit-economics", label: "Freda Duan, Robonomics, Sep 2024" } as const;
 export const WAGE_SOURCE = { url: "https://www.bls.gov/ooh/office-and-administrative-support/customer-service-representatives.htm", label: "Bureau of Labor Statistics" } as const;
-// Depot turnaround and field response, per vehicle a day: the depot input in
-// a working paper on autonomous ride-hail economics. Its depot figure also
-// covers some cleaning and charging labor, so it overlaps the cleaning line.
+// Depot turnaround, cleaning, charging labor and field response, per vehicle
+// a day: the depot input in a working paper on autonomous ride-hail
+// economics. Because that figure already covers cleaning, the statement has
+// no separate cleaning line (lane 69c): two lines would count it twice.
 export const DEPOT_SOURCE = { url: "https://www.stoutstreetcapital.com/papers/robotaxi/read/", label: "Stout Street Capital working paper" } as const;
 export const ENERGY_SOURCE = { url: "https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=41413", label: "EPA rating, Jaguar I-PACE" } as const;
 
@@ -62,8 +63,6 @@ export interface Assumptions {
   milesPerYear: number;
   kwhPerMile: number;
   pricePerKwh: number;
-  cleansPerWeek: number;
-  costPerClean: number;
   repairsPerYear: number;
   depotPerDay: number;
 }
@@ -77,10 +76,8 @@ export const INPUTS: readonly InputSpec[] = [
   { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 35000, min: 1000, max: 150000, step: 1000, basis: "duan", source: DUAN_SOURCE },
   { key: "kwhPerMile", label: "Energy per mile", unit: "kWh", start: 0.44, min: 0.1, max: 1.5, step: 0.01, basis: "site", source: ENERGY_SOURCE },
   { key: "pricePerKwh", label: "Price of electricity", unit: "$ per kWh", start: 0.24, min: 0.01, max: 2, step: 0.01, basis: "duan", source: DUAN_SOURCE },
-  { key: "cleansPerWeek", label: "Cleanings per week", unit: "", start: 2.5, min: 0, max: 21, step: 0.5, basis: "duan", source: DUAN_SOURCE },
-  { key: "costPerClean", label: "Cost per cleaning", unit: "$", start: 40, min: 0, max: 500, step: 5, basis: "duan", source: DUAN_SOURCE },
   { key: "repairsPerYear", label: "Repairs, per year", unit: "$", start: 2000, min: 0, max: 50000, step: 100, basis: "duan", source: DUAN_SOURCE },
-  { key: "depotPerDay", label: "Depot and field operations, per vehicle per day", unit: "$", start: 40, min: 0, max: 500, step: 5, basis: "site", source: DEPOT_SOURCE },
+  { key: "depotPerDay", label: "Depot, cleaning and field operations, per vehicle per day", unit: "$", start: 40, min: 0, max: 500, step: 5, basis: "site", source: DEPOT_SOURCE },
   { key: "lifeYears", label: "Useful life, years", unit: "", start: 4, min: 1, max: 15, step: 1, basis: "duan", source: DUAN_SOURCE },
 ];
 
@@ -101,7 +98,6 @@ export interface UnitStatement {
   remoteAssistance: number;
   insurance: number;
   charging: number;
-  cleaning: number;
   repairs: number;
   depotAndField: number;
   operatingCosts: number;
@@ -123,10 +119,9 @@ export function unitStatement(ridesPerVehiclePerDay: number, vehicleCost: number
   const remoteAssistance = a.remoteWorkerCost / a.carsPerRemoteWorker;
   const insurance = (revenue * a.insuranceShare) / 100;
   const charging = a.milesPerYear * a.kwhPerMile * a.pricePerKwh;
-  const cleaning = a.cleansPerWeek * 52 * a.costPerClean;
   const repairs = a.repairsPerYear;
   const depotAndField = a.depotPerDay * 365;
-  const operatingCosts = remoteAssistance + insurance + charging + cleaning + repairs + depotAndField;
+  const operatingCosts = remoteAssistance + insurance + charging + repairs + depotAndField;
   const beforeDepreciation = revenue - operatingCosts;
   const depreciation = vehicleCost / a.lifeYears;
   const afterDepreciation = beforeDepreciation - depreciation;
@@ -135,7 +130,6 @@ export function unitStatement(ridesPerVehiclePerDay: number, vehicleCost: number
     remoteAssistance,
     insurance,
     charging,
-    cleaning,
     repairs,
     depotAndField,
     operatingCosts,
@@ -155,9 +149,8 @@ export const LINES: readonly { key: keyof UnitStatement; label: string; kind: "r
   { key: "remoteAssistance", label: "Remote assistance", kind: "cost", term: "remote_assist" },
   { key: "insurance", label: "Insurance", kind: "cost" },
   { key: "charging", label: "Charging", kind: "cost" },
-  { key: "cleaning", label: "Cleaning", kind: "cost" },
   { key: "repairs", label: "Repairs", kind: "cost" },
-  { key: "depotAndField", label: "Depot and field operations", kind: "cost" },
+  { key: "depotAndField", label: "Depot, cleaning and field operations", kind: "cost" },
   { key: "beforeDepreciation", label: "Contribution profit", kind: "result", term: "contribution_margin" },
   { key: "depreciation", label: "Depreciation", kind: "cost" },
   { key: "afterDepreciation", label: "Contribution profit after depreciation", kind: "result" },

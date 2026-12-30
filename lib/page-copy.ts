@@ -141,7 +141,7 @@ export const PAGE_COPY = {
     heading: "Unit economics",
     jump: "Unit economics, a model of one vehicle for one year.",
     notProfit: "Contribution profit excludes fixed costs: rider support, mapping, R&D and corporate overhead. Nothing on file states them. It is not operating income.",
-    credit: "The cost lines follow Freda Duan's model of Waymo in Robonomics, with depot and field operations added.",
+    credit: "The cost lines follow Freda Duan's model of Waymo in Robonomics. Her cleaning line is folded into depot and field operations.",
     inputsHeading: "Assumptions",
     fromDuan: "starts at the value in",
     fromSite: "this site's assumption, near",
