@@ -82,8 +82,10 @@ Module: lane 69c, the unit economics cleaning line folded into depot and field o
 Module: lane 70a, explanation blocks removed from the Waymo map, the financials page and the landscape page
 
 Module: lane 70b, the same on the scoreboard, fleet, cities, changelog, earnings, data and freshness pages
+
+Module: lane 70c, the landscape map paragraph, the lines under the scoreboard, and a sweep of every long paragraph
 Date: 2026-12-29
-Commit: lane 70b work
+Commit: lane 70c work
 
 ---
 
@@ -1378,6 +1380,13 @@ cascade to a child dynamic route (4.6a).
   keeps the caveat (not zero, partial, Texas authorized is not a fleet
   size, what late means). The deep dive intros stay, by his choice.
   The earnings method text moved to `/methodology#earnings-quotes`.
+  Lane 70c went through every paragraph of 150 characters or more on a
+  public page: the landscape map paragraph and the homepage's cite and
+  deep-dive sentences are gone (`PAGE_COPY.home.cite` and `.deepDives`
+  removed), several intros are one line, and the remaining notes are
+  small print. Written findings (landscape opening, regulatory and China
+  passages, the deep dives' "not disclosed" notes) were left for the
+  owner to decide.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

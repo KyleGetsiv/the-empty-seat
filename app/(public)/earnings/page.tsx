@@ -119,10 +119,7 @@ export default async function EarningsPage() {
       <section id="timeline" className="border-b border-border scroll-mt-20">
         <Container className="py-20 sm:py-24">
           <Heading level={2}>The record</Heading>
-          <p className="mt-3 mb-12 text-muted text-base max-w-2xl">
-            Newest first, grouped by the quarter each document reports on. Annual reports are
-            grouped with the quarter they are filed beside and keep their own label.
-          </p>
+          <div className="mb-10" />
 
           {events.length === 0 ? (
             <p className="font-serif text-[1.75rem] leading-tight text-foreground max-w-2xl">

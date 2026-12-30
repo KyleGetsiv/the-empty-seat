@@ -96,19 +96,9 @@ export default async function LandscapePage() {
       <section id="map" className="border-b border-border scroll-mt-20">
         <Container className="pt-12 pb-20 sm:pt-16 sm:pb-24">
           <Heading level={2}>Where they operate</Heading>
-          <p className="mt-3 mb-8 text-muted text-base max-w-2xl">
-            Deployments by operator, in the United States or across the world. Solid markers are
-            public service, ringed markers are employee-only or waitlisted, and hollow markers are
-            announced. Service areas are not drawn because most operators do not disclose them.
-            Shading marks the most advanced driverless service each state has reached, or each
-            country on the World view. A program running with a safety operator or a human legal
-            driver leaves its state or country unshaded, however many markets it has entered. On
-            the World view a program that is driverless in some markets and not in others shades
-            no country, because the record does not say which markets those are.
-            Where markers would overlap, each operator gets one marker for its cities there, set
-            beside the others. Zooming in separates them.
-          </p>
+          <div className="mb-8" />
           <OperatorMapClient cities={allCities} supervisionByProgram={supervisionByProgram} />
+          <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">Service areas are not drawn: most operators do not disclose them.</p>
           <MapCityList cities={allCities.map((c) => ({ name: c.name, group: c.program_name, status: c.status }))} />
         </Container>
       </section>
@@ -116,11 +106,8 @@ export default async function LandscapePage() {
       <section id="operators" className="border-b border-border scroll-mt-20">
         <Container className="py-20 sm:py-24">
           <Heading level={2}>The operators</Heading>
-          <p className="mt-3 mb-10 text-muted text-base max-w-2xl">
-            One row per program on the road. Cities counts public riders, with total operating
-            markets after the slash where they differ. Cities, vehicles and weekly rides are the
-            scoreboard&apos;s figures where it has one, dated beneath the number when newer than the
-            row. Tap a disclosure badge for the reading&apos;s source.
+          <p className="mt-2 mb-10 max-w-2xl text-xs leading-relaxed text-muted">
+            Cities counts public riders, with total operating markets after the slash where they differ.
           </p>
           <OperatorTable programs={programs} scoreboardCells={scoreboardCells} caveats={figureNotes.caveats} scopeNotes={figureNotes.scopeNotes} />
         </Container>

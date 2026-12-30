@@ -23,9 +23,7 @@ export function ProfileMentions({ mentions, total }: { mentions: ProfileMention[
           <p className="mt-1 text-sm text-muted">
             {total > mentions.length
               ? `The ${mentions.length} most recent of ${total} reviewed mentions.`
-              : `${total} reviewed ${total === 1 ? "mention" : "mentions"}.`}{" "}
-            Quotations are checked word for word against the source document; figures read from a financial table are
-            shown as readings.
+              : `${total} reviewed ${total === 1 ? "mention" : "mentions"}.`}
           </p>
           <ul className="mt-6 space-y-8 border-t border-border pt-6">
             {mentions.map((m) => (

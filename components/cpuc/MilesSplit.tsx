@@ -119,7 +119,7 @@ export function MilesSplit({ name, quarters, leftOut, permit, className = "mt-16
         </ul>
       )}
 
-      <div className="mt-6 flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-foreground">
+      <div className="mt-4 flex max-w-2xl flex-col gap-1.5 text-xs leading-relaxed text-muted">
         <p>
           {COPY.source} {permit}
         </p>

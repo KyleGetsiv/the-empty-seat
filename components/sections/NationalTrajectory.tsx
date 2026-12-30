@@ -49,13 +49,7 @@ export async function NationalTrajectory() {
           </p>
         ) : (
           <>
-            {/* TODO: user to replace with final copy */}
-            <p className="mt-3 mb-10 text-muted text-base max-w-2xl">
-              Waymo discloses its worldwide weekly ride count now and then, in
-              a blog post or on an earnings call. Charted together, those
-              disclosures show the company&apos;s trajectory, including the
-              stretches where the number stopped moving.
-            </p>
+        <div className="mb-10" />
 
             <DisclosedRidesChart points={points} />
             <DisclosedRidesTable points={points} />

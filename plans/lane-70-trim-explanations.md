@@ -76,3 +76,38 @@ earnings section. The method text now lives on `/methodology` under
 Admin text or draft, and each document page links there. The methodology
 page is where a method belongs; it explains no neighbor.
 
+## 70c: the owner's screenshots, and a sweep (2026-12-29)
+
+He sent two screenshots: the paragraph above the landscape map ("way too
+much") and the lines under the scoreboard ("stripped down to just the
+downloads and the ones not included"), and said there is more trimming to
+do across the whole site. Every paragraph of 150 characters or more on a
+public page was listed and gone through.
+
+Removed:
+- `/landscape`: the paragraph above the map (the legends already name the
+  markers and the shading); one line of small print stays, on service
+  areas. The operators table intro is one line of small print.
+- `/`: the sentence on where to cite and the sentence pointing to the deep
+  dives. The downloads and "Not ranked yet" stay. The date line and the
+  withheld line are small print.
+- `/earnings`: the line under "The record"; the search hint is one short
+  sentence.
+- A document page: the quote paragraph is one sentence and the link to the
+  method.
+- `/waymo`: the paragraph above the ride count chart.
+- Deep dives: the line under Milestones; the mentions line keeps its count
+  only.
+
+Shrunk to small print, wording unchanged: the Texas notes, the deep dive
+map line, the notes under the miles table, the notes on `/cities` and
+`/fleet`.
+
+Left alone, and put to the owner: the written passages that are findings
+and not instructions (the landscape opening, the regulatory and China
+passages, the "not disclosed" notes on the deep dives).
+
+Tests re-pointed, each with its reason in a comment: `test-deep-dives`,
+`test-citations`, `test-world-view` (two), `test-marker-spread`,
+`test-voice` (the linked-sentence test now uses the Waymo page's sentence).
+

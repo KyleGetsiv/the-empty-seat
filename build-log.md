@@ -2517,3 +2517,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The latest-disclosures line keeps "Targets are left to the document pages", since the list leaves targets out and a reader would otherwise not know.
 - Four assertions pointed at removed lines; each now checks the caveat that remains.
 - Codex review, pull request 189: two links still pointed at the removed earnings section. The method text moved to `/methodology` ("How company quotes are produced"), where a method belongs, and the document pages link there.
+
+## Lane 70c: the screenshots and a sweep (2026-12-29)
+
+- The owner sent the landscape map paragraph and the lines under the scoreboard as examples of too much text. Lanes 70a and 70b had searched for "how to read" by name and missed both, so this lane listed every paragraph of 150 characters or more on a public page and went through the list.
+- The landscape map already has a program legend and a shading legend, so the paragraph restating them went whole.
+- Written findings were not cut: they are the research, and whether to shorten them is the owner's call.
+

@@ -5,7 +5,6 @@
 
 import { PAGE_COPY } from "@/lib/page-copy";
 import { capital, countWord, scoreboardTakeaway } from "@/lib/takeaways";
-import { LinkedSentence } from "@/components/ui/LinkedSentence";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Scoreboard } from "@/components/scoreboard/Scoreboard";
@@ -97,7 +96,7 @@ export async function WhoIsAhead() {
       {/* The first sentences are computed from the table below (plans/voice.md). */}
       <p className="mt-4 max-w-2xl text-foreground">{scoreboardTakeaway(data)}</p>
       {range && (
-        <p className="mt-3 max-w-2xl text-sm text-foreground">
+        <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
           {range.oldest === range.newest
             ? `Every figure is dated ${formatDate(range.newest)}.`
             : `Figures are dated ${formatDate(range.oldest)} to ${formatDate(range.newest)}.`}{" "}
@@ -134,9 +133,6 @@ export async function WhoIsAhead() {
         />
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted">
-        <LinkedSentence text={PAGE_COPY.home.cite} phrase="data page" href="/data" />
-      </p>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
         {PAGE_COPY.home.download}{" "}
         <a href="/data/scoreboard.csv" className="underline underline-offset-2 hover:text-accent" download>
           CSV
@@ -147,20 +143,16 @@ export async function WhoIsAhead() {
         </a>
       </p>
       {input.withheld.length > 0 && (
-        <p className="mt-6 max-w-2xl text-sm text-foreground">
+        <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
           {input.withheld.length === 1 ? "One figure is" : `${input.withheld.length} figures are`} held back because the
           source link is missing from our records. A number without a source is not shown or ranked here.
         </p>
       )}
       {input.emerging.length > 0 && (
-        <p className="mt-10 max-w-2xl text-sm text-muted">
+        <p className="mt-3 max-w-2xl text-sm text-muted">
           Not ranked yet: {input.emerging.map((e) => e.name).join(", ")}.
         </p>
       )}
-      {/* TODO: user to replace with final copy */}
-      <p className="mt-10 max-w-2xl text-sm text-muted">
-        <LinkedSentence text={PAGE_COPY.home.deepDives} phrase="deep dive" href="/deep-dives" />
-      </p>
     </Container>
   );
 }

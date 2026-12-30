@@ -4,7 +4,6 @@ import { siteOrigin } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { Term } from "@/components/ui/Term";
 import { MentionQuote } from "@/components/earnings/MentionQuote";
 import { TableReading } from "@/components/earnings/TableReading";
 import {
@@ -233,11 +232,7 @@ export default async function EarningsEventPage({ params }: Props) {
           </dl>
 
           <p className="mt-6 text-xs text-muted leading-relaxed">
-            Each quote is matched character by character against the stored source document before
-            it is saved. A quote that does not appear there word for word is discarded, never
-            corrected. Figures marked published are promoted to{" "}
-            <Term term="disclosure_quality">company-disclosed</Term> metrics and drive the charts
-            elsewhere on this site. Method in full on the{" "}
+            Each quote is checked character by character against the stored document. Method on the{" "}
             <Link href="/methodology#earnings-quotes" className="underline hover:text-foreground transition-colors">
               methodology page
             </Link>

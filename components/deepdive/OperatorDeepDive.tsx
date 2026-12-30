@@ -155,7 +155,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
             <h2 id="map-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
               Where it runs
             </h2>
-            <p className="mb-6 mt-2 max-w-2xl text-sm leading-relaxed text-muted">{deepDiveMapLine(profile.name, mapData)}</p>
+            <p className="mb-6 mt-2 max-w-2xl text-xs leading-relaxed text-muted">{deepDiveMapLine(profile.name, mapData)}</p>
             <DeepDiveMapClient
               name={profile.name}
               cities={mapData.plotted}
@@ -195,7 +195,6 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
             <h2 id="milestones-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
               Milestones
             </h2>
-            <p className="mt-3 max-w-2xl text-sm text-muted">Dated events, newest first. Each opens to its source.</p>
             <div className="mt-2">
               {milestones.map((m) => (
                 <MilestoneCard key={m.id} milestone={m} linked />

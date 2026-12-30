@@ -50,7 +50,7 @@ export function TexasAuthorizedSeries({ name, series }: { name: string; series: 
       <h2 id="texas-heading" className="scroll-mt-24 font-serif text-2xl text-foreground">
         Authorized in Texas
       </h2>
-      <p className="mt-2 max-w-2xl text-sm text-muted">{TX_EXPLAIN}</p>
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">{TX_EXPLAIN}</p>
       <WideTable label={`Vehicles ${name} has authorized in Texas, by report`} hint="Scroll sideways to see all 3 columns." fitsFrom="md" className="mt-4">
         <table className="w-full max-w-xl border-collapse text-left text-sm">
           <caption className="sr-only">Vehicles {name} has authorized in Texas, by Texas DMV report</caption>
@@ -90,8 +90,8 @@ export function TexasAuthorizedMatrix({ matrix }: { matrix: TexasMatrix | null }
       <h2 id="texas-compare" className="font-serif text-2xl text-foreground">
         Authorized in Texas, by company
       </h2>
-      <p className="mt-2 max-w-2xl text-sm text-muted">{TX_EXPLAIN}</p>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">{TX_EXPLAIN}</p>
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
         These counts are not part of the table above and are not ranked. Texas publishes them for every operator in its
         program about every two weeks. Few other numbers are reported the same way for each company.
       </p>

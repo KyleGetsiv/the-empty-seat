@@ -142,13 +142,13 @@ export function CityPageView({ page }: { page: CityPage }) {
         </table>
       </WideTable>
       {unsourced > 0 && (
-        <p className="mt-6 max-w-2xl text-sm text-muted">
+        <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted">
           {unsourcedLine(unsourced, page.operators.length)} An unsourced status is the site&apos;s own record and is not
           counted into any published figure.
         </p>
       )}
       {page.country === "US" && (
-        <p className="mt-6 max-w-2xl text-sm text-muted">
+        <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted">
           This page does not map where each operator runs within the city. For that, see the{" "}
           <a href={OUTSIDE_MAP.url} className="underline hover:text-foreground transition-colors" rel="noopener noreferrer" target="_blank">
             {OUTSIDE_MAP.name} service map
