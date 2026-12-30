@@ -2510,3 +2510,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Three tests pointed at removed paragraphs. Each now checks the thing the paragraph was about, with the reason beside it.
 - The same pass over the rest of the site is lane 70b.
 
+## Lane 70b: fewer explanations, the rest of the owner's picks (2026-12-29)
+
+- He chose the lines under page headings, the earnings method section and the data and freshness pages, and left the deep dive intros alone. Caveats become one small line.
+- The data page's list was the only place the Texas caveat ("it is not a fleet size") appeared there, so the small print carries it.
+- The latest-disclosures line keeps "Targets are left to the document pages", since the list leaves targets out and a reader would otherwise not know.
+- Four assertions pointed at removed lines; each now checks the caveat that remains.
+- Codex review, pull request 189: two links still pointed at the removed earnings section. The method text moved to `/methodology` ("How company quotes are produced"), where a method belongs, and the document pages link there.

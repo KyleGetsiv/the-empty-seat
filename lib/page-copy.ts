@@ -13,13 +13,12 @@
 export const PAGE_COPY = {
   home: {
     heading: "Who is ahead",
-    read: "Bold marks each row's leader. There is no blended score: the measures do not add up.",
     sources: "Each date links to its source. A figure is the company's own unless marked. Tap a number for details.",
     cite: "To cite a figure, open the operator's page: each figure there has a citation to copy. The whole table is on the data page as files.",
     deepDives: "Waymo, Tesla and Zoox each have a deep dive: cities, filings and milestones over time.",
     download: "Download the table:",
     disclosuresHeading: "Latest from earnings filings",
-    disclosuresRead: "The newest operating figures from company filings and earnings calls, in the company's own words. Targets are left to the document pages. Each quote was checked word for word against its document.",
+    disclosuresRead: "Operating figures only. Targets are left to the document pages.",
     disclosuresLimit: "At most two are shown from one document.",
     disclosuresAll: "All earnings quotes, by company and document",
     changesHeading: "Latest changes",
@@ -33,12 +32,12 @@ export const PAGE_COPY = {
   },
   cities: {
     heading: "Where robotaxis run",
-    read: "Cities are ranked by operators carrying public riders, counting only what a company or a regulator confirms. Press reports are shown and labeled, never counted.",
+    read: "Only what a company or a regulator confirms is counted. Press reports are shown and labeled.",
     description: "Where robotaxi operators run, city by city: who carries public riders, who is testing, and the source for each.",
   },
   earnings: {
     heading: "What the companies say",
-    read: "Each document is stored whole and searched for passages about a robotaxi operator. Every statement found is quoted word for word and checked against the stored copy. A document with none is listed too.",
+    read: "Every quote is checked word for word against the stored document.",
     description: "Company filings and earnings calls, read for what they say about robotaxi operators. Every quote is checked word for word against the source.",
   },
   deepDives: {
@@ -49,17 +48,15 @@ export const PAGE_COPY = {
   data: {
     heading: "Data",
     read: "Free to use with credit.",
+    emptyNote: "An empty value is not zero: nothing is on file. A partial figure covers only part of a measure. An authorized count is the Texas tally of vehicles a company has authorized, and it is not a fleet size.",
     rebuilt: "The files are rebuilt from the same reviewed data as the homepage, within the hour.",
     description: "The Empty Seat scoreboard as CSV and JSON files: every figure with its date, who stated it and its source. Free to use with credit.",
   },
   freshness: {
     heading: "Data freshness",
-    read: "Each entry is a scheduled job that reads one outside source. Dates are in UTC.",
+    read: "Dates are in UTC.",
     asOf: "This page was built on",
-    how: "A read is successful when the source answered and gave the job what it expected. A source is late when no read has succeeded within the time its schedule allows.",
-    quiet: "For earnings calls, a check that finds no new call is not counted as a successful read. Most weeks no company holds one, so that source has the longest limit.",
-    log: "The log of reads began in December 2026. A source with no successful read since then says so, with the day its log began.",
-    notScheduled: "Company statements and press reports are not on a schedule. They are entered as they are found, and each figure carries its own date.",
+    late: "A source is late when no read has succeeded within the time its schedule allows.",
     changes: "What each read changed on the site is in the",
     fromData: "When each source was last read is on the",
     description: "When The Empty Seat last read each scheduled source successfully: regulator reports, SEC filings and earnings calls, with the newest record from each.",
@@ -179,7 +176,6 @@ export const PAGE_COPY = {
   },
   changelog: {
     heading: "Changelog",
-    read: "Each line is written by the database at the moment of the change.",
     limits: "Earlier changes are not listed. Days are in UTC. Edits to notes and wording are not logged.",
     description: "Every figure added, updated, corrected or removed on The Empty Seat, each city status that moved and each set of earnings quotes published, newest first.",
   },

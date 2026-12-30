@@ -19,7 +19,7 @@ export function LatestDisclosures({ items }: { items: readonly LatestDisclosure[
       <h2 id="latest-disclosures" className="font-serif text-2xl text-foreground">
         {PAGE_COPY.home.disclosuresHeading}
       </h2>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
+      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
         {PAGE_COPY.home.disclosuresRead} {PAGE_COPY.home.disclosuresLimit}
       </p>
       <ul className="mt-6 space-y-8 border-t border-border pt-6">

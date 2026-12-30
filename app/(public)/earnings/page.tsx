@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { EARNINGS_INTRO_DRAFT, EARNINGS_METHOD_DRAFT, PAGE_COPY } from "@/lib/page-copy";
+import { EARNINGS_INTRO_DRAFT, PAGE_COPY } from "@/lib/page-copy";
 import { earningsTakeaway } from "@/lib/takeaways";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
@@ -31,14 +31,12 @@ const INTRO_ALL_FALLBACK = PAGE_COPY.earnings.read;
 const INTRO_FALLBACK = EARNINGS_INTRO_DRAFT;
 
 // TODO: user to replace with final copy (edit via /admin/site-content/earnings_methodology)
-const METHOD_FALLBACK = EARNINGS_METHOD_DRAFT;
 
 export default async function EarningsPage() {
-  const [events, introAll, intro, method] = await Promise.all([
+  const [events, introAll, intro] = await Promise.all([
     getEarningsTimeline(),
     getSiteContent("earnings_intro_all"),
     getSiteContent("earnings_intro"),
-    getSiteContent("earnings_methodology"),
   ]);
 
   const stats = summarizeCorpus(events);
@@ -141,16 +139,9 @@ export default async function EarningsPage() {
         </Container>
       </section>
 
-      <section id="method" className="scroll-mt-20">
-        <Container className="py-16 sm:py-20 max-w-3xl">
-          <h2 className="font-serif text-xl text-foreground">How these quotes are produced</h2>
-          <div className="mt-4 text-sm text-muted leading-relaxed">
-            <MarkdownBody
-              content={method?.markdown_body ?? METHOD_FALLBACK}
-              className="[&_p]:text-sm [&_p]:text-muted"
-            />
-          </div>
-          <p className="mt-6 text-xs text-muted">
+      <section>
+        <Container className="py-10 max-w-3xl">
+          <p className="text-xs text-muted">
             {stats.models.length > 0 && (
               <>
                 Extraction model{stats.models.length > 1 ? "s" : ""}: {stats.models.join(", ")}. Recorded on

@@ -43,9 +43,36 @@ or the list of counts not used with their notes.
   page's sections. It now asserts the section is gone and the terms line
   remains.
 
-## 70b (next)
+## 70b (the owner's picks, 2026-12-29)
 
-The same rule applied to the rest of the site: the one-line "how to read"
-sentences under page headings, the paragraph above the Texas table and
-the deep dive maps, the notes under the miles table, the data and
-freshness pages.
+Asked which other blocks to cut, he chose three groups and left the deep
+dive intros (the Texas paragraph, the Tesla and Zoox map intros, the notes
+under the miles table) as they are. For a block that carries a caveat, he
+chose "shrink to one small line".
+
+| Where | Before | After |
+|---|---|---|
+| Scoreboard heading | a line on bold and the missing blended score | removed |
+| Latest disclosures | three sentences | small print: operating figures only, targets left to the document pages, and the limit |
+| Fleet heading | a line on what companies count | the same line, small print |
+| Cities heading | a paragraph on ranking and the uneven record | small print, first sentence shortened |
+| Changelog heading | a line on how entries are written | removed |
+| Earnings | a "How these quotes are produced" section; a three-sentence intro | section removed, its model and source line stays as small print; intro draft is one sentence |
+| Data | a "How to read a row" list | one line of small print, which keeps "not zero", "partial" and the Texas caveat |
+| Freshness | a line under the heading and five paragraphs at the foot | "Dates are in UTC." and one line on what late means, with the changelog link |
+
+Text the owner wrote in Admin is not touched: only drafts and fixed
+wording change. The landscape method text in Admin is no longer read. The earnings
+method text moved to the methodology page.
+
+Tests re-pointed, each with its reason in a comment:
+`test-source-checks.ts` (freshness paragraphs, now the one line),
+`test-voice.ts` (the scoreboard and changelog lines that are gone),
+`test-texas-display.ts` (the Texas caveat, now in the small print).
+
+Codex review, pull request 189: two links still pointed at the removed
+earnings section. The method text now lives on `/methodology` under
+"How company quotes are produced" (`#earnings-quotes`), read from the same
+Admin text or draft, and each document page links there. The methodology
+page is where a method belongs; it explains no neighbor.
+

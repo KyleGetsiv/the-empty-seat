@@ -238,8 +238,8 @@ export default async function EarningsEventPage({ params }: Props) {
             corrected. Figures marked published are promoted to{" "}
             <Term term="disclosure_quality">company-disclosed</Term> metrics and drive the charts
             elsewhere on this site. Method in full on the{" "}
-            <Link href="/earnings#method" className="underline hover:text-foreground transition-colors">
-              earnings page
+            <Link href="/methodology#earnings-quotes" className="underline hover:text-foreground transition-colors">
+              methodology page
             </Link>
             .
           </p>

@@ -135,7 +135,8 @@ test("6. the page: one entry per source with its facts, dates as text, nothing b
   assert.equal((text.match(/on file (?:Q\d|[A-Z][a-z]{2} \d|None)/g) ?? []).length, 4);
   assert.ok(text.includes("Dec 20, 2026. Late: no successful read in 9 days, and 5 is its limit"));
   assert.ok(text.includes("This page was built on Dec 29, 2026."));
-  assert.ok(text.includes(PAGE_COPY.freshness.how) && text.includes(PAGE_COPY.freshness.notScheduled) && text.includes(PAGE_COPY.freshness.quiet) && text.includes(PAGE_COPY.freshness.log));
+  // The four explaining paragraphs were removed at the owner's instruction (2026-12-29, lane 70b). What "late" means stays as one line of small print.
+  assert.ok(text.includes(PAGE_COPY.freshness.late) && text.includes(PAGE_COPY.freshness.read) && !text.includes("How to read"));
   const src = readFileSync("components/data/FreshnessBody.tsx", "utf8");
   assert.ok(!/font-bold|font-semibold|font-medium|text-red|text-green|bg-red|bg-green/.test(src));
   // Links stay on the site and are written out, so the link test can read them.

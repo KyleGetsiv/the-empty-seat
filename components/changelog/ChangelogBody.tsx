@@ -105,7 +105,6 @@ export function ChangelogBody({ days, truncated, today = days[0]?.date ?? LOG_BE
           When the page holds only the newest of a longer log, no count is given.
           An empty log has its own line further down. */}
       {!truncated && total > 0 && <p className="mt-4 max-w-2xl text-base text-foreground">{changelogTakeaway(recentKinds(days, today), CHANGED_WITHIN_DAYS, logYoungerThan(today))}</p>}
-      <p className="mt-2 max-w-2xl text-base text-muted">{PAGE_COPY.changelog.read}</p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
         The log began on {longDate(LOG_BEGAN)}. {PAGE_COPY.changelog.limits} The{" "}
         <Link href="/data" className={linkClass}>

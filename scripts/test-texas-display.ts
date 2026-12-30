@@ -4,6 +4,7 @@
 // Plan: plans/lane-36-texas-dmv.md (part 36b).
 
 import { strict as assert } from "assert";
+import { PAGE_COPY } from "@/lib/page-copy";
 import { readFileSync } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -169,7 +170,8 @@ test("5. the data files carry it as its own row with its own status, for every o
   const csv = toCsv(rows);
   assert.ok(dataFileFindings("/data/scoreboard.csv", csv.replace(REPORT("12142026"), "")).length > 0);
   const page = readFileSync("components/data/DataPageBody.tsx", "utf8");
-  assert.ok(page.includes("<strong>authorized</strong>") && page.includes("it is not a fleet size"));
+  // The "How to read a row" list was removed at the owner's instruction (2026-12-29, lane 70b). The caveat stays, as small print.
+  assert.ok(page.includes("{PAGE_COPY.data.emptyNote}") && PAGE_COPY.data.emptyNote.includes("it is not a fleet size"));
 });
 
 test("6. an operator's page lists its reports, each date a link, with the caveat above the table", () => {

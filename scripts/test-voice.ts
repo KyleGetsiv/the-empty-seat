@@ -272,7 +272,9 @@ test("7. each page renders its computed sentence first, from the same data as it
     const src = readFileSync(file, "utf8");
     for (const n of needles) assert.ok(src.includes(n), `${file} lacks ${n}`);
   };
-  uses("components/scoreboard/WhoIsAhead.tsx", "{scoreboardTakeaway(data)}", "<Scoreboard\n          data={data}", "{PAGE_COPY.home.read}");
+  uses("components/scoreboard/WhoIsAhead.tsx", "{scoreboardTakeaway(data)}", "<Scoreboard\n          data={data}");
+  // The line under the scoreboard heading that explained bold and the missing blended score was removed (the owner, 2026-12-29, lane 70b).
+  assert.ok(!readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8").includes("PAGE_COPY.home.read"));
   uses("components/fleet/FleetView.tsx", "{fleetTakeaway(fleetLead(rows), fleetCounts(rows))}", "{PAGE_COPY.fleet.read}");
   uses("components/cities/CityViews.tsx", "{citiesTakeaway(all)}", "{PAGE_COPY.cities.read}");
   uses("app/(public)/earnings/page.tsx", "{earningsTakeaway(stats)}", "const stats = summarizeCorpus(events);");
@@ -305,7 +307,8 @@ test("8. the changelog counts only the window, says nothing when the page is cut
   assert.ok(text.includes("Three changes logged since the log began: two new, one corrected."));
   const later = [{ date: "2027-03-20", entries: [entry("e", "New")] }, ...days];
   assert.ok(visibleText(renderToStaticMarkup(createElement(ChangelogBody, { days: later, truncated: false, today: "2027-03-25" }))).includes("One change logged in the last 30 days: one new."));
-  assert.ok(text.indexOf("Three changes") < text.indexOf(PAGE_COPY.changelog.read));
+  // The line under the heading that explained the log was removed (the owner, 2026-12-29, lane 70b); the computed sentence still comes before the small print.
+  assert.ok(text.indexOf("Three changes") >= 0 && text.indexOf("Three changes") < text.indexOf(PAGE_COPY.changelog.limits));
   assert.ok(text.includes("The log began on December 28, 2026."));
   const cut = visibleText(renderToStaticMarkup(createElement(ChangelogBody, { days, truncated: true, today: "2027-01-25" })));
   assert.ok(!cut.includes("changes logged"), "no count when older entries are not on the page");

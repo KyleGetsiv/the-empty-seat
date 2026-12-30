@@ -96,7 +96,6 @@ export async function WhoIsAhead() {
       <Heading level={1}>{PAGE_COPY.home.heading}</Heading>
       {/* The first sentences are computed from the table below (plans/voice.md). */}
       <p className="mt-4 max-w-2xl text-foreground">{scoreboardTakeaway(data)}</p>
-      <p className="mt-2 max-w-2xl text-muted">{PAGE_COPY.home.read}</p>
       {range && (
         <p className="mt-3 max-w-2xl text-sm text-foreground">
           {range.oldest === range.newest
