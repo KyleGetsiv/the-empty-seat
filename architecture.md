@@ -1377,6 +1377,7 @@ cascade to a child dynamic route (4.6a).
   freshness page's five paragraphs are each one line of small print that
   keeps the caveat (not zero, partial, Texas authorized is not a fleet
   size, what late means). The deep dive intros stay, by his choice.
+  The earnings method text moved to `/methodology#earnings-quotes`.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

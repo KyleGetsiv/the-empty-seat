@@ -8,6 +8,8 @@ import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { ownerTextOrDraft } from "@/lib/methodology";
 import { COPY_DRAFTS } from "@/lib/copy-drafts";
+import { EARNINGS_METHOD_DRAFT } from "@/lib/page-copy";
+import { getSiteContent } from "@/lib/site-content";
 import { METHODOLOGY_VERSIONS, currentMethodologyVersion } from "@/lib/methodology-versions";
 import { longDate } from "@/lib/changelog";
 
@@ -25,6 +27,8 @@ export const metadata = {
 // the draft at once.
 
 export default async function MethodologyPage() {
+  // The text on how earnings quotes are produced: the owner's, or the draft.
+  const earningsMethod = await getSiteContent("earnings_methodology");
   const supabase = await createSupabaseServerClient();
 
   const { data: row, error } = await supabase
@@ -61,23 +65,19 @@ export default async function MethodologyPage() {
             meets it where the data is. This block is the index. Static rather
             than part of methodology_body so a new section cannot ship with no
             route from here. (4.6a) */}
+        {/* How earnings quotes are produced. It lived at the foot of the earnings
+            page until lane 70b; the method belongs on this page, and the
+            earnings pages link here. */}
+        <section id="earnings-quotes" className="mt-16 scroll-mt-20 border-t border-border pt-8">
+          <h2 className="font-serif text-xl text-foreground">How company quotes are produced</h2>
+          <div className="mt-4 text-sm leading-relaxed text-muted">
+            <MarkdownBody content={earningsMethod?.markdown_body ?? EARNINGS_METHOD_DRAFT} className="[&_p]:text-sm [&_p]:text-muted" />
+          </div>
+        </section>
+
         <div className="mt-16 border-t border-border pt-8">
           <h2 className="text-xs uppercase tracking-wide font-medium text-muted">Method by section</h2>
           <dl className="mt-4 flex flex-col gap-4 text-sm">
-            <div>
-              <dt>
-                <Link
-                  href="/earnings#method"
-                  className="text-accent underline hover:text-accent-hover transition-colors"
-                >
-                  How company quotes are produced
-                </Link>
-              </dt>
-              <dd className="mt-1 text-muted leading-relaxed">
-                How filings and call transcripts are stored and searched, how each quote is checked
-                character by character against the stored document, and what is published by rule.
-              </dd>
-            </div>
             <div>
               <dt>
                 <Link

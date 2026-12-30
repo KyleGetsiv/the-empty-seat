@@ -62,10 +62,17 @@ chose "shrink to one small line".
 | Freshness | a line under the heading and five paragraphs at the foot | "Dates are in UTC." and one line on what late means, with the changelog link |
 
 Text the owner wrote in Admin is not touched: only drafts and fixed
-wording change. The earnings and landscape method texts in Admin are no
-longer read; `EARNINGS_METHOD_DRAFT` stays on file, unused.
+wording change. The landscape method text in Admin is no longer read. The earnings
+method text moved to the methodology page.
 
 Tests re-pointed, each with its reason in a comment:
 `test-source-checks.ts` (freshness paragraphs, now the one line),
 `test-voice.ts` (the scoreboard and changelog lines that are gone),
 `test-texas-display.ts` (the Texas caveat, now in the small print).
+
+Codex review, pull request 189: two links still pointed at the removed
+earnings section. The method text now lives on `/methodology` under
+"How company quotes are produced" (`#earnings-quotes`), read from the same
+Admin text or draft, and each document page links there. The methodology
+page is where a method belongs; it explains no neighbor.
+

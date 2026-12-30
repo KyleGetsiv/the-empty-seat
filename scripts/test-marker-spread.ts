@@ -114,6 +114,12 @@ test("7. on the landscape page the map comes straight after the opening, and say
   const order = ['<Heading level={1}>The landscape</Heading>', 'id="map"', 'id="operators"', 'id="supervision"', 'id="regulatory"', 'id="international"'].map((s) => page.indexOf(s));
   // The "How to read this page" section was removed at the owner's instruction (2026-12-29, lane 70a); its terms line stays as small print.
   assert.ok(!page.includes("How to read this page") && !page.includes('id="method"') && page.includes('<Term term="disclosure_quality">'));
+  // No link is left pointing at a removed section (Codex review, pull request 189). The earnings method lives on the methodology page.
+  for (const f of ["app/(public)/methodology/page.tsx", "app/(public)/earnings/[slug]/page.tsx", "app/(public)/earnings/page.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!src.includes("/earnings#method") && !src.includes("/landscape#method"), f);
+  }
+  assert.ok(readFileSync("app/(public)/methodology/page.tsx", "utf8").includes('id="earnings-quotes"') && readFileSync("app/(public)/earnings/[slug]/page.tsx", "utf8").includes('href="/methodology#earnings-quotes"'));
   assert.ok(order.every((i) => i >= 0), "every section is still there");
   assert.deepEqual([...order].sort((a, b) => a - b), order, "the map is the first section after the opening");
   assert.equal(page.split('id="map"').length, 2, "the map section is there once");
