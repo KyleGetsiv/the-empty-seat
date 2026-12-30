@@ -111,3 +111,26 @@ Tests re-pointed, each with its reason in a comment: `test-deep-dives`,
 `test-citations`, `test-world-view` (two), `test-marker-spread`,
 `test-voice` (the linked-sentence test now uses the Waymo page's sentence).
 
+## 70d: the last lines that point at what is beside them (2026-12-29)
+
+The owner was shown what 70c left and said to keep going. Cut:
+- `/landscape` opening: the second paragraph, on how programs are
+  tracked. The first paragraph, the finding, stays.
+- `/landscape`, the regulator section: the paragraph saying Nuro's
+  filings join the chart and the newest quarter is given below.
+- `/landscape`, "Who is in the driver's seat": the sentence saying how
+  the programs are grouped below. The columns have their own headings.
+- `/`: the line under "Latest changes". The line above the scoreboard
+  drops its date range (every cell carries its date), "Each date links to
+  its source" and "Tap a number for details". It keeps "A figure is the
+  company's own unless marked." and the count of old figures.
+
+Kept: the regulator comparison, the Tesla box and the China passage.
+They are sourced findings.
+
+The landscape passages are fallback drafts. Text the owner has saved in
+Admin is not touched.
+
+One test re-pointed with its reason beside it: `test-home-latest` (the
+line under "Latest changes").
+

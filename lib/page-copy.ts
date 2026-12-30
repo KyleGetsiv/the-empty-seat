@@ -13,14 +13,13 @@
 export const PAGE_COPY = {
   home: {
     heading: "Who is ahead",
-    sources: "Each date links to its source. A figure is the company's own unless marked. Tap a number for details.",
+    sources: "A figure is the company's own unless marked.",
     download: "Download the table:",
     disclosuresHeading: "Latest from earnings filings",
     disclosuresRead: "Operating figures only. Targets are left to the document pages.",
     disclosuresLimit: "At most two are shown from one document.",
     disclosuresAll: "All earnings quotes, by company and document",
     changesHeading: "Latest changes",
-    changesRead: "The newest lines of the changelog: figures added or corrected, and cities whose status moved.",
   },
   fleet: {
     heading: "Fleet size, as stated",

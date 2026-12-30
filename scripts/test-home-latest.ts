@@ -183,7 +183,8 @@ test("5. the changes section: the changelog's own line with its day, a folded li
   // Spans sit side by side in the markup; read as text, a space falls before the comma and the colon.
   const read = (h: string) => visibleText(h).replace(/\s+/g, " ").replace(/ ([,:])/g, "$1");
   const text = read(html);
-  assert.ok(text.includes("Latest changes") && text.includes(PAGE_COPY.home.changesRead));
+  // The line under the heading, which said what the changelog holds, was removed (the owner, 2026-12-29, lane 70d).
+  assert.ok(text.includes("Latest changes") && !text.includes("The newest lines of the changelog"));
   assert.ok(text.includes("Update · Dec 28, 2026") && text.includes("New · Dec 27, 2026"));
   assert.ok(text.includes("Waymo, Rides per week: 500,000 to 925,000 · as of Dec 14, 2026 · company · source"), text);
   assert.equal((html.match(/<li/g) ?? []).length, 5);
@@ -207,7 +208,7 @@ test("5. the changes section: the changelog's own line with its day, a folded li
 });
 
 test("6. the new wording follows the voice rules, and the sections pass the live site's own page rules", () => {
-  for (const key of ["disclosuresRead", "disclosuresLimit", "changesRead", "download", "disclosuresAll"] as const) assert.deepEqual(voiceProblems(PAGE_COPY.home[key], "line"), [], key);
+  for (const key of ["disclosuresRead", "disclosuresLimit", "download", "disclosuresAll"] as const) assert.deepEqual(voiceProblems(PAGE_COPY.home[key], "line"), [], key);
   for (const key of ["disclosuresHeading", "changesHeading"] as const) assert.deepEqual(voiceProblems(PAGE_COPY.home[key], "heading"), [], key);
   const html = `<html><body><main>${renderToStaticMarkup(createElement(LatestDisclosures, { items: DISCLOSURES }))}${renderToStaticMarkup(createElement(LatestChanges, { items: latestChanges(DAYS, true), more: 2 }))}</main></body></html>`;
   const errors = checkPage("/", 200, html).filter((f) => f.kind === "error");
