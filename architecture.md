@@ -100,8 +100,10 @@ Module: lane 72a, list prices for Tesla's vehicles
 Module: lane 72b, unit economics: remote assistance from Waymo's stated staffing, cost by the hour, no credited author
 
 Module: lane 72c, the Waymo models as an Excel workbook with live formulas
+
+Module: lane 71e, the summary for language models no longer says old figures are marked
 Date: 2026-12-30
-Commit: lane 72c work
+Commit: lane 71e work
 
 ---
 
@@ -1464,6 +1466,9 @@ cascade to a child dynamic route (4.6a).
   from the stated fleet size (with its source) and the paid ride count on
   the first sheet. The workbook is a model's own file: it is not in
   `lib/site-map.ts`, the data files or the changelog. The CSV stays.
+- ON (lane 71e, 2026-12-30): `llmsText` in `lib/site-map.ts` no longer
+  says a figure over 100 days old is marked. Lane 71a removed the marks
+  and missed this sentence; it was found by reading the live `/llms.txt`.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
