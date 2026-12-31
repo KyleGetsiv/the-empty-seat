@@ -36,7 +36,10 @@ test("1. each line is one multiplication or division of the inputs", () => {
   assert.equal(START.remoteCostPerHour, 15);
   assert.ok(near(s.remoteAssistance, (15 * 24 * 365) / 43), "one seat, every hour of the year, shared by the vehicles it covers");
   assert.ok(near(s.insurance, s.revenue * 0.1));
-  assert.ok(near(s.charging, 35000 * 0.44 * 0.24));
+  // Miles moved from 35,000 to 69,000 with the owner's yes (2026-12-30, lane 73b): Waymo's own
+  // statement of its fleet's weekly miles implies about that many per vehicle.
+  assert.equal(START.milesPerYear, 69000);
+  assert.ok(near(s.charging, 69000 * 0.44 * 0.24));
   assert.ok(near(s.repairs, 2000));
   assert.ok(near(s.depotAndField, 40 * 365), "depot, cleaning and field operations, per vehicle per day, times 365");
   // Cleaning is inside the depot figure, so it is not a line of its own: two lines would count it twice (lane 69c).
@@ -66,7 +69,7 @@ test("2. a vehicle that cannot pay for itself is said to, and nothing divides by
 test("3. the first sentence says model before any number, and the result is named as a finance reader names it", () => {
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   const line = unitTakeaway(v, unitStatement(30, 125000, START));
-  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $142,500 in contribution profit after depreciation, a 65% margin.");
+  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $138,900 in contribution profit after depreciation, a 63% margin.");
   assert.ok(line.toLowerCase().indexOf("model") < line.search(/\d/));
   // The owner, 2026-12-29: "use language and terms more common among finance professionals". He chose contribution margin.
   // (This test used to forbid the words profit and margin; the owner's instruction replaces that rule.)
@@ -86,9 +89,9 @@ test("4. every input says where its starting value comes from, and a bad entry n
   }
   assert.equal(new Set(INPUTS.map((i) => i.key)).size, Object.keys(START).length);
   // The owner, 2026-12-30: "use generic assumptions" and credit no one on the page.
-  // Every input is this site's assumption. Three sit beside a public statement or figure and link to it.
+  // Every input is this site's assumption. Four sit beside a public statement or figure and link to it.
   assert.ok(INPUTS.every((i) => i.basis === "site"));
-  assert.deepEqual(INPUTS.filter((i) => i.source !== null).map((i) => i.key), ["vehiclesPerRemoteAgent", "kwhPerMile", "depotPerDay"]);
+  assert.deepEqual(INPUTS.filter((i) => i.source !== null).map((i) => i.key), ["vehiclesPerRemoteAgent", "milesPerYear", "kwhPerMile", "depotPerDay"]);
   const remote = INPUTS.find((i) => i.key === "vehiclesPerRemoteAgent");
   assert.ok(remote?.source?.url.startsWith("https://waymo.com/"));
   // A company's figure is printed only from a record with a source, a date and a tier. The two figures behind

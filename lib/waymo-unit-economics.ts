@@ -13,7 +13,7 @@
 //   - the vehicle's cost: a third party's estimate on file in vehicle_facts,
 //     with its source, shown as an estimate;
 //   - every other input: this site's assumption, which the reader can
-//     change. Three sit beside a public statement or figure, which is
+//     change. Four sit beside a public statement or figure, which is
 //     linked. The page prints the assumption and the link, never the
 //     figure behind the link: a company's figure may be printed only from
 //     a record with its source, date and tier (AGENTS.md; Codex review,
@@ -22,9 +22,9 @@
 // The page credits no one for the assumptions (the owner, 2026-12-30:
 // "use generic assumptions"; a credit follows only if the author becomes a
 // collaborator). The layout of the cost lines was first borrowed from
-// Freda Duan's Robonomics (lane 67), and five starting values (insurance
-// share, miles, electricity price, repairs, useful life) are still the
-// ones her model uses.
+// Freda Duan's Robonomics (lane 67), and four starting values (insurance
+// share, electricity price, repairs, useful life) are still the ones her
+// model uses.
 //
 // Every output is a model value: marked "model", never bold, never on the
 // scoreboard, in a ranking, in the data files or in the changelog.
@@ -41,6 +41,12 @@ import type { UtilizationPoint } from "@/lib/waymo-utilization";
 // site's assumption, set at the ratio of the two figures in that post. The
 // figures themselves are not printed here: they are not on file as records.
 export const REMOTE_SOURCE = { url: "https://waymo.com/blog/shorts/advice-not-control-the-role-of-remote-assistance/", label: "Waymo on remote assistance staffing, Feb 2026" } as const;
+// The same post gives the miles the fleet drives in a week. The starting
+// value of 69,000 miles a vehicle a year is this site's assumption, set at
+// that weekly figure times 52 over the fleet in the post, rounded to the
+// thousand (the owner's yes, 2026-12-30; it was 35,000). The post's
+// figures are not printed here either.
+export const MILES_SOURCE = { url: REMOTE_SOURCE.url, label: "Waymo on its fleet's weekly miles, Feb 2026" } as const;
 export const HOURS_PER_YEAR = 24 * 365;
 // Depot turnaround, cleaning, charging labor and field response, per vehicle
 // a day: the depot input in a working paper on autonomous ride-hail
@@ -85,7 +91,7 @@ export const INPUTS: readonly InputSpec[] = [
   { key: "vehiclesPerRemoteAgent", label: "Vehicles per remote assistance agent on duty", unit: "", start: 43, min: 1, max: 1000, step: 1, basis: "site", source: REMOTE_SOURCE },
   { key: "remoteCostPerHour", label: "Remote assistance cost, per agent hour", unit: "$", start: 15, min: 1, max: 300, step: 1, basis: "site", source: null },
   { key: "insuranceShare", label: "Insurance, share of revenue", unit: "%", start: 10, min: 0, max: 50, step: 1, basis: "site", source: null },
-  { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 35000, min: 1000, max: 150000, step: 1000, basis: "site", source: null },
+  { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 69000, min: 1000, max: 150000, step: 1000, basis: "site", source: MILES_SOURCE },
   { key: "kwhPerMile", label: "Energy per mile", unit: "kWh", start: 0.44, min: 0.1, max: 1.5, step: 0.01, basis: "site", source: ENERGY_SOURCE },
   { key: "pricePerKwh", label: "Price of electricity", unit: "$ per kWh", start: 0.24, min: 0.01, max: 2, step: 0.01, basis: "site", source: null },
   { key: "repairsPerYear", label: "Repairs, per year", unit: "$", start: 2000, min: 0, max: 50000, step: 100, basis: "site", source: null },
