@@ -107,7 +107,6 @@ const cell = (below: Parameters<typeof createElement>[2] | null, value: number |
       createElement(CellBody, {
         cell: value === null ? { value: null, asOf: null, tier: null, sourceUrl: null } : { value, asOf: "2026-12-01", tier: "company_disclosed", sourceUrl: "https://waymo.test/fleet" },
         isLeader: false,
-        stale: false,
         note: null,
         withheld: false,
         dateLabel: { prefix: "as of" },

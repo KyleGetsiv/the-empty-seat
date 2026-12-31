@@ -9,7 +9,7 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Heading";
 import { Scoreboard } from "@/components/scoreboard/Scoreboard";
 import { buildScoreboard, type Measure } from "@/lib/scoreboard";
-import { asOfRange, getScoreboardLiveInput, staleCellKeys, STALE_AFTER_DAYS } from "@/lib/scoreboard-data";
+import { asOfRange, getScoreboardLiveInput } from "@/lib/scoreboard-data";
 import { SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { AS_OF_DATE_LABEL, AUTONOMOUS_MILES_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
 import { TestingLine } from "@/components/scoreboard/TestingLine";
@@ -25,10 +25,6 @@ import { getFigureChangesSince } from "@/lib/changelog-data";
 export async function WhoIsAhead() {
   const input = await getScoreboardLiveInput();
   const data = buildScoreboard(input.ranked);
-  // The day this page was rendered. ISR re-renders hourly, so the stale
-  // markers move forward on their own.
-  const today = new Date().toISOString().slice(0, 10);
-  const stale = staleCellKeys(input.ranked, today);
   const range = asOfRange(input.ranked);
   // Cells whose shown figure the change log wrote in the last 30 days.
   const now = new Date();
@@ -89,8 +85,7 @@ export async function WhoIsAhead() {
       <p className="mt-4 max-w-2xl text-foreground">{scoreboardTakeaway(data)}</p>
       {range && (
         <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
-          {`${PAGE_COPY.home.sources} `}
-          {stale.length > 0 && `${capital(countWord(stale.length))} ${stale.length === 1 ? "is" : "are"} over ${STALE_AFTER_DAYS} days old and marked "old".`}
+          {PAGE_COPY.home.sources}
         </p>
       )}
       {changed.length > 0 && (
@@ -107,7 +102,6 @@ export async function WhoIsAhead() {
         <Scoreboard
           data={data}
           caption="Robotaxi operators compared on fleet size, cities live, autonomous miles and paid rides per week"
-          staleCells={stale}
           withheldCells={input.withheld}
           dateLabel={RECORDED_DATE_LABEL}
           asOfCells={input.asOfCells}

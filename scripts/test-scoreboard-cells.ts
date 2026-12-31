@@ -26,13 +26,12 @@ function test(name: string, fn: () => void) {
 const FLOOR = 'A floor: the source says "more than" or similar, so the true figure is higher.';
 const APPROX = "Approximate: the source gives a rounded figure.";
 const cell = (value: number, tier: SourceTier, sourceUrl: string | null = "https://example.com/release"): ScoreboardCell => ({ value, asOf: "2026-12-22", tier, sourceUrl });
-type Extra = { compact?: boolean; stale?: boolean; caveat?: string | null; note?: string | null; isLeader?: boolean };
+type Extra = { compact?: boolean; caveat?: string | null; note?: string | null; isLeader?: boolean };
 const render = (c: ScoreboardCell, extra: Extra = {}) =>
   renderToStaticMarkup(
     createElement(TooltipProvider, null, createElement(CellBody, {
       cell: c,
       isLeader: extra.isLeader ?? false,
-      stale: extra.stale ?? false,
       note: extra.note ?? null,
       withheld: false,
       dateLabel: { prefix: "as of", explain: "The date the figure describes." },
@@ -98,21 +97,23 @@ test("3. a floor is written 7,000+ and a rounding ~2,000,000, read from the revi
   assert.ok(visibleText(render(cell(2000000, "company_disclosed"), { caveat: APPROX })).includes("~2,000,000"));
 });
 
-test("4. an old figure carries one word, not a line", () => {
-  const out = render(cell(28, "company_disclosed"), { stale: true });
-  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "28 Dec 2026 · old");
-  assert.ok(!out.includes("May be out of date") && !out.includes("No disclosure since"));
-  // The site check still counts it.
-  assert.equal(warnings("/", `<main>${out}</main>`).filter((w) => w.check === "stale figures").length, 1);
-  assert.equal(warnings("/", `<main>${render(cell(28, "company_disclosed"))}</main>`).filter((w) => w.check === "stale figures").length, 0);
-  // "old" in running text is not a stale mark.
-  assert.equal(warnings("/", "<main><p>The old figure was replaced.</p></main>").filter((w) => w.check === "stale figures").length, 0);
+// The owner had the "old" word and the "May be out of date" line removed (the owner, 2026-12-30, lane 71a):
+// every figure already shows its date.
+test("4. no figure is marked old, whatever its date", () => {
+  const old: ScoreboardCell = { ...cell(28, "company_disclosed"), asOf: "2026-01-05" };
+  const out = render(old);
+  assert.equal(visibleText(out).replace(/\s+/g, " ").trim(), "28 Jan 2026");
+  const full = render(old, { compact: false });
+  for (const gone of ["· old", "May be out of date", "No disclosure since"]) assert.ok(!out.includes(gone) && !full.includes(gone), gone);
+  assert.equal(warnings("/", `<main>${out}</main>`).filter((w) => w.check === "stale figures").length, 0);
+  const src = readFileSync("components/scoreboard/Scoreboard.tsx", "utf8") + readFileSync("components/fleet/FleetView.tsx", "utf8") + readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");
+  for (const gone of ["May be out of date", "No disclosure since", "days old and marked"]) assert.ok(!src.includes(gone), gone);
 });
 
 test("5. without compact the cell is the full one the profile shows", () => {
-  const out = render(cell(7000, "press_reported"), { compact: false, stale: true, caveat: FLOOR, note: "Scope: US" });
+  const out = render(cell(7000, "press_reported"), { compact: false, caveat: FLOOR, note: "Scope: US" });
   const text = visibleText(out);
-  for (const kept of ["7,000", "Press", "as of Dec 22, 2026", "source", "A floor:", "May be out of date", "Scope: US"]) assert.ok(text.includes(kept), kept);
+  for (const kept of ["7,000", "Press", "as of Dec 22, 2026", "source", "A floor:", "Scope: US"]) assert.ok(text.includes(kept), kept);
   assert.ok(!text.includes("7,000+"));
 });
 

@@ -86,8 +86,10 @@ Module: lane 70b, the same on the scoreboard, fleet, cities, changelog, earnings
 Module: lane 70c, the landscape map paragraph, the lines under the scoreboard, and a sweep of every long paragraph
 
 Module: lane 70d, the last lines that point at what is beside them (landscape drafts, the homepage's two small lines)
-Date: 2026-12-29
-Commit: lane 70d work
+
+Module: lane 71a, no "old" or "May be out of date" marks on any page
+Date: 2026-12-30
+Commit: lane 71a work
 
 ---
 
@@ -1394,6 +1396,12 @@ cascade to a child dynamic route (4.6a).
   supervision lead is one sentence, `PAGE_COPY.home.changesRead` is
   removed and `home.sources` is one sentence. The date range above the
   scoreboard is no longer printed; each cell carries its own date.
+- ON (lane 71a, 2026-12-30): no page marks a figure as old. The owner had
+  the scoreboard's "old" word, the sentence counting old figures, and the
+  "May be out of date" and "No disclosure since" labels on the operator
+  pages and `/fleet` removed: every figure shows its date. `CellBody` and
+  `Scoreboard` no longer take `stale`, `staleSince` or `staleCells`.
+  `isStale` and `staleCellKeys` stay for the data files and admin.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
