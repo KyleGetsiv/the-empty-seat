@@ -71,11 +71,17 @@ test("1. three deep dives, each a ranked program with a page that exists", () =>
 
 test("2. the page, from a profile: what is there is shown, what is not is left out", () => {
   const out = render();
-  for (const shown of ["Deep dives", "Zoox", "part of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure.", "Zoox first carried riders in Las Vegas in September 2025.", "is open to the public in one city and carries only employees in one city", "Fleet size. No figure from the company or a regulator. The one shown is a press report.", "Paid rides. Not disclosed.", "City records counted:", "Aug 10, 2026", "Apr 29, 2026"]) {
+  for (const shown of ["Deep dives", "Zoox", "Subsidiary of Amazon", "built only to be a robotaxi", "Disclosed figures", "105", "When each city opened", "Las Vegas", "Miami", "What Zoox does not disclose", "No company figure.", "Zoox first carried riders in Las Vegas in September 2025.", "is open to the public in one city and carries only employees in one city", "Fleet size. No figure from the company or a regulator. The one shown is a press report.", "Paid rides. Not disclosed.", "City records counted:", "Aug 10, 2026", "Apr 29, 2026"]) {
     assert.ok(out.includes(shown), shown);
   }
   // Nothing on file: no heading with nothing under it.
   for (const absent of ["Milestones", "Partners", "What it has filed with a regulator"]) assert.ok(!out.includes(absent), absent);
+  // The line under the name says whose subsidiary it is and nothing else (the owner, 2026-12-30, lane 73a):
+  // no "part of", and no supervision level there.
+  assert.ok(!out.includes("part of Amazon") && !/<h1[^>]*>Zoox<\/h1><p[^>]*>[^<]*Supervision/.test(out));
+  assert.deepEqual(DEEP_DIVES.map((d) => [d.key, d.under]), [["waymo", "Subsidiary of Alphabet"], ["tesla", null], ["zoox", "Subsidiary of Amazon"]]);
+  const title = readFileSync("components/deepdive/DeepDiveTitle.tsx", "utf8");
+  assert.ok(title.includes('{under && <p className="mt-3 text-sm text-muted">{under}</p>}') && !title.includes("Supervision"));
   const withMore = render({
     milestones: [{ id: "m1", event_date: "2026-08-10", headline: "Zoox begins charging fares in Las Vegas", body: "The first paid rides.", tags: null, kyle_annotation: null, source_publisher: "TechCrunch" }],
     profile: { ...profile, partners: [{ name: "Uber", role: "network" as never }] },
@@ -302,7 +308,7 @@ test("9. a deep dive links to its own sections, and every link lands on somethin
   assert.equal(renderToStaticMarkup(createElement(SectionNav, { label: "x", links: [] })), "");
 });
 
-test("10. the Waymo deep dive: big number, three-figure ribbon, section links, then the sections with Financials last", () => {
+test("10. the Waymo deep dive: its title, the four-figure ribbon, section links, then the sections with Financials last", () => {
   const page = readFileSync("app/(public)/waymo/page.tsx", "utf8");
   const body = page.slice(page.indexOf("return ("));
   const at = (x: string) => {
@@ -310,7 +316,8 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
     assert.ok(i >= 0, `${x} is on the page`);
     return i;
   };
-  const sequence = ["<ThesisHero sketch={headerVehicle(\"waymo\", vehicles)} />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser tiles={tiles} />"].map(at);
+  // The page opens on its title, "Waymo", in place of the big ride count, which moved into the ribbon (the owner, 2026-12-30, lane 73a).
+  const sequence = ["<DeepDiveTitle name={dive?.name ?? \"Waymo\"}", "<KeyStats />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser tiles={tiles} />"].map(at);
   assert.deepEqual([...sequence].sort((a, b) => a - b), sequence);
   // Each link names a section that carries that id.
   const ids: Record<string, string> = { trajectory: "components/sections/NationalTrajectory.tsx", operations: "components/sections/Operations.tsx", milestones: "components/sections/RecentMilestones.tsx", financials: "components/sections/WaymoFinancialsTeaser.tsx" };
@@ -321,10 +328,11 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
   // No linked section can be absent: none of the four returns nothing.
   for (const file of Object.values(ids)) assert.ok(!/return null/.test(readFileSync(file, "utf8")), `${file} always draws its section`);
   assert.ok(readFileSync("components/sections/RecentMilestones.tsx", "utf8").includes("No milestones are on file."));
-  // The ribbon does not repeat the ride count the opening shows.
+  // The ribbon holds all four figures, weekly rides first (the owner, 2026-12-30, lane 73a).
   const stats = readFileSync("components/sections/KeyStats.tsx", "utf8");
-  assert.ok(stats.includes("{!ridesShownAbove && (") && stats.indexOf("{!ridesShownAbove && (") < stats.indexOf("Tile 2: Cities served"));
-  assert.ok(stats.includes('"grid grid-cols-3 gap-x-4 sm:gap-x-8"'));
+  assert.ok(!stats.includes("ridesShownAbove") && stats.indexOf("Tile 1: Weekly rides") < stats.indexOf("Tile 2: Cities served"));
+  assert.ok(stats.includes('"grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-x-8"'));
+  assert.equal(DEEP_DIVES.find((d) => d.key === "waymo")?.name, "Waymo");
   // The Financials section: a heading, what the page holds, one button to it, and no figure of its own.
   const teaser = renderToStaticMarkup(createElement(WaymoFinancialsTeaser));
   assert.ok(teaser.includes('id="financials"') && teaser.includes(`>${PAGE_COPY.waymoFinancialsTeaser.heading}<`));

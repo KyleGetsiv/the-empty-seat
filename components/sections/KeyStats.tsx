@@ -127,10 +127,10 @@ function periodToQuarterLabel(periodStart: string): string {
   return `Q${q} ${year}`;
 }
 
-// ridesShownAbove: the page's opening already shows the weekly ride count in
-// large type (the Waymo deep dive since lane 65), so the ribbon holds the
-// other three figures and does not repeat it.
-export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: boolean } = {}) {
+// Four figures: weekly rides, cities, and the latest full year of California
+// trips and miles. The weekly ride count came back into the ribbon when the
+// Waymo page got a title in place of the big number (the owner, 2026-12-30).
+export async function KeyStats() {
   const supabase = await createSupabaseServerClient();
   const { data: waymo } = await supabase
     .from("companies")
@@ -148,17 +148,16 @@ export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: 
     getLatestDisclosedWeeklyRides(),
   ]);
 
-  // Three figures sit in one row at any width, so the type steps down on a phone.
-  const size = ridesShownAbove ? "text-[1.5rem] sm:text-[3.25rem] leading-none tabular-nums" : "text-[3.25rem] leading-none tabular-nums";
-  const label = ridesShownAbove ? "text-xs sm:text-sm font-medium text-foreground tracking-wide uppercase" : "text-sm font-medium text-foreground tracking-wide uppercase";
+  // Two to a row on a phone, where the type steps down so "925,000" fits its column.
+  const size = "text-[2rem] sm:text-[3.25rem] leading-none tabular-nums";
+  const label = "text-xs sm:text-sm font-medium text-foreground tracking-wide uppercase";
 
   return (
     <section className="border-b border-border bg-surface">
-      <Container className={ridesShownAbove ? "py-10 sm:py-14" : "py-16 sm:py-20"}>
-        <div className={ridesShownAbove ? "grid grid-cols-3 gap-x-4 sm:gap-x-8" : "grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12"}>
+      <Container className="py-10 sm:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-x-8">
 
           {/* Tile 1: Weekly rides (disclosed worldwide, or CPUC CA fallback) */}
-          {!ridesShownAbove && (
           <div className="flex flex-col gap-2">
             {disclosed ? (
               <Metric
@@ -166,7 +165,7 @@ export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: 
                 explanation={<>From Waymo&apos;s most recent company-wide disclosure.</>}
                 sourceUrl={disclosed.source.url}
                 asOf={formatDisclosedDate(disclosed.as_of)}
-                className="text-[3.25rem] leading-none tabular-nums"
+                className={size}
               />
             ) : cpuc.hasData && cpuc.latestRidesPerWeek !== null ? (
               <Metric
@@ -179,21 +178,20 @@ export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: 
                 }
                 sourceUrl={CPUC_SOURCE_URL}
                 asOf={cpuc.latestPeriodLabel ?? undefined}
-                className="text-[3.25rem] leading-none tabular-nums"
+                className={size}
               />
             ) : (
-              <span className="font-serif text-[3.25rem] leading-none font-normal text-muted tabular-nums">
+              <span className={`font-serif font-normal text-muted ${size}`}>
                 --
               </span>
             )}
-            <p className="text-sm font-medium text-foreground tracking-wide uppercase">
+            <p className={label}>
               {disclosed ? "Weekly rides" : "Avg weekly rides (CA)"}
             </p>
           </div>
-          )}
 
           {/* Tile 2: Cities served */}
-          <div className={ridesShownAbove ? "flex flex-col gap-2" : "flex flex-col gap-2 md:pl-12"}>
+          <div className="flex flex-col gap-2">
             <Metric
               value={citiesServed}
               explanation={
@@ -263,7 +261,7 @@ export async function KeyStats({ ridesShownAbove = false }: { ridesShownAbove?: 
 
         </div>
 
-        {!cpuc.hasData && !disclosed && !ridesShownAbove && (
+        {!cpuc.hasData && !disclosed && (
           <p className="mt-10 text-sm text-muted max-w-sm leading-relaxed">
             California CPUC quarterly data populates tiles 1, 3, and 4 once the scraper has run.
           </p>

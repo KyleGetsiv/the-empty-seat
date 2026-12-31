@@ -2575,3 +2575,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - Found by looking at the live financials page at desktop width: a scroll bar under the whole page, about 110 pixels of travel, with nothing visible past the edge. The by-quarter table has hidden "None stated" spans in its last columns.
 - The cloud browser runs no script, so the element could not be measured. The cause was reasoned from the layout and is confirmed only by the scroll bar going away after deploy.
+
+## Lane 73a: deep dive titles (2026-12-30)
+
+- The Waymo page had no heading of its own: it opened on the ride count. It now has an h1 like the other two.
+- Four figures at the old type size do not fit two to a row on a phone, so the ribbon's type steps down there.

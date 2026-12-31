@@ -16,6 +16,9 @@ export interface DeepDive {
   // The slug of the company its milestones belong to.
   company: string;
   name: string;
+  // The line under the name on the deep dive: whose subsidiary it is, in the
+  // owner's words (2026-12-30). Null where the operator is the company.
+  under: string | null;
   // One line for the index page. States nothing a page below does not show.
   blurb: string;
 }
@@ -27,6 +30,7 @@ export const DEEP_DIVES: readonly DeepDive[] = [
     program: "waymo-one",
     company: "waymo",
     name: "Waymo",
+    under: "Subsidiary of Alphabet",
     blurb: "The operator that discloses the most: weekly rides over time, every city, and quarterly trip filings in California.",
   },
   {
@@ -35,6 +39,7 @@ export const DEEP_DIVES: readonly DeepDive[] = [
     program: "tesla-robotaxi",
     company: "tesla",
     name: "Tesla Robotaxi",
+    under: null,
     blurb: "The hardest operator to measure: what Tesla has said, what the press has counted, and what no one has filed.",
   },
   {
@@ -43,6 +48,7 @@ export const DEEP_DIVES: readonly DeepDive[] = [
     program: "zoox",
     company: "zoox",
     name: "Zoox",
+    under: "Subsidiary of Amazon",
     blurb: "A purpose-built robotaxi, early and small, and measured by a regulator before it is measured by its owner.",
   },
 ];
