@@ -108,6 +108,8 @@ test("4. no figure is marked old, whatever its date", () => {
   assert.equal(warnings("/", `<main>${out}</main>`).filter((w) => w.check === "stale figures").length, 0);
   const src = readFileSync("components/scoreboard/Scoreboard.tsx", "utf8") + readFileSync("components/fleet/FleetView.tsx", "utf8") + readFileSync("components/scoreboard/WhoIsAhead.tsx", "utf8");
   for (const gone of ["May be out of date", "No disclosure since", "days old and marked"]) assert.ok(!src.includes(gone), gone);
+  // Nor does the summary written for language models say figures are marked (found on the live llms.txt, lane 71e).
+  assert.ok(!readFileSync("lib/site-map.ts", "utf8").includes("is marked old"));
 });
 
 test("5. without compact the cell is the full one the profile shows", () => {
