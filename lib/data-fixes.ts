@@ -14,6 +14,7 @@
 // date on a city row, and only to a date already on that row.
 
 export type FixOp =
+  | WithdrawEarningsFigureOp
   | { op: "set_metric_note"; program: string; metric: string; value: number; as_of: string; expect_contains: string; new_note: string; why: string }
   | { op: "set_program_summary"; program: string; expect_contains: string; new_summary: string; why: string }
   | { op: "approve_proposal"; program: string; metric: string; value: number; as_of: string; why: string }
@@ -187,6 +188,71 @@ export function decideMentionReview(f: ReviewMentionOp, rows: readonly MentionFo
   return { action: "write", id: row.id, status: "approved" };
 }
 
+// Takes down a figure that was published from an earnings quote, when the
+// quote does not state what the figure claims (a peak week shown as a weekly
+// rate, kilometers entered as miles, "nearly" shown as exact). Lane 77, the
+// owner's yes of 2026-12-31, after approving the review inbox in Admin put
+// fourteen figures on the site in one sitting.
+//
+// It names the figure exactly (program, measure, value, date), the UTC day
+// the public log says it was added, and words from a quote it rests on. It
+// refuses a figure that rests on no approved earnings quote, so nothing
+// entered by hand, by a regulator's file or by the refresh route can be
+// removed here. The quotes stay published unless the fix says to reject
+// them (a table cell or a sentence cut short). The public log records the
+// removal on its own.
+export const WITHDRAW_QUOTES = ["keep", "reject"] as const;
+export const MAX_QUOTES_ON_FIGURE = 3;
+
+export interface WithdrawEarningsFigureOp {
+  op: "withdraw_earnings_figure";
+  program: string;
+  metric: string;
+  value: number;
+  as_of: string;
+  added_on: string;
+  quote_contains: string;
+  quotes: (typeof WITHDRAW_QUOTES)[number];
+  why: string;
+}
+
+export interface FigureFromQuote {
+  id: string;
+  // The UTC day of this row's "added" entry in the public log, or null when
+  // the log holds none (the row is older than the log, or was never logged).
+  addedOn: string | null;
+}
+
+export interface QuoteOnFigure {
+  id: string;
+  quote_text: string;
+  review_status: string;
+}
+
+export type WithdrawDecision = { action: "write"; figureId: string; quoteIds: string[] } | { action: "already" } | { action: "refuse"; reason: string };
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+// figures: the rows that match the fix's program, measure, value and date.
+// quotes: every earnings quote linked to that row. removalLogged: the public
+// log already shows this figure removed.
+export function decideWithdrawFigure(f: WithdrawEarningsFigureOp, figures: readonly FigureFromQuote[], quotes: readonly QuoteOnFigure[], removalLogged: boolean): WithdrawDecision {
+  if (figures.length === 0) {
+    if (removalLogged) return { action: "already" };
+    return { action: "refuse", reason: "no figure on file matches this program, measure, value and date, and the public log shows none removed" };
+  }
+  if (figures.length > 1) return { action: "refuse", reason: `${figures.length} figures match; a fix must name exactly one` };
+  const figure = figures[0];
+  if (figure.addedOn !== f.added_on) {
+    return { action: "refuse", reason: figure.addedOn ? `the public log says this figure was added on ${figure.addedOn}, not ${f.added_on}` : "the public log has no record of this figure being added; it is older than the log and is not withdrawn here" };
+  }
+  const approved = quotes.filter((q) => q.review_status === "approved");
+  if (approved.length === 0) return { action: "refuse", reason: "no approved earnings quote rests on this figure; this route withdraws only a figure published from a quote" };
+  if (approved.length > MAX_QUOTES_ON_FIGURE) return { action: "refuse", reason: `${approved.length} approved quotes rest on this figure; too many to change in one fix` };
+  if (!approved.some((q) => squash(q.quote_text).includes(squash(f.quote_contains)))) return { action: "refuse", reason: "no quote this figure rests on contains the expected words; it was edited or read again since this fix was written" };
+  return { action: "write", figureId: figure.id, quoteIds: approved.map((q) => q.id) };
+}
+
 // The name a program is shown under, everywhere on the site: the scoreboard,
 // the maps, the tables, the data files, the changelog. This replaces the
 // display name and nothing else. The program's address (its slug) does not
@@ -291,7 +357,7 @@ export function fixProblems(f: unknown): string[] {
   // A source and a waiting quote belong to no program; every other fix names one.
   if (o.op !== "set_source_title" && o.op !== "review_mention") need(text(o.program, 2), "program is required");
   need(text(o.why, 20), "why must say, in a sentence, what is wrong and who decided");
-  if (o.op === "set_metric_note" || o.op === "approve_proposal" || o.op === "set_metric_source") {
+  if (o.op === "set_metric_note" || o.op === "approve_proposal" || o.op === "set_metric_source" || o.op === "withdraw_earnings_figure") {
     need(text(o.metric, 2), "metric is required");
     need(typeof o.value === "number" && Number.isFinite(o.value) && o.value > 0, "value must be a positive number");
     need(typeof o.as_of === "string" && ISO.test(o.as_of), "as_of must be YYYY-MM-DD");
@@ -302,6 +368,10 @@ export function fixProblems(f: unknown): string[] {
     need(typeof filing.company === "string" && /^[a-z][a-z0-9-]*$/.test(filing.company), "filing.company must be the filer's slug");
     need(text(filing.event_type, 2) && text(filing.fiscal_period, 4), "filing.event_type and filing.fiscal_period are required, as the earnings page shows them");
     need(text(o.document_says, 12), "document_says must give at least 12 characters of the filing's own words that state the figure");
+  } else if (o.op === "withdraw_earnings_figure") {
+    need(typeof o.added_on === "string" && ISO.test(o.added_on), "added_on must be the UTC day the changelog says the figure was added, YYYY-MM-DD");
+    need(text(o.quote_contains, 12), "quote_contains must give at least 12 characters of a quote the figure rests on");
+    need((WITHDRAW_QUOTES as readonly unknown[]).includes(o.quotes), `quotes must be one of ${WITHDRAW_QUOTES.join(", ")}`);
   } else if (o.op === "review_mention") {
     need(typeof o.mention === "string" && /^[0-9a-f]{8}$/.test(o.mention), "mention must be the first eight characters of the quote's id, as the inbox report prints them");
     need((MENTION_DECISIONS as readonly unknown[]).includes(o.decision), `decision must be one of ${MENTION_DECISIONS.join(", ")}`);
@@ -498,6 +568,7 @@ export function completeQuote(current: string, lines: readonly string[], maxSpan
 
 export function describeFix(f: FixOp): string {
   if (f.op === "set_metric_source") return `${f.program}: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of} cites the ${f.filing.company} ${f.filing.event_type} of ${f.filing.fiscal_period} in place of ${f.expect_source_host}`;
+  if (f.op === "withdraw_earnings_figure") return `${f.program}: withdraw ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of} (${f.quotes === "reject" ? "its quotes are rejected" : "its quotes stay"})`;
   if (f.op === "review_mention") return `quote ${f.mention}: ${f.decision === "reject" ? "reject" : "approve the quote"} ("${f.quote_starts_with.slice(0, 50)}")`;
   if (f.op === "set_source_title") return `source ${f.url}: title "${f.expect_title}" becomes "${f.new_title}"`;
   if (f.op === "set_program_name") return `${f.program}: shown as "${f.new_name}" in place of "${f.expect_name}"`;

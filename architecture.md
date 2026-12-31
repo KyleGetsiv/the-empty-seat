@@ -114,8 +114,10 @@ Module: lane 74, a mark beside the site's name: the Zoox robotaxi and the Cyberc
 Module: lane 75, the header mark is one robotaxi that is no operator's vehicle
 
 Module: lane 76, the header mark sits before the name, and the tab icon is the site's own
-Date: 2026-12-30
-Commit: lane 76 work
+
+Module: lane 77a, the fix route can withdraw a figure published from an earnings quote
+Date: 2026-12-31
+Commit: lane 77a work
 
 ---
 
@@ -1517,6 +1519,12 @@ cascade to a child dynamic route (4.6a).
   icons are the owner's solid drawing of the same robotaxi, off-white on
   near-black: `app/favicon.ico` (16, 32, 48), `app/icon.png` (512) and
   `app/apple-icon.png` (180, opaque). Next.js serves them by file name.
+- ON (lane 77a, 2026-12-31): the fix route has `withdraw_earnings_figure`
+  (`decideWithdrawFigure`, `lib/data-fixes.ts`): it removes one
+  `disclosed_metrics` row that the public log shows was added on a named day
+  and that an approved earnings quote rests on, and unlinks those quotes
+  (rejecting them only on `quotes: "reject"`). It is the route's only delete.
+  A figure with no quote behind it, or older than the log, is refused.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

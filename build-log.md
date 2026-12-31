@@ -2600,3 +2600,11 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The owner chose left and flipped: a vehicle that faces the name reads as arriving at it, and a logo before a name is the usual order.
 - The outline drawing was tested at 16 pixels and was a smudge on a light tab and invisible on a dark one. The tab icon is a second, solid drawing of the same vehicle that he had made for that size.
 - The home-screen icon is a full square with no transparency: a phone cuts its own corners and paints see-through areas black.
+
+## Lane 77a: withdrawing what the inbox approval published (2026-12-31)
+
+- Approve in Admin publishes a quote's number with the quote. The owner cleared the inbox before a preview and fourteen figures went up; four reached the scoreboard and the live site check went red.
+- No route could take a figure down. Rejecting in Admin does, but it hides the quote as well, and the owner asked for it to be done for him.
+- The figure is found by what the changelog prints (program, measure, value, date, day added), because no agent can read a quote's id once it is approved.
+- A quote's words must be at least twelve characters, so the two rows that rest on "20 million." and "22 million." are named by the cut sentence beside them.
+- Not checked word for word, and kept: WeRide 1,800, Pony.ai 1,400, Waymo 300 million.
