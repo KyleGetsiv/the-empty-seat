@@ -2547,3 +2547,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - Six text pages used to narrow the container itself, which centred their column away from the header's left edge. They now keep the container and narrow the content.
 - Not seen at desktop width before merge: preview deployments are behind a login. Checked on the live site after.
+
+## Lane 72a: Tesla list prices (2026-12-30)
+
+- The owner asked for the Cybercab's cost to become $29,990. That figure is Tesla's sale price, so it is entered as a list price and labeled as one (his pick on a card), not as a cost.
+- A price from Tesla's own site cannot be checked by the route, which reads pages from a workflow that Tesla's site turns away. A press page that reports the posted price is cited instead.

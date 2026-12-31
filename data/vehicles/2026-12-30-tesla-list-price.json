@@ -1,0 +1,80 @@
+{
+  "researched_on": "2026-12-30",
+  "note": "List prices for Tesla's two vehicles, at the owner's instruction of 2026-12-30: the Cybercab at Tesla's order-page price of $29,990 and the Model Y at the base variant's starting price on Tesla's website. Both are the maker's own posted prices, cited from press pages that report them, because Tesla's own site does not answer an automated reader. A list price is what a buyer pays, not what the vehicle costs Tesla to build. The Cybercab's earlier cost estimate (Wells Fargo, about $50,000) stays on file and is no longer shown on its card. Both vehicles and their other numbers are repeated unchanged.",
+  "entries": [
+    {
+      "company": "tesla",
+      "program": "tesla-robotaxi",
+      "slug": "model-y",
+      "name": "Model Y",
+      "status": "in_service",
+      "maker": "Tesla",
+      "driver_system": "Cameras and end-to-end AI",
+      "image_path": "/vehicles/tesla-model-y.png",
+      "sort_order": 1,
+      "url": "https://techcrunch.com/2025/06/22/tesla-launches-robotaxi-rides-in-austin-with-big-promises-and-unanswered-questions",
+      "publisher": "TechCrunch",
+      "title": "Tesla launches robotaxi rides in Austin with big promises and unanswered questions",
+      "published": "2025-06-22",
+      "as_of": "2025-06-22",
+      "tier": "press_reported",
+      "quote": "Tesla has started giving rides in driverless Model Y SUVs in Austin",
+      "facts": [
+        {
+          "fact": "list_price_usd",
+          "value": 39990,
+          "stated_by": "Tesla",
+          "as_of": "2026-12-14",
+          "tier": "press_reported",
+          "quote": "The base variant starts at $39,990.",
+          "note": "The starting price of the base Model Y on Tesla's website, before destination and order fees, as reported by Stocktwits. Which trim the Robotaxi fleet uses is not stated.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/tesla-hikes-price-on-model-y-l-months-after-launch-higher-end-vehicle-now-priced-near-64-000/cN5w2zYR96v",
+          "publisher": "Stocktwits",
+          "title": "Tesla Hikes Price On Model Y L Months After Launch: Higher-End Vehicle Now Priced Near $64,000",
+          "published": "2026-12-14"
+        }
+      ]
+    },
+    {
+      "company": "tesla",
+      "program": "tesla-robotaxi",
+      "slug": "cybercab",
+      "name": "Cybercab",
+      "status": "in_service",
+      "maker": "Tesla",
+      "driver_system": "Cameras only",
+      "image_path": "/vehicles/tesla-cybercab.png",
+      "sort_order": 2,
+      "url": "https://builtin.com/articles/tesla-cybercab",
+      "publisher": "Built In",
+      "title": "Tesla's Cybercab Is Finally Here. Now Comes the Hard Part.",
+      "published": "2026-09-09",
+      "as_of": "2026-09-09",
+      "tier": "press_reported",
+      "quote": "the two-seat car relies solely on cameras",
+      "facts": [
+        {
+          "fact": "seats",
+          "value": 2,
+          "stated_by": "Built In",
+          "as_of": "2026-09-09",
+          "tier": "press_reported",
+          "quote": "the two-seat car relies solely on cameras"
+        },
+        {
+          "fact": "list_price_usd",
+          "value": 29990,
+          "stated_by": "Tesla",
+          "as_of": "2026-11-13",
+          "tier": "press_reported",
+          "quote": "The order page lists the Cybercab at $29,990 before taxes",
+          "note": "Tesla's own order page price for a Cybercab sold for personal use, before taxes, as reported by Electrek. A $299 monthly subscription is required to operate it and is not in this figure.",
+          "url": "https://electrek.co/2026/11/13/tesla-cybercab-personal-use-orders-299-subscription-geofence/",
+          "publisher": "Electrek",
+          "title": "Tesla Cybercab orders open at $29,990 + $299/mo, only in Robotaxi zones",
+          "published": "2026-11-13"
+        }
+      ]
+    }
+  ]
+}

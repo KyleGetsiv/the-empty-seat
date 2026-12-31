@@ -16,7 +16,7 @@
 
 import Image from "next/image";
 import type { VehicleView } from "@/lib/vehicles";
-import { CARD_FACTS, cardLabel, sourceDetail, vehiclesLine } from "@/lib/vehicles";
+import { cardFacts, cardLabel, sourceDetail, vehiclesLine } from "@/lib/vehicles";
 import { Term } from "@/components/ui/Term";
 import type { GlossaryKey } from "@/lib/glossary";
 import { PAGE_COPY } from "@/lib/page-copy";
@@ -42,7 +42,7 @@ function Row({ label, term = null, children }: { label: string; term?: GlossaryK
 
 function VehicleCard({ vehicle }: { vehicle: VehicleView }) {
   const copy = PAGE_COPY.vehicles;
-  const facts = CARD_FACTS.flatMap((key) => vehicle.facts.filter((f) => f.fact === key));
+  const facts = cardFacts(vehicle.facts);
   return (
     <li className="flex flex-col">
       {vehicle.imagePath && (

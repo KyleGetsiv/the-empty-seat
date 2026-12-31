@@ -94,8 +94,10 @@ Module: lane 71b, a vehicle drawing beside each deep dive's title
 Module: lane 71c, the deep dive maps are drawn flat
 
 Module: lane 71d, a wider page on desktop; text keeps its reading width
+
+Module: lane 72a, list prices for Tesla's vehicles
 Date: 2026-12-30
-Commit: lane 71d work
+Commit: lane 72a work
 
 ---
 
@@ -1427,6 +1429,13 @@ cascade to a child dynamic route (4.6a).
   column on the same left edge as every other page; no public page
   passes a `max-w-*` class to `Container` any more. Phone and tablet
   layouts are unchanged.
+- ON (lane 72a, 2026-12-30): the vehicles route enters a list price
+  (`list_price_usd` in `VEHICLE_FACTS`): the maker's own posted sale
+  price, citable from a press page that reports it, never an estimate,
+  never bounded, held to the dollar rules of a cost. A card shows the
+  list price and, where one is on file, leaves a third party's cost
+  estimate off (`cardFacts` in `lib/vehicles.ts`); the estimate stays in
+  `vehicle_facts`. The route still removes nothing.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

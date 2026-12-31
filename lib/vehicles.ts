@@ -103,7 +103,16 @@ const termFor = (fact: VehicleFact): GlossaryKey | null => {
 // What a card shows, in order (the owner, 2026-12-29: the driving system,
 // top speed and battery are "not relevant" there). The other numbers stay
 // on file and in the views; the card leaves them off.
-export const CARD_FACTS: readonly VehicleFact[] = ["seats", "cameras", "lidars", "radars", "cost_usd"];
+export const CARD_FACTS: readonly VehicleFact[] = ["seats", "cameras", "lidars", "radars", "cost_usd", "list_price_usd"];
+
+// The numbers a card prints for one vehicle. Where the maker's own list
+// price is on file, the card shows it and not a third party's estimate of
+// cost (the owner, 2026-12-30, on the Cybercab: "change the cost to that").
+// The estimate stays on file.
+export function cardFacts(facts: readonly VehicleFactView[]): VehicleFactView[] {
+  const listed = facts.some((f) => f.fact === "list_price_usd");
+  return CARD_FACTS.flatMap((key) => facts.filter((f) => f.fact === key && !(listed && key === "cost_usd" && f.estimateBy)));
+}
 
 // A card's label for a number. A third party's cost is "Estimated cost".
 export function cardLabel(f: VehicleFactView): string {

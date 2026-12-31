@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { CARD_FACTS, FACT_TERM, HEADER_VEHICLE, buildVehicleViews, headerVehicle, cardLabel, factText, monthYear, sourceDetail, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
+import { CARD_FACTS, FACT_TERM, HEADER_VEHICLE, buildVehicleViews, cardFacts, headerVehicle, cardLabel, factText, monthYear, sourceDetail, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
 import { glossary } from "@/lib/glossary";
 import { PAGE_COPY } from "@/lib/page-copy";
 
@@ -88,8 +88,9 @@ test("5. the section: the drawing floats with no box or caption, a source is one
   assert.ok(src.includes("alt={`${copy.illustration}: ${vehicle.name}`}"), "the drawing still has a name for a screen reader");
   assert.ok(src.includes('id="vehicles-heading"') && !src.includes('"use client"'));
   // The card leaves off the driving system, top speed and battery; they stay on file.
-  assert.deepEqual([...CARD_FACTS], ["seats", "cameras", "lidars", "radars", "cost_usd"]);
-  assert.ok(!src.includes("driverSystem") && src.includes("CARD_FACTS.flatMap"));
+  // List price joined the card in lane 72a (the owner, 2026-12-30); the card now asks cardFacts for its numbers.
+  assert.deepEqual([...CARD_FACTS], ["seats", "cameras", "lidars", "radars", "cost_usd", "list_price_usd"]);
+  assert.ok(!src.includes("driverSystem") && src.includes("cardFacts(vehicle.facts)"));
   assert.ok(!("lead" in PAGE_COPY.vehicles) && !("driverSystem" in PAGE_COPY.vehicles));
 });
 
@@ -117,6 +118,20 @@ test("8. each deep dive's title carries the owner's pick of drawing, and none wh
   assert.ok(readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8").includes("<HeaderSketch vehicle={headerVehicle("));
   assert.ok(readFileSync("app/(public)/waymo/page.tsx", "utf8").includes('<ThesisHero sketch={headerVehicle("waymo", vehicles)} />'));
   for (const file of ["waymo-jaguar-i-pace", "tesla-cybercab", "zoox-robotaxi"]) assert.ok(readFileSync(`public/vehicles/${file}.png`).length > 1000, file);
+});
+
+test("9. a list price prints as one, and where it is on file the card leaves a third party's cost estimate off", () => {
+  const estimate = fact({ fact: "cost_usd", value: 50000, bound: "approximate", is_estimate: true, stated_by: "Wells Fargo" });
+  const price = fact({ fact: "list_price_usd", value: 29990, stated_by: "Tesla", source: { url: "https://example.com/p", publisher: "Electrek" }, as_of: "2026-11-13" });
+  const [both] = buildVehicleViews([row({ slug: "cybercab", name: "Cybercab", facts: [fact({ fact: "seats", value: 2 }), estimate, price] })]);
+  const shown = cardFacts(both.facts);
+  assert.deepEqual(shown.map((f) => [cardLabel(f), f.text]), [["Seats", "2"], ["List price", "$29,990"]]);
+  assert.ok(both.facts.some((f) => f.fact === "cost_usd"), "the estimate is still in the view, only off the card");
+  // With no list price the estimate shows as before.
+  const [only] = buildVehicleViews([row({ facts: [estimate] })]);
+  assert.deepEqual(cardFacts(only.facts).map((f) => [cardLabel(f), f.text]), [["Estimated cost", "~$50,000"]]);
+  assert.ok(CARD_FACTS.includes("list_price_usd"));
+  assert.ok(readFileSync("components/deepdive/Vehicles.tsx", "utf8").includes("cardFacts(vehicle.facts)"));
 });
 
 test("6. each of the three deep dives draws the section and links to it only when there is a vehicle", () => {

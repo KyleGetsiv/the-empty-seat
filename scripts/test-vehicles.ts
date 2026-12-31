@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { existsSync, readFileSync, readdirSync } from "fs";
-import { VEHICLE_FACT_ORDER, factFields, factSource, factStatesValue, pageNamesVehicle, statedBound, vehicleFields, vehicleProblems, vehicleRunFailed, type FactEntry, type VehicleEntry } from "@/lib/refresh/vehicles";
+import { VEHICLE_FACT_ORDER, factFields, factProblems, factSource, factStatesValue, pageNamesVehicle, statedBound, vehicleFields, vehicleProblems, vehicleRunFailed, type FactEntry, type VehicleEntry } from "@/lib/refresh/vehicles";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -149,6 +149,22 @@ test("5. the script confirms every quote before the first write, and writes only
   assert.ok(src.includes("if (!db) {") && src.indexOf("if (!db) {") < src.indexOf('db.from("companies")'), "a dry run reads and writes no database");
   const wf = readFileSync(".github/workflows/update-vehicles.yml", "utf8");
   assert.ok(wf.includes("workflow_dispatch") && !wf.includes("schedule:") && wf.includes("data/vehicles/*.json)") && wf.includes("scripts/update-vehicles.ts"));
+});
+
+test("7. a list price: the maker's posted price in dollars, citable from a press page, never an estimate and never bounded", () => {
+  const price = (over: Partial<FactEntry> = {}) => fact({ fact: "list_price_usd", value: 29990, stated_by: "Tesla", quote: "The order page lists the Cybercab at $29,990 before taxes", ...over });
+  const problems = (f: FactEntry) => factProblems(f, entry({ slug: "cybercab", name: "Cybercab" }), TODAY);
+  // A press page reporting the maker's price is allowed, unlike a cost, which at press tier must be an estimate.
+  assert.deepEqual(problems(price()), []);
+  assert.ok(problems(fact({ fact: "cost_usd", value: 29990, stated_by: "Tesla", quote: "The order page lists the Cybercab at $29,990 before taxes" })).some((m) => /must be marked is_estimate/.test(m)));
+  assert.ok(problems(price({ is_estimate: true })).some((m) => /not an estimate/.test(m)));
+  assert.ok(problems(price({ bound: "approximate" })).some((m) => /no bound/.test(m)));
+  // The dollar rules of a cost apply: a range, a monthly price, another figure.
+  for (const quote of ["priced between $25,000 and $29,990 before taxes", "a subscription of $29,990 per year is required", "the car is listed at $29,990 less than the Model 3", "the order page lists it at 29,990 units"]) {
+    assert.ok(problems(price({ quote })).some((m) => /does not state/.test(m)), quote);
+  }
+  assert.equal(factStatesValue("list_price_usd", 39990, "The base variant starts at $39,990."), true);
+  assert.equal(factStatesValue("list_price_usd", 39990, "The Model Y L is now priced at $63,990."), false);
 });
 
 test("6. every file in data/vehicles is valid, and every picture it names is in the site's files", () => {
