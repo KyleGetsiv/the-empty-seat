@@ -2537,3 +2537,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 ## Lane 71b: a drawing beside the title (2026-12-30)
 
 - The pick is by vehicle slug, read from the same rows as the cards, so a drawing cannot appear for a vehicle that is not on file.
+
+## Lane 71c: flat deep dive maps (2026-12-30)
+
+- The owner preferred the landscape map. The difference was one option: the landscape map named its projection and the other two did not.
+- He chose to keep each deep dive's own map (service areas, hollow markers) and only flatten it.

@@ -75,6 +75,8 @@ export function CoverageMap({ name, cities, onTiers }: Props) {
         new mapboxgl.Map({
             container,
             style: "mapbox://styles/mapbox/light-v11",
+            // Flat, like the landscape map (the owner, 2026-12-30).
+            projection: "mercator",
             attributionControl: false,
             interactive: true,
             // Center on continental US, zoom tuned so Phoenix's 315 sq mi circle
