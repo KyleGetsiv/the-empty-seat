@@ -51,7 +51,7 @@ Agents:
 | `/operators/<any>` | Under each figure that has one, "Cite" opens a citation to copy. An undisclosed figure has none. A press figure's citation says the company did not state it. |
 | `/earnings/<any document>`, at the foot | "Cite this", with a copy button. |
 | `/waymo`, `/landscape` | Under each chart, "Show the figures" opens a table of what the chart plots. Under each map, a list of its cities. |
-| `/robots.txt`, `/sitemap.xml`, `/llms.txt` | Robots says `Disallow: /` until launch day. The sitemap lists about 95 addresses. `llms.txt` is readable plain text. |
+| `/robots.txt`, `/sitemap.xml`, `/llms.txt` | Since 2026-12-31 (lane 78) robots lets any agent read and names no sitemap until launch day; pages stay marked noindex until then. The sitemap lists about 95 addresses. `llms.txt` is readable plain text. |
 | `/` when a figure has changed in the last 30 days | That cell reads "changed", and a line above the table links to the changelog. |
 | Footer, any page | Launch addition, if the domain is ready. Subscribe, receive the confirmation email, confirm, then unsubscribe in one click. |
 | `/methodology` and `/methodology/sources` | The text describes a multi-operator site. Every source opens. |
@@ -61,7 +61,7 @@ Agents:
 1. Owner: read the morning's site check and `/admin/health`.
 2. Owner: in Vercel, Settings, Environment Variables, set `SITE_PUBLIC` to `true` for Production and redeploy. Until then every page tells search engines not to index it. No agent holds Vercel access, and this setting is on the owner-yes list.
 3. Owner: point the domain, if one is being used (also on the owner-yes list).
-4. Agent: run the site check against the public address and read every page in the table once more. The run's note "site is closed to search engines" must be gone; if it is still there, `robots.txt` is still blocking and the redeploy in step 2 did not take. Open `/robots.txt` and confirm it says `Allow: /` and names the sitemap.
+4. Agent: run the site check against the public address and read every page in the table once more. The run's note "site is closed to search engines" must be gone; if it is still there, the redeploy in step 2 did not take. Open `/robots.txt` and confirm it names the sitemap, and confirm a page's response no longer carries the `X-Robots-Tag` noindex header.
 5. Owner: post.
 
 ## After launch, in order

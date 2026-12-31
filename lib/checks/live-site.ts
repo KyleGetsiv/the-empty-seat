@@ -373,11 +373,15 @@ export function machineFileFindings(page: string, body: string): Finding[] {
     if (!/^user-agent:/im.test(body)) return [bad("robots.txt has no rules", body.slice(0, 80))];
     const closed = /^disallow:\s*\/\s*$/im.test(body);
     const sitemap = /^sitemap:\s*https:\/\/\S+\/sitemap\.xml\s*$/im.test(body);
-    // Open and closed are the only two states. Anything between (open with
-    // no sitemap, closed but naming one) means the switch is half thrown.
-    if (closed === sitemap) return [bad("robots.txt is neither open nor closed", closed ? "blocks everything and names a sitemap" : "allows crawling and names no sitemap")];
-    // A note while closed, so the run on launch day shows the switch moved.
-    return closed ? [{ page, kind: "warning", check: "site is closed to search engines", detail: "robots.txt blocks every crawler (expected until launch)" }] : [];
+    // Three states. Before launch, since lane 78: agents may read and no
+    // sitemap is named (the noindex marks keep the pages out of search
+    // results). At launch: the same rules and the sitemap. Closed to every
+    // crawler, the state before lane 78, is still understood. Closed while
+    // naming a sitemap means the switch is half thrown.
+    if (closed && sitemap) return [bad("robots.txt is neither open nor closed", "blocks everything and names a sitemap")];
+    if (closed) return [{ page, kind: "warning", check: "site is closed to every crawler", detail: "robots.txt blocks every crawler, agents included" }];
+    // A note until launch, so the run on launch day shows the switch moved.
+    return sitemap ? [] : [{ page, kind: "warning", check: "site is closed to search engines", detail: "agents may read it; no sitemap is named and pages are marked noindex (expected until launch)" }];
   }
   if (page === "/sitemap.xml") {
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);

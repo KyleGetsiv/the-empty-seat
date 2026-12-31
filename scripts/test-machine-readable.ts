@@ -45,14 +45,21 @@ function pagePaths(dir: string, segments: string[] = []): string[] {
   return out;
 }
 
-test("1. robots is closed with the switch off, and open with the sitemap named when it is on", () => {
-  const closed = robotsRules(false, ORIGIN);
-  assert.deepEqual(closed, { rules: { userAgent: "*", disallow: "/" } });
+test("1. robots lets any agent read; the sitemap is named only with the switch on, and the noindex marks hold until then", () => {
+  // Re-pointed by lane 78 (the owner, 2026-12-31: "make sure the website is viewable by other LLMs and
+  // agents", and on a card "Any agent, no search listing"). Before it this test held robots.txt closed to
+  // every crawler while the switch was off, which is what made assistants refuse the link.
+  const before = robotsRules(false, ORIGIN);
+  assert.deepEqual(before, { rules: { userAgent: "*", allow: "/", disallow: "/admin" } });
   assert.equal(robotsRules(false, ORIGIN).sitemap, undefined);
   const open = robotsRules(true, ORIGIN);
-  assert.equal(open.rules.allow, "/");
-  assert.equal(open.rules.disallow, "/admin");
+  assert.deepEqual(open.rules, before.rules);
   assert.equal(open.sitemap, `${ORIGIN}/sitemap.xml`);
+  // What keeps the pages out of search results before launch is unchanged and still on the switch.
+  const proxy = readFileSync("proxy.ts", "utf8");
+  assert.ok(proxy.includes('if (!sitePublic && isPublicPath) {') && proxy.includes('"noindex, nofollow, noarchive"'));
+  const layout = readFileSync("app/layout.tsx", "utf8");
+  assert.ok(/sitePublic\s*\?\s*\{\}\s*:\s*\{\s*robots:\s*\{\s*index: false,/.test(layout), "the meta robots tag");
 });
 
 test("1b. only the exact string true opens the site, and one helper is the switch everywhere", () => {
@@ -152,12 +159,16 @@ test("8. the site check passes the real files and fails broken ones", () => {
   const notes = (page: string, body: string) => machineFileFindings(page, body).filter((f) => f.kind === "warning").map((f) => f.check);
   const robots = (r: ReturnType<typeof robotsRules>) =>
     `User-Agent: ${r.rules.userAgent}\n${r.rules.allow ? `Allow: ${r.rules.allow}\n` : ""}${r.rules.disallow ? `Disallow: ${r.rules.disallow}\n` : ""}${r.sitemap ? `\nSitemap: ${r.sitemap}\n` : ""}`;
-  // Closed is fine and says so in a note; open is fine and silent.
+  // Before launch is fine and says so in a note (the same note as before lane 78, so the launch
+  // checklist's "the note must be gone" still holds); at launch it is fine and silent.
   assert.deepEqual(kinds("/robots.txt", robots(robotsRules(false, ORIGIN))), []);
   assert.deepEqual(notes("/robots.txt", robots(robotsRules(false, ORIGIN))), ["site is closed to search engines"]);
   assert.deepEqual(machineFileFindings("/robots.txt", robots(robotsRules(true, ORIGIN))), []);
-  // Half thrown either way is a problem.
-  assert.deepEqual(kinds("/robots.txt", "User-Agent: *\nAllow: /\n"), ["robots.txt is neither open nor closed"]);
+  // Re-pointed by lane 78: "allows crawling and names no sitemap" was a problem and is now the state
+  // before launch. Closed to every crawler is still read, with a note of its own.
+  assert.deepEqual(kinds("/robots.txt", "User-Agent: *\nAllow: /\n"), []);
+  assert.deepEqual(notes("/robots.txt", "User-Agent: *\nDisallow: /\n"), ["site is closed to every crawler"]);
+  // Half thrown is still a problem.
   assert.deepEqual(kinds("/robots.txt", `User-Agent: *\nDisallow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`), ["robots.txt is neither open nor closed"]);
   assert.deepEqual(kinds("/robots.txt", "hello"), ["robots.txt has no rules"]);
 

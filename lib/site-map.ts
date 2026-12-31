@@ -80,12 +80,20 @@ export interface RobotsRules {
   sitemap?: string;
 }
 
-// Closed until launch: every crawler is turned away and no sitemap is named.
-// The same switch drives the noindex header (proxy.ts) and the meta robots
-// tag (app/layout.tsx).
+// Before launch (SITE_PUBLIC off): any agent may read the pages, and no
+// sitemap is named. The owner, 2026-12-31, before a preview went to a few
+// industry readers: "We also need to make sure the website is viewable by
+// other LLMs and agents." With every crawler turned away, as it was until
+// then, an assistant a reader pasted the link into refused to open it.
+// His choice on a card: "Any agent, no search listing".
+//
+// What keeps the site out of search results until launch is the noindex
+// header (proxy.ts) and the meta robots tag (app/layout.tsx), which the
+// same switch still drives. A search engine may fetch a page and must not
+// list it. At launch the sitemap is named here and those two marks go.
 export function robotsRules(isPublic: boolean, origin: string): RobotsRules {
-  if (!isPublic) return { rules: { userAgent: "*", disallow: "/" } };
-  return { rules: { userAgent: "*", allow: "/", disallow: "/admin" }, sitemap: join(origin, "/sitemap.xml") };
+  const rules = { userAgent: "*", allow: "/", disallow: "/admin" };
+  return isPublic ? { rules, sitemap: join(origin, "/sitemap.xml") } : { rules };
 }
 
 // llms.txt: a short plain-text guide for a language model reading the site.
