@@ -18,7 +18,7 @@ export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
     // TODO: user to replace with final copy
     changes: [
       "A figure more than 100 days old is no longer marked. Every figure shows its date, and the data files still flag it.",
-      "Unit economics: vehicles per remote assistance agent is now an assumption set beside Waymo's own statement of its staffing, and the agent's cost is by the hour. Every input is this site's assumption.",
+      "Unit economics: vehicles per remote assistance agent is now an assumption set beside Waymo's own statement of its staffing, and the agent's cost is by the hour. Miles per vehicle is set beside Waymo's statement of its fleet's weekly miles. Every input is this site's assumption.",
     ],
   },
   {

@@ -2580,3 +2580,7 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - The Waymo page had no heading of its own: it opened on the ride count. It now has an h1 like the other two.
 - Four figures at the old type size do not fit two to a row on a phone, so the ribbon's type steps down there.
+
+## Lane 73b: miles per vehicle (2026-12-30)
+
+- The earlier 35,000 came with the borrowed layout. Waymo's own post implies about twice that, and the owner chose the company's figure as the basis.

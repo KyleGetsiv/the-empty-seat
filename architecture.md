@@ -106,8 +106,10 @@ Module: lane 71e, the summary for language models no longer says old figures are
 Module: lane 71f, a wide table's region contains the hidden text inside it
 
 Module: lane 73a, one title block for the three deep dives; the Waymo page gets a title and a four-figure ribbon
+
+Module: lane 73b, unit economics: miles per vehicle set beside Waymo's own statement
 Date: 2026-12-30
-Commit: lane 73a work
+Commit: lane 73b work
 
 ---
 
@@ -1486,6 +1488,12 @@ cascade to a child dynamic route (4.6a).
   owner). `/waymo` no longer opens on the big ride count: `ThesisHero`
   and `ThesisHeroCounter` are deleted, and `KeyStats` always shows four
   figures, weekly rides first, two to a row on a phone.
+- ON (lane 73b, 2026-12-30): the unit economics `milesPerYear` input
+  starts at 69,000 (was 35,000), with the owner's yes. It is this site's
+  assumption, set beside Waymo's statement of its fleet's weekly miles
+  (`MILES_SOURCE`, the same post as the staffing input), and shown as
+  "assumption, near" with the link. The post's figures are not printed.
+  Charging per vehicle roughly doubles. The workbook reads the same value.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
