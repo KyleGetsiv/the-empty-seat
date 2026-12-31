@@ -33,7 +33,7 @@ export default async function SourcesPage() {
   if (sources.length === 0) {
     return (
       <section>
-        <Container className="py-24 sm:py-32 max-w-3xl">
+        <Container narrow className="py-24 sm:py-32">
           <Heading level={1}>Sources</Heading>
           <p className="mt-8 text-base text-muted">No sources have been cataloged yet.</p>
           <Link href="/methodology" className="mt-8 inline-block text-sm text-muted hover:text-foreground transition-colors">
@@ -70,7 +70,7 @@ export default async function SourcesPage() {
 
   return (
     <section>
-      <Container className="py-24 sm:py-32 max-w-3xl">
+      <Container narrow className="py-24 sm:py-32">
         <Heading level={1}>Sources</Heading>
         {/* TODO: user to replace if desired */}
         <p className="mt-3 text-base text-muted max-w-2xl">

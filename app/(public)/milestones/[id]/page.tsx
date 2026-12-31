@@ -49,7 +49,7 @@ export default async function MilestoneDetailPage({ params }: Props) {
 
   return (
     <article>
-      <Container className="py-24 sm:py-32 max-w-3xl">
+      <Container narrow className="py-24 sm:py-32">
         {/* Back to the operator this milestone belongs to, not to the
             Waymo-only index (plans/lane-34-deep-dives.md). */}
         <Link

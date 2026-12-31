@@ -2542,3 +2542,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - The owner preferred the landscape map. The difference was one option: the landscape map named its projection and the other two did not.
 - He chose to keep each deep dive's own map (service areas, hollow markers) and only flatten it.
+
+## Lane 71d: wider on desktop (2026-12-30)
+
+- Six text pages used to narrow the container itself, which centred their column away from the header's left edge. They now keep the container and narrow the content.
+- Not seen at desktop width before merge: preview deployments are behind a login. Checked on the live site after.
