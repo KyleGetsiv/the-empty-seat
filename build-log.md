@@ -2617,3 +2617,9 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Ten figures were withdrawn before this merged (Apply data fixes run 53034107064, 10 applied, 0 refused).
 - Left alone: a figure label can pair a converted value with the quote's own unit ("242,000,000 autonomous kilometers"). The stored readings are not consistent enough for a display rule to be right for all of them.
 - Codex P2, taken: the box showed only on a waiting quote, so a quote approved without its number lost the one way to publish it later. It now shows until the number is published.
+
+## Lane 78: agents may read before launch (2026-12-31)
+
+- A closed robots.txt kept search engines out and also every assistant a reader might paste the link into. The two are separated: robots.txt lets agents in, the noindex marks keep search listings out.
+- Naming a short list of assistants was the tighter choice. The owner took the wider one because a reader's assistant that is not on the list would still be refused.
+- The sitemap is the one thing left for the switch to move in robots.txt, so the live check can still tell the two states apart.

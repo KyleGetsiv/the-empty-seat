@@ -118,8 +118,10 @@ Module: lane 76, the header mark sits before the name, and the tab icon is the s
 Module: lane 77a, the fix route can withdraw a figure published from an earnings quote
 
 Module: lane 77b, Approve in Admin publishes a number only when the review rules pass it
+
+Module: lane 78, any agent may read the site before launch; search listing stays closed
 Date: 2026-12-31
-Commit: lane 77b work
+Commit: lane 78 work
 
 ---
 
@@ -1535,6 +1537,11 @@ cascade to a child dynamic route (4.6a).
   that card (`publish_held`). "Approve all pending" never lifts a hold and
   leaves waiting what the report would reject. `latestDisclosures` shows a
   sentence once when a document holds it as a clause and in full.
+- ON (lane 78, 2026-12-31): `/robots.txt` allows every agent in both
+  states of `SITE_PUBLIC` (`robotsRules`); the switch now decides only
+  whether the sitemap is named there. The noindex header (`proxy.ts`) and
+  the meta robots tag (`app/layout.tsx`) are unchanged and keep the pages
+  out of search results until launch.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
