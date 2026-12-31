@@ -1,0 +1,116 @@
+{
+  "approved_by_owner_on": "2026-12-31",
+  "note": "Ten figures the review inbox approval of 2026-12-31 published from earnings quotes, withdrawn on the owner's yes of the same day (a card: \"Claude withdraws them\"). Baidu Apollo Go: two weekly ride peaks, four mileage rows, two cumulative trip rows. Zoox: one mileage row, one rider count shown as trips. Kept from that day, on his word or because they are plain: Tesla's cities live 7, WeRide's fleet 1,800, Pony.ai's fleet 1,400, Waymo's 300 million miles. The quotes stay published, except four Baidu fragments that are rejected. The public changelog records each removal. Undo: approve the quote again in Admin, Earnings, on its document.",
+  "fixes": [
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "weekly_rides",
+      "value": 350000,
+      "as_of": "2026-05-18",
+      "added_on": "2026-12-31",
+      "quote_contains": "weekly rides peaking at over 350,000",
+      "quotes": "keep",
+      "why": "The filing gives one peak week (\"weekly rides peaking at over\"), not a weekly rate, and does not call the rides paid. It was published when the review inbox was approved in Admin on 2026-12-31. The owner said yes to withdrawing it the same day."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "weekly_rides",
+      "value": 300000,
+      "as_of": "2026-02-26",
+      "added_on": "2026-12-31",
+      "quote_contains": "weekly rides peaking at over 300,000",
+      "quotes": "keep",
+      "why": "The filing gives one peak week (\"weekly rides peaking at over\"), not a weekly rate, and does not call the rides paid. It was published when the review inbox was approved in Admin on 2026-12-31. The owner said yes to withdrawing it the same day."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "autonomous_miles_cumulative",
+      "value": 242000000,
+      "as_of": "2026-11-16",
+      "added_on": "2026-12-31",
+      "quote_contains": "more than 390 million autonomous kilometers",
+      "quotes": "keep",
+      "why": "A second copy of a figure already on file for October 31, 2026, which carries the floor mark the filing's \"more than\" calls for. This copy is dated to the filing and shows as exact. Published by the inbox approval of 2026-12-31; the owner said yes to withdrawing it the same day."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "autonomous_miles_cumulative",
+      "value": 149000000,
+      "as_of": "2026-08-18",
+      "added_on": "2026-12-31",
+      "quote_contains": "autonomous kilometers",
+      "quotes": "keep",
+      "why": "Baidu's filings give a total and a fully driverless part. The rows published on 2026-12-31 mix the two (the part for February, May and August, the total for November), so the series does not describe one thing. The owner said yes to withdrawing them the same day."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "autonomous_miles_cumulative",
+      "value": 220000000,
+      "as_of": "2026-05-18",
+      "added_on": "2026-12-31",
+      "quote_contains": "over 220 million fully driverless autonomous kilometers",
+      "quotes": "keep",
+      "why": "The filing says 220 million fully driverless kilometers. It was published as 220,000,000 miles: the wrong unit, and the driverless part where the measure is the total. The owner said yes to withdrawing it on 2026-12-31."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "autonomous_miles_cumulative",
+      "value": 118000000,
+      "as_of": "2026-02-26",
+      "added_on": "2026-12-31",
+      "quote_contains": "over 190 million fully driverless autonomous kilometers",
+      "quotes": "keep",
+      "why": "This is the fully driverless part (190 million kilometers) of a 300 million kilometer total, published as the operator's cumulative miles. The owner said yes to withdrawing it on 2026-12-31."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "cumulative_trips",
+      "value": 22000000,
+      "as_of": "2026-05-18",
+      "added_on": "2026-12-31",
+      "quote_contains": "As of April 2026, cumulative rides provided to the public",
+      "quotes": "reject",
+      "why": "The figure rests on a table cell shown as a quote (\"22 million.\") and on a sentence cut off before its number. The live site check fails on both. The owner said yes to withdrawing it on 2026-12-31."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "apollo-go",
+      "metric": "cumulative_trips",
+      "value": 20000000,
+      "as_of": "2026-02-26",
+      "added_on": "2026-12-31",
+      "quote_contains": "As of February 2026, cumulative rides provided to the public",
+      "quotes": "reject",
+      "why": "The figure rests on a table cell shown as a quote (\"20 million.\") and on a sentence cut off before its number. The live site check fails on both. The owner said yes to withdrawing it on 2026-12-31."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "zoox",
+      "metric": "autonomous_miles_cumulative",
+      "value": 2000000,
+      "as_of": "2026-04-29",
+      "added_on": "2026-12-31",
+      "quote_contains": "nearly 2 million miles",
+      "quotes": "keep",
+      "why": "Amazon wrote \"nearly 2 million miles\"; the site showed 2,000,000 as exact, and it took the place of a newer and larger press figure on the scoreboard. The owner said yes to withdrawing it on 2026-12-31."
+    },
+    {
+      "op": "withdraw_earnings_figure",
+      "program": "zoox",
+      "metric": "cumulative_trips",
+      "value": 350000,
+      "as_of": "2026-04-29",
+      "added_on": "2026-12-31",
+      "quote_contains": "carried 350,000+ riders",
+      "quotes": "keep",
+      "why": "The filing counts riders, and the site published the number as trips. The owner said yes to withdrawing it on 2026-12-31."
+    }
+  ]
+}

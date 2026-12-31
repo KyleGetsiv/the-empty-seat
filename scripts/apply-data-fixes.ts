@@ -11,8 +11,9 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideCityOpenSinceLaunch, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideCityOpenSinceLaunch, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, decideWithdrawFigure, describeFix, rowIsPromotionOf, fileProblems, fixRunFailed, type FigureFromQuote, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
+import { insertPayload } from "@/lib/earnings-promote";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
 import { approvalPublishesFigure, recommendMention, type PendingMention } from "@/lib/review/triage";
@@ -231,6 +232,55 @@ async function main() {
       if (w.error || w.data?.length !== 1) return `write failed: ${w.error?.message ?? "the row changed while this ran"}`;
       const now = await db.from("sources").select("url").eq("id", d.to).maybeSingle();
       console.log(`[fixes]   before: ${(rows.data[0].source as unknown as { url: string } | null)?.url ?? ""}\n[fixes]   after:  ${now.data?.url ?? d.to}`);
+      return "done";
+    }
+    if (f.op === "withdraw_earnings_figure") {
+      const rows = await db.from("disclosed_metrics").select("id, company_id, as_of, source_id, stated_by, scope, attribution, notes, created_at").eq("company_id", program.lead_company_id).eq("metric", f.metric).eq("value", f.value).eq("as_of", f.as_of);
+      if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const linked = rows.data.length === 1 ? await db.from("waymo_mentions").select("id, quote_text, review_status, event:earnings_events(event_date, event_type, fiscal_period, source_id)").eq("disclosed_metric_id", rows.data[0].id) : { data: [], error: null };
+      if (linked.error || !linked.data) return `read failed: ${linked.error?.message ?? "no data"}`;
+      // Which of those quotes, approved in Admin, would have written this
+      // very row: the same payload the approve path builds, compared field
+      // by field. A figure entered another way matches none.
+      const createdBy = (row: (typeof rows.data)[number]) =>
+        linked.data
+          .filter((q) => {
+            const e = q.event as unknown as { event_date: string; event_type: string; fiscal_period: string; source_id: string | null } | null;
+            if (!e) return false;
+            const written = insertPayload({ subjectId: row.company_id, eventDate: e.event_date, eventType: e.event_type, fiscalPeriod: e.fiscal_period, sourceId: e.source_id }, f.metric, f.value);
+            return rowIsPromotionOf(row, { as_of: written.as_of, source_id: written.source_id ?? null, stated_by: written.stated_by ?? null, scope: written.scope ?? "", attribution: written.attribution ?? "", notes: written.notes ?? null });
+          })
+          .map((q) => q.id);
+      // The public log is the record of when a figure went up and came down.
+      const removed = await db.from("public_changes").select("id").eq("table_name", "disclosed_metrics").eq("company_id", program.lead_company_id).eq("subject", f.metric).eq("kind", "removed").eq("as_of", f.as_of).eq("old_value", String(f.value)).limit(1);
+      if (removed.error) return `read failed: ${removed.error.message}`;
+      const figures: FigureFromQuote[] = [];
+      for (const r of rows.data) {
+        const added = await db.from("public_changes").select("changed_at").eq("table_name", "disclosed_metrics").eq("record_id", r.id).eq("kind", "added").order("changed_at", { ascending: true }).limit(1);
+        if (added.error) return `read failed: ${added.error.message}`;
+        figures.push({ id: r.id, addedOn: added.data?.[0]?.changed_at?.slice(0, 10) ?? null, createdOn: r.created_at?.slice(0, 10) ?? null, createdByQuoteIds: createdBy(r) });
+      }
+      const d = decideWithdrawFigure(f, figures, linked.data, (removed.data?.length ?? 0) > 0);
+      if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
+      for (const q of linked.data.filter((x) => d.quoteIds.includes(x.id))) console.log(`[fixes]   ${f.quotes === "reject" ? "quote rejected" : "quote stays"}: "${q.quote_text.replace(/\s+/g, " ").slice(0, 110)}"`);
+      // The link first (the figure cannot be removed while a quote points at
+      // it), and only on the quotes that were read as resting on this figure.
+      const u =
+        f.quotes === "reject"
+          ? await db.from("waymo_mentions").update({ disclosed_metric_id: null, review_status: "rejected" }).in("id", d.quoteIds).eq("disclosed_metric_id", d.figureId).select("id")
+          : await db.from("waymo_mentions").update({ disclosed_metric_id: null }).in("id", d.quoteIds).eq("disclosed_metric_id", d.figureId).select("id");
+      if (u.error || u.data?.length !== d.quoteIds.length) return `write failed: ${u.error?.message ?? "a quote changed while this ran"}`;
+      // A quote that is not approved may still point at the row; it is let go
+      // too, with its status untouched, or the removal below would be refused.
+      const rest = linked.data.filter((x) => !d.quoteIds.includes(x.id)).map((x) => x.id);
+      if (rest.length > 0) {
+        const r2 = await db.from("waymo_mentions").update({ disclosed_metric_id: null }).in("id", rest).eq("disclosed_metric_id", d.figureId).select("id");
+        if (r2.error) return `the quotes were unlinked, but another quote still points at the figure: ${r2.error.message}`;
+      }
+      // The one row, and only while it still holds the value and date named.
+      const w = await db.from("disclosed_metrics").delete().eq("id", d.figureId).eq("value", f.value).eq("as_of", f.as_of).select("id");
+      if (w.error || w.data?.length !== 1) return `the quotes were unlinked, but the figure was not removed (remove it in Admin, Disclosed Metrics): ${w.error?.message ?? "the row changed while this ran"}`;
+      console.log(`[fixes]   withdrawn: ${f.metric} ${f.value.toLocaleString("en-US")} as of ${f.as_of}`);
       return "done";
     }
     if (f.op === "set_metric_note") {
