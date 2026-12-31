@@ -25,13 +25,11 @@ interface PageShellProps {
   children: ReactNode;
 }
 
-// The drawings beside the site's name, in order. Files are in public/brand,
-// made from the vehicle drawings at four times the shown size, lines darkened
-// so they hold beside the wordmark.
-export const HEADER_MARKS = [
-  { src: "/brand/mark-zoox.png", width: 177, height: 104 },
-  { src: "/brand/mark-cybercab.png", width: 212, height: 104 },
-] as const;
+// The drawing beside the site's name: one robotaxi that is no operator's
+// vehicle (the owner's own drawing, 2026-12-30, in place of the Zoox and
+// Cybercab sketches of lane 74). The file is in public/brand, at four times
+// the shown size, lines strengthened so they hold beside the wordmark.
+export const HEADER_MARKS = [{ src: "/brand/mark-robotaxi.png", width: 185, height: 104 }] as const;
 
 export async function PageShell({ children }: PageShellProps) {
   const lastUpdatedDate = await getGlobalLastUpdated();
@@ -50,10 +48,9 @@ export async function PageShell({ children }: PageShellProps) {
               className="flex items-center gap-2.5 font-serif text-[1.0625rem] font-normal tracking-tight text-foreground hover:text-accent transition-colors whitespace-nowrap"
             >
               The Empty Seat
-              {/* The mark beside the name: two of the vehicle drawings, 26 pixels
-                  tall (the owner's pick, 2026-12-30). Decoration: the link's name
-                  stays "The Empty Seat". A phone shows the first one only. */}
-              {HEADER_MARKS.map((mark, i) => (
+              {/* The mark beside the name, 26 pixels tall at every width.
+                  Decoration: the link's name stays "The Empty Seat". */}
+              {HEADER_MARKS.map((mark) => (
                 <Image
                   key={mark.src}
                   src={mark.src}
@@ -62,7 +59,7 @@ export async function PageShell({ children }: PageShellProps) {
                   width={mark.width}
                   height={mark.height}
                   unoptimized
-                  className={`h-[26px] w-auto ${i > 0 ? "hidden sm:block" : ""}`}
+                  className="h-[26px] w-auto"
                 />
               ))}
             </Link>
