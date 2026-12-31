@@ -63,3 +63,13 @@ hardware vehicle models."
   tall. The Cybercab is hidden below the sm breakpoint.
 - They are decoration: empty alternative text and hidden from screen
   readers, so the link is still named "The Empty Seat".
+
+## 75: one robotaxi that is no operator's
+
+The same evening the owner was unsure about two vendors' vehicles in the
+header. He had ChatGPT blend the site's drawings into one robotaxi "not
+tied to a single vendor", tried a simplified version, found it childish,
+and approved a cleaner one: the blend with plain wheels and no door
+handles. That drawing replaces the two marks of lane 74, alone, 26 pixels
+tall at every width. `public/brand/mark-robotaxi.png` is his file resized,
+with its lines strengthened for the small size.

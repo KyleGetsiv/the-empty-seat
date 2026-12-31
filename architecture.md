@@ -110,8 +110,10 @@ Module: lane 73a, one title block for the three deep dives; the Waymo page gets 
 Module: lane 73b, unit economics: miles per vehicle set beside Waymo's own statement
 
 Module: lane 74, a mark beside the site's name: the Zoox robotaxi and the Cybercab
+
+Module: lane 75, the header mark is one robotaxi that is no operator's vehicle
 Date: 2026-12-30
-Commit: lane 74 work
+Commit: lane 75 work
 
 ---
 
@@ -1503,6 +1505,11 @@ cascade to a child dynamic route (4.6a).
   sm breakpoint only the Zoox shows. They are decoration (empty alt,
   aria-hidden). The files are the vehicle drawings resized with their
   lines darkened.
+- ON (lane 75, 2026-12-30): the header mark is a single drawing,
+  `public/brand/mark-robotaxi.png`: the owner's own blend of the site's
+  vehicle drawings, tied to no operator. It replaces the Zoox and Cybercab
+  marks of lane 74 and is the same at every width (`HEADER_MARKS` now has
+  one entry; the phone-only rule is gone).
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

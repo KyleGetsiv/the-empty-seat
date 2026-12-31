@@ -2589,3 +2589,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - The owner first asked about three drawings. A mock at phone size showed three were wider than the wordmark; he chose two, and one on a phone.
 - As drawn, the lines are thin and partly transparent and read faint at 26 pixels. The files raise the lines' opacity; nothing is redrawn.
+
+## Lane 75: one mark, no operator's (2026-12-30)
+
+- Two vendors' vehicles in the masthead of a site that compares six operators sat badly with the owner within the hour. He made a vendor-neutral drawing instead.
+- A heavily simplified version read as a child's drawing. The approved one keeps the precise lines and changes only the wheels and handles.

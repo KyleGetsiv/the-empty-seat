@@ -8,7 +8,7 @@
 // sentence that asks a phone reader to hover.
 
 import { strict as assert } from "assert";
-import { readFileSync, readdirSync, statSync } from "fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 
 let failures = 0;
@@ -115,22 +115,20 @@ test("6. a wide table's scrolling region holds the hidden text inside it, so the
   assert.ok(readFileSync("components/waymo/RevenueBuild.tsx", "utf8").includes('<span className="sr-only">'));
 });
 
-test("7. the mark beside the site's name: two drawings at 26 pixels, one on a phone, and the link is still named for the site", () => {
-  // The owner, 2026-12-30: the Zoox robotaxi and the Cybercab beside "The Empty Seat" on every page; on a phone, the Zoox alone.
+test("7. the mark beside the site's name: one robotaxi that is no operator's, 26 pixels tall, and the link is still named for the site", () => {
+  // The owner, 2026-12-30: first the Zoox and the Cybercab (lane 74), then, the same evening, his own
+  // drawing of a robotaxi tied to no vendor, alone and the same on a phone and a desktop (lane 75).
   const shell = readFileSync("components/sections/PageShell.tsx", "utf8");
-  assert.ok(shell.includes('{ src: "/brand/mark-zoox.png", width: 177, height: 104 }') && shell.includes('{ src: "/brand/mark-cybercab.png", width: 212, height: 104 }'));
-  assert.ok(shell.indexOf("/brand/mark-zoox.png") < shell.indexOf("/brand/mark-cybercab.png"), "the Zoox is first, so it is the one a phone keeps");
-  assert.ok(shell.includes('className={`h-[26px] w-auto ${i > 0 ? "hidden sm:block" : ""}`}'));
+  assert.ok(shell.includes('export const HEADER_MARKS = [{ src: "/brand/mark-robotaxi.png", width: 185, height: 104 }] as const;'));
+  assert.ok(shell.includes('className="h-[26px] w-auto"') && !shell.includes("hidden sm:block"), "the same at every width");
+  for (const gone of ["mark-zoox", "mark-cybercab"]) assert.ok(!shell.includes(gone) && !existsSync(`public/brand/${gone}.png`), gone);
   // Decoration: no alternative text, hidden from a screen reader, so the link reads "The Empty Seat" and nothing else.
   assert.ok(shell.includes('alt=""') && shell.includes('aria-hidden="true"'));
-  for (const file of ["public/brand/mark-zoox.png", "public/brand/mark-cybercab.png"]) {
-    const bytes = readFileSync(file);
-    assert.ok(bytes.length > 2000 && bytes.length < 40000, `${file} is ${bytes.length} bytes`);
-    // A PNG's size is in its header: the files are the size the page says they are.
-    assert.equal(bytes.readUInt32BE(20), 104, `${file} height`);
-  }
-  assert.equal(readFileSync("public/brand/mark-zoox.png").readUInt32BE(16), 177);
-  assert.equal(readFileSync("public/brand/mark-cybercab.png").readUInt32BE(16), 212);
+  const bytes = readFileSync("public/brand/mark-robotaxi.png");
+  assert.ok(bytes.length > 2000 && bytes.length < 40000, `${bytes.length} bytes`);
+  // A PNG's size is in its header: the file is the size the page says it is.
+  assert.equal(bytes.readUInt32BE(16), 185);
+  assert.equal(bytes.readUInt32BE(20), 104);
 });
 
 if (failures > 0) {
