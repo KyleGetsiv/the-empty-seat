@@ -310,7 +310,7 @@ test("10. the Waymo deep dive: big number, three-figure ribbon, section links, t
     assert.ok(i >= 0, `${x} is on the page`);
     return i;
   };
-  const sequence = ["<ThesisHero />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser tiles={tiles} />"].map(at);
+  const sequence = ["<ThesisHero sketch={headerVehicle(\"waymo\", vehicles)} />", "<KeyStats ridesShownAbove />", "<SectionNav", "<Thesis />", "<NationalTrajectory />", "<Operations />", "<RecentMilestones />", "<WaymoFinancialsTeaser tiles={tiles} />"].map(at);
   assert.deepEqual([...sequence].sort((a, b) => a - b), sequence);
   // Each link names a section that carries that id.
   const ids: Record<string, string> = { trajectory: "components/sections/NationalTrajectory.tsx", operations: "components/sections/Operations.tsx", milestones: "components/sections/RecentMilestones.tsx", financials: "components/sections/WaymoFinancialsTeaser.tsx" };

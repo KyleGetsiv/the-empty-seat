@@ -18,7 +18,7 @@ import { SectionNav } from "@/components/sections/SectionNav";
 import { WaymoFinancialsTeaser } from "@/components/sections/WaymoFinancialsTeaser";
 import { Container } from "@/components/ui/Container";
 import { Vehicles } from "@/components/deepdive/Vehicles";
-import { getVehiclesForCompanySlug } from "@/lib/vehicles";
+import { getVehiclesForCompanySlug, headerVehicle } from "@/lib/vehicles";
 import { ribbonTiles } from "@/lib/waymo-financial-ribbon";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
 import { unitRides, unitVehicles } from "@/lib/waymo-unit-economics";
@@ -42,7 +42,7 @@ export default async function WaymoDeepDive() {
   const tiles = ribbonTiles(build.used, unitVehicles(vehicles), unitRides(use.points));
   return (
     <>
-      <ThesisHero />
+      <ThesisHero sketch={headerVehicle("waymo", vehicles)} />
       <KeyStats ridesShownAbove />
       <section className="border-b border-border">
         <Container className="py-6">

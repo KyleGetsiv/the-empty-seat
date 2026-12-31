@@ -20,7 +20,7 @@ import { CityLaunchTimeline, type TimelineCity } from "@/components/operations/C
 import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { ROLE_LABEL, SUPERVISION_LABEL } from "@/lib/landscape-types";
 import { groupCitiesByStatus, profileFigures, type OperatorProfile } from "@/lib/operators";
-import { cityRecordsNote, deepDiveFacts, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
+import { cityRecordsNote, deepDiveFacts, deepDiveForProgram, hasStatusSource, type DeepDiveMilestone } from "@/lib/deep-dives";
 import { DeepDiveMapClient } from "@/components/deepdive/DeepDiveMapClient";
 import { MapCityList } from "@/components/ui/MapCityList";
 import { deepDiveInk, deepDiveMapCities, deepDiveMapLine, mapCityLabel } from "@/lib/deep-dive-map";
@@ -28,7 +28,8 @@ import { supervisionCountsAsDriverless } from "@/lib/state-tiers";
 import { SectionNav, type SectionLink } from "@/components/sections/SectionNav";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { Vehicles } from "@/components/deepdive/Vehicles";
-import type { VehicleView } from "@/lib/vehicles";
+import { HeaderSketch } from "@/components/deepdive/HeaderSketch";
+import { headerVehicle, type VehicleView } from "@/lib/vehicles";
 
 export interface OperatorDeepDiveProps {
   profile: OperatorProfile;
@@ -113,13 +114,16 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
           Deep dives
         </Link>
       </p>
-      <Heading level={1} className="mt-3">
-        {profile.name}
-      </Heading>
-      <p className="mt-3 text-sm text-muted">
-        {ownership.length > 0 && <>{ownership.join(", ")}. </>}
-        Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
-      </p>
+      <div className="mt-3 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
+        <div>
+          <Heading level={1}>{profile.name}</Heading>
+          <p className="mt-3 text-sm text-muted">
+            {ownership.length > 0 && <>{ownership.join(", ")}. </>}
+            Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
+          </p>
+        </div>
+        <HeaderSketch vehicle={headerVehicle(deepDiveForProgram(profile.slug)?.company ?? "", vehicles)} />
+      </div>
       <div className={`mt-8 ${PROSE}`}>
         {facts.lead.length > 0 && <p>{facts.lead.join(" ")}</p>}
       </div>
