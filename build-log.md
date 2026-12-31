@@ -2609,3 +2609,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - A quote's words must be at least twelve characters, so the two rows that rest on "20 million." and "22 million." are named by the cut sentence beside them.
 - Not checked word for word, and kept: WeRide 1,800, Pony.ai 1,400, Waymo 300 million.
 - Codex P1, taken: a quote linked to a figure does not show that approving it made the figure, because approval links to a figure already on file. The row must now match what the approve path itself writes for that document, field by field.
+
+## Lane 77b: a guard on Approve (2026-12-31)
+
+- The review rules existed and the Admin page did not consult them. The fix is to ask the same function the inbox report prints from, so the page and the report cannot disagree.
+- The owner keeps the last word: a ticked box on one card publishes a held number. There is no such box on Approve all.
+- Ten figures were withdrawn before this merged (Apply data fixes run 53034107064, 10 applied, 0 refused).
+- Left alone: a figure label can pair a converted value with the quote's own unit ("242,000,000 autonomous kilometers"). The stored readings are not consistent enough for a display rule to be right for all of them.

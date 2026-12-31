@@ -34,6 +34,9 @@ export interface MentionCardData {
   notes: string[];
   // Set when approving must not publish the figure, with the reason.
   promotion_block: string | null;
+  // Set when the review rules hold the number back (lib/review/triage.ts,
+  // figureHold): Approve publishes the quote alone unless the box is ticked.
+  figure_hold: string | null;
 }
 
 export function MentionCard({
@@ -48,13 +51,16 @@ export function MentionCard({
   const [mentionType, setMentionType] = useState(mention.mention_type);
   const [metricValue, setMetricValue] = useState(mention.metric_value?.toString() ?? "");
   const [approveWithoutNumber, setApproveWithoutNumber] = useState(false);
+  const [publishHeld, setPublishHeld] = useState(false);
 
   // 4.12: the publish target follows the model's slug, with the type as
   // fallback. Shown explicitly below, because otherwise a reviewer picks
   // "ride_count", watches it file as cumulative trips, and has nothing on
   // screen explaining why.
   // A blocked figure is approved as a quote only, whatever its type.
-  const promotesTo = mention.promotion_block ? null : resolvePromotionSlug(mention.metric_slug, mentionType);
+  // A held figure is approved as a quote only too, until the box is ticked.
+  const held = Boolean(mention.figure_hold) && !mention.promotion_block && !publishHeld;
+  const promotesTo = mention.promotion_block || held ? null : resolvePromotionSlug(mention.metric_slug, mentionType);
   const hasNumber = metricValue.trim() !== "" && Number(metricValue) > 0;
   // A metric-type mention with no number can never reach disclosed_metrics.
   // Approving it silently is how a disclosure goes missing from the site, so
@@ -128,6 +134,22 @@ export function MentionCard({
       {mention.promotion_block && mention.metric_value !== null && (
         <div className="mb-3 rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
           {mention.promotion_block}
+        </div>
+      )}
+
+      {mention.figure_hold && !mention.promotion_block && mention.metric_value !== null && mention.review_status === "pending" && (
+        <div className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          The review rules hold this number back: {mention.figure_hold}. Approve publishes the quote and no figure.
+          <label className="mt-2 flex items-center gap-2 font-medium">
+            <input
+              type="checkbox"
+              name="publish_held"
+              checked={publishHeld}
+              onChange={(e) => setPublishHeld(e.target.checked)}
+              className="rounded border-amber-400"
+            />
+            Publish the number as well
+          </label>
         </div>
       )}
 

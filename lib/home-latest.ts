@@ -56,6 +56,8 @@ export function operatingFigure(m: Pick<PublicMention, "metricSlug" | "metricVal
   return statesFigure(m) && resolvePromotionSlug(m.metricSlug, m.mentionType) !== null;
 }
 
+const sameWords = (q: string) => q.replace(/\s+/g, " ").trim().toLowerCase();
+
 // Newest document first. Within a document, a figure that is published on
 // the scoreboard comes before one that is not, then the order of the page.
 // Every mention here is already approved: the timeline holds nothing else.
@@ -68,6 +70,11 @@ export function latestDisclosures(events: readonly PublicEarningsEvent[], shown 
       .map((m, i) => ({ m, i }))
       .filter(({ m }) => operatingFigure(m))
       .sort((a, b) => Number(b.m.promoted) - Number(a.m.promoted) || a.i - b.i)
+      // One sentence, once. A document can hold a clause and the full
+      // sentence it was cut from as two approved quotes with the same figure;
+      // on 2026-12-31 the list showed both, one under the other. The shorter
+      // is dropped where a longer quote of the same document contains it.
+      .filter(({ m }, _, all) => !all.some((o) => o.m !== m && o.m.quoteText.length > m.quoteText.length && sameWords(o.m.quoteText).includes(sameWords(m.quoteText))))
       .slice(0, perDocument);
     for (const { m } of figures) {
       if (out.length >= shown) break;

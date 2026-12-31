@@ -84,8 +84,11 @@ test("the automatic path and the review queue use the same rule for whose statem
 
 test("both approve paths check the block before publishing a figure", () => {
   const page = readFileSync("app/admin/(protected)/earnings/[id]/page.tsx", "utf8");
-  assert.ok(page.includes('if (action === "approve" && promotes && metricValueRaw && !blocked) {'));
-  assert.ok(page.includes('if (slug && typeof value === "number" && !blocked) {'));
+  // Re-pointed by lane 77b (2026-12-31): each condition gained a second test after the
+  // block, the review rules' hold (scripts/test-triage.ts holds that part). The block is
+  // still checked first on both paths, which is what this test is for.
+  assert.ok(page.includes('if (action === "approve" && promotes && metricValueRaw && !blocked && (!hold || publishHeld)) {'));
+  assert.ok(page.includes('if (slug && typeof value === "number" && !blocked && !figureHold(waiting)) {'));
   assert.equal((page.match(/const blocked = promotionBlock\(/g) ?? []).length, 2);
 });
 

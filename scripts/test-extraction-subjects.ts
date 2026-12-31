@@ -168,8 +168,11 @@ test("both approval paths in the review page promote under the mention's subject
   const page = readFileSync("app/admin/(protected)/earnings/[id]/page.tsx", "utf8");
   assert.equal((page.match(/promoteMetric\(supabaseAdmin, contextForMention\(promotionContext, /g) ?? []).length, 2);
   assert.ok(!page.includes("promoteMetric(supabaseAdmin, promotionContext,"), "no approval path may use the event's subject directly");
-  assert.ok(page.includes('.select("disclosed_metric_id, extracted_metric, subject_company_id")'));
-  assert.ok(page.includes('.select("id, mention_type, extracted_metric, subject_company_id")'));
+  // Re-pointed by lane 77b (2026-12-31): both reads also take the quote's text, which the
+  // review rules need to decide whether its number is held. What this test protects is
+  // unchanged: each path reads the mention's own subject.
+  assert.ok(page.includes('.select("disclosed_metric_id, extracted_metric, subject_company_id, quote_text")'));
+  assert.ok(page.includes('.select("id, mention_type, extracted_metric, subject_company_id, quote_text")'));
 });
 
 // --- end to end through processEvent, with a fake model and a fake database -

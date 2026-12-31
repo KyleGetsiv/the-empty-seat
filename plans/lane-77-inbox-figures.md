@@ -65,4 +65,35 @@ for paid rides and 242,000,000+ for miles; Zoox's miles back to the press
 
 ## 77b: Approve publishes a number only when the rules pass it
 
-Follows in its own pull request.
+The inbox report already sorts every waiting quote (`recommendMention`,
+`lib/review/triage.ts`): approve, approve the quote only, reject, needs
+your eye. The Admin page ignored that advice. Each figure withdrawn in 77a
+had been marked for a closer look or a rejection, and Approve published it
+anyway.
+
+- `figureHold` (same file): for a quote whose approval would publish a
+  number, the reason the number is held, or null when the advice is a plain
+  approve (both models agreed on every point).
+- One quote, `updateMention`: Approve publishes the number only with no
+  hold. A held number shows an amber box on the card with the reason and a
+  box, "Publish the number as well". Ticking it is the owner's deliberate
+  yes for that one quote.
+- "Approve all pending", `bulkApprove`: the hold always stands, and a quote
+  the report would reject (a table cell, a heading, an unverified quote, a
+  figure rejected before) stays waiting. A line under the button says how
+  many of each.
+
+This tightens what a click in Admin publishes. It does not change what is
+published by rule with no person looking.
+
+Also in this pull request, found in the same audit:
+
+- The homepage's "Latest from earnings filings" showed one Pony.ai sentence
+  twice, as a clause and as the full sentence. `latestDisclosures` drops a
+  quote that a longer quote of the same document contains.
+- `/llms.txt` described `/data` as explaining "how to read a row", a list
+  removed in lane 70.
+
+What the owner should see: in Admin, Earnings, a waiting quote whose number
+the rules doubt shows the amber box. Approving it leaves the scoreboard
+alone. No agent can open Admin; this is checked by tests only.
