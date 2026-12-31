@@ -73,3 +73,18 @@ and approved a cleaner one: the blend with plain wheels and no door
 handles. That drawing replaces the two marks of lane 74, alone, 26 pixels
 tall at every width. `public/brand/mark-robotaxi.png` is his file resized,
 with its lines strengthened for the small size.
+
+## 76: the mark moves left, and the tab icon
+
+The owner, 8:49pm: "Let's do left and flipped." and, of the browser tab,
+"it's still showing the black Vercel triangle". He was shown that the
+outline drawing does not read at 16 pixels, had ChatGPT make a solid
+version of the same robotaxi, light on a near-black square, and said yes
+to shipping both at 8:53pm.
+
+- `public/brand/mark-robotaxi.png` is mirrored, so the vehicle faces the
+  name, and `PageShell` draws it before "The Empty Seat".
+- `app/favicon.ico` (16, 32 and 48 pixels), `app/icon.png` (512) and
+  `app/apple-icon.png` (180, a full square with no transparency) are his
+  solid drawing, set to the site's off-white and near-black. Next.js
+  serves the three by their file names; no code names them.

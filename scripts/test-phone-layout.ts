@@ -129,6 +129,30 @@ test("7. the mark beside the site's name: one robotaxi that is no operator's, 26
   // A PNG's size is in its header: the file is the size the page says it is.
   assert.equal(bytes.readUInt32BE(16), 185);
   assert.equal(bytes.readUInt32BE(20), 104);
+  // Lane 76, the owner the same evening: "Let's do left and flipped." The drawing comes before the name.
+  const link = shell.slice(shell.indexOf('<Link\n              href="/"'), shell.indexOf("</Link>"));
+  assert.ok(link.indexOf("HEADER_MARKS.map") > 0 && link.indexOf("HEADER_MARKS.map") < link.lastIndexOf("The Empty Seat\n"), "the mark is before the name");
+});
+
+test("8. the browser tab icon is the site's own robotaxi, in the three files a browser and a phone ask for", () => {
+  // The owner, 2026-12-30: the tab still showed the framework's default triangle. His solid drawing of the
+  // same robotaxi, light on a near-black square, replaces it (lane 76).
+  const ico = readFileSync("app/favicon.ico");
+  // An ICO file: reserved 0, type 1, then the count of pictures; each entry's first two bytes are its size.
+  assert.equal(ico.readUInt16LE(0), 0);
+  assert.equal(ico.readUInt16LE(2), 1);
+  const count = ico.readUInt16LE(4);
+  const sizes = Array.from({ length: count }, (_, i) => ico.readUInt8(6 + i * 16)).sort((a, b) => a - b);
+  assert.deepEqual(sizes, [16, 32, 48]);
+  const icon = readFileSync("app/icon.png");
+  assert.equal(icon.readUInt32BE(16), 512);
+  assert.equal(icon.readUInt32BE(20), 512);
+  // A phone's home screen cuts its own corners and paints a see-through icon black: this one is a full square
+  // with no transparency (PNG colour type 2 is plain RGB).
+  const apple = readFileSync("app/apple-icon.png");
+  assert.equal(apple.readUInt32BE(16), 180);
+  assert.equal(apple.readUInt32BE(20), 180);
+  assert.equal(apple.readUInt8(25), 2);
 });
 
 if (failures > 0) {
