@@ -112,8 +112,10 @@ Module: lane 73b, unit economics: miles per vehicle set beside Waymo's own state
 Module: lane 74, a mark beside the site's name: the Zoox robotaxi and the Cybercab
 
 Module: lane 75, the header mark is one robotaxi that is no operator's vehicle
+
+Module: lane 76, the header mark sits before the name, and the tab icon is the site's own
 Date: 2026-12-30
-Commit: lane 75 work
+Commit: lane 76 work
 
 ---
 
@@ -1510,6 +1512,11 @@ cascade to a child dynamic route (4.6a).
   vehicle drawings, tied to no operator. It replaces the Zoox and Cybercab
   marks of lane 74 and is the same at every width (`HEADER_MARKS` now has
   one entry; the phone-only rule is gone).
+- ON (lane 76, 2026-12-30): the header mark is drawn before "The
+  Empty Seat" and mirrored to face it. The browser tab and home-screen
+  icons are the owner's solid drawing of the same robotaxi, off-white on
+  near-black: `app/favicon.ico` (16, 32, 48), `app/icon.png` (512) and
+  `app/apple-icon.png` (180, opaque). Next.js serves them by file name.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

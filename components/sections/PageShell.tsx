@@ -29,6 +29,7 @@ interface PageShellProps {
 // vehicle (the owner's own drawing, 2026-12-30, in place of the Zoox and
 // Cybercab sketches of lane 74). The file is in public/brand, at four times
 // the shown size, lines strengthened so they hold beside the wordmark.
+// Lane 76: it sits before the name and is mirrored to face it.
 export const HEADER_MARKS = [{ src: "/brand/mark-robotaxi.png", width: 185, height: 104 }] as const;
 
 export async function PageShell({ children }: PageShellProps) {
@@ -47,9 +48,8 @@ export async function PageShell({ children }: PageShellProps) {
               href="/"
               className="flex items-center gap-2.5 font-serif text-[1.0625rem] font-normal tracking-tight text-foreground hover:text-accent transition-colors whitespace-nowrap"
             >
-              The Empty Seat
-              {/* The mark beside the name, 26 pixels tall at every width.
-                  Decoration: the link's name stays "The Empty Seat". */}
+              {/* The mark before the name, facing it, 26 pixels tall at every
+                  width. Decoration: the link's name stays "The Empty Seat". */}
               {HEADER_MARKS.map((mark) => (
                 <Image
                   key={mark.src}
@@ -62,6 +62,7 @@ export async function PageShell({ children }: PageShellProps) {
                   className="h-[26px] w-auto"
                 />
               ))}
+              The Empty Seat
             </Link>
             <nav
               aria-label="Main navigation"

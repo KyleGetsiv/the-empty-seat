@@ -2594,3 +2594,9 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - Two vendors' vehicles in the masthead of a site that compares six operators sat badly with the owner within the hour. He made a vendor-neutral drawing instead.
 - A heavily simplified version read as a child's drawing. The approved one keeps the precise lines and changes only the wheels and handles.
+
+## Lane 76: the mark moves left, and a tab icon (2026-12-30)
+
+- The owner chose left and flipped: a vehicle that faces the name reads as arriving at it, and a logo before a name is the usual order.
+- The outline drawing was tested at 16 pixels and was a smudge on a light tab and invisible on a dark one. The tab icon is a second, solid drawing of the same vehicle that he had made for that size.
+- The home-screen icon is a full square with no transparency: a phone cuts its own corners and paints see-through areas black.
