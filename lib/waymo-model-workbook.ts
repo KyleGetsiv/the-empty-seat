@@ -25,7 +25,8 @@
 // Pure: no database, no network.
 
 import { buildQuarters, dayNumber, type RideDisclosure } from "@/lib/waymo-revenue";
-import { HOURS_PER_YEAR, INPUTS, START, costSourceDetail, unitStatement, type UnitRides, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { HOURS_PER_YEAR, INPUTS, START, costSourceDetail, unitRides, unitStatement, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import type { UtilizationPoint } from "@/lib/waymo-utilization";
 import { address, columnLetters, excelDate, type Cell, type CellStyle, type Sheet } from "@/lib/xlsx";
 
 export const MODEL_WORKBOOK_FILE = "/waymo/financials/model.xlsx";
@@ -61,7 +62,8 @@ export function segmentRides(a: number, b: number, wa: number, wb: number, from:
 const quarterStart = (year: number, quarter: number) => Math.round(Date.UTC(year, (quarter - 1) * 3, 1) / 86_400_000);
 const DATE_OFFSET = 25569;
 
-function revenueSheet(points: readonly RideDisclosure[], fare: number): { sheet: Sheet; fareRef: string } {
+// `countRow` is the row a disclosed count sits on, so the other sheet can read it.
+function revenueSheet(points: readonly RideDisclosure[], fare: number): { sheet: Sheet; fareRef: string; countRow: (index: number) => number } {
   const g = new Grid();
   g.set(0, 0, "Waymo revenue build", "title");
   g.set(1, 0, "The Empty Seat. A model: worked out from Waymo's disclosed weekly paid ride counts and an assumed fare. Waymo discloses no revenue.", "muted");
@@ -85,7 +87,8 @@ function revenueSheet(points: readonly RideDisclosure[], fare: number): { sheet:
   const widths = [46, 22, 24, 24, 3];
 
   const quarters = buildQuarters(points);
-  if (quarters.length === 0) return { sheet: { name: REVENUE_SHEET, widths, rows: g.rows }, fareRef };
+  const countRow = (index: number) => first + index;
+  if (quarters.length === 0) return { sheet: { name: REVENUE_SHEET, widths, rows: g.rows }, fareRef, countRow };
 
   const firstDay = dayNumber(points[0].asOf);
   const lastDay = dayNumber(points[points.length - 1].asOf);
@@ -210,10 +213,15 @@ function revenueSheet(points: readonly RideDisclosure[], fare: number): { sheet:
     g.set(rHeadline + 2, 0, "LTM revenue ($): the twelve months to the latest count");
     g.set(rHeadline + 2, 1, periodRides[periods.length - 1] * fare, "calcUsd", address(rRevenue, c));
   }
-  return { sheet: { name: REVENUE_SHEET, widths, rows: g.rows }, fareRef };
+  return { sheet: { name: REVENUE_SHEET, widths, rows: g.rows }, fareRef, countRow };
 }
 
-function unitSheet(vehicles: readonly UnitVehicle[], rides: UnitRides, fare: number, fareRef: string): Sheet {
+// The latest utilization point: the one unitRides reads.
+function latestPoint(points: readonly UtilizationPoint[]): UtilizationPoint | null {
+  return [...points].sort((a, b) => a.fleet.asOf.localeCompare(b.fleet.asOf)).at(-1) ?? null;
+}
+
+function unitSheet(vehicles: readonly UnitVehicle[], point: UtilizationPoint, counts: readonly RideDisclosure[], countRow: (index: number) => number, fare: number, fareRef: string): Sheet {
   const g = new Grid();
   g.set(0, 0, "Waymo unit economics: one vehicle, one year", "title");
   g.set(1, 0, "The Empty Seat. A model. Contribution profit excludes fixed costs: rider support, mapping, R&D and corporate overhead. It is not operating income.", "muted");
@@ -231,7 +239,26 @@ function unitSheet(vehicles: readonly UnitVehicle[], rides: UnitRides, fare: num
     r += 1;
     return ref;
   };
-  const ridesRef = line("Paid rides per vehicle per day", rides.value, "inputDec", undefined, `This site's model figure for ${rides.asOf}`);
+  // Utilization is worked out here from its two disclosed inputs, each with
+  // its source, so a reader can trace it (Codex review, pull request 198):
+  // the fleet size Waymo stated, and the paid ride count for that day on the
+  // Revenue build sheet (the stated count, or the straight line between the
+  // counts either side of the date).
+  const other = (index: number, col: number) => `'${REVENUE_SHEET}'!${fixed(countRow(index), col)}`;
+  const at = (count: RideDisclosure) => counts.indexOf(count);
+  const fleetRef = line("Fleet size, vehicles (disclosed)", point.fleet.vehicles, "inputInt", undefined, `${point.fleet.statedBy ?? point.fleet.publisher}${point.fleet.floor ? ", stated as a floor" : ""}. Source below.`);
+  const fleetDateRef = line("Date of that fleet size", excelDate(point.fleet.asOf), "inputDate");
+  let weeklyRef: string;
+  if (point.basis.kind === "stated" && at(point.basis.count) >= 0) {
+    weeklyRef = line("Paid rides per week on that date", point.weeklyRides, "calcInt", other(at(point.basis.count), 1), "Waymo's count for that day, on the Revenue build sheet");
+  } else if (point.basis.kind === "line" && at(point.basis.before) >= 0 && at(point.basis.after) >= 0) {
+    const [i, j] = [at(point.basis.before), at(point.basis.after)];
+    weeklyRef = line("Paid rides per week on that date (model)", point.weeklyRides, "calcInt", `${other(i, 1)}+(${other(j, 1)}-${other(i, 1)})*(${fleetDateRef}-${other(i, 0)})/(${other(j, 0)}-${other(i, 0)})`, "On the straight line between the counts either side, on the Revenue build sheet");
+  } else {
+    weeklyRef = line("Paid rides per week on that date", point.weeklyRides, "inputInt", undefined, "This site's figure for that date");
+  }
+  const ridesValue = unitRides([point])?.value ?? 0;
+  const ridesRef = line("Paid rides per vehicle per day (model)", ridesValue, "calcDec", `ROUND(${weeklyRef}/7/${fleetRef},1)`, "Rides a week, over seven days, over the fleet");
   const fareHere = line("Fare per paid ride ($)", fare, "calcUsd2", `'${REVENUE_SHEET}'!${fareRef}`, "From the Revenue build sheet");
   const near = (key: keyof typeof START) => {
     const source = INPUTS.find((i) => i.key === key)?.source;
@@ -270,7 +297,7 @@ function unitSheet(vehicles: readonly UnitVehicle[], rides: UnitRides, fare: num
     const c = 1 + i;
     const col = columnLetters(c);
     const at = (row: number) => `${col}${row + 1}`;
-    const s = unitStatement(rides.value, v.cost, { ...START, fare });
+    const s = unitStatement(ridesValue, v.cost, { ...START, fare });
     g.set(top + 1, c, v.name, "columnHead");
     g.set(rows.cost, c, v.cost, "inputUsd");
     g.set(rows.revenue, c, s.revenue, "calcUsd", `${ridesRef}*365*${fareHere}`);
@@ -296,7 +323,11 @@ function unitSheet(vehicles: readonly UnitVehicle[], rides: UnitRides, fare: num
   });
   // The public statement or figure an assumption sits beside, with its link.
   const beside = INPUTS.filter((i) => i.source !== null);
-  const linked = notes + 1 + vehicles.length + 1;
+  const fleetNote = notes + 1 + vehicles.length + 1;
+  g.set(fleetNote, 0, "Fleet size source", "heading");
+  g.set(fleetNote + 1, 0, `${point.fleet.statedBy ?? point.fleet.publisher}, ${point.fleet.publisher}, ${point.fleet.asOf}`);
+  g.set(fleetNote + 1, 1, point.fleet.sourceUrl);
+  const linked = fleetNote + 3;
   g.set(linked, 0, "Sources beside the assumptions", "heading");
   beside.forEach((i, n) => {
     g.set(linked + 1 + n, 0, `${i.label}: ${i.source?.label}`);
@@ -308,7 +339,9 @@ function unitSheet(vehicles: readonly UnitVehicle[], rides: UnitRides, fare: num
 // The workbook's sheets. The unit economics sheet is there only when the
 // page shows that model: a vehicle with a cost on file and a utilization
 // figure to start from.
-export function modelSheets(points: readonly RideDisclosure[], fare: number, vehicles: readonly UnitVehicle[], rides: UnitRides | null): Sheet[] {
-  const { sheet, fareRef } = revenueSheet(points, fare);
-  return vehicles.length > 0 && rides ? [sheet, unitSheet(vehicles, rides, fare, fareRef)] : [sheet];
+export function modelSheets(points: readonly RideDisclosure[], fare: number, vehicles: readonly UnitVehicle[], utilizationPoints: readonly UtilizationPoint[]): Sheet[] {
+  const { sheet, fareRef, countRow } = revenueSheet(points, fare);
+  const point = latestPoint(utilizationPoints);
+  // Drawn exactly when the page draws the section: a vehicle with a cost and a utilization figure above zero.
+  return vehicles.length > 0 && point && unitRides(utilizationPoints) ? [sheet, unitSheet(vehicles, point, points, countRow, fare, fareRef)] : [sheet];
 }

@@ -2563,5 +2563,6 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - No package was added. An .xlsx is a zip of XML, and the workbook needs only numbers, text, dates, formulas and a dozen styles.
 - The build's arithmetic is laid out as a grid, one row per straight line between two disclosed counts and one column per period, so each cell is an ordinary formula a reader can follow. An array formula would have been shorter and opaque.
-- Checked once in LibreOffice with recalculation forced: all 245 formulas of a sample workbook matched their stored values, and changing the fare and the rides input moved every dependent figure. CI cannot run a spreadsheet, so the test carries its own evaluator for the eight functions used.
+- Checked once in LibreOffice with recalculation forced: all 246 formulas of a sample workbook matched their stored values, and changing the fare and the rides input moved every dependent figure. CI cannot run a spreadsheet, so the test carries its own evaluator for the eight functions used.
 - A soft reset onto main from a branch that had not been rebased staged the reversal of four merged pull requests. Caught before any commit. A stacked branch is replayed with `git rebase --onto main <base>` first.
+- Codex (P1, pull request 198): the unit economics sheet carried paid rides per vehicle per day as a bare number, with nothing to trace it to. The sheet now works it out from the stated fleet size, shown with its source link, and the paid ride count for that day on the first sheet.

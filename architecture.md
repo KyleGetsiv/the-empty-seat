@@ -1460,7 +1460,9 @@ cascade to a child dynamic route (4.6a).
   the page's own reads and starting values; each formula cell carries the
   value the page's functions give, and `scripts/test-model-workbook.ts`
   works every formula out again with a small evaluator and holds it to
-  that value. The workbook is a model's own file: it is not in
+  that value. Paid rides per vehicle per day is a formula on the sheet,
+  from the stated fleet size (with its source) and the paid ride count on
+  the first sheet. The workbook is a model's own file: it is not in
   `lib/site-map.ts`, the data files or the changelog. The CSV stays.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost

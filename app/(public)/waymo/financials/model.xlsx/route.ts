@@ -6,7 +6,7 @@
 import { DEFAULT_FARE } from "@/lib/waymo-revenue";
 import { getWaymoRevenueBuild } from "@/lib/waymo-revenue-data";
 import { getWaymoUtilization } from "@/lib/waymo-utilization-data";
-import { unitRides, unitVehicles } from "@/lib/waymo-unit-economics";
+import { unitVehicles } from "@/lib/waymo-unit-economics";
 import { getVehiclesForCompanySlug } from "@/lib/vehicles";
 import { MODEL_WORKBOOK_NAME, modelSheets } from "@/lib/waymo-model-workbook";
 import { XLSX_CONTENT_TYPE, writeWorkbook } from "@/lib/xlsx";
@@ -16,7 +16,7 @@ export const revalidate = 3600;
 export async function GET() {
   const [build, vehicles] = await Promise.all([getWaymoRevenueBuild(), getVehiclesForCompanySlug("waymo")]);
   const use = await getWaymoUtilization(build.used);
-  const bytes = writeWorkbook(modelSheets(build.used, DEFAULT_FARE, unitVehicles(vehicles), unitRides(use.points)));
+  const bytes = writeWorkbook(modelSheets(build.used, DEFAULT_FARE, unitVehicles(vehicles), use.points));
   return new Response(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": XLSX_CONTENT_TYPE,

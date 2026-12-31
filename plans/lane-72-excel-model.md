@@ -25,7 +25,11 @@ On `/waymo/financials`, under Download and in the list of links at the top:
 - **Unit economics.** The assumptions (blue), the fare taken from the
   first sheet, each vehicle's cost estimate (blue), and the statement per
   vehicle: revenue through contribution profit after depreciation,
-  margins and payback period, all formulas.
+  margins and payback period, all formulas. Paid rides per vehicle per
+  day is worked out on the sheet: the fleet size Waymo stated (blue, with
+  its source link below) and the paid ride count for that day, read from
+  the first sheet. (Added after Codex's review of pull request 198: the
+  first version carried the figure as a bare number.)
 
 The CSV stays beside it for a reader who wants the plain table.
 
@@ -71,6 +75,6 @@ small enough to write by hand.
    `package.json` gained nothing.
 
 Checked once by hand, outside CI: the file was opened and recalculated in
-LibreOffice. All 245 formulas of a sample workbook matched their stored
+LibreOffice. All 246 formulas of a sample workbook matched their stored
 values, and changing the fare and the rides input moved every dependent
 figure as expected.

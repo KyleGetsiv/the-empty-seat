@@ -13,7 +13,8 @@ import { readFileSync, existsSync } from "fs";
 import { LEGEND, MODEL_WORKBOOK_FILE, REVENUE_SHEET, UNIT_SHEET, modelSheets, segmentRides } from "@/lib/waymo-model-workbook";
 import { trailingYearRevenue } from "@/lib/waymo-financial-ribbon";
 import { buildQuarters, buildYears, dayNumber, ridesBetween, runRate, type RideDisclosure } from "@/lib/waymo-revenue";
-import { START, unitStatement, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { START, unitRides, unitStatement, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { utilization, type FleetDisclosure } from "@/lib/waymo-utilization";
 import { address, columnLetters, crc32, excelDate, isInputStyle, sheetNameProblem, workbookParts, writeWorkbook, zipStored, type Cell, type Sheet } from "@/lib/xlsx";
 
 let failures = 0;
@@ -32,8 +33,11 @@ const p = (asOf: string, weeklyRides: number): RideDisclosure => ({ asOf, weekly
 const POINTS = [p("2024-08-20", 100000), p("2024-10-25", 150000), p("2025-02-27", 200000), p("2025-04-24", 250000), p("2025-04-24", 260000), p("2025-11-03", 450000), p("2026-02-17", 400000), p("2026-08-12", 700000), p("2026-12-22", 925000)];
 const car = (name: string, cost: number): UnitVehicle => ({ name, cost, costText: `~$${cost.toLocaleString("en-US")}`, estimateBy: "estimate by Morgan Stanley", source: { url: "https://example.com/tnw", label: "The Next Web, May 2026", tierWord: "press" } });
 const CARS = [car("Jaguar I-PACE", 200000), car("Ojai", 125000)];
-const RIDES = { value: 18.9, asOf: "Dec 2026" };
-const SHEETS = modelSheets(POINTS, 20, CARS, RIDES);
+const fleet = (asOf: string, vehicles: number): FleetDisclosure => ({ asOf, vehicles, floor: true, statedBy: "Waymo", sourceUrl: `https://example.com/fleet-${asOf}`, publisher: "Waymo" });
+// A fleet size on the day of a stated count (925,000 a week over 7,000 vehicles: 18.9 a day), and an earlier one between two counts.
+const USE = utilization([fleet("2026-10-01", 5000), fleet("2026-12-22", 7000)], POINTS).points;
+const RIDES = unitRides(USE) as { value: number; asOf: string };
+const SHEETS = modelSheets(POINTS, 20, CARS, USE);
 
 // --- a small evaluator for the workbook's formulas ---------------------------
 
@@ -294,10 +298,10 @@ test("3. the revenue build sheet is the page's build: each period, each year, th
   assert.ok(close(segmentRides(a, b, 100000, 150000, a, b), ridesBetween(a, b, POINTS.slice(0, 2))));
   assert.equal(segmentRides(a, a, 250000, 260000, a - 30, a + 30), 0);
   // With less than a year of counts there is no LTM column or line, and with one count no build at all.
-  const short = modelSheets(POINTS.slice(-2), 20, [], null);
+  const short = modelSheets(POINTS.slice(-2), 20, [], []);
   assert.equal(short.length, 1, "no unit economics sheet without a vehicle and a utilization figure");
   assert.ok(!cells(short[0]).some(({ cell }) => typeof cell.v === "string" && cell.v.startsWith("LTM")));
-  assert.ok(!cells(modelSheets(POINTS.slice(-1), 20, [], null)[0]).some(({ cell }) => cell.f !== undefined));
+  assert.ok(!cells(modelSheets(POINTS.slice(-1), 20, [], [])[0]).some(({ cell }) => cell.f !== undefined));
 });
 
 test("4. the unit economics sheet is the page's statement at its starting inputs, and takes its fare from the build", () => {
@@ -328,10 +332,27 @@ test("4. the unit economics sheet is the page's statement at its starting inputs
   const fare = sheet.rows[rowOf(sheet, "Fare per paid ride ($)")][1];
   assert.equal(fare?.f, `'${REVENUE_SHEET}'!$B$6`);
   // A vehicle that never pays for itself reads "n/a", in the formula and in the stored value.
-  const idle = modelSheets(POINTS, 20, CARS, { value: 1, asOf: "Dec 2026" })[1];
+  const IDLE = utilization([fleet("2026-12-22", 132143)], POINTS).points;
+  const idle = modelSheets(POINTS, 20, CARS, IDLE)[1];
   const payback = idle.rows[rowOf(idle, "Payback period (years)")][1];
   assert.ok(payback?.v === "n/a" && payback.f?.endsWith(',"n/a")'));
-  assert.equal(evaluator(modelSheets(POINTS, 20, CARS, { value: 1, asOf: "Dec 2026" })).valueOf(UNIT_SHEET, rowOf(idle, "Payback period (years)"), 1), "n/a");
+  assert.equal(evaluator(modelSheets(POINTS, 20, CARS, IDLE)).valueOf(UNIT_SHEET, rowOf(idle, "Payback period (years)"), 1), "n/a");
+  // Utilization is worked out on the sheet from its two disclosed inputs, each traceable to a source
+  // (Codex review, pull request 198): the fleet size, an input with its source below, and the paid
+  // ride count for that day, read from the Revenue build sheet.
+  assert.equal(RIDES.value, 18.9);
+  const fleetRow = sheet.rows[rowOf(sheet, "Fleet size, vehicles (disclosed)")];
+  assert.ok(fleetRow[1]?.v === 7000 && isInputStyle(fleetRow[1]?.s) && String(fleetRow[2]?.v).includes("floor"));
+  const weekly = sheet.rows[rowOf(sheet, "Paid rides per week on that date")][1];
+  assert.ok(weekly?.v === 925000 && weekly.f?.startsWith(`'${REVENUE_SHEET}'!$B$`), "the stated count, read from the first sheet");
+  const util = sheet.rows[rowOf(sheet, "Paid rides per vehicle per day (model)")][1];
+  assert.ok(util?.v === 18.9 && util.f?.startsWith("ROUND(") && !isInputStyle(util.s));
+  assert.ok(cells(sheet).some(({ cell }) => cell.v === "https://example.com/fleet-2026-12-22"), "the fleet figure's source link is on the sheet");
+  // A fleet size dated between two counts takes the pace on the line between them, as a formula.
+  const between = modelSheets(POINTS, 20, CARS, USE.slice(0, 1));
+  const line = between[1].rows[rowOf(between[1], "Paid rides per week on that date (model)")][1];
+  assert.ok(line?.f?.includes("-'Revenue build'!$A$") && close(line.v as number, USE[0].weeklyRides));
+  assert.ok(close(evaluator(between).valueOf(UNIT_SHEET, rowOf(between[1], "Paid rides per week on that date (model)"), 1) as number, USE[0].weeklyRides));
   // No one is credited for the assumptions (the owner, 2026-12-30).
   for (const { cell } of cells(sheet)) if (typeof cell.v === "string") assert.ok(!/duan|robonomics/i.test(cell.v));
 });
@@ -390,7 +411,7 @@ test("6. the page offers the workbook, the route builds it from the page's own r
   assert.ok(page.includes('href="/waymo/financials/revenue-build.csv"'));
   assert.ok(existsSync(`app/(public)${MODEL_WORKBOOK_FILE}/route.ts`));
   const route = readFileSync(`app/(public)${MODEL_WORKBOOK_FILE}/route.ts`, "utf8");
-  for (const read of ["getWaymoRevenueBuild()", 'getVehiclesForCompanySlug("waymo")', "getWaymoUtilization(build.used)", "modelSheets(build.used, DEFAULT_FARE, unitVehicles(vehicles), unitRides(use.points))", "XLSX_CONTENT_TYPE"]) assert.ok(route.includes(read), read);
+  for (const read of ["getWaymoRevenueBuild()", 'getVehiclesForCompanySlug("waymo")', "getWaymoUtilization(build.used)", "modelSheets(build.used, DEFAULT_FARE, unitVehicles(vehicles), use.points)", "XLSX_CONTENT_TYPE"]) assert.ok(route.includes(read), read);
   const pkg = readFileSync("package.json", "utf8");
   for (const lib of ["exceljs", "xlsx", "sheetjs", "jszip", "archiver"]) assert.ok(!pkg.includes(`"${lib}"`), lib);
   // A model's own file on the model's page, not one of the site's data files, the scoreboard or the changelog.
