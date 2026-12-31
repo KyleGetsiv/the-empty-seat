@@ -2552,3 +2552,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - The owner asked for the Cybercab's cost to become $29,990. That figure is Tesla's sale price, so it is entered as a list price and labeled as one (his pick on a card), not as a cost.
 - A price from Tesla's own site cannot be checked by the route, which reads pages from a workflow that Tesla's site turns away. A press page that reports the posted price is cited instead.
+
+## Lane 72b: unit economics assumptions (2026-12-30)
+
+- Waymo's figure is agents on duty at any time, not headcount. Costing a seat for every hour of the year is what makes an hourly rate and an on-duty count fit together.
+- Waymo's same statement gives over four million miles a week for 3,000 vehicles, about 69,000 miles a vehicle a year. The miles input stays at 35,000 because the owner did not ask to change it; he has been told.

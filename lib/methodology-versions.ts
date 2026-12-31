@@ -13,6 +13,15 @@ export interface MethodologyVersion {
 // Newest first.
 export const METHODOLOGY_VERSIONS: readonly MethodologyVersion[] = [
   {
+    version: "1.7",
+    date: "2026-12-30",
+    // TODO: user to replace with final copy
+    changes: [
+      "A figure more than 100 days old is no longer marked. Every figure shows its date, and the data files still flag it.",
+      "Unit economics: vehicles per remote assistance agent now comes from Waymo's own statement of how many agents are on duty, and the agent's cost is by the hour. The other inputs are this site's assumptions.",
+    ],
+  },
+  {
     version: "1.6",
     date: "2026-12-29",
     // TODO: user to replace with final copy
