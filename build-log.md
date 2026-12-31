@@ -2533,3 +2533,7 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - The owner's reasoning: the date is already beside every figure, so a second mark for age adds nothing.
 - The data files keep `older_than_100_days`. It is a field someone may already read, and removing it is a separate decision.
+
+## Lane 71b: a drawing beside the title (2026-12-30)
+
+- The pick is by vehicle slug, read from the same rows as the cards, so a drawing cannot appear for a vehicle that is not on file.

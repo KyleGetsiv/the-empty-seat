@@ -2,6 +2,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getLatestDisclosedWeeklyRides } from "@/lib/disclosed-metrics";
 import { Container } from "@/components/ui/Container";
 import { ThesisHeroCounter } from "./ThesisHeroCounter";
+import { HeaderSketch } from "@/components/deepdive/HeaderSketch";
+import type { VehicleView } from "@/lib/vehicles";
 
 async function getWaymoCompanyId(): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
@@ -37,7 +39,8 @@ function formatDisclosedDate(date: Date): string {
     .toUpperCase();
 }
 
-export async function ThesisHero() {
+// `sketch` is the drawing shown beside the count (lane 71b); none without it.
+export async function ThesisHero({ sketch = null }: { sketch?: VehicleView | null } = {}) {
   const disclosed = await getLatestDisclosedWeeklyRides();
 
   let target: number | null = null;
@@ -54,7 +57,7 @@ export async function ThesisHero() {
 
   return (
     <section id="thesis" className="border-b border-border">
-      <Container className="py-24 sm:py-32">
+      <Container className="flex flex-col gap-8 py-24 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:py-32">
         {target !== null ? (
           <div className="flex flex-col gap-3">
             <ThesisHeroCounter target={target} />
@@ -65,6 +68,7 @@ export async function ThesisHero() {
             Waymo&apos;s weekly ride count, fleet size and city expansion over time.
           </p>
         )}
+        <HeaderSketch vehicle={sketch} />
       </Container>
     </section>
   );

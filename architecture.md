@@ -88,8 +88,10 @@ Module: lane 70c, the landscape map paragraph, the lines under the scoreboard, a
 Module: lane 70d, the last lines that point at what is beside them (landscape drafts, the homepage's two small lines)
 
 Module: lane 71a, no "old" or "May be out of date" marks on any page
+
+Module: lane 71b, a vehicle drawing beside each deep dive's title
 Date: 2026-12-30
-Commit: lane 71a work
+Commit: lane 71b work
 
 ---
 
@@ -1402,6 +1404,13 @@ cascade to a child dynamic route (4.6a).
   pages and `/fleet` removed: every figure shows its date. `CellBody` and
   `Scoreboard` no longer take `stale`, `staleSince` or `staleCells`.
   `isStale` and `staleCellKeys` stay for the data files and admin.
+- ON (lane 71b, 2026-12-30): each deep dive shows one vehicle drawing
+  beside its title, the owner's pick (`HEADER_VEHICLE` in
+  `lib/vehicles.ts`: Jaguar I-PACE, Cybercab, Zoox robotaxi).
+  `headerVehicle` returns null when the pick or its drawing is not on
+  file, and `components/deepdive/HeaderSketch.tsx` then draws nothing.
+  `/waymo` has no title, so the drawing sits beside the ride count in
+  `ThesisHero` (prop `sketch`). Beside on desktop, under on a phone.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

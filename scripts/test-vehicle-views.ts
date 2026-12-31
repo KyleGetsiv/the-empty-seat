@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { CARD_FACTS, FACT_TERM, buildVehicleViews, cardLabel, factText, monthYear, sourceDetail, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
+import { CARD_FACTS, FACT_TERM, HEADER_VEHICLE, buildVehicleViews, headerVehicle, cardLabel, factText, monthYear, sourceDetail, vehiclesLine, type VehicleFactRow, type VehicleRow } from "@/lib/vehicles";
 import { glossary } from "@/lib/glossary";
 import { PAGE_COPY } from "@/lib/page-copy";
 
@@ -101,6 +101,22 @@ test("7. labels a reader may not know carry a glossary term, and every term name
   assert.ok(src.includes("<Term term={term}>{label}</Term>") && src.includes("term={f.term}"));
   // The older entry no longer puts the sixth generation on the Jaguar.
   assert.ok(!/powers the Jaguar/.test(glossary.waymo_driver_gen6.longDefinition ?? "") && !/2023/.test(glossary.waymo_driver_gen6.shortDefinition));
+});
+
+test("8. each deep dive's title carries the owner's pick of drawing, and none when it is not on file", () => {
+  assert.deepEqual(HEADER_VEHICLE, { waymo: "jaguar-i-pace", tesla: "cybercab", zoox: "zoox-robotaxi" });
+  const views = buildVehicleViews([row(), row({ id: "v2", slug: "jaguar-i-pace", name: "Jaguar I-PACE", image_path: "/vehicles/waymo-jaguar-i-pace.png", sort_order: 2 })]);
+  assert.equal(headerVehicle("waymo", views)?.name, "Jaguar I-PACE");
+  assert.equal(headerVehicle("tesla", views), null, "the pick is not among the vehicles on file");
+  assert.equal(headerVehicle("baidu", views), null, "no pick");
+  const noDrawing = buildVehicleViews([row({ slug: "jaguar-i-pace", image_path: null })]);
+  assert.equal(headerVehicle("waymo", noDrawing), null);
+  // The drawing floats: no border, box or caption, like the cards.
+  const sketch = readFileSync("components/deepdive/HeaderSketch.tsx", "utf8");
+  assert.ok(!/border|bg-|figcaption|shadow|rounded/.test(sketch));
+  assert.ok(readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8").includes("<HeaderSketch vehicle={headerVehicle("));
+  assert.ok(readFileSync("app/(public)/waymo/page.tsx", "utf8").includes('<ThesisHero sketch={headerVehicle("waymo", vehicles)} />'));
+  for (const file of ["waymo-jaguar-i-pace", "tesla-cybercab", "zoox-robotaxi"]) assert.ok(readFileSync(`public/vehicles/${file}.png`).length > 1000, file);
 });
 
 test("6. each of the three deep dives draws the section and links to it only when there is a vehicle", () => {

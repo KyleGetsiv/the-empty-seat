@@ -148,6 +148,16 @@ export function buildVehicleViews(rows: readonly VehicleRow[]): VehicleView[] {
 }
 
 // The section's first sentence, counted from the cards: "2 in service, 1 announced."
+// The drawing beside a deep dive's title: the owner's pick for each company
+// (2026-12-30). A company with no pick, or whose pick has no drawing on
+// file, gets none.
+export const HEADER_VEHICLE: Readonly<Record<string, string>> = { waymo: "jaguar-i-pace", tesla: "cybercab", zoox: "zoox-robotaxi" };
+
+export function headerVehicle(companySlug: string, views: readonly VehicleView[]): VehicleView | null {
+  const slug = HEADER_VEHICLE[companySlug];
+  return views.find((v) => v.slug === slug && v.imagePath !== null) ?? null;
+}
+
 export function vehiclesLine(views: readonly VehicleView[]): string {
   const inService = views.filter((v) => v.status === "in_service").length;
   const announced = views.length - inService;
