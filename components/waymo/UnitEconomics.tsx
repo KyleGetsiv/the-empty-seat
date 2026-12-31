@@ -159,7 +159,7 @@ export function UnitEconomics({ vehicles, rides }: Props) {
               <span className="block text-xs text-muted">
                 {spec.source ? (
                   <>
-                    {spec.basis === "disclosed" ? COPY.fromDisclosed : COPY.fromSite}{" "}
+                    {COPY.fromSite}{" "}
                     <a href={spec.source.url} target="_blank" rel="noopener noreferrer" className={link}>
                       {spec.source.label}
                     </a>

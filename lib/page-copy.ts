@@ -128,7 +128,6 @@ export const PAGE_COPY = {
     jump: "Unit economics, a model of one vehicle for one year.",
     notProfit: "Contribution profit excludes fixed costs: rider support, mapping, R&D and corporate overhead. Nothing on file states them. It is not operating income.",
     inputsHeading: "Assumptions",
-    fromDisclosed: "from",
     fromSite: "assumption, near",
     assumption: "assumption",
     fareNote: "assumption, the same fare as the revenue build",

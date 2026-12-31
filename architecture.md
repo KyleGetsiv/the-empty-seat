@@ -1442,7 +1442,10 @@ cascade to a child dynamic route (4.6a).
   `remoteCostPerHour` ($15) times `HOURS_PER_YEAR` over
   `vehiclesPerRemoteAgent` (43, from Waymo's statement of about 70 agents
   on duty for 3,000 vehicles, `REMOTE_SOURCE`). `InputBasis` is
-  "disclosed" or "site"; an input with no source reads "assumption". The
+  "site" for every input: each is this site's assumption, and the page
+  prints the assumption and a link, never the company figures behind the
+  link, which are not on file as records (Codex review, pull request
+  197). An input with no source reads "assumption". The
   page credits no one, by the owner's decision; the provenance of five
   starting values is in the file's header comment. A vehicle's cost shows
   the word "source" (`costSourceDetail` is the link's hover text).

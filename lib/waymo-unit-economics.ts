@@ -12,11 +12,12 @@
 //   - the fare: this site's assumption, the same one the revenue build uses;
 //   - the vehicle's cost: a third party's estimate on file in vehicle_facts,
 //     with its source, shown as an estimate;
-//   - vehicles per remote assistance agent on duty: worked out from Waymo's
-//     own statement of February 2026 (about 70 agents on duty at any time,
-//     a fleet of 3,000);
 //   - every other input: this site's assumption, which the reader can
-//     change. Three sit beside a public figure, which is linked.
+//     change. Three sit beside a public statement or figure, which is
+//     linked. The page prints the assumption and the link, never the
+//     figure behind the link: a company's figure may be printed only from
+//     a record with its source, date and tier (AGENTS.md; Codex review,
+//     pull request 197), and these are not on file as records.
 //
 // The page credits no one for the assumptions (the owner, 2026-12-30:
 // "use generic assumptions"; a credit follows only if the author becomes a
@@ -34,11 +35,12 @@ import { DEFAULT_FARE } from "@/lib/waymo-revenue";
 import type { VehicleView } from "@/lib/vehicles";
 import type { UtilizationPoint } from "@/lib/waymo-utilization";
 
-// Waymo, 17 February 2026: "approximately 70 Remote Assistance agents on
-// duty worldwide at any given time", and "a fleet of 3,000 vehicles".
-export const REMOTE_SOURCE = { url: "https://waymo.com/blog/shorts/advice-not-control-the-role-of-remote-assistance/", label: "Waymo, Feb 2026: about 70 agents on duty, 3,000 vehicles" } as const;
-export const REMOTE_AGENTS_ON_DUTY = 70;
-export const REMOTE_FLEET = 3000;
+// The statement the remote assistance assumption sits beside: Waymo's post
+// of 17 February 2026 on how many agents are on duty at any time and the
+// size of its fleet. The starting value of 43 vehicles per agent is this
+// site's assumption, set at the ratio of the two figures in that post. The
+// figures themselves are not printed here: they are not on file as records.
+export const REMOTE_SOURCE = { url: "https://waymo.com/blog/shorts/advice-not-control-the-role-of-remote-assistance/", label: "Waymo on remote assistance staffing, Feb 2026" } as const;
 export const HOURS_PER_YEAR = 24 * 365;
 // Depot turnaround, cleaning, charging labor and field response, per vehicle
 // a day: the depot input in a working paper on autonomous ride-hail
@@ -47,11 +49,10 @@ export const HOURS_PER_YEAR = 24 * 365;
 export const DEPOT_SOURCE = { url: "https://www.stoutstreetcapital.com/papers/robotaxi/read/", label: "Stout Street Capital working paper" } as const;
 export const ENERGY_SOURCE = { url: "https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=41413", label: "EPA rating, Jaguar I-PACE" } as const;
 
-// Where an input's starting value comes from.
-//   disclosed: worked out from figures the company itself stated, linked.
-//   site: this site's assumption. `source`, when there is one, is the public
-//     figure it sits beside.
-export type InputBasis = "disclosed" | "site";
+// Where an input's starting value comes from. Every one is this site's
+// assumption. `source`, when there is one, is the public statement or
+// figure it sits beside.
+export type InputBasis = "site";
 
 export interface InputSpec {
   key: keyof Assumptions;
@@ -81,7 +82,7 @@ export interface Assumptions {
 // The inputs, in the order the statement uses them.
 export const INPUTS: readonly InputSpec[] = [
   { key: "fare", label: "Average fare", unit: "$", start: DEFAULT_FARE, min: 1, max: 200, step: 1, basis: "site", source: null },
-  { key: "vehiclesPerRemoteAgent", label: "Vehicles per remote assistance agent on duty", unit: "", start: Math.round(REMOTE_FLEET / REMOTE_AGENTS_ON_DUTY), min: 1, max: 1000, step: 1, basis: "disclosed", source: REMOTE_SOURCE },
+  { key: "vehiclesPerRemoteAgent", label: "Vehicles per remote assistance agent on duty", unit: "", start: 43, min: 1, max: 1000, step: 1, basis: "site", source: REMOTE_SOURCE },
   { key: "remoteCostPerHour", label: "Remote assistance cost, per agent hour", unit: "$", start: 15, min: 1, max: 300, step: 1, basis: "site", source: null },
   { key: "insuranceShare", label: "Insurance, share of revenue", unit: "%", start: 10, min: 0, max: 50, step: 1, basis: "site", source: null },
   { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 35000, min: 1000, max: 150000, step: 1000, basis: "site", source: null },

@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { REMOTE_AGENTS_ON_DUTY, REMOTE_FLEET, costSourceDetail, INPUTS, LINES, START, modelDollars, modelShare, modelYears, readInput, readRides, unitRides, unitStatement, unitTakeaway, unitVehicles, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { costSourceDetail, INPUTS, LINES, START, modelDollars, modelShare, modelYears, readInput, readRides, unitRides, unitStatement, unitTakeaway, unitVehicles, type UnitVehicle } from "@/lib/waymo-unit-economics";
 import { buildVehicleViews, type VehicleRow } from "@/lib/vehicles";
 import { PAGE_COPY } from "@/lib/page-copy";
 import type { UtilizationPoint } from "@/lib/waymo-utilization";
@@ -33,7 +33,6 @@ test("1. each line is one multiplication or division of the inputs", () => {
   // The owner, 2026-12-30: cost by the hour, about $15, and far more vehicles per agent,
   // from what Waymo said of its own staffing (about 70 on duty for 3,000 vehicles).
   assert.equal(START.vehiclesPerRemoteAgent, 43);
-  assert.equal(Math.round(REMOTE_FLEET / REMOTE_AGENTS_ON_DUTY), 43);
   assert.equal(START.remoteCostPerHour, 15);
   assert.ok(near(s.remoteAssistance, (15 * 24 * 365) / 43), "one seat, every hour of the year, shared by the vehicles it covers");
   assert.ok(near(s.insurance, s.revenue * 0.1));
@@ -87,10 +86,14 @@ test("4. every input says where its starting value comes from, and a bad entry n
   }
   assert.equal(new Set(INPUTS.map((i) => i.key)).size, Object.keys(START).length);
   // The owner, 2026-12-30: "use generic assumptions" and credit no one on the page.
-  // One input comes from the company's own statement and links to it; the rest are this site's.
-  assert.deepEqual(INPUTS.filter((i) => i.basis === "disclosed").map((i) => i.key), ["vehiclesPerRemoteAgent"]);
-  assert.ok(INPUTS.find((i) => i.key === "vehiclesPerRemoteAgent")?.source?.url.startsWith("https://waymo.com/"));
+  // Every input is this site's assumption. Three sit beside a public statement or figure and link to it.
+  assert.ok(INPUTS.every((i) => i.basis === "site"));
   assert.deepEqual(INPUTS.filter((i) => i.source !== null).map((i) => i.key), ["vehiclesPerRemoteAgent", "kwhPerMile", "depotPerDay"]);
+  const remote = INPUTS.find((i) => i.key === "vehiclesPerRemoteAgent");
+  assert.ok(remote?.source?.url.startsWith("https://waymo.com/"));
+  // A company's figure is printed only from a record with a source, a date and a tier. The two figures behind
+  // this assumption are not on file as records, so no label prints them (Codex review, pull request 197).
+  for (const i of INPUTS) assert.ok(!/\d{2,}/.test((i.source?.label ?? "").replace(/\b20\d\d\b/g, "")), `${i.key}: "${i.source?.label}" prints a figure`);
   for (const file of ["components/waymo/UnitEconomics.tsx", "lib/page-copy.ts", "lib/copy-drafts.ts"]) assert.ok(!/duan|robonomics/i.test(readFileSync(file, "utf8")), `${file} credits no one`);
   assert.ok(!INPUTS.some((i) => /duan|robonomics/i.test(`${i.label} ${i.source?.label ?? ""} ${i.source?.url ?? ""}`)));
   const fare = INPUTS[0];

@@ -2557,3 +2557,4 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 
 - Waymo's figure is agents on duty at any time, not headcount. Costing a seat for every hour of the year is what makes an hourly rate and an on-duty count fit together.
 - Waymo's same statement gives over four million miles a week for 3,000 vehicles, about 69,000 miles a vehicle a year. The miles input stays at 35,000 because the owner did not ask to change it; he has been told.
+- Codex (P1, pull request 197): the first version printed "about 70 agents on duty, 3,000 vehicles" in the input's label and called the input disclosed. Those are company figures with no record behind them. Fixed by showing the input as an assumption that links to the statement, like the energy and depot inputs.

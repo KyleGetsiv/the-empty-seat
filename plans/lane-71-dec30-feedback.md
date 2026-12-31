@@ -82,9 +82,13 @@ formula live. Written without a new package.
 
 ### 72b, as built
 
-- `vehiclesPerRemoteAgent` starts at 43: Waymo's own statement of
-  2026-02-17, about 70 agents on duty for a fleet of 3,000. It is the one
-  input marked "from" a source the company published.
+- `vehiclesPerRemoteAgent` starts at 43, the ratio in Waymo's own
+  statement of 2026-02-17 (about 70 agents on duty, a fleet of 3,000). It
+  is shown as this site's assumption with a link to that statement. The
+  two figures are not printed on the page: Codex held, on pull request
+  197, that a company's figure may be printed only from a record with a
+  source, a date and a tier, and these are not on file as records.
+  Entering them as records would need a new kind of record.
 - `remoteCostPerHour` starts at $15 (the owner's figure). A seat is filled
   around the clock, so the line is cost per hour, times 8,760, divided by
   vehicles per agent: about $3,100 a vehicle a year, where it was $9,000.
