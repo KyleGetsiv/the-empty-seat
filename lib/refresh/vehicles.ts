@@ -13,7 +13,9 @@
 //     "four lidar sensors"). A number that is only somewhere in the quote
 //     is not enough: "13 cameras, four lidar" does not make 13 lidars;
 //   - a third party's estimate is marked as one and names who made it. A
-//     company's or regulator's own figure is never an estimate.
+//     company's or regulator's own figure is never an estimate;
+//   - a list price is the maker's own posted sale price. It may be cited
+//     from a press page that reports it, and it is never an estimate.
 
 import { STATUS_TIERS } from "@/lib/refresh/city-status";
 
@@ -31,6 +33,9 @@ export const VEHICLE_FACTS = {
   battery_kwh: { label: "Battery", near: "(?:kwh|kilowatt[\\s-]hours?)", unit: "kWh" },
   top_speed_mph: { label: "Top speed", near: "(?:mph|miles per hour|miles an hour)", unit: "mph" },
   cost_usd: { label: "Cost per vehicle", near: "", unit: "USD" },
+  // The maker's own posted sale price (lane 72a). A price is not a cost: it
+  // is what a buyer pays, and it is never an estimate.
+  list_price_usd: { label: "List price", near: "", unit: "USD" },
 } as const;
 
 export type VehicleFact = keyof typeof VEHICLE_FACTS;
@@ -122,7 +127,7 @@ function statementAt(fact: string, value: number, q: string): number {
   const def = VEHICLE_FACTS[fact as VehicleFact];
   if (!def || !Number.isFinite(value)) return -1;
   const num = `(?:${numberForms(value).join("|")})`;
-  if (fact === "cost_usd") {
+  if (isDollarFact(fact)) {
     for (const m of q.matchAll(new RegExp(`\\$\\s?${num}(?![\\d,.]*\\d)`, "g"))) {
       const before = q.slice(0, m.index);
       const after = q.slice(m.index + m[0].length);
@@ -192,6 +197,8 @@ export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string)
   if (!(STATUS_TIERS as readonly string[]).includes(f.tier)) p.push(`${what}: unknown tier`);
   if (f.is_estimate && (f.tier === "company_disclosed" || f.tier === "regulatory")) p.push(`${what}: a company's or regulator's own figure is not an estimate`);
   if (fact_is_cost(f.fact) && !f.is_estimate && f.tier !== "company_disclosed" && f.tier !== "regulatory") p.push(`${what}: a cost the company did not state must be marked is_estimate`);
+  if (f.fact === "list_price_usd" && f.is_estimate) p.push(`${what}: a list price is the maker's own posted price, not an estimate`);
+  if (f.fact === "list_price_usd" && (f.bound ?? "exact") !== "exact") p.push(`${what}: a list price is entered as the posted figure, with no bound`);
   if (typeof f.quote !== "string" || f.quote.trim().length < 10 || f.quote.length > 1000) p.push(`${what}: quote is missing or too short`);
   else if (typeof f.value === "number") {
     const stated = statedBound(f.fact, f.value, f.quote);
@@ -210,6 +217,11 @@ export function factProblems(f: FactEntry, vehicle: VehicleEntry, today: string)
 }
 
 const fact_is_cost = (fact: string) => fact === "cost_usd";
+// Facts written as dollars: the quote must give the figure as dollars, whole,
+// and not as a difference, a range, a multiple or a price per period.
+function isDollarFact(fact: string): boolean {
+  return fact === "cost_usd" || fact === "list_price_usd";
+}
 
 export function vehicleProblems(e: VehicleEntry, today: string): string[] {
   const p: string[] = [];

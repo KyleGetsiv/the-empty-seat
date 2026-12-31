@@ -63,3 +63,19 @@ price" where the figure is the maker's own sale price.
 
 One workbook, two sheets. Inputs in blue, formulas in black, every
 formula live. Written without a new package.
+
+### 72a, as built
+
+- A new kind of vehicle number, `list_price_usd`: the maker's own posted
+  sale price. It may be cited from a press page that reports it (Tesla's
+  site does not answer an automated reader), it is never an estimate and
+  carries no bound. The dollar rules of a cost apply to its quote.
+- `data/vehicles/2026-12-30-tesla-list-price.json`: Cybercab $29,990
+  (Electrek, 2026-11-13, reporting Tesla's order page) and Model Y $39,990
+  (Stocktwits, 2026-12-14, the base variant on Tesla's website).
+- The route adds or updates numbers and removes none. So the Cybercab's
+  Wells Fargo estimate stays on file, and the card leaves a third party's
+  cost estimate off wherever the maker's list price is on file
+  (`cardFacts`). The Zoox card keeps its estimate.
+- The Model Y figure is the base variant's. Which trim the Robotaxi fleet
+  runs is not stated anywhere on file; the data file's note says so.
