@@ -44,7 +44,7 @@ export default async function MethodologyPage() {
 
   return (
     <section>
-      <Container className="py-24 sm:py-32 max-w-3xl">
+      <Container narrow className="py-24 sm:py-32">
         <Heading level={1}>Methodology</Heading>
         <p className="mt-3 text-sm text-muted">
           Version {currentMethodologyVersion().version}, {longDate(currentMethodologyVersion().date)}.{" "}

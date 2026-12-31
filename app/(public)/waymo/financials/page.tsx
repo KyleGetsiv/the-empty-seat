@@ -111,7 +111,7 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{COPY.inputs}</p>
           <WideTable className="mt-4" label="Waymo weekly paid rides, each disclosure the build uses" hint="Scroll sideways to see all 4 columns." fitsFrom="md">
-            <table className="w-full min-w-[32rem] max-w-3xl border-collapse text-sm">
+            <table className="w-full min-w-[32rem] border-collapse text-sm">
               <caption className="sr-only">Waymo weekly paid rides, each disclosure the build uses</caption>
               <thead>
                 <tr className={head}>

@@ -92,8 +92,10 @@ Module: lane 71a, no "old" or "May be out of date" marks on any page
 Module: lane 71b, a vehicle drawing beside each deep dive's title
 
 Module: lane 71c, the deep dive maps are drawn flat
+
+Module: lane 71d, a wider page on desktop; text keeps its reading width
 Date: 2026-12-30
-Commit: lane 71c work
+Commit: lane 71d work
 
 ---
 
@@ -1417,6 +1419,14 @@ cascade to a child dynamic route (4.6a).
   Mercator projection, as the landscape map's US view does. Without a
   named projection mapbox-gl 3 draws a globe, which is what the owner saw
   on the deep dives. Markers and service-area shapes are unchanged.
+- ON (lane 71d, 2026-12-30): `Container` is `max-w-5xl` up to the xl
+  breakpoint, then `max-w-7xl`, then 90rem at 2xl (`CONTAINER_WIDTH`).
+  The owner found the desktop layout forced into the centre. Tables,
+  charts, maps, the header and the footer use the width; paragraphs keep
+  `max-w-2xl`. A page of text passes `narrow` and gets a `max-w-3xl`
+  column on the same left edge as every other page; no public page
+  passes a `max-w-*` class to `Container` any more. Phone and tablet
+  layouts are unchanged.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

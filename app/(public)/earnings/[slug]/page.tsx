@@ -97,7 +97,7 @@ export default async function EarningsEventPage({ params }: Props) {
 
   return (
     <article>
-      <Container className="py-24 sm:py-32 max-w-3xl">
+      <Container narrow className="py-24 sm:py-32">
         <Link href="/earnings" className="text-sm text-muted hover:text-foreground transition-colors">
           &larr; All documents
         </Link>

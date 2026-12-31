@@ -28,7 +28,7 @@ export function WaymoFinancialsTeaser({ tiles = [] }: { tiles?: readonly RibbonT
           ))}
         </ul>
         {tiles.length > 0 && (
-          <div className="mt-10 max-w-4xl">
+          <div className="mt-10">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 sm:gap-x-8">
               {tiles.map((t) => (
                 <div key={t.key} className="flex flex-col-reverse justify-end gap-2">

@@ -90,6 +90,21 @@ test("4. no sentence asks a phone reader to hover without another way", () => {
   }
 });
 
+test("5. the page widens on a desktop only, and a page of text keeps a reading width on the same left edge", () => {
+  // The owner, 2026-12-30: on a desktop the site felt forced into the centre.
+  const c = readFileSync("components/ui/Container.tsx", "utf8");
+  assert.ok(c.includes('export const CONTAINER_WIDTH = "max-w-5xl xl:max-w-7xl 2xl:max-w-[90rem]"'), "the phone and tablet width is unchanged; wider from xl");
+  assert.ok(c.includes('{narrow ? <div className="max-w-3xl">{children}</div> : children}'));
+  // No public page narrows the container itself any more: that centred a
+  // column of text away from the edge every other page starts on.
+  const pages = ["app/(public)/methodology/page.tsx", "app/(public)/methodology/sources/page.tsx", "app/(public)/earnings/page.tsx", "app/(public)/earnings/[slug]/page.tsx", "app/(public)/milestones/[id]/page.tsx", "app/(public)/landscape/page.tsx"];
+  for (const page of pages) {
+    const src = readFileSync(page, "utf8");
+    assert.ok(!/<Container[^>]*max-w-/.test(src), page);
+    assert.ok(src.includes("<Container narrow"), page);
+  }
+});
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed`);
   process.exit(1);

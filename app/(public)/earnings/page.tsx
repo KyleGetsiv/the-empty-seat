@@ -48,7 +48,7 @@ export default async function EarningsPage() {
   return (
     <>
       <section className="border-b border-border">
-        <Container className="py-24 sm:py-32 max-w-3xl">
+        <Container narrow className="py-24 sm:py-32">
           <Heading level={1}>{PAGE_COPY.earnings.heading}</Heading>
           {/* The first sentences are computed from the documents on file (plans/voice.md). */}
           <p className="mt-3 text-foreground text-base">{earningsTakeaway(stats)}</p>
@@ -137,7 +137,7 @@ export default async function EarningsPage() {
       </section>
 
       <section>
-        <Container className="py-10 max-w-3xl">
+        <Container narrow className="py-10">
           <p className="text-xs text-muted">
             {stats.models.length > 0 && (
               <>

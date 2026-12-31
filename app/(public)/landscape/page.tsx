@@ -82,7 +82,7 @@ export default async function LandscapePage() {
   return (
     <>
       <section className="border-b border-border">
-        <Container className="pt-24 pb-12 sm:pt-32 sm:pb-16 max-w-3xl">
+        <Container narrow className="pt-24 pb-12 sm:pt-32 sm:pb-16">
           <Heading level={1}>The landscape</Heading>
           <p className="mt-3 text-muted text-base">
             Who is operating robotaxis, at what scale, and how well it is documented.
@@ -187,7 +187,7 @@ export default async function LandscapePage() {
       </section>
 
       <section>
-        <Container className="py-10 max-w-3xl">
+        <Container narrow className="py-10">
           <p className="text-xs text-muted">
             Terms: <Term term="supervision_level">supervision level</Term>,{" "}
             <Term term="disclosure_quality">disclosure quality</Term>,{" "}
