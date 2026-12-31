@@ -116,8 +116,10 @@ Module: lane 75, the header mark is one robotaxi that is no operator's vehicle
 Module: lane 76, the header mark sits before the name, and the tab icon is the site's own
 
 Module: lane 77a, the fix route can withdraw a figure published from an earnings quote
+
+Module: lane 77b, Approve in Admin publishes a number only when the review rules pass it
 Date: 2026-12-31
-Commit: lane 77a work
+Commit: lane 77b work
 
 ---
 
@@ -1526,6 +1528,13 @@ cascade to a child dynamic route (4.6a).
   (rejecting them only on `quotes: "reject"`). It is the route's only delete.
   A figure with no quote behind it, older than the log, or not written by
   approving one of its own quotes (`rowIsPromotionOf`) is refused.
+- ON (lane 77b, 2026-12-31): Approve on `/admin/earnings/[id]` publishes a
+  quote's number only where `figureHold` (`lib/review/triage.ts`) returns
+  null, that is, where the inbox report's advice is a plain approve. A held
+  number is published only when "Publish the number as well" is ticked on
+  that card (`publish_held`). "Approve all pending" never lifts a hold and
+  leaves waiting what the report would reject. `latestDisclosures` shows a
+  sentence once when a document holds it as a clause and in full.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

@@ -3,7 +3,7 @@
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
 import { METRIC_PROMOTION, resolvePromotionSlug } from "@/lib/earnings-mentions";
-import { approvalPublishesFigure, groupByAdvice, recommendMention, recommendProposal } from "@/lib/review/triage";
+import { approvalPublishesFigure, figureHold, groupByAdvice, recommendMention, recommendProposal } from "@/lib/review/triage";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -122,6 +122,46 @@ test("the report script reads only", () => {
   assert.ok(!/storage/.test(src), "no storage access");
   const wf = readFileSync(".github/workflows/report-review-inbox.yml", "utf8");
   assert.ok(wf.includes("workflow_dispatch") && !/^\s+schedule:/m.test(wf));
+});
+
+test("lane 77b: approving publishes a number only where the advice is a plain approve; otherwise the number is held, with the reason", () => {
+  const pend = (reading: object | null, over: object = {}) => ({ quote_text: QUOTE, mention_type: "fleet_size", reading: reading as never, filerSlug: "pony-ai", subjectSlug: "pony-ai", ...over });
+  // Both models agreed on every point: nothing is held.
+  assert.equal(figureHold(pend(fig({ gate: { decision: "publish", reasons: [] } }))), null);
+  // The cases of 2026-12-31, each marked "needs your eye" and each published by Approve that day.
+  for (const reason of ["definition_unclear", "unit_mismatch", "value_mismatch", "conflicts_with_published", "cumulative_decreased", "low_confidence"]) {
+    const why = figureHold(pend(fig({ gate: { decision: "inbox", reasons: [reason] } })));
+    assert.ok(typeof why === "string" && why.length > 10, reason);
+  }
+  // A figure no second model checked, a table cell with a number, a figure rejected before.
+  assert.ok(figureHold(pend(fig({ gate: null }))));
+  assert.match(figureHold(pend(fig({ gate: { decision: "publish", reasons: [] } }), { quote_text: "22 million." })) ?? "", /table fragment or heading/);
+  assert.match(figureHold(pend(fig({ gate: { decision: "inbox", reasons: ["previously_rejected"] } }))) ?? "", /rejected this figure before/);
+  // Nothing to hold where approving publishes no figure anyway: no number, or a block that already says so.
+  assert.equal(figureHold(pend(null)), null);
+  assert.equal(figureHold(pend(fig({ coverage: "part" }))), null);
+  assert.equal(figureHold(pend(fig({ metric: "operating_loss_usd" }), { mention_type: "financial" })), null);
+});
+
+test("lane 77b: the Admin page holds the number on Approve and on Approve all, and only a ticked box on one card lifts it", () => {
+  const page = readFileSync("app/admin/(protected)/earnings/[id]/page.tsx", "utf8");
+  // One quote: published only with no block and either no hold or the box.
+  assert.ok(page.includes('if (action === "approve" && promotes && metricValueRaw && !blocked && (!hold || publishHeld)) {'));
+  assert.ok(page.includes('const publishHeld = formData.get("publish_held") === "on";'));
+  // Approve all: the hold always stands, and what the report would reject stays waiting.
+  const bulk = page.slice(page.indexOf("async function bulkApprove()"), page.indexOf("async function reprocessEvent()"));
+  assert.ok(bulk.includes('if (recommendMention(waiting).advice === "reject") continue;'));
+  assert.ok(bulk.includes('if (slug && typeof value === "number" && !blocked && !figureHold(waiting)) {'));
+  assert.ok(!bulk.includes("publish_held") && !bulk.includes("publishHeld"), "no override in bulk");
+  // The two promote calls are the only ones on the page, and each sits behind its hold.
+  assert.equal((page.match(/await promoteMetric\(/g) ?? []).length, 2);
+  const card = readFileSync("components/admin/MentionCard.tsx", "utf8");
+  assert.ok(card.includes('name="publish_held"') && card.includes("Publish the number as well"));
+  assert.ok(card.includes("The review rules hold this number back: {mention.figure_hold}"));
+  assert.ok(card.includes("const promotesTo = mention.promotion_block || held ? null"), "a held number is shown as publishing no figure");
+  // The box stays until the number is published: an approved quote keeps its way to publish the number later.
+  assert.ok(card.includes("{mention.figure_hold && !mention.promotion_block && mention.metric_value !== null && !mention.disclosed_metric_id && ("));
+  assert.ok(!card.includes('mention.metric_value !== null && mention.review_status === "pending" && ('));
 });
 
 if (failures > 0) {

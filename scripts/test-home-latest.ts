@@ -236,6 +236,17 @@ test("7. the homepage loads both from pages that already exist, apart from the s
   assert.ok(!lib.includes("supabase") && !lib.includes("fetch("));
 });
 
+test("8. one sentence is shown once: a clause is dropped where a longer quote of the same document contains it", () => {
+  // 2026-12-31: Pony.ai's Q3 filing held "… third quarter, accounting for approximately 40% ... 2,768 vehicles ..." and the full sentence, both approved, both carrying 2,768.
+  const full = "Robotaxi services revenues grew by 165.4% year-over-year in the third quarter, accounting for approximately 40% of total revenues. Our Robotaxi fleet reached 2,768 vehicles as of September 30, 2026.";
+  const clause = "third quarter, accounting for approximately 40% of total revenues. Our Robotaxi  fleet reached 2,768 vehicles as of September 30, 2026.";
+  const got = latestDisclosures([event("doc", "2026-11-18", [mention("clause", { quoteText: clause, promoted: true }), mention("full", { quoteText: full, promoted: true }), mention("other", { quoteText: "The fleet in Shenzhen reached 1,000 vehicles." })])]);
+  assert.deepEqual(got.map((d) => d.mention.id), ["full", "other"]);
+  // Two different sentences are both kept, and a clause in another document is not compared.
+  const apart = latestDisclosures([event("a", "2026-11-18", [mention("clause", { quoteText: clause })]), event("b", "2026-11-17", [mention("full", { quoteText: full })])]);
+  assert.deepEqual(apart.map((d) => d.mention.id), ["clause", "full"]);
+});
+
 if (failures > 0) {
   console.error(`\n${failures} failed`);
   process.exit(1);

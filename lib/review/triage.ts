@@ -103,6 +103,20 @@ export function approvalPublishesFigure(m: PendingMention): boolean {
   return !promotionBlock(r, m.filerSlug, m.subjectSlug);
 }
 
+// Why approving this quote in Admin publishes the quote and not its number,
+// or null when the number may go up with it. Lane 77b, the owner's yes of
+// 2026-12-31: clearing the inbox with Approve had published a peak week as a
+// weekly rate, kilometers as miles and "nearly 2 million" as exact, each of
+// which this file's own advice had marked "needs your eye". Approve now
+// publishes a number only where that advice is a plain approve (both models
+// agreed on every point). Anything else is held, with the reason shown on
+// the card, and the owner can still publish it there by ticking a box.
+export function figureHold(m: PendingMention): string | null {
+  if (!approvalPublishesFigure(m)) return null;
+  const rec = recommendMention(m);
+  return rec.advice === "approve" ? null : rec.why;
+}
+
 // Holds that, alone, still leave a verified company figure approvable.
 const MILD_HOLD = new Set(["source_not_the_operators_own", "converted_figure", "tier_requires_review"]);
 

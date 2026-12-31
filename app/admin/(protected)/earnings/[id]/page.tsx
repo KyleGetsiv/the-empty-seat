@@ -16,6 +16,7 @@ import {
 } from "@/lib/earnings-promote";
 import { MentionCard, type MentionCardData } from "@/components/admin/MentionCard";
 import { promotionBlock, reviewerNotes, type StoredReading } from "@/lib/review/mention-flags";
+import { figureHold, recommendMention, type PendingMention } from "@/lib/review/triage";
 
 type ExtractedMetric = { metric?: string; value?: number; unit?: string; period?: string } | null;
 type MentionRow = Database["public"]["Tables"]["waymo_mentions"]["Row"];
@@ -141,7 +142,7 @@ export default async function ReviewEventPage({
     // empty value and simply promotes nothing.
     const { data: current } = await supabaseAdmin
       .from("waymo_mentions")
-      .select("disclosed_metric_id, extracted_metric, subject_company_id")
+      .select("disclosed_metric_id, extracted_metric, subject_company_id, quote_text")
       .eq("id", mentionId)
       .single();
     // 4.12: the model's reading of WHICH quantity a quote describes decides
@@ -153,9 +154,15 @@ export default async function ReviewEventPage({
     // A partner's statement, a figure for part of the service, or a target
     // is approved as a quote and never published as the operator's figure
     // (lib/review/mention-flags.ts).
-    const blocked = promotionBlock(currentMetric as StoredReading | null, filerSlug, await companySlug(current?.subject_company_id ?? eventSubjectId));
+    const subjectSlug = await companySlug(current?.subject_company_id ?? eventSubjectId);
+    const blocked = promotionBlock(currentMetric as StoredReading | null, filerSlug, subjectSlug);
+    // Lane 77b: a number the review rules mark for a closer look is not
+    // published by Approve. The quote is approved alone, unless the box on
+    // the card ("Publish the number as well") was ticked for this one quote.
+    const hold = figureHold({ quote_text: current?.quote_text ?? "", mention_type: mentionType, reading: currentMetric as StoredReading | null, filerSlug, subjectSlug });
+    const publishHeld = formData.get("publish_held") === "on";
 
-    if (action === "approve" && promotes && metricValueRaw && !blocked) {
+    if (action === "approve" && promotes && metricValueRaw && !blocked && (!hold || publishHeld)) {
       const value = Number(metricValueRaw);
       // Under the mention's own subject, not the event's.
       const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, current?.subject_company_id), slug, value);
@@ -191,7 +198,7 @@ export default async function ReviewEventPage({
     "use server";
     const { data: pendingRows, error: readError } = await supabaseAdmin
       .from("waymo_mentions")
-      .select("id, mention_type, extracted_metric, subject_company_id")
+      .select("id, mention_type, extracted_metric, subject_company_id, quote_text")
       .eq("earnings_event_id", id)
       .eq("review_status", "pending");
     if (readError) throw new Error(`Bulk approve failed: ${readError.message}`);
@@ -205,9 +212,17 @@ export default async function ReviewEventPage({
       // promote. The button copy says how many are being left behind.
       if (slug && !(typeof value === "number" && value > 0)) continue;
 
+      const subjectSlug = await companySlug(m.subject_company_id ?? eventSubjectId);
+      const waiting: PendingMention = { quote_text: m.quote_text, mention_type: m.mention_type, reading: em as StoredReading | null, filerSlug, subjectSlug };
+      // Lane 77b: a table cell, a heading, an unverified quote or a figure
+      // rejected before is not waved through with the rest. It stays waiting.
+      if (recommendMention(waiting).advice === "reject") continue;
+
       const patch: Database["public"]["Tables"]["waymo_mentions"]["Update"] = { review_status: "approved" };
-      const blocked = promotionBlock(em as StoredReading | null, filerSlug, await companySlug(m.subject_company_id ?? eventSubjectId));
-      if (slug && typeof value === "number" && !blocked) {
+      const blocked = promotionBlock(em as StoredReading | null, filerSlug, subjectSlug);
+      // And a number is published only where the review rules pass it. The
+      // one-quote override on a card is never applied here.
+      if (slug && typeof value === "number" && !blocked && !figureHold(waiting)) {
         const { id: dmId } = await promoteMetric(supabaseAdmin, contextForMention(promotionContext, m.subject_company_id), slug, value);
         if (dmId) patch.disclosed_metric_id = dmId;
       }
@@ -254,7 +269,22 @@ export default async function ReviewEventPage({
     const em = m.extracted_metric as ExtractedMetric;
     return Boolean(resolvePromotionSlug(em?.metric, m.mention_type)) && !(typeof em?.value === "number" && em.value > 0);
   }).length;
-  const bulkApprovable = pending.length - pendingNeedingNumber;
+  const pendingFor = (m: MentionRow): PendingMention => ({
+    quote_text: m.quote_text,
+    mention_type: m.mention_type,
+    reading: m.extracted_metric as StoredReading | null,
+    filerSlug,
+    subjectSlug: companyById.get(m.subject_company_id ?? eventSubjectId ?? "")?.slug ?? null,
+  });
+  // What "Approve all" leaves waiting and what it approves without a number
+  // (lane 77b), counted the way bulkApprove decides them.
+  const hasNumber = (m: MentionRow) => {
+    const em = m.extracted_metric as ExtractedMetric;
+    return !(Boolean(resolvePromotionSlug(em?.metric, m.mention_type)) && !(typeof em?.value === "number" && em.value > 0));
+  };
+  const pendingAdvisedReject = pending.filter((m) => hasNumber(m) && recommendMention(pendingFor(m)).advice === "reject").length;
+  const pendingHeldNumbers = pending.filter((m) => hasNumber(m) && recommendMention(pendingFor(m)).advice !== "reject" && figureHold(pendingFor(m)) !== null).length;
+  const bulkApprovable = pending.length - pendingNeedingNumber - pendingAdvisedReject;
 
   const visible = statusFilter ? all.filter((m) => m.review_status === statusFilter) : all;
   const statusCount = (s: string) => all.filter((m) => m.review_status === s).length;
@@ -274,6 +304,7 @@ export default async function ReviewEventPage({
       subject_name: about?.display_name ?? null,
       notes: reviewerNotes(reading, { filerName: filer?.display_name ?? null, subjectName: about?.display_name ?? null, filerSlug, subjectSlug: about?.slug ?? null }),
       promotion_block: promotionBlock(reading, filerSlug, about?.slug ?? null),
+      figure_hold: figureHold({ quote_text: m.quote_text, mention_type: m.mention_type, reading, filerSlug, subjectSlug: about?.slug ?? null }),
       id: m.id,
       quote_text: m.quote_text,
       speaker: m.speaker,
@@ -350,6 +381,12 @@ export default async function ReviewEventPage({
             Approve all {bulkApprovable} pending
             {pendingNeedingNumber > 0 ? ` (leaving ${pendingNeedingNumber} that need a number)` : ""}
           </button>
+          {(pendingHeldNumbers > 0 || pendingAdvisedReject > 0) && (
+            <p className="mt-2 text-xs text-gray-600">
+              {pendingHeldNumbers > 0 ? `${pendingHeldNumbers} of these carry a number the review rules hold back: the quote is approved and no figure is published. ` : ""}
+              {pendingAdvisedReject > 0 ? `${pendingAdvisedReject} more read as a table cell, a heading or a figure rejected before, and stay waiting.` : ""}
+            </p>
+          )}
         </form>
       )}
 
