@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { subscribeAction } from "@/app/(public)/subscribe/actions";
@@ -24,6 +25,14 @@ interface PageShellProps {
   children: ReactNode;
 }
 
+// The drawings beside the site's name, in order. Files are in public/brand,
+// made from the vehicle drawings at four times the shown size, lines darkened
+// so they hold beside the wordmark.
+export const HEADER_MARKS = [
+  { src: "/brand/mark-zoox.png", width: 177, height: 104 },
+  { src: "/brand/mark-cybercab.png", width: 212, height: 104 },
+] as const;
+
 export async function PageShell({ children }: PageShellProps) {
   const lastUpdatedDate = await getGlobalLastUpdated();
   const lastUpdated = lastUpdatedDate ? format(lastUpdatedDate, "MMMM d, yyyy") : null;
@@ -38,9 +47,24 @@ export async function PageShell({ children }: PageShellProps) {
           <div className="flex flex-col pt-3 lg:h-14 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:pt-0">
             <Link
               href="/"
-              className="font-serif text-[1.0625rem] font-normal tracking-tight text-foreground hover:text-accent transition-colors whitespace-nowrap"
+              className="flex items-center gap-2.5 font-serif text-[1.0625rem] font-normal tracking-tight text-foreground hover:text-accent transition-colors whitespace-nowrap"
             >
               The Empty Seat
+              {/* The mark beside the name: two of the vehicle drawings, 26 pixels
+                  tall (the owner's pick, 2026-12-30). Decoration: the link's name
+                  stays "The Empty Seat". A phone shows the first one only. */}
+              {HEADER_MARKS.map((mark, i) => (
+                <Image
+                  key={mark.src}
+                  src={mark.src}
+                  alt=""
+                  aria-hidden="true"
+                  width={mark.width}
+                  height={mark.height}
+                  unoptimized
+                  className={`h-[26px] w-auto ${i > 0 ? "hidden sm:block" : ""}`}
+                />
+              ))}
             </Link>
             <nav
               aria-label="Main navigation"

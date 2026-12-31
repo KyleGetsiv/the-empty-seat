@@ -2584,3 +2584,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 ## Lane 73b: miles per vehicle (2026-12-30)
 
 - The earlier 35,000 came with the borrowed layout. Waymo's own post implies about twice that, and the owner chose the company's figure as the basis.
+
+## Lane 74: the mark beside the name (2026-12-30)
+
+- The owner first asked about three drawings. A mock at phone size showed three were wider than the wordmark; he chose two, and one on a phone.
+- As drawn, the lines are thin and partly transparent and read faint at 26 pixels. The files raise the lines' opacity; nothing is redrawn.

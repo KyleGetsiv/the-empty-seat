@@ -108,8 +108,10 @@ Module: lane 71f, a wide table's region contains the hidden text inside it
 Module: lane 73a, one title block for the three deep dives; the Waymo page gets a title and a four-figure ribbon
 
 Module: lane 73b, unit economics: miles per vehicle set beside Waymo's own statement
+
+Module: lane 74, a mark beside the site's name: the Zoox robotaxi and the Cybercab
 Date: 2026-12-30
-Commit: lane 73b work
+Commit: lane 74 work
 
 ---
 
@@ -1494,6 +1496,13 @@ cascade to a child dynamic route (4.6a).
   (`MILES_SOURCE`, the same post as the staffing input), and shown as
   "assumption, near" with the link. The post's figures are not printed.
   Charging per vehicle roughly doubles. The workbook reads the same value.
+- ON (lane 74, 2026-12-30): the header shows two small vehicle drawings
+  after "The Empty Seat", inside the home link (`HEADER_MARKS` in
+  `components/sections/PageShell.tsx`, files in `public/brand`): the Zoox
+  robotaxi and the Cybercab, 26 pixels tall, the owner's pick. Below the
+  sm breakpoint only the Zoox shows. They are decoration (empty alt,
+  aria-hidden). The files are the vehicle drawings resized with their
+  lines darkened.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

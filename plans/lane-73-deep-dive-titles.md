@@ -47,3 +47,19 @@ input; the figures in the post are not printed (pull request 197).
 He asked whether small versions of the three vehicle drawings should sit
 beside "The Empty Seat" at the top of every page. Not built. A mock at
 real size was sent to him to decide on.
+
+## 74: the mark, as he chose it
+
+Shown the mock, the owner said (2026-12-30, 7:37pm PT): "What if we just
+do the Zoox and the Cybercab at 26px, and then on the phone we can just do
+the Zoox? Waymo may be the leader, but I like the designs of those two
+hardware vehicle models."
+
+- `public/brand/mark-zoox.png` and `mark-cybercab.png`: made from the two
+  vehicle drawings at four times the shown size, with the lines darkened
+  so they hold beside the black wordmark (he was told the thin grey lines
+  read faint; the middle of three weights was used).
+- `PageShell` shows them inside the home link, after the name, 26 pixels
+  tall. The Cybercab is hidden below the sm breakpoint.
+- They are decoration: empty alternative text and hidden from screen
+  readers, so the link is still named "The Empty Seat".
