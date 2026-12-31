@@ -63,11 +63,9 @@ export function DisclosedFigures({
                 <CellBody
                   cell={figures.cells[m]}
                   isLeader={false}
-                  stale={figures.stale.includes(m)}
                   note={[m === "driverless_miles" ? milesNote : null, figures.scopeNotes[m] ?? null, m === "cities_live" ? citiesNote : null].filter(Boolean).join(" · ") || null}
                   withheld={figures.withheld.includes(m)}
                   dateLabel={figures.datedAsOf.includes(m) ? AS_OF_DATE_LABEL : RECORDED_DATE_LABEL}
-                  staleSince={figures.datedAsOf.includes(m)}
                   caveat={figures.caveats[m] ?? null}
                 />
                 {citation && !figures.withheld.includes(m) && <CiteDisclosure citation={citation} />}

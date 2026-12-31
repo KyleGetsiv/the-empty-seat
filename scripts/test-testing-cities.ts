@@ -101,7 +101,6 @@ const cellWith = (cell: ScoreboardCell, withheld = false) =>
     createElement(CellBody, {
       cell,
       isLeader: false,
-      stale: false,
       note: null,
       withheld,
       dateLabel: { prefix: "as of" },
@@ -127,7 +126,7 @@ test("rendered: the line also shows under Not disclosed and under a withheld fig
 });
 
 test("rendered: a cell with no line is unchanged", () => {
-  const plain = html(createElement(CellBody, { cell: empty, isLeader: false, stale: false, note: null, withheld: false, dateLabel: { prefix: "as of" } }));
+  const plain = html(createElement(CellBody, { cell: empty, isLeader: false, note: null, withheld: false, dateLabel: { prefix: "as of" } }));
   assert.doesNotMatch(plain, /Testing/);
 });
 

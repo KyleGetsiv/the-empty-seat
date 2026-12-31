@@ -128,7 +128,6 @@ test("5. rendered under an empty cell: the part, its date as the source link, it
       createElement(CellBody, {
         cell: { value: null, asOf: null, tier: null, sourceUrl: null },
         isLeader: false,
-        stale: false,
         note: null,
         withheld: false,
         dateLabel: { prefix: "as of" },

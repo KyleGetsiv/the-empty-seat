@@ -43,7 +43,7 @@ test("1. the short date is month and year, and the long date is unchanged", () =
 
 const cell = (over: Record<string, unknown> = {}) => ({ value: 7000, asOf: "2026-12-22", tier: "company_disclosed", sourceUrl: "https://example.com/release", ...over });
 const renderCell = (c: unknown, extra: Record<string, unknown> = {}) =>
-  renderToStaticMarkup(createElement(TooltipProvider, null, createElement(CellBody, { cell: c, isLeader: false, stale: false, note: null, withheld: false, dateLabel: { prefix: "as of", explain: null }, compact: true, ...extra } as never)));
+  renderToStaticMarkup(createElement(TooltipProvider, null, createElement(CellBody, { cell: c, isLeader: false, note: null, withheld: false, dateLabel: { prefix: "as of", explain: null }, compact: true, ...extra } as never)));
 
 test("2. a scoreboard cell shows month and year as the source link, and keeps the full date one tap away", () => {
   const out = renderCell(cell());

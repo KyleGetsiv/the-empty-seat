@@ -182,7 +182,7 @@ test("8. the 30-day mark shows for a change 29 days old and not for one 31 days 
 
 test("8b. the cell says changed only when told to, and the scoreboard passes the key through", () => {
   const cell = { value: 7000, asOf: "2026-12-22", tier: "company_disclosed" as const, sourceUrl: "https://waymo.test/year" };
-  const props = { cell, isLeader: true, stale: false, note: null, withheld: false, dateLabel: { prefix: "as of", explain: "" }, compact: true };
+  const props = { cell, isLeader: true, note: null, withheld: false, dateLabel: { prefix: "as of", explain: "" }, compact: true };
   const wrap = (el: ReturnType<typeof createElement>) => visibleText(renderToStaticMarkup(createElement(TooltipProvider, null, el)));
   assert.ok(!wrap(createElement(CellBody, props)).includes("changed"));
   assert.ok(wrap(createElement(CellBody, { ...props, changed: true })).includes("· changed"));

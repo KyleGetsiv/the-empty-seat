@@ -9,7 +9,7 @@ import { Heading } from "@/components/ui/Heading";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { WideTable } from "@/components/ui/WideTable";
 import { TIER_LABEL, formatBounded, formatDate } from "@/components/scoreboard/Scoreboard";
-import { FLEET_STALE_DAYS, FLEET_TIER_LABEL, fleetCounts, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
+import { FLEET_TIER_LABEL, fleetCounts, type FleetFigure, type FleetRow } from "@/lib/fleet-page";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { fleetTakeaway, type FleetLead } from "@/lib/takeaways";
 import { AS_OF_DATE_LABEL, RECORDED_DATE_LABEL } from "@/lib/scoreboard-copy";
@@ -114,19 +114,6 @@ export function FleetView({ rows, texas = null }: { rows: FleetRow[]; texas?: Te
                     </td>
                     <td className="py-3 pr-4 text-muted">
                       <DateOf f={r.headline} />
-                      {r.stale && (
-                        <span className="block text-xs">
-                          {r.headline.dated ? (
-                            <Tooltip content={`No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than ${FLEET_STALE_DAYS} days old.`}>
-                              <span className={hint}>No disclosure since</span>
-                            </Tooltip>
-                          ) : (
-                            <Tooltip content={`This figure was recorded more than ${FLEET_STALE_DAYS} days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.`}>
-                              <span className={hint}>May be out of date</span>
-                            </Tooltip>
-                          )}
-                        </span>
-                      )}
                     </td>
                     <td className="py-3 pr-4 text-muted">
                       <Tier f={r.headline} />

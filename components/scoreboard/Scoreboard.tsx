@@ -102,8 +102,6 @@ export const TIER_WORD: Record<SourceTier, string | null> = {
 };
 
 const CHANGED_NOTE = "This figure was added or changed in the last 30 days. The changelog lists what it was before.";
-const STALE_SINCE = "No newer figure from this operator has been found and reviewed. This is the latest disclosure on file, and it is more than 100 days old.";
-const STALE_RECORDED = "This figure was recorded more than 100 days ago, and the disclosure behind it may be older still. The operator may have disclosed a newer one that has not been reviewed and entered yet.";
 
 export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -125,19 +123,16 @@ export function formatMonthYear(iso: string): string {
 export function CellBody({
   cell,
   isLeader,
-  stale,
   note,
   withheld,
   dateLabel,
   caveat = null,
-  staleSince = false,
   below = null,
   compact = false,
   changed = false,
 }: {
   cell: ScoreboardCell;
   isLeader: boolean;
-  stale: boolean;
   // The shown figure was written in the last 30 days (lib/changelog.ts).
   changed?: boolean;
   note: string | null;
@@ -146,9 +141,6 @@ export function CellBody({
   // A reviewed qualification on the figure. Its first sentence is shown;
   // the whole of it is in the tooltip.
   caveat?: string | null;
-  // True when the date is the figure's own: an old figure then reads "no
-  // disclosure since", which is a finding, not a guess that it is stale.
-  staleSince?: boolean;
   // A separate, separately sourced fact shown under the cell, whether or
   // not the cell itself has a figure.
   below?: ReactNode;
@@ -160,7 +152,7 @@ export function CellBody({
   if (cell.value === null && below) {
     return (
       <div className="flex flex-col gap-1">
-        <CellBody cell={cell} isLeader={isLeader} stale={stale} note={note} withheld={withheld} dateLabel={dateLabel} />
+        <CellBody cell={cell} isLeader={isLeader} note={note} withheld={withheld} dateLabel={dateLabel} />
         {below}
       </div>
     );
@@ -193,7 +185,6 @@ export function CellBody({
               )}
               {caveat && <span>{caveat}</span>}
               {note && <span>{note}</span>}
-              {stale && <span>{staleSince ? STALE_SINCE : STALE_RECORDED}</span>}
               {changed && <span>{CHANGED_NOTE}</span>}
             </span>
           }
@@ -212,7 +203,6 @@ export function CellBody({
               <span className="whitespace-nowrap">{shortDate}</span>
             ))}
           {tierWord && <span>· {tierWord}</span>}
-          {stale && <span className="text-foreground">· old</span>}
           {changed && <span className="text-foreground">· changed</span>}
         </span>
         {below}
@@ -263,19 +253,6 @@ export function CellBody({
           </Tooltip>
         </span>
       )}
-      {stale && cell.asOf && (
-        <span className="text-xs text-foreground">
-          {staleSince ? (
-            <Tooltip content={STALE_SINCE}>
-              <span className="cursor-help border-b border-dotted border-foreground">No disclosure since {formatDate(cell.asOf)}</span>
-            </Tooltip>
-          ) : (
-            <Tooltip content={STALE_RECORDED}>
-              <span className="cursor-help border-b border-dotted border-foreground">May be out of date</span>
-            </Tooltip>
-          )}
-        </span>
-      )}
       {note && <span className="text-xs text-muted">{note}</span>}
       {below}
     </div>
@@ -294,9 +271,6 @@ const AS_OF: DateLabel = { prefix: "as of" };
 export interface ScoreboardProps {
   data: ScoreboardData;
   caption: string;
-  // "slug:measure" keys of cells to mark as possibly out of date. The page
-  // decides which; this component has no clock.
-  staleCells?: readonly string[];
   // "slug:measure" keys of cells whose figure is held back for lack of a
   // source. They render as withheld, not as "Not disclosed".
   withheldCells?: readonly string[];
@@ -329,7 +303,6 @@ export interface ScoreboardProps {
 export function Scoreboard({
   data,
   caption,
-  staleCells = [],
   withheldCells = [],
   dateLabel = AS_OF,
   asOfCells = [],
@@ -342,7 +315,6 @@ export function Scoreboard({
   compact = false,
   changedCells = [],
 }: ScoreboardProps) {
-  const stale = new Set(staleCells);
   const changed = new Set(changedCells);
   const withheld = new Set(withheldCells);
   const datedAsOf = new Set(asOfCells);
@@ -414,10 +386,8 @@ export function Scoreboard({
                   <CellBody
                     cell={c.cell}
                     isLeader={c.isLeader}
-                    stale={stale.has(`${c.slug}:${row.measure}`)}
                     withheld={withheld.has(`${c.slug}:${row.measure}`)}
                     dateLabel={datedAsOf.has(`${c.slug}:${row.measure}`) ? asOfLabel : dateLabel}
-                    staleSince={datedAsOf.has(`${c.slug}:${row.measure}`)}
                     caveat={cellCaveats[c.slug]?.[row.measure] ?? null}
                     note={c.cell.value === null ? null : cellNotes[c.slug]?.[row.measure] ?? null}
                     below={cellBelow[c.slug]?.[row.measure]?.(c.cell.value !== null) ?? null}

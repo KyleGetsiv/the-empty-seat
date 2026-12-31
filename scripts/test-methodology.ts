@@ -34,11 +34,12 @@ test("the database text is shown only once the owner has edited it since the reb
 
 // The draft moved from the page file to lib/copy-drafts.ts (lane 22), so
 // the admin editor can read it. The same four checks, on its new file.
-test("the draft is marked as a placeholder, has no em dash, and takes its staleness figure from the code", () => {
+test("the draft is marked as a placeholder, has no em dash, and no longer says old figures are marked", () => {
   const drafts = readFileSync("lib/copy-drafts.ts", "utf8");
   assert.ok(drafts.includes("// TODO: user to replace with final copy (edit via /admin/site-content/methodology_body)"));
   assert.ok(!drafts.includes("\u2014"), "no em dashes");
-  assert.ok(drafts.includes("${STALE_AFTER_DAYS} days old"), "the 100 days is not typed by hand");
+  // The sentence saying old figures are marked went with the marks (the owner, 2026-12-30, lane 71a).
+  assert.ok(!drafts.includes("days old is marked"));
   assert.ok(!/\bWaymo-first\b|tracks Waymo\b/.test(drafts));
   const page = readFileSync("app/(public)/methodology/page.tsx", "utf8");
   assert.ok(page.includes("ownerTextOrDraft(row ?? null, COPY_DRAFTS.methodology_body)"));

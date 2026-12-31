@@ -2529,3 +2529,7 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The date range above the scoreboard repeated what every cell already shows, so it went with the two hints beside it.
 - The regulator comparison, the Tesla box and the China passage stayed. They state findings with sources; cutting them is a different decision from cutting instructions.
 
+## Lane 71a: no old marks (2026-12-30)
+
+- The owner's reasoning: the date is already beside every figure, so a second mark for age adds nothing.
+- The data files keep `older_than_100_days`. It is a field someone may already read, and removing it is a separate decision.
