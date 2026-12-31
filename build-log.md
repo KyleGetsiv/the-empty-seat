@@ -2558,3 +2558,10 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - Waymo's figure is agents on duty at any time, not headcount. Costing a seat for every hour of the year is what makes an hourly rate and an on-duty count fit together.
 - Waymo's same statement gives over four million miles a week for 3,000 vehicles, about 69,000 miles a vehicle a year. The miles input stays at 35,000 because the owner did not ask to change it; he has been told.
 - Codex (P1, pull request 197): the first version printed "about 70 agents on duty, 3,000 vehicles" in the input's label and called the input disclosed. Those are company figures with no record behind them. Fixed by showing the input as an assumption that links to the statement, like the energy and depot inputs.
+
+## Lane 72c: the model as an Excel workbook (2026-12-30)
+
+- No package was added. An .xlsx is a zip of XML, and the workbook needs only numbers, text, dates, formulas and a dozen styles.
+- The build's arithmetic is laid out as a grid, one row per straight line between two disclosed counts and one column per period, so each cell is an ordinary formula a reader can follow. An array formula would have been shorter and opaque.
+- Checked once in LibreOffice with recalculation forced: all 245 formulas of a sample workbook matched their stored values, and changing the fare and the rides input moved every dependent figure. CI cannot run a spreadsheet, so the test carries its own evaluator for the eight functions used.
+- A soft reset onto main from a branch that had not been rebased staged the reversal of four merged pull requests. Caught before any commit. A stacked branch is replayed with `git rebase --onto main <base>` first.
