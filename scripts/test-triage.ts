@@ -159,6 +159,9 @@ test("lane 77b: the Admin page holds the number on Approve and on Approve all, a
   assert.ok(card.includes('name="publish_held"') && card.includes("Publish the number as well"));
   assert.ok(card.includes("The review rules hold this number back: {mention.figure_hold}"));
   assert.ok(card.includes("const promotesTo = mention.promotion_block || held ? null"), "a held number is shown as publishing no figure");
+  // The box stays until the number is published: an approved quote keeps its way to publish the number later.
+  assert.ok(card.includes("{mention.figure_hold && !mention.promotion_block && mention.metric_value !== null && !mention.disclosed_metric_id && ("));
+  assert.ok(!card.includes('mention.metric_value !== null && mention.review_status === "pending" && ('));
 });
 
 if (failures > 0) {

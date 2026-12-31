@@ -2616,3 +2616,4 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The owner keeps the last word: a ticked box on one card publishes a held number. There is no such box on Approve all.
 - Ten figures were withdrawn before this merged (Apply data fixes run 53034107064, 10 applied, 0 refused).
 - Left alone: a figure label can pair a converted value with the quote's own unit ("242,000,000 autonomous kilometers"). The stored readings are not consistent enough for a display rule to be right for all of them.
+- Codex P2, taken: the box showed only on a waiting quote, so a quote approved without its number lost the one way to publish it later. It now shows until the number is published.

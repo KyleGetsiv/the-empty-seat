@@ -137,7 +137,11 @@ export function MentionCard({
         </div>
       )}
 
-      {mention.figure_hold && !mention.promotion_block && mention.metric_value !== null && mention.review_status === "pending" && (
+      {/* Shown until the number is published, whatever the quote's status:
+          a quote approved without its number, alone or by "Approve all", can
+          still have the number published from its card later (Codex review,
+          pull request 207). */}
+      {mention.figure_hold && !mention.promotion_block && mention.metric_value !== null && !mention.disclosed_metric_id && (
         <div className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           The review rules hold this number back: {mention.figure_hold}. Approve publishes the quote and no figure.
           <label className="mt-2 flex items-center gap-2 font-medium">
