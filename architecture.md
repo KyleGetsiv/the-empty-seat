@@ -102,8 +102,10 @@ Module: lane 72b, unit economics: remote assistance from Waymo's stated staffing
 Module: lane 72c, the Waymo models as an Excel workbook with live formulas
 
 Module: lane 71e, the summary for language models no longer says old figures are marked
+
+Module: lane 71f, a wide table's region contains the hidden text inside it
 Date: 2026-12-30
-Commit: lane 71e work
+Commit: lane 71f work
 
 ---
 
@@ -1469,6 +1471,11 @@ cascade to a child dynamic route (4.6a).
 - ON (lane 71e, 2026-12-30): `llmsText` in `lib/site-map.ts` no longer
   says a figure over 100 days old is marked. Lane 71a removed the marks
   and missed this sentence; it was found by reading the live `/llms.txt`.
+- ON (lane 71f, 2026-12-30): `WideTable`'s scrolling region is
+  `relative`. Text hidden for screen readers (`sr-only`) is positioned
+  absolutely; inside a table wider than its region it escaped the
+  region's clip and made the whole page scroll sideways. Seen on
+  `/waymo/financials` at 1,440 pixels wide while checking lane 71d.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

@@ -2570,3 +2570,8 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 ## Lane 71e: one leftover sentence (2026-12-30)
 
 - Lane 71a searched pages and components for the old marks. The sentence lived in the text written for language models, which no page test reads.
+
+## Lane 71f: no sideways scroll from hidden table text (2026-12-30)
+
+- Found by looking at the live financials page at desktop width: a scroll bar under the whole page, about 110 pixels of travel, with nothing visible past the edge. The by-quarter table has hidden "None stated" spans in its last columns.
+- The cloud browser runs no script, so the element could not be measured. The cause was reasoned from the layout and is confirmed only by the scroll bar going away after deploy.

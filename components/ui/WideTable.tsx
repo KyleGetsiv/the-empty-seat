@@ -36,7 +36,11 @@ export function WideTable({ label, hint, fitsFrom, className, regionClassName = 
   return (
     <div className={className}>
       <p className={`mb-2 text-xs text-muted ${HIDE_FROM[fitsFrom]}`}>{hint}</p>
-      <div className={`overflow-x-auto focus-visible:outline-accent ${regionClassName}`} role="region" aria-label={label} tabIndex={0}>
+      {/* `relative`: text hidden for screen readers inside the table is positioned
+          absolutely. Without a positioned scroller it escapes the clip, stays where
+          the unscrolled table would put it, and makes the whole page scroll
+          sideways (seen on /waymo/financials at desktop width, 2026-12-30). */}
+      <div className={`relative overflow-x-auto focus-visible:outline-accent ${regionClassName}`} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
     </div>
