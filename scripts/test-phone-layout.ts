@@ -105,6 +105,16 @@ test("5. the page widens on a desktop only, and a page of text keeps a reading w
   }
 });
 
+test("6. a wide table's scrolling region holds the hidden text inside it, so the page itself never scrolls sideways", () => {
+  // A "sr-only" span is positioned absolutely. Inside a table wider than its region it
+  // sat past the region's right edge, unclipped, and the whole page gained a sideways
+  // scroll bar (found on /waymo/financials at 1,440 pixels wide, 2026-12-30).
+  const wide = readFileSync("components/ui/WideTable.tsx", "utf8");
+  assert.ok(wide.includes("<div className={`relative overflow-x-auto"), "the region is the containing block for what is positioned inside it");
+  // The case that showed it is still there to be held.
+  assert.ok(readFileSync("components/waymo/RevenueBuild.tsx", "utf8").includes('<span className="sr-only">'));
+});
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed`);
   process.exit(1);
