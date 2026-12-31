@@ -1,9 +1,10 @@
 // Owner-directed data fixes: the file's rules and the decision for one row.
 // No database. Run: npx tsx scripts/test-data-fixes.ts
 
+import { insertPayload } from "@/lib/earnings-promote";
 import { strict as assert } from "assert";
 import { readdirSync, readFileSync } from "fs";
-import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, decideMetricSource, decideWithdrawFigure, type WithdrawEarningsFigureOp, decideCityOpenSinceLaunch, hostOf, type MentionForReview, type ReviewMentionOp, type SetMetricSourceOp } from "@/lib/data-fixes";
+import { completeQuote, decideSnapshot, decideSourceTitle, decideText, describeFix, fileProblems, fixProblems, fixRunFailed, decideMilestone, decideProgramName, decideMentionReview, decideMetricSource, decideWithdrawFigure, rowIsPromotionOf, type WithdrawEarningsFigureOp, decideCityOpenSinceLaunch, hostOf, type MentionForReview, type ReviewMentionOp, type SetMetricSourceOp } from "@/lib/data-fixes";
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -646,29 +647,56 @@ test("the Zoox Las Vegas file: one fix, valid, and the seed agrees so a re-seed 
 
 const withdraw: WithdrawEarningsFigureOp = { op: "withdraw_earnings_figure", program: "apollo-go", metric: "weekly_rides", value: 350000, as_of: "2026-05-18", added_on: "2026-12-31", quote_contains: "weekly rides peaking at over 350,000", quotes: "keep", why: "A peak week was published as a weekly rate; the owner said yes on 2026-12-31." };
 const peakQuote = { id: "q1", quote_text: "3.2 million fully driverless operational rides with weekly rides  peaking at over 350,000 in March.", review_status: "approved" };
+// A row that approving q1 created that day.
+const made = (over: object = {}) => ({ id: "f1", addedOn: "2026-12-31" as string | null, createdOn: "2026-12-31" as string | null, createdByQuoteIds: ["q1"] as string[], ...over });
 
-test("a figure is withdrawn only when it is the one named, the log shows it added that day, and an approved quote with the expected words rests on it", () => {
-  assert.deepEqual(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], [peakQuote], false), { action: "write", figureId: "f1", quoteIds: ["q1"] });
+test("a figure is withdrawn only when it is the one named, was created that day by approving one of its own quotes, and that quote holds the expected words", () => {
+  assert.deepEqual(decideWithdrawFigure(withdraw, [made()], [peakQuote], false), { action: "write", figureId: "f1", quoteIds: ["q1"] });
   // Every approved quote on the figure is let go with it; a rejected one is not counted.
-  const two = decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], [peakQuote, { id: "q2", quote_text: "22 million.", review_status: "approved" }, { id: "q3", quote_text: "x", review_status: "rejected" }], false);
+  const two = decideWithdrawFigure(withdraw, [made()], [peakQuote, { id: "q2", quote_text: "22 million.", review_status: "approved" }, { id: "q3", quote_text: "x", review_status: "rejected" }], false);
   assert.deepEqual(two, { action: "write", figureId: "f1", quoteIds: ["q1", "q2"] });
 });
 
-test("a withdrawal refuses a figure that is missing, older than the log, added another day, entered by hand, or resting on other words", () => {
+test("a withdrawal refuses a figure that is missing, older than the log, added another day, entered another way, or resting on other words", () => {
   const reason = (d: ReturnType<typeof decideWithdrawFigure>) => (d.action === "refuse" ? d.reason : d.action);
   // Gone, and the log shows it removed: done before. Gone with no such entry: a mistake in the fix.
   assert.equal(decideWithdrawFigure(withdraw, [], [], true).action, "already");
   assert.match(reason(decideWithdrawFigure(withdraw, [], [], false)), /no figure on file matches/);
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "a", addedOn: "2026-12-31" }, { id: "b", addedOn: "2026-12-31" }], [peakQuote], false)), /exactly one/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ id: "a" }), made({ id: "b" })], [peakQuote], false)), /exactly one/);
   // A figure from the seed or from before the log began has no "added" entry.
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: null }], [peakQuote], false)), /older than the log/);
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-29" }], [peakQuote], false)), /added on 2026-12-29, not 2026-12-31/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ addedOn: null })], [peakQuote], false)), /older than the log/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ addedOn: "2026-12-29" })], [peakQuote], false)), /added on 2026-12-29, not 2026-12-31/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ createdOn: "2026-12-20" })], [peakQuote], false)), /row was created on 2026-12-20/);
   // Entered in Admin, by a regulator's file or by the refresh route: no quote rests on it.
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], [], false)), /no approved earnings quote rests on this figure/);
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], [{ ...peakQuote, review_status: "pending" }], false)), /no approved earnings quote/);
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], [{ ...peakQuote, quote_text: "Our fleet reached 2,768 vehicles." }], false)), /expected words/);
-  const many = ["a", "b", "c", "d"].map((id) => ({ ...peakQuote, id }));
-  assert.match(reason(decideWithdrawFigure(withdraw, [{ id: "f1", addedOn: "2026-12-31" }], many, false)), /too many/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ createdByQuoteIds: [] })], [], false)), /no approved earnings quote rests on this figure/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made()], [{ ...peakQuote, review_status: "pending" }], false)), /no approved earnings quote/);
+  // Codex review, pull request 206: entered another way the same day, then cited by an approved quote.
+  // Approval links to a figure already on file, so the link alone proves nothing about who made the row.
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ createdByQuoteIds: [] })], [peakQuote], false)), /entered another way and only cited by a quote later/);
+  // The row was made by a quote that is no longer approved; the one still approved only cites it.
+  assert.match(reason(decideWithdrawFigure(withdraw, [made({ createdByQuoteIds: ["gone"] })], [peakQuote], false)), /entered another way/);
+  assert.match(reason(decideWithdrawFigure(withdraw, [made()], [{ ...peakQuote, quote_text: "Our fleet reached 2,768 vehicles." }], false)), /expected words/);
+  const many = ["q1", "b", "c", "d"].map((id) => ({ ...peakQuote, id }));
+  assert.match(reason(decideWithdrawFigure(withdraw, [made()], many, false)), /too many/);
+});
+
+test("a row is an approval's own only when its date, source, stated-by line, scope, attribution and opening note are what that approval writes", () => {
+  const ctx = { subjectId: "co", eventDate: "2026-05-18", eventType: "6-K", fiscalPeriod: "Q1 2026", sourceId: "src-1" };
+  const w = insertPayload(ctx, "weekly_rides", 350000);
+  const written = { as_of: w.as_of, source_id: w.source_id ?? null, stated_by: w.stated_by ?? null, scope: w.scope ?? "", attribution: w.attribution ?? "", notes: w.notes ?? null };
+  assert.equal(written.notes, "From the company's 6-K for Q1 2026.");
+  assert.equal(rowIsPromotionOf(written, written), true);
+  // A later document's "Reaffirmed" line after the opening note changes nothing.
+  assert.equal(rowIsPromotionOf({ ...written, notes: `${written.notes} Reaffirmed in the 6-K for Q2 2026 (2026-08-18).` }, written), true);
+  // A figure entered by hand or by another route, cited by the quote afterwards: its own source, wording or date.
+  assert.equal(rowIsPromotionOf({ ...written, source_id: "src-2" }, written), false);
+  assert.equal(rowIsPromotionOf({ ...written, stated_by: "Company blog" }, written), false);
+  assert.equal(rowIsPromotionOf({ ...written, notes: "A floor: the release says more than. Reaffirmed in the 6-K for Q1 2026 (2026-05-18)." }, written), false);
+  assert.equal(rowIsPromotionOf({ ...written, notes: null }, written), false);
+  assert.equal(rowIsPromotionOf({ ...written, as_of: "2026-03-31" }, written), false);
+  assert.equal(rowIsPromotionOf({ ...written, attribution: "press" }, written), false);
+  // A document with no source on file proves nothing.
+  assert.equal(rowIsPromotionOf({ ...written, source_id: null }, { ...written, source_id: null }), false);
 });
 
 test("a withdrawal fix must name the figure, the day it was added, a quote's words and what becomes of the quotes", () => {
@@ -687,6 +715,9 @@ test("the script's withdrawal branch unlinks only the quotes it read, removes on
   const branch = src.slice(start, src.indexOf('if (f.op === "set_metric_note")', start));
   assert.ok(start > 0 && branch.length > 500);
   assert.ok(branch.includes("decideWithdrawFigure(f, figures, linked.data"));
+  // Who made the row is worked out from the approve path's own payload, never from the link alone.
+  assert.ok(branch.includes("insertPayload({ subjectId: row.company_id, eventDate: e.event_date, eventType: e.event_type, fiscalPeriod: e.fiscal_period, sourceId: e.source_id }, f.metric, f.value)"));
+  assert.ok(branch.includes("rowIsPromotionOf(row, ") && branch.includes("createdByQuoteIds: createdBy(r)"));
   // The decision comes before any write.
   assert.ok(branch.indexOf("decideWithdrawFigure(") < branch.indexOf(".update("));
   assert.ok(branch.indexOf(".update(") < branch.indexOf(".delete("), "the link goes before the row");

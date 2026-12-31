@@ -11,8 +11,9 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import type { Database, Json } from "@/lib/supabase/types";
-import { SNAPSHOT_FIGURES, completeQuote, decideCityOpenSinceLaunch, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, decideWithdrawFigure, describeFix, fileProblems, fixRunFailed, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
+import { SNAPSHOT_FIGURES, completeQuote, decideCityOpenSinceLaunch, decideMentionReview, decideMetricSource, decideMilestone, decideProgramName, decideSnapshot, decideSourceTitle, decideText, decideWithdrawFigure, describeFix, rowIsPromotionOf, fileProblems, fixRunFailed, type FigureFromQuote, type FixFile, type FixOp, type MentionForReview, type SnapshotOnFile } from "@/lib/data-fixes";
 import { notifySlack } from "@/lib/notify";
+import { insertPayload } from "@/lib/earnings-promote";
 import { loadPassages } from "@/lib/extraction/run";
 import { MAX_QUOTE_SPAN, findQuote, normalizeForMatch } from "@/lib/extraction/text";
 import { approvalPublishesFigure, recommendMention, type PendingMention } from "@/lib/review/triage";
@@ -234,19 +235,31 @@ async function main() {
       return "done";
     }
     if (f.op === "withdraw_earnings_figure") {
-      const rows = await db.from("disclosed_metrics").select("id").eq("company_id", program.lead_company_id).eq("metric", f.metric).eq("value", f.value).eq("as_of", f.as_of);
+      const rows = await db.from("disclosed_metrics").select("id, company_id, as_of, source_id, stated_by, scope, attribution, notes, created_at").eq("company_id", program.lead_company_id).eq("metric", f.metric).eq("value", f.value).eq("as_of", f.as_of);
       if (rows.error || !rows.data) return `read failed: ${rows.error?.message ?? "no data"}`;
+      const linked = rows.data.length === 1 ? await db.from("waymo_mentions").select("id, quote_text, review_status, event:earnings_events(event_date, event_type, fiscal_period, source_id)").eq("disclosed_metric_id", rows.data[0].id) : { data: [], error: null };
+      if (linked.error || !linked.data) return `read failed: ${linked.error?.message ?? "no data"}`;
+      // Which of those quotes, approved in Admin, would have written this
+      // very row: the same payload the approve path builds, compared field
+      // by field. A figure entered another way matches none.
+      const createdBy = (row: (typeof rows.data)[number]) =>
+        linked.data
+          .filter((q) => {
+            const e = q.event as unknown as { event_date: string; event_type: string; fiscal_period: string; source_id: string | null } | null;
+            if (!e) return false;
+            const written = insertPayload({ subjectId: row.company_id, eventDate: e.event_date, eventType: e.event_type, fiscalPeriod: e.fiscal_period, sourceId: e.source_id }, f.metric, f.value);
+            return rowIsPromotionOf(row, { as_of: written.as_of, source_id: written.source_id ?? null, stated_by: written.stated_by ?? null, scope: written.scope ?? "", attribution: written.attribution ?? "", notes: written.notes ?? null });
+          })
+          .map((q) => q.id);
       // The public log is the record of when a figure went up and came down.
       const removed = await db.from("public_changes").select("id").eq("table_name", "disclosed_metrics").eq("company_id", program.lead_company_id).eq("subject", f.metric).eq("kind", "removed").eq("as_of", f.as_of).eq("old_value", String(f.value)).limit(1);
       if (removed.error) return `read failed: ${removed.error.message}`;
-      const figures: { id: string; addedOn: string | null }[] = [];
+      const figures: FigureFromQuote[] = [];
       for (const r of rows.data) {
         const added = await db.from("public_changes").select("changed_at").eq("table_name", "disclosed_metrics").eq("record_id", r.id).eq("kind", "added").order("changed_at", { ascending: true }).limit(1);
         if (added.error) return `read failed: ${added.error.message}`;
-        figures.push({ id: r.id, addedOn: added.data?.[0]?.changed_at?.slice(0, 10) ?? null });
+        figures.push({ id: r.id, addedOn: added.data?.[0]?.changed_at?.slice(0, 10) ?? null, createdOn: r.created_at?.slice(0, 10) ?? null, createdByQuoteIds: createdBy(r) });
       }
-      const linked = rows.data.length === 1 ? await db.from("waymo_mentions").select("id, quote_text, review_status").eq("disclosed_metric_id", rows.data[0].id) : { data: [], error: null };
-      if (linked.error || !linked.data) return `read failed: ${linked.error?.message ?? "no data"}`;
       const d = decideWithdrawFigure(f, figures, linked.data, (removed.data?.length ?? 0) > 0);
       if (d.action !== "write") return d.action === "already" ? "already" : d.reason;
       for (const q of linked.data.filter((x) => d.quoteIds.includes(x.id))) console.log(`[fixes]   ${f.quotes === "reject" ? "quote rejected" : "quote stays"}: "${q.quote_text.replace(/\s+/g, " ").slice(0, 110)}"`);

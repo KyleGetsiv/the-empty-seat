@@ -2608,3 +2608,4 @@ Plan: `plans/lane-66-vehicles.md`. The owner asked for a vehicles section on eac
 - The figure is found by what the changelog prints (program, measure, value, date, day added), because no agent can read a quote's id once it is approved.
 - A quote's words must be at least twelve characters, so the two rows that rest on "20 million." and "22 million." are named by the cut sentence beside them.
 - Not checked word for word, and kept: WeRide 1,800, Pony.ai 1,400, Waymo 300 million.
+- Codex P1, taken: a quote linked to a figure does not show that approving it made the figure, because approval links to a figure already on file. The row must now match what the approve path itself writes for that document, field by field.

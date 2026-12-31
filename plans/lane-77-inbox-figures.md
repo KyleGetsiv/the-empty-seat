@@ -38,9 +38,15 @@ exactly (program, measure, value, date), the UTC day the public log says it
 was added, and words from a quote it rests on. `decideWithdrawFigure`
 refuses unless exactly one row matches, the log's "added" entry for that
 row is of the day named, and an approved earnings quote containing those
-words is linked to it. So a figure entered by hand, read from a regulator's
-file or applied by the refresh route cannot be removed here, and neither
-can anything older than the log.
+words is linked to it. A link alone is not proof of origin: approval links to a figure already on
+file and adds a "Reaffirmed" line (Codex review, pull request 206). So the
+row must also be what approving one of its own quotes writes: the
+document's date, its source, its "6-K, Q1 2026" stated-by line and a note
+that opens with the first-disclosure line (`rowIsPromotionOf`, compared
+with the approve path's own `insertPayload`), and the row itself must have
+been created on the day named. A figure entered by hand, read from a
+regulator's file or applied by the refresh route cannot be removed here,
+even after a quote cites it, and neither can anything older than the log.
 
 The script unlinks the quotes first (the row cannot be deleted while a
 quote points at it), rejecting them only where the fix says `reject`, then

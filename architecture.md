@@ -1524,7 +1524,8 @@ cascade to a child dynamic route (4.6a).
   `disclosed_metrics` row that the public log shows was added on a named day
   and that an approved earnings quote rests on, and unlinks those quotes
   (rejecting them only on `quotes: "reject"`). It is the route's only delete.
-  A figure with no quote behind it, or older than the log, is refused.
+  A figure with no quote behind it, older than the log, or not written by
+  approving one of its own quotes (`rowIsPromotionOf`) is refused.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

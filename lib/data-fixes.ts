@@ -196,9 +196,10 @@ export function decideMentionReview(f: ReviewMentionOp, rows: readonly MentionFo
 //
 // It names the figure exactly (program, measure, value, date), the UTC day
 // the public log says it was added, and words from a quote it rests on. It
-// refuses a figure that rests on no approved earnings quote, so nothing
-// entered by hand, by a regulator's file or by the refresh route can be
-// removed here. The quotes stay published unless the fix says to reject
+// refuses a figure unless the row is what approving one of its own quotes
+// writes (rowIsPromotionOf), so nothing entered by hand, by a regulator's
+// file or by the refresh route can be removed here, even after a quote has
+// been linked to it. The quotes stay published unless the fix says to reject
 // them (a table cell or a sentence cut short). The public log records the
 // removal on its own.
 export const WITHDRAW_QUOTES = ["keep", "reject"] as const;
@@ -221,6 +222,40 @@ export interface FigureFromQuote {
   // The UTC day of this row's "added" entry in the public log, or null when
   // the log holds none (the row is older than the log, or was never logged).
   addedOn: string | null;
+  // The UTC day the row itself was created.
+  createdOn: string | null;
+  // The linked quotes whose own document, approved in Admin, writes exactly
+  // this row (rowIsPromotionOf). A quote can also be linked to a figure that
+  // someone else entered first: approval links to a figure already on file
+  // and adds a "Reaffirmed" line. Such a row matches no quote here.
+  createdByQuoteIds: readonly string[];
+}
+
+// What approving a quote writes when it creates a figure (insertPayload in
+// lib/earnings-promote.ts): the document's date, its source, "8-K, Q3 2026"
+// as who stated it, the scope and attribution of a promoted figure, and a
+// note that opens with the first-disclosure line. A row entered by hand, by
+// a regulator's reader or by the refresh route carries its own source and
+// wording, and keeps them when a quote is later linked to it.
+export interface PromotionSignature {
+  as_of: string;
+  source_id: string | null;
+  stated_by: string | null;
+  scope: string;
+  attribution: string;
+  notes: string | null;
+}
+
+export function rowIsPromotionOf(row: PromotionSignature, written: PromotionSignature): boolean {
+  if (!written.notes || !written.stated_by || !written.source_id) return false;
+  return (
+    row.as_of === written.as_of &&
+    row.source_id === written.source_id &&
+    row.stated_by === written.stated_by &&
+    row.scope === written.scope &&
+    row.attribution === written.attribution &&
+    (row.notes ?? "").startsWith(written.notes)
+  );
 }
 
 export interface QuoteOnFigure {
@@ -246,8 +281,13 @@ export function decideWithdrawFigure(f: WithdrawEarningsFigureOp, figures: reado
   if (figure.addedOn !== f.added_on) {
     return { action: "refuse", reason: figure.addedOn ? `the public log says this figure was added on ${figure.addedOn}, not ${f.added_on}` : "the public log has no record of this figure being added; it is older than the log and is not withdrawn here" };
   }
+  if (figure.createdOn !== f.added_on) return { action: "refuse", reason: `the figure's own row was created on ${figure.createdOn ?? "an unknown day"}, not ${f.added_on}` };
   const approved = quotes.filter((q) => q.review_status === "approved");
   if (approved.length === 0) return { action: "refuse", reason: "no approved earnings quote rests on this figure; this route withdraws only a figure published from a quote" };
+  // A link is not proof of origin (Codex review, pull request 206).
+  if (!approved.some((q) => figure.createdByQuoteIds.includes(q.id))) {
+    return { action: "refuse", reason: "the figure's source, date and wording are not what approving any of its quotes writes; it was entered another way and only cited by a quote later, so it is not withdrawn here" };
+  }
   if (approved.length > MAX_QUOTES_ON_FIGURE) return { action: "refuse", reason: `${approved.length} approved quotes rest on this figure; too many to change in one fix` };
   if (!approved.some((q) => squash(q.quote_text).includes(squash(f.quote_contains)))) return { action: "refuse", reason: "no quote this figure rests on contains the expected words; it was edited or read again since this fix was written" };
   return { action: "write", figureId: figure.id, quoteIds: approved.map((q) => q.id) };
