@@ -8,7 +8,8 @@
 // its own with a button to the financials page. Vehicles (lane 66c) sits
 // after Operations.
 
-import { ThesisHero } from "@/components/sections/ThesisHero";
+import { DeepDiveTitle } from "@/components/deepdive/DeepDiveTitle";
+import { deepDiveForCompany } from "@/lib/deep-dives";
 import { Thesis } from "@/components/sections/Thesis";
 import { KeyStats } from "@/components/sections/KeyStats";
 import { NationalTrajectory } from "@/components/sections/NationalTrajectory";
@@ -39,11 +40,16 @@ export default async function WaymoDeepDive() {
   // financials page, at its starting inputs, so the two cannot disagree.
   const build = await getWaymoRevenueBuild();
   const use = await getWaymoUtilization(build.used);
+  const dive = deepDiveForCompany("waymo");
   const tiles = ribbonTiles(build.used, unitVehicles(vehicles), unitRides(use.points));
   return (
     <>
-      <ThesisHero sketch={headerVehicle("waymo", vehicles)} />
-      <KeyStats ridesShownAbove />
+      <section className="border-b border-border">
+        <Container className="py-16 sm:py-20">
+          <DeepDiveTitle name={dive?.name ?? "Waymo"} under={dive?.under ?? null} vehicle={headerVehicle("waymo", vehicles)} />
+        </Container>
+      </section>
+      <KeyStats />
       <section className="border-b border-border">
         <Container className="py-6">
           <SectionNav

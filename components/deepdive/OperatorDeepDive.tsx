@@ -7,9 +7,7 @@
 // with nothing to show is left out, never padded.
 
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { Heading } from "@/components/ui/Heading";
 import { MarkdownBody } from "@/components/ui/MarkdownBody";
 import { CityGroups } from "@/components/operators/CityGroups";
 import { DisclosedFigures } from "@/components/operators/DisclosedFigures";
@@ -28,7 +26,7 @@ import { supervisionCountsAsDriverless } from "@/lib/state-tiers";
 import { SectionNav, type SectionLink } from "@/components/sections/SectionNav";
 import { PAGE_COPY } from "@/lib/page-copy";
 import { Vehicles } from "@/components/deepdive/Vehicles";
-import { HeaderSketch } from "@/components/deepdive/HeaderSketch";
+import { DeepDiveTitle } from "@/components/deepdive/DeepDiveTitle";
 import { headerVehicle, type VehicleView } from "@/lib/vehicles";
 
 export interface OperatorDeepDiveProps {
@@ -71,10 +69,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
     profile.supervision && profile.supervision !== "driverless"
       ? `Supervision: ${SUPERVISION_LABEL[profile.supervision].toLowerCase()}`
       : null;
-  const ownership = [
-    profile.lead.name !== profile.name ? profile.lead.name : null,
-    profile.lead.parent ? `part of ${profile.lead.parent}` : null,
-  ].filter(Boolean);
+  const dive = deepDiveForProgram(profile.slug);
   // The timeline needs a date to place a city. Cities without one are still
   // listed by status below it.
   const dated: TimelineCity[] = sourcedCities
@@ -109,21 +104,7 @@ export function OperatorDeepDive({ profile, today, intro, gaps, regulator = null
 
   return (
     <Container className="py-16">
-      <p className="text-sm text-muted">
-        <Link href="/deep-dives" className="underline underline-offset-2 hover:text-accent">
-          Deep dives
-        </Link>
-      </p>
-      <div className="mt-3 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
-        <div>
-          <Heading level={1}>{profile.name}</Heading>
-          <p className="mt-3 text-sm text-muted">
-            {ownership.length > 0 && <>{ownership.join(", ")}. </>}
-            Supervision: {profile.supervision ? SUPERVISION_LABEL[profile.supervision].toLowerCase() : "not on record"}.
-          </p>
-        </div>
-        <HeaderSketch vehicle={headerVehicle(deepDiveForProgram(profile.slug)?.company ?? "", vehicles)} />
-      </div>
+      <DeepDiveTitle name={profile.name} under={dive?.under ?? null} vehicle={headerVehicle(dive?.company ?? "", vehicles)} />
       <div className={`mt-8 ${PROSE}`}>
         {facts.lead.length > 0 && <p>{facts.lead.join(" ")}</p>}
       </div>

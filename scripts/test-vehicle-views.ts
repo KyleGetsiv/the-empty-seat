@@ -115,8 +115,10 @@ test("8. each deep dive's title carries the owner's pick of drawing, and none wh
   // The drawing floats: no border, box or caption, like the cards.
   const sketch = readFileSync("components/deepdive/HeaderSketch.tsx", "utf8");
   assert.ok(!/border|bg-|figcaption|shadow|rounded/.test(sketch));
-  assert.ok(readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8").includes("<HeaderSketch vehicle={headerVehicle("));
-  assert.ok(readFileSync("app/(public)/waymo/page.tsx", "utf8").includes('<ThesisHero sketch={headerVehicle("waymo", vehicles)} />'));
+  // Since lane 73a all three pages draw it through one title component.
+  assert.ok(readFileSync("components/deepdive/DeepDiveTitle.tsx", "utf8").includes("<HeaderSketch vehicle={vehicle} />"));
+  assert.ok(readFileSync("components/deepdive/OperatorDeepDive.tsx", "utf8").includes('vehicle={headerVehicle(dive?.company ?? "", vehicles)}'));
+  assert.ok(readFileSync("app/(public)/waymo/page.tsx", "utf8").includes('vehicle={headerVehicle("waymo", vehicles)}'));
   for (const file of ["waymo-jaguar-i-pace", "tesla-cybercab", "zoox-robotaxi"]) assert.ok(readFileSync(`public/vehicles/${file}.png`).length > 1000, file);
 });
 

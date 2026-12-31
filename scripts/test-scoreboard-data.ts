@@ -346,7 +346,9 @@ test("the homepage is the scoreboard, and the old homepage is whole at /waymo", 
   const fs = require("fs") as typeof import("fs");
   const home = fs.readFileSync("app/page.tsx", "utf8");
   assert.ok(home.includes("<WhoIsAhead />"));
-  const sections = ["ThesisHero", "Thesis", "KeyStats", "NationalTrajectory", "Operations", "RecentMilestones"];
+  // The big ride count that opened the old homepage (ThesisHero) is gone from /waymo too: the owner
+  // asked for a title there and moved the count into the ribbon, KeyStats (2026-12-30, lane 73a).
+  const sections = ["Thesis", "KeyStats", "NationalTrajectory", "Operations", "RecentMilestones"];
   for (const sec of sections) assert.ok(!home.includes(`<${sec} />`), `${sec} is still on the homepage`);
   const waymo = fs.readFileSync("app/(public)/waymo/page.tsx", "utf8");
   // Re-pointed by lane 65 (the owner's ask of 2026-12-29): the ribbon now
@@ -355,7 +357,7 @@ test("the homepage is the scoreboard, and the old homepage is whole at /waymo", 
   // owner's new one, which scripts/test-deep-dives.ts holds in full.
   const at = (sec: string) => waymo.search(new RegExp(`<${sec}[ />]`));
   assert.ok(sections.every((sec) => at(sec) > 0), "every old section is on /waymo");
-  const newOrder = ["ThesisHero", "KeyStats", "Thesis", "NationalTrajectory", "Operations", "RecentMilestones"].map(at);
+  const newOrder = ["DeepDiveTitle", "KeyStats", "Thesis", "NationalTrajectory", "Operations", "RecentMilestones"].map(at);
   assert.deepEqual([...newOrder].sort((a, b) => a - b), newOrder, "in the owner's order of 2026-12-29");
 });
 

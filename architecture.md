@@ -104,8 +104,10 @@ Module: lane 72c, the Waymo models as an Excel workbook with live formulas
 Module: lane 71e, the summary for language models no longer says old figures are marked
 
 Module: lane 71f, a wide table's region contains the hidden text inside it
+
+Module: lane 73a, one title block for the three deep dives; the Waymo page gets a title and a four-figure ribbon
 Date: 2026-12-30
-Commit: lane 71f work
+Commit: lane 73a work
 
 ---
 
@@ -1476,6 +1478,14 @@ cascade to a child dynamic route (4.6a).
   absolutely; inside a table wider than its region it escaped the
   region's clip and made the whole page scroll sideways. Seen on
   `/waymo/financials` at 1,440 pixels wide while checking lane 71d.
+- ON (lane 73a, 2026-12-30): `components/deepdive/DeepDiveTitle.tsx`
+  draws the top of `/waymo`, `/tesla` and `/zoox`: the way back, the name,
+  an optional line under it (`under` on `DEEP_DIVES`: "Subsidiary of
+  Alphabet", none for Tesla, "Subsidiary of Amazon") and the vehicle
+  drawing. No supervision level and no "part of" line under a title (the
+  owner). `/waymo` no longer opens on the big ride count: `ThesisHero`
+  and `ThesisHeroCounter` are deleted, and `KeyStats` always shows four
+  figures, weekly rides first, two to a row on a phone.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
