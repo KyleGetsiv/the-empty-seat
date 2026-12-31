@@ -93,6 +93,13 @@ export default async function WaymoFinancials() {
             {PAGE_COPY.cpucMiles.jump}
           </a>
         </li>
+        {build.quarters.length > 0 && (
+          <li>
+            <a href="/waymo/financials/model.xlsx" className={link} download>
+              {COPY.downloadJump}
+            </a>
+          </li>
+        )}
       </ul>
 
       <OtherBets result={otherBets} />
@@ -177,6 +184,11 @@ export default async function WaymoFinancials() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{COPY.download}</p>
           <p className="mt-3 text-base">
+            <a href="/waymo/financials/model.xlsx" className={link} download>
+              waymo-model.xlsx
+            </a>
+          </p>
+          <p className="mt-2 text-base">
             <a href="/waymo/financials/revenue-build.csv" className={link} download>
               waymo-revenue-build.csv
             </a>

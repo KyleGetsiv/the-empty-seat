@@ -98,8 +98,10 @@ Module: lane 71d, a wider page on desktop; text keeps its reading width
 Module: lane 72a, list prices for Tesla's vehicles
 
 Module: lane 72b, unit economics: remote assistance from Waymo's stated staffing, cost by the hour, no credited author
+
+Module: lane 72c, the Waymo models as an Excel workbook with live formulas
 Date: 2026-12-30
-Commit: lane 72b work
+Commit: lane 72c work
 
 ---
 
@@ -1450,6 +1452,18 @@ cascade to a child dynamic route (4.6a).
   starting values is in the file's header comment. A vehicle's cost shows
   the word "source" (`costSourceDetail` is the link's hover text).
   Methodology version 1.7.
+- ON (lane 72c, 2026-12-30): `/waymo/financials/model.xlsx` serves the
+  revenue build and the unit economics as one Excel workbook, inputs in
+  blue and formulas in black (the owner's request). `lib/xlsx.ts` writes
+  the format with no package: XML parts in a zip with stored entries and
+  its own CRC-32. `lib/waymo-model-workbook.ts` builds the two sheets from
+  the page's own reads and starting values; each formula cell carries the
+  value the page's functions give, and `scripts/test-model-workbook.ts`
+  works every formula out again with a small evaluator and holds it to
+  that value. Paid rides per vehicle per day is a formula on the sheet,
+  from the stated fleet size (with its source) and the paid ride count on
+  the first sheet. The workbook is a model's own file: it is not in
+  `lib/site-map.ts`, the data files or the changelog. The CSV stays.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after
