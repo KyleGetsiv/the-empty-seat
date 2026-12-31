@@ -90,8 +90,10 @@ Module: lane 70d, the last lines that point at what is beside them (landscape dr
 Module: lane 71a, no "old" or "May be out of date" marks on any page
 
 Module: lane 71b, a vehicle drawing beside each deep dive's title
+
+Module: lane 71c, the deep dive maps are drawn flat
 Date: 2026-12-30
-Commit: lane 71b work
+Commit: lane 71c work
 
 ---
 
@@ -1411,6 +1413,10 @@ cascade to a child dynamic route (4.6a).
   file, and `components/deepdive/HeaderSketch.tsx` then draws nothing.
   `/waymo` has no title, so the drawing sits beside the ride count in
   `ThesisHero` (prop `sketch`). Beside on desktop, under on a phone.
+- ON (lane 71c, 2026-12-30): `DeepDiveMap` and `CoverageMap` name the
+  Mercator projection, as the landscape map's US view does. Without a
+  named projection mapbox-gl 3 draws a globe, which is what the owner saw
+  on the deep dives. Markers and service-area shapes are unchanged.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

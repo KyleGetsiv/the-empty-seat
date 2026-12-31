@@ -139,6 +139,18 @@ test("7. the map is built from markers only, and the profile read asks for the p
   for (const page of ["app/(public)/tesla/page.tsx", "app/(public)/zoox/page.tsx"]) assert.ok(readFileSync(page, "utf8").includes("<OperatorDeepDive"), page);
 });
 
+test("8. every deep dive map is drawn flat, like the landscape map", () => {
+  // The owner, 2026-12-30: the flat landscape map reads better, so the deep
+  // dive maps use the same projection. A map that names none is drawn on a
+  // globe by this version of the library.
+  for (const file of ["components/deepdive/DeepDiveMap.tsx", "components/operations/CoverageMap.tsx"]) {
+    const src = readFileSync(file, "utf8");
+    assert.equal(src.split("new mapboxgl.Map(").length - 1, 1, file);
+    assert.ok(src.includes('projection: "mercator"'), file);
+  }
+  assert.ok(readFileSync("components/landscape/OperatorMap.tsx", "utf8").includes('projection: region === "us" ? "mercator" : "naturalEarth"'));
+});
+
 if (failures > 0) {
   console.error(`\n${failures} failed`);
   process.exit(1);

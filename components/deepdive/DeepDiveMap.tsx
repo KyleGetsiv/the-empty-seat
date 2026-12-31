@@ -47,6 +47,9 @@ export function DeepDiveMap({ name, cities, ink, driverless, onTiers }: Props) {
         new mapboxgl.Map({
           container,
           style: "mapbox://styles/mapbox/light-v11",
+          // Flat, like the landscape map (the owner, 2026-12-30). Without a
+          // named projection this version of the library draws a globe.
+          projection: "mercator",
           attributionControl: false,
           center: [-96, 37.5],
           zoom: 3.4,
