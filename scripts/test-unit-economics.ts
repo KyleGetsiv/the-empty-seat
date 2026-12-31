@@ -4,7 +4,7 @@
 
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
-import { INPUTS, LINES, START, modelDollars, modelShare, modelYears, readInput, readRides, unitRides, unitStatement, unitTakeaway, unitVehicles, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { costSourceDetail, INPUTS, LINES, START, modelDollars, modelShare, modelYears, readInput, readRides, unitRides, unitStatement, unitTakeaway, unitVehicles, type UnitVehicle } from "@/lib/waymo-unit-economics";
 import { buildVehicleViews, type VehicleRow } from "@/lib/vehicles";
 import { PAGE_COPY } from "@/lib/page-copy";
 import type { UtilizationPoint } from "@/lib/waymo-utilization";
@@ -30,7 +30,11 @@ const car = (name: string, cost: number | null, status = "in_service"): VehicleR
 test("1. each line is one multiplication or division of the inputs", () => {
   const s = unitStatement(30, 125000, START);
   assert.ok(near(s.revenue, 30 * 365 * 20), "rides a day, times 365, times the fare");
-  assert.ok(near(s.remoteAssistance, 45000 / 5));
+  // The owner, 2026-12-30: cost by the hour, about $15, and far more vehicles per agent,
+  // from what Waymo said of its own staffing (about 70 on duty for 3,000 vehicles).
+  assert.equal(START.vehiclesPerRemoteAgent, 43);
+  assert.equal(START.remoteCostPerHour, 15);
+  assert.ok(near(s.remoteAssistance, (15 * 24 * 365) / 43), "one seat, every hour of the year, shared by the vehicles it covers");
   assert.ok(near(s.insurance, s.revenue * 0.1));
   assert.ok(near(s.charging, 35000 * 0.44 * 0.24));
   assert.ok(near(s.repairs, 2000));
@@ -62,7 +66,7 @@ test("2. a vehicle that cannot pay for itself is said to, and nothing divides by
 test("3. the first sentence says model before any number, and the result is named as a finance reader names it", () => {
   const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "u", label: "l", tierWord: "press" } };
   const line = unitTakeaway(v, unitStatement(30, 125000, START));
-  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $136,600 in contribution profit after depreciation, a 62% margin.");
+  assert.equal(line, "Model, at these inputs: one Ojai earns $219,000 in revenue a year and $142,500 in contribution profit after depreciation, a 65% margin.");
   assert.ok(line.toLowerCase().indexOf("model") < line.search(/\d/));
   // The owner, 2026-12-29: "use language and terms more common among finance professionals". He chose contribution margin.
   // (This test used to forbid the words profit and margin; the owner's instruction replaces that rule.)
@@ -78,12 +82,20 @@ test("3. the first sentence says model before any number, and the result is name
 test("4. every input says where its starting value comes from, and a bad entry never reaches the arithmetic", () => {
   for (const i of INPUTS) {
     assert.ok(i.start >= i.min && i.start <= i.max, i.key);
-    assert.ok(i.key === "fare" ? i.source === null : i.source !== null && /^https:\/\//.test(i.source.url), `${i.key} has no source`);
+    assert.ok(i.source === null || /^https:\/\//.test(i.source.url), i.key);
   }
   assert.equal(new Set(INPUTS.map((i) => i.key)).size, Object.keys(START).length);
-  // The two inputs the borrowed model leaves open are marked as this site's, not hers.
-  for (const k of ["remoteWorkerCost", "kwhPerMile", "depotPerDay"]) assert.equal(INPUTS.find((i) => i.key === k)?.basis, "site", k);
-  for (const k of ["carsPerRemoteWorker", "insuranceShare", "pricePerKwh", "repairsPerYear", "lifeYears", "milesPerYear"]) assert.ok(INPUTS.find((i) => i.key === k)?.source?.url.includes("robonomics.substack.com"), k);
+  // The owner, 2026-12-30: "use generic assumptions" and credit no one on the page.
+  // Every input is this site's assumption. Three sit beside a public statement or figure and link to it.
+  assert.ok(INPUTS.every((i) => i.basis === "site"));
+  assert.deepEqual(INPUTS.filter((i) => i.source !== null).map((i) => i.key), ["vehiclesPerRemoteAgent", "kwhPerMile", "depotPerDay"]);
+  const remote = INPUTS.find((i) => i.key === "vehiclesPerRemoteAgent");
+  assert.ok(remote?.source?.url.startsWith("https://waymo.com/"));
+  // A company's figure is printed only from a record with a source, a date and a tier. The two figures behind
+  // this assumption are not on file as records, so no label prints them (Codex review, pull request 197).
+  for (const i of INPUTS) assert.ok(!/\d{2,}/.test((i.source?.label ?? "").replace(/\b20\d\d\b/g, "")), `${i.key}: "${i.source?.label}" prints a figure`);
+  for (const file of ["components/waymo/UnitEconomics.tsx", "lib/page-copy.ts", "lib/copy-drafts.ts"]) assert.ok(!/duan|robonomics/i.test(readFileSync(file, "utf8")), `${file} credits no one`);
+  assert.ok(!INPUTS.some((i) => /duan|robonomics/i.test(`${i.label} ${i.source?.label ?? ""} ${i.source?.url ?? ""}`)));
   const fare = INPUTS[0];
   assert.deepEqual(readInput(fare, " 25 "), { value: 25 });
   for (const bad of ["", "abc", "-5", "0", "1e3", "999"]) assert.ok("problem" in readInput(fare, bad), bad);
@@ -104,6 +116,16 @@ test("6. the starting rides figure is the site's own, for the latest fleet date"
   assert.equal(unitRides([]), null);
 });
 
+test("8. a vehicle's cost shows the word source, with who estimated it in the link", () => {
+  // The owner, 2026-12-30: "just the text source instead of the long explanation".
+  const v: UnitVehicle = { name: "Ojai", cost: 125000, costText: "~$125,000", estimateBy: "estimate by Morgan Stanley", source: { url: "https://example.com/a", label: "The Next Web, May 2026", tierWord: "press" } };
+  assert.equal(costSourceDetail(v), "estimate by Morgan Stanley, The Next Web, May 2026, press");
+  assert.equal(costSourceDetail({ ...v, estimateBy: null, source: { ...v.source, tierWord: null } }), "The Next Web, May 2026");
+  const src = readFileSync("components/waymo/UnitEconomics.tsx", "utf8");
+  assert.ok(src.includes("title={costSourceDetail(v)}") && src.includes("aria-label={`Source: ${costSourceDetail(v)}`}"));
+  assert.ok(!src.includes("{v.source.label}"), "the long line is not printed");
+});
+
 test("7. the section is marked a model, never bold, drawn only with its inputs on file, and kept out of the data files", () => {
   const src = readFileSync("components/waymo/UnitEconomics.tsx", "utf8");
   assert.ok(src.includes("if (vehicles.length === 0 || !rides) return null;"));
@@ -111,7 +133,7 @@ test("7. the section is marked a model, never bold, drawn only with its inputs o
   assert.ok((src.match(/<span className=\{tag\}>model<\/span>/g) ?? []).length >= 5 && src.includes("<span className={tag}>estimate</span>"));
   // Terms a reader may not know open a glossary entry.
   assert.ok(src.includes('<Term term="unit_economics">') && src.includes("<Term term={line.term}>") && LINES.find((l) => l.key === "remoteAssistance")?.term === "remote_assist");
-  assert.ok(src.includes("{COPY.notProfit}") && src.includes("{COPY.credit}") && src.includes('target="_blank"'));
+  assert.ok(src.includes("{COPY.notProfit}") && !src.includes("COPY.credit") && src.includes('target="_blank"'));
   const page = readFileSync("app/(public)/waymo/financials/page.tsx", "utf8");
   assert.ok(page.includes("{showUnit && (") && page.includes('href="#unit-economics"') && page.includes("<UnitEconomics vehicles={unitCars} rides={unitStart} />"));
   assert.ok(page.indexOf("<Utilization ") < page.indexOf("<UnitEconomics ") && page.indexOf("<UnitEconomics ") < page.indexOf("<MilesSplit "));

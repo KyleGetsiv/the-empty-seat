@@ -79,3 +79,26 @@ formula live. Written without a new package.
   (`cardFacts`). The Zoox card keeps its estimate.
 - The Model Y figure is the base variant's. Which trim the Robotaxi fleet
   runs is not stated anywhere on file; the data file's note says so.
+
+### 72b, as built
+
+- `vehiclesPerRemoteAgent` starts at 43, the ratio in Waymo's own
+  statement of 2026-02-17 (about 70 agents on duty, a fleet of 3,000). It
+  is shown as this site's assumption with a link to that statement. The
+  two figures are not printed on the page: Codex held, on pull request
+  197, that a company's figure may be printed only from a record with a
+  source, a date and a tier, and these are not on file as records.
+  Entering them as records would need a new kind of record.
+- `remoteCostPerHour` starts at $15 (the owner's figure). A seat is filled
+  around the clock, so the line is cost per hour, times 8,760, divided by
+  vehicles per agent: about $3,100 a vehicle a year, where it was $9,000.
+- No person is credited on the page, in the methodology draft or in the
+  input list. The five values that still match the model the layout was
+  first borrowed from (insurance share, miles, electricity price, repairs,
+  useful life) are labeled "assumption". The code comment in
+  `lib/waymo-unit-economics.ts` keeps the record of where they came from.
+- A vehicle's cost shows the word "source"; who estimated it, the
+  publisher, the date and the tier are in the link's hover text and its
+  name for a screen reader.
+- Methodology version 1.7 records this and lane 71a's rule change (old
+  figures are no longer marked), which should have had an entry in 71a.

@@ -14,7 +14,7 @@ import { useState } from "react";
 import { Term } from "@/components/ui/Term";
 import { WideTable } from "@/components/ui/WideTable";
 import { PAGE_COPY } from "@/lib/page-copy";
-import { INPUTS, LINES, RIDES_INPUT, START, modelDollars, modelShare, modelYears, readInput, readRides, unitStatement, unitTakeaway, type Assumptions, type UnitRides, type UnitVehicle } from "@/lib/waymo-unit-economics";
+import { INPUTS, LINES, RIDES_INPUT, START, costSourceDetail, modelDollars, modelShare, modelYears, readInput, readRides, unitStatement, unitTakeaway, type Assumptions, type UnitRides, type UnitVehicle } from "@/lib/waymo-unit-economics";
 
 interface Props {
   vehicles: readonly UnitVehicle[];
@@ -57,13 +57,6 @@ export function UnitEconomics({ vehicles, rides }: Props) {
         {unitTakeaway(vehicles[0], statements[0])}
       </p>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{COPY.notProfit}</p>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-        {COPY.credit}{" "}
-        <a href={INPUTS.find((i) => i.basis === "duan")?.source?.url} target="_blank" rel="noopener noreferrer" className={link}>
-          {INPUTS.find((i) => i.basis === "duan")?.source?.label}
-        </a>
-        .
-      </p>
 
       <WideTable className="mt-8" label="Waymo unit economics, one vehicle for one year, a column for each vehicle with a cost estimate on file" hint={COPY.scrollHint} fitsFrom="md">
         <table className="w-max border-separate border-spacing-0 text-sm tabular-nums">
@@ -89,11 +82,9 @@ export function UnitEconomics({ vehicles, rides }: Props) {
                 <td key={v.name} className={`${num} border-b border-border`}>
                   {v.costText}
                   <span className="block text-xs text-muted">
-                    {v.estimateBy ? `${v.estimateBy}, ` : ""}
-                    <a href={v.source.url} target="_blank" rel="noopener noreferrer" className={link}>
-                      {v.source.label}
+                    <a href={v.source.url} target="_blank" rel="noopener noreferrer" className={link} title={costSourceDetail(v)} aria-label={`Source: ${costSourceDetail(v)}`}>
+                      source
                     </a>
-                    {v.source.tierWord ? `, ${v.source.tierWord}` : ""}
                   </span>
                 </td>
               ))}
@@ -168,13 +159,15 @@ export function UnitEconomics({ vehicles, rides }: Props) {
               <span className="block text-xs text-muted">
                 {spec.source ? (
                   <>
-                    {spec.basis === "duan" ? COPY.fromDuan : COPY.fromSite}{" "}
+                    {COPY.fromSite}{" "}
                     <a href={spec.source.url} target="_blank" rel="noopener noreferrer" className={link}>
                       {spec.source.label}
                     </a>
                   </>
-                ) : (
+                ) : spec.key === "fare" ? (
                   COPY.fareNote
+                ) : (
+                  COPY.assumption
                 )}
               </span>
             </label>

@@ -96,8 +96,10 @@ Module: lane 71c, the deep dive maps are drawn flat
 Module: lane 71d, a wider page on desktop; text keeps its reading width
 
 Module: lane 72a, list prices for Tesla's vehicles
+
+Module: lane 72b, unit economics: remote assistance from Waymo's stated staffing, cost by the hour, no credited author
 Date: 2026-12-30
-Commit: lane 72a work
+Commit: lane 72b work
 
 ---
 
@@ -1436,6 +1438,18 @@ cascade to a child dynamic route (4.6a).
   list price and, where one is on file, leaves a third party's cost
   estimate off (`cardFacts` in `lib/vehicles.ts`); the estimate stays in
   `vehicle_facts`. The route still removes nothing.
+- ON (lane 72b, 2026-12-30): unit economics inputs. Remote assistance is
+  `remoteCostPerHour` ($15) times `HOURS_PER_YEAR` over
+  `vehiclesPerRemoteAgent` (43, from Waymo's statement of about 70 agents
+  on duty for 3,000 vehicles, `REMOTE_SOURCE`). `InputBasis` is
+  "site" for every input: each is this site's assumption, and the page
+  prints the assumption and a link, never the company figures behind the
+  link, which are not on file as records (Codex review, pull request
+  197). An input with no source reads "assumption". The
+  page credits no one, by the owner's decision; the provenance of five
+  starting values is in the file's header comment. A vehicle's cost shows
+  the word "source" (`costSourceDetail` is the link's hover text).
+  Methodology version 1.7.
 - ON (lane 69a, 2026-12-29): the unit economics model speaks a finance
   reader's terms, at the owner's instruction: Revenue, the operating cost
   lines, Contribution profit, Depreciation, Contribution profit after

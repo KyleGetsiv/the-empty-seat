@@ -1,11 +1,10 @@
 // lib/waymo-unit-economics.ts
 // Waymo unit economics: one vehicle, one year. The third model on the site
 // (plans/lane-67-unit-economics.md). The owner, 2026-12-29: "use vehicle
-// costs, revenue and utilization metrics to infer unit economics", borrowing
-// "concepts and structures" from Freda Duan's Robonomics.
+// costs, revenue and utilization metrics to infer unit economics".
 //
-// The structure is hers: ride revenue per vehicle, then remote assistance,
-// insurance, charging, cleaning and repairs, then the vehicle's cost spread
+// The statement: ride revenue per vehicle, then remote assistance,
+// insurance, charging, repairs and depot, then the vehicle's cost spread
 // over its life. What comes from where:
 //
 //   - rides per vehicle per day: this site's own model, from a paid ride
@@ -13,11 +12,19 @@
 //   - the fare: this site's assumption, the same one the revenue build uses;
 //   - the vehicle's cost: a third party's estimate on file in vehicle_facts,
 //     with its source, shown as an estimate;
-//   - every other input: an assumption the reader can change. Most start at
-//     the value in her published model. Two she leaves open (what a remote
-//     worker costs a year, and energy per mile) start at a public figure,
-//     as does depot and field operations, which her model does not have
-//     (the owner asked for it with a sourced default, 2026-12-29).
+//   - every other input: this site's assumption, which the reader can
+//     change. Three sit beside a public statement or figure, which is
+//     linked. The page prints the assumption and the link, never the
+//     figure behind the link: a company's figure may be printed only from
+//     a record with its source, date and tier (AGENTS.md; Codex review,
+//     pull request 197), and these are not on file as records.
+//
+// The page credits no one for the assumptions (the owner, 2026-12-30:
+// "use generic assumptions"; a credit follows only if the author becomes a
+// collaborator). The layout of the cost lines was first borrowed from
+// Freda Duan's Robonomics (lane 67), and five starting values (insurance
+// share, miles, electricity price, repairs, useful life) are still the
+// ones her model uses.
 //
 // Every output is a model value: marked "model", never bold, never on the
 // scoreboard, in a ranking, in the data files or in the changelog.
@@ -28,8 +35,13 @@ import { DEFAULT_FARE } from "@/lib/waymo-revenue";
 import type { VehicleView } from "@/lib/vehicles";
 import type { UtilizationPoint } from "@/lib/waymo-utilization";
 
-export const DUAN_SOURCE = { url: "https://robonomics.substack.com/p/waymo-unit-economics", label: "Freda Duan, Robonomics, Sep 2024" } as const;
-export const WAGE_SOURCE = { url: "https://www.bls.gov/ooh/office-and-administrative-support/customer-service-representatives.htm", label: "Bureau of Labor Statistics" } as const;
+// The statement the remote assistance assumption sits beside: Waymo's post
+// of 17 February 2026 on how many agents are on duty at any time and the
+// size of its fleet. The starting value of 43 vehicles per agent is this
+// site's assumption, set at the ratio of the two figures in that post. The
+// figures themselves are not printed here: they are not on file as records.
+export const REMOTE_SOURCE = { url: "https://waymo.com/blog/shorts/advice-not-control-the-role-of-remote-assistance/", label: "Waymo on remote assistance staffing, Feb 2026" } as const;
+export const HOURS_PER_YEAR = 24 * 365;
 // Depot turnaround, cleaning, charging labor and field response, per vehicle
 // a day: the depot input in a working paper on autonomous ride-hail
 // economics. Because that figure already covers cleaning, the statement has
@@ -37,10 +49,10 @@ export const WAGE_SOURCE = { url: "https://www.bls.gov/ooh/office-and-administra
 export const DEPOT_SOURCE = { url: "https://www.stoutstreetcapital.com/papers/robotaxi/read/", label: "Stout Street Capital working paper" } as const;
 export const ENERGY_SOURCE = { url: "https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=41413", label: "EPA rating, Jaguar I-PACE" } as const;
 
-// Where an input's starting value comes from.
-//   duan: the value in Freda Duan's published model.
-//   site: this site's assumption, with the public figure it sits near linked.
-export type InputBasis = "duan" | "site";
+// Where an input's starting value comes from. Every one is this site's
+// assumption. `source`, when there is one, is the public statement or
+// figure it sits beside.
+export type InputBasis = "site";
 
 export interface InputSpec {
   key: keyof Assumptions;
@@ -57,8 +69,8 @@ export interface InputSpec {
 export interface Assumptions {
   fare: number;
   lifeYears: number;
-  carsPerRemoteWorker: number;
-  remoteWorkerCost: number;
+  vehiclesPerRemoteAgent: number;
+  remoteCostPerHour: number;
   insuranceShare: number;
   milesPerYear: number;
   kwhPerMile: number;
@@ -70,15 +82,15 @@ export interface Assumptions {
 // The inputs, in the order the statement uses them.
 export const INPUTS: readonly InputSpec[] = [
   { key: "fare", label: "Average fare", unit: "$", start: DEFAULT_FARE, min: 1, max: 200, step: 1, basis: "site", source: null },
-  { key: "carsPerRemoteWorker", label: "Vehicles per remote assistance worker", unit: "", start: 5, min: 1, max: 100, step: 1, basis: "duan", source: DUAN_SOURCE },
-  { key: "remoteWorkerCost", label: "Remote worker cost, per year", unit: "$", start: 45000, min: 10000, max: 300000, step: 1000, basis: "site", source: WAGE_SOURCE },
-  { key: "insuranceShare", label: "Insurance, share of revenue", unit: "%", start: 10, min: 0, max: 50, step: 1, basis: "duan", source: DUAN_SOURCE },
-  { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 35000, min: 1000, max: 150000, step: 1000, basis: "duan", source: DUAN_SOURCE },
+  { key: "vehiclesPerRemoteAgent", label: "Vehicles per remote assistance agent on duty", unit: "", start: 43, min: 1, max: 1000, step: 1, basis: "site", source: REMOTE_SOURCE },
+  { key: "remoteCostPerHour", label: "Remote assistance cost, per agent hour", unit: "$", start: 15, min: 1, max: 300, step: 1, basis: "site", source: null },
+  { key: "insuranceShare", label: "Insurance, share of revenue", unit: "%", start: 10, min: 0, max: 50, step: 1, basis: "site", source: null },
+  { key: "milesPerYear", label: "Miles per vehicle, per year", unit: "", start: 35000, min: 1000, max: 150000, step: 1000, basis: "site", source: null },
   { key: "kwhPerMile", label: "Energy per mile", unit: "kWh", start: 0.44, min: 0.1, max: 1.5, step: 0.01, basis: "site", source: ENERGY_SOURCE },
-  { key: "pricePerKwh", label: "Price of electricity", unit: "$ per kWh", start: 0.24, min: 0.01, max: 2, step: 0.01, basis: "duan", source: DUAN_SOURCE },
-  { key: "repairsPerYear", label: "Repairs, per year", unit: "$", start: 2000, min: 0, max: 50000, step: 100, basis: "duan", source: DUAN_SOURCE },
+  { key: "pricePerKwh", label: "Price of electricity", unit: "$ per kWh", start: 0.24, min: 0.01, max: 2, step: 0.01, basis: "site", source: null },
+  { key: "repairsPerYear", label: "Repairs, per year", unit: "$", start: 2000, min: 0, max: 50000, step: 100, basis: "site", source: null },
   { key: "depotPerDay", label: "Depot, cleaning and field operations, per vehicle per day", unit: "$", start: 40, min: 0, max: 500, step: 5, basis: "site", source: DEPOT_SOURCE },
-  { key: "lifeYears", label: "Useful life, years", unit: "", start: 4, min: 1, max: 15, step: 1, basis: "duan", source: DUAN_SOURCE },
+  { key: "lifeYears", label: "Useful life, years", unit: "", start: 4, min: 1, max: 15, step: 1, basis: "site", source: null },
 ];
 
 export const START: Assumptions = Object.fromEntries(INPUTS.map((i) => [i.key, i.start])) as unknown as Assumptions;
@@ -116,7 +128,9 @@ export interface UnitStatement {
 // inputs, so a reader can redo any of them by hand.
 export function unitStatement(ridesPerVehiclePerDay: number, vehicleCost: number, a: Assumptions): UnitStatement {
   const revenue = ridesPerVehiclePerDay * 365 * a.fare;
-  const remoteAssistance = a.remoteWorkerCost / a.carsPerRemoteWorker;
+  // An agent's seat is filled around the clock, so one seat costs the hourly
+  // figure for every hour of the year, shared by the vehicles it covers.
+  const remoteAssistance = (a.remoteCostPerHour * HOURS_PER_YEAR) / a.vehiclesPerRemoteAgent;
   const insurance = (revenue * a.insuranceShare) / 100;
   const charging = a.milesPerYear * a.kwhPerMile * a.pricePerKwh;
   const repairs = a.repairsPerYear;
@@ -172,6 +186,12 @@ export interface UnitVehicle {
   costText: string;
   estimateBy: string | null;
   source: { url: string; label: string; tierWord: string | null };
+}
+
+// The hover text of a vehicle cost's "source" link: who estimated it, the
+// publisher and date, and the tier. The page prints only the word.
+export function costSourceDetail(v: UnitVehicle): string {
+  return [v.estimateBy, v.source.label, v.source.tierWord].filter(Boolean).join(", ");
 }
 
 // The section's first sentence, worked out from the statement at the inputs
